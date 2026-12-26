@@ -49,7 +49,9 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           entry: "/home/theo/.local/lib/node_modules/combraton/dist/bin.mjs",
           path: yield* pathWithCombraton,
         }),
-      ).toBe('sudo env "PATH=$PATH" combraton browser setup');
+      ).toBe(
+        'sudo env "PATH=$PATH" node /home/theo/.local/lib/node_modules/combraton/dist/bin.mjs browser setup',
+      );
     }),
   );
 
@@ -122,7 +124,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
 
       expect(
         yield* rootCommand({ ...desktop, env: { COMBRATON_CLI_PATH: path.join(home, "gone") } }),
-      ).toBe('sudo env "PATH=$PATH" combraton browser setup');
+      ).toBe(`sudo env "PATH=$PATH" node ${desktop.entry} browser setup`);
     }),
   );
 });

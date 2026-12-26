@@ -32,6 +32,7 @@ import { type M, getMessages, useMessages, msg } from "gt-react";
 import { useRouter } from "@tanstack/react-router";
 
 import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
+import { forgetBox } from "../combraton/startBoxes";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { environmentSession, readEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -575,6 +576,7 @@ export function useThreadActions() {
         ]) {
           releaseComposerDraftUploads(ref);
           clearComposerDraftForThread(ref);
+          forgetBox(ref);
           removeThreadDetailsExpanded(ref);
         }
         expireThreadUndos(target, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
@@ -784,6 +786,7 @@ export function useThreadActions() {
     refreshArchivedThreadsForEnvironment(threadRef.environmentId);
     releaseComposerDraftUploads(threadRef);
     clearComposerDraftForThread(threadRef);
+    forgetBox(threadRef);
     // The server deletes the thread's side chats with it.
     const cleanedSideChats = new Set<ThreadId>();
     for (const entry of entries) {
@@ -798,6 +801,7 @@ export function useThreadActions() {
       const sideChatRef = scopeThreadRef(threadRef.environmentId, entry.id);
       releaseComposerDraftUploads(sideChatRef);
       clearComposerDraftForThread(sideChatRef);
+      forgetBox(sideChatRef);
       removeThreadDetailsExpanded(sideChatRef);
     }
     clearProjectDraftThreadById(

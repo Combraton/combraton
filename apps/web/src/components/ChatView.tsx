@@ -43,7 +43,7 @@ import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
-import { useComposerSend } from "./chat/useComposerSend";
+import { draftHasNonPromptContent, useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -360,6 +360,10 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { ChatNeedsYou, ChatTop } from "../combraton/ChatTop";
+import { topLine } from "../combraton/PageHeader";
+import { useWorkflowStart } from "../combraton/WorkflowStart";
+import { StartHead, WorkflowFrame } from "../combraton/WorkflowFrame";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -3715,7 +3719,32 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
-  const onComposerSendStable = useStableCallback(onSend);
+  const isRouteThreadOnScreen = () => currentRouteThreadKeyRef.current === routeThreadKey;
+  const workflowStart = useWorkflowStart({
+    boxKey: routeThreadKey,
+    box: {
+      readText: () =>
+        isRouteThreadOnScreen()
+          ? promptRef.current
+          : (useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? ""),
+      holdsOnlyText: () =>
+        !draftHasNonPromptContent(composerDraftTarget) &&
+        composerRef.current?.hasPendingAttachments() !== true,
+      isOnScreen: isRouteThreadOnScreen,
+      write: (text) => {
+        setComposerDraftPrompt(composerDraftTarget, text);
+        if (!isRouteThreadOnScreen()) return;
+        promptRef.current = text;
+        composerRef.current?.resetCursorState({ prompt: text, cursor: text.length });
+      },
+    },
+    environmentId,
+    projectId: activeProject?.id ?? null,
+    chatId: isServerThread ? threadId : null,
+    offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
+    ownWorkspace: envMode === "worktree",
+  });
+  const onComposerSendStable = useStableCallback(workflowStart.send ?? onSend);
   const sendPreviewAnnotation = (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -4171,14 +4200,16 @@ export default function ChatView(props: ChatViewProps) {
               "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
               isElectron
                 ? cn(
-                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                    "drag-region flex min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
-                : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+                : "flex min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
+              topLine.className,
             )}
+            style={topLine.style}
           >
             {isElectron && rightPanelControlsAtRoot ? (
               <span
@@ -4188,31 +4219,42 @@ export default function ChatView(props: ChatViewProps) {
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
-            <ChatHeader
-              activeThreadEnvironmentId={activeThread.environmentId}
-              activeThreadId={activeThread.id}
-              isServerThread={isServerThread}
-              activeThreadTitle={activeThread.title}
-              activeThreadLinkOrigin={
-                activeThreadShell?.linkOrigin == null
-                  ? null
-                  : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
-              }
-              activeProject={activeProject ?? null}
-              parentThreadLink={headerParentThreadLink}
-              onOpenThread={onOpenRelatedThreadStable}
-              rightPanelOpen={inlineRightPanelOwnsTitleBar}
-              // A pop-out is pinned to its thread, so its project is a label there.
-              {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
-              {...(activeDraftLogicalProjectKey
-                ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
-                : {})}
-              {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-            />
+            <ChatTop
+              threadRef={poppedOut ? null : activeThreadRef}
+              project={activeProject ?? null}
+              oneButton={inlineRightPanelOwnsTitleBar}
+            >
+              <ChatHeader
+                activeThreadEnvironmentId={activeThread.environmentId}
+                activeThreadId={activeThread.id}
+                isServerThread={isServerThread}
+                activeThreadTitle={activeThread.title}
+                activeThreadLinkOrigin={
+                  activeThreadShell?.linkOrigin == null
+                    ? null
+                    : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
+                }
+                activeProject={activeProject ?? null}
+                parentThreadLink={headerParentThreadLink}
+                onOpenThread={onOpenRelatedThreadStable}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
+                // A pop-out is pinned to its thread, so its project is a label there.
+                {...(poppedOut
+                  ? {}
+                  : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
+                {...(activeDraftLogicalProjectKey
+                  ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
+                  : {})}
+                {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              />
+            </ChatTop>
           </header>
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
+          {embedded || poppedOut || activeThreadRef === null ? null : (
+            <ChatNeedsYou threadRef={activeThreadRef} />
+          )}
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4423,11 +4465,13 @@ export default function ChatView(props: ChatViewProps) {
                             : undefined
                         }
                       >
-                        <DraftHeroHeadline
-                          draftId={draftId}
-                          activeProjectRef={activeProjectRef}
-                          activeProjectTitle={activeProject?.title ?? null}
-                        />
+                        <StartHead isWorkflow={workflowStart.send !== null}>
+                          <DraftHeroHeadline
+                            draftId={draftId}
+                            activeProjectRef={activeProjectRef}
+                            activeProjectTitle={activeProject?.title ?? null}
+                          />
+                        </StartHead>
                       </div>
                     </div>
                   ) : null}
@@ -4441,7 +4485,8 @@ export default function ChatView(props: ChatViewProps) {
                     }
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
-                    <div className="relative">
+                    {workflowStart.panel}
+                    <WorkflowFrame start={workflowStart}>
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
@@ -4517,7 +4562,8 @@ export default function ChatView(props: ChatViewProps) {
                                 sendDisabledReason={
                                   !canOperateThread
                                     ? gt`This connection cannot change threads.`
-                                    : ((missingWorkspace && !queuedRunEdit.isEditing
+                                    : (workflowStart.sendOff ??
+                                      (missingWorkspace && !queuedRunEdit.isEditing
                                         ? gt`Workspace folder missing`
                                         : null) ??
                                       threadHandoffSendBlockReason(activeThreadShell, messages) ??
@@ -4602,6 +4648,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onPageScrollRelease={onComposerPageScrollReleaseStable}
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
+                                workflowChoice={workflowStart.choice}
                                 onSteerNextQueuedMessage={steerNextQueuedMessageStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
@@ -4694,7 +4741,7 @@ export default function ChatView(props: ChatViewProps) {
                                       : undefined
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
+                                  {...(isServerThread || workflowStart.send
                                     ? {}
                                     : {
                                         trailing: (
@@ -4728,7 +4775,7 @@ export default function ChatView(props: ChatViewProps) {
                           <ComposerBannerStack items={composerBannerItems} detached />
                         </div>
                       ) : null}
-                    </div>
+                    </WorkflowFrame>
                     <div
                       aria-hidden
                       className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"

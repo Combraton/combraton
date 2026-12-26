@@ -1,0 +1,183 @@
+import { type RefObject, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import type { Box, Point } from "./geometry.ts";
+import type { Covered } from "./stage.tsx";
+import { useDrag, useSize, useWheel } from "./use-ground.ts";
+import {
+  aroundOf,
+  coveredFor,
+  fitted,
+  freeGround,
+  readable,
+  type Size,
+  type View,
+  wholeFitted,
+  zoomed,
+} from "./view.ts";
+
+/** What a drawing shows, and which part of it matters now. */
+interface Shown {
+  /** `origin` is the middle of its first row. */
+  readonly drawing: Size & { readonly origin: Point };
+  readonly covered: Covered;
+  /** The card to show where the drawing does not fit. */
+  readonly follow: Box | null;
+  /** What each step asks the person now. A note that they write on its card answers it. */
+  readonly asked: ReadonlyMap<string, string>;
+}
+
+// "whole" is what the person asked for with Fit, and `null` is how a drawing opens. A view says which
+// point stands in the upper left corner of the ground, from the middle of the first row. So nothing
+// moves when the strip grows, a panel opens, or a card past an edge makes the drawing larger.
+type Chosen = View | "whole" | null;
+
+function viewOf(chosen: Chosen, { drawing, follow }: Shown, free: Size): View {
+  if (chosen === null) return fitted(drawing, free, readable, follow);
+  if (chosen === "whole") return wholeFitted(drawing, free);
+  return { ...chosen, x: chosen.x + drawing.origin.x, y: chosen.y + drawing.origin.y };
+}
+
+// The view that has the middle of a box `at` this point of the screen.
+const centred = ({ left, right, top, bottom }: Box, at: Point, scale: number, origin: Point) => ({
+  scale,
+  x: (left + right) / 2 - origin.x - at.x / scale,
+  y: (top + bottom) / 2 - origin.y - at.y / scale,
+});
+
+/**
+ * What of the drawing is on the screen. It is fitted by itself until the person moves or zooms it,
+ * and again after "Fit". The ground is an ordinary place that scrolls, so that touch, the keyboard
+ * and a screen reader reach every card; dragging moves it too.
+ */
+export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
+  const { drawing, asked } = shown;
+  const screen = useSize(ground);
+  const covered = coveredFor(drawing, screen, shown.covered);
+  const free = freeGround(screen, covered);
+  const { chosen, turn, choose, write, scroll, settle } = useChosen(asked);
+  const view = viewOf(chosen, shown, free);
+  const isChosen = chosen !== null && chosen !== "whole";
+  // The middle of the free ground, where the point of the view stands until the person chooses one.
+  const middle = { x: (covered.left + screen.width) / 2, y: covered.top + free.height / 2 };
+  const seen = isChosen ? { x: 0, y: 0 } : middle;
+  const around = aroundOf(view, drawing, screen, seen);
+  const from = { x: around.left - seen.x, y: around.top - seen.y };
+  const movedSince = usePlaced(ground, { ...view, turn }, screen, from, settle);
+
+  // Where the ground really stands now: the person may have scrolled it since.
+  const now = (): View => {
+    const { scrollLeft = 0, scrollTop = 0 } = ground.current ?? {};
+    const { scale } = view;
+    const { x, y } = drawing.origin;
+    const [left, top] = [scrollLeft - around.left, scrollTop - around.top];
+    return { scale, x: left / scale - x, y: top / scale - y };
+  };
+  const zoom = (by: number, at: Point = middle) => {
+    const before = now();
+    const { scale } = before;
+    choose(zoomed(before, by, { x: before.x + at.x / scale, y: before.y + at.y / scale }));
+  };
+  const scrolled = () => {
+    const isMoved = movedSince();
+    if (isMoved !== null) scroll(isMoved ? now() : null);
+  };
+  useWheel(ground, zoom, scrolled, settle);
+  return {
+    view,
+    screen,
+    around,
+    zoom,
+    fit: () => choose("whole"),
+    /** Puts a box in the middle of what is free, at a size that can be read. */
+    show: (box: Box) =>
+      choose(centred(box, middle, Math.max(view.scale, readable), drawing.origin)),
+    /** As the drawing opens. */
+    open: () => choose(null),
+    /** Nothing is fitted by itself any more: the person has the drawing under the pointer. */
+    hold: () => (isChosen ? settle() : choose(now())),
+    holdStill: (stepId: string) => write(stepId, now()),
+    drag: useDrag(ground),
+  };
+}
+
+// A note that the person writes on a card, what it answers, and what they saw when they began.
+interface Writing {
+  readonly stepId: string;
+  readonly asked: string | undefined;
+  readonly at: View;
+}
+
+// What the person has chosen to see.
+function useChosen(asked: Shown["asked"]) {
+  const [picked, setPicked] = useState<Chosen>(null);
+  // While a note is written nothing moves under the hand. After the answer it goes on as before.
+  const [writing, setWriting] = useState<Writing | null>(null);
+  // Counts what they chose. The same place chosen again puts the ground there again.
+  const [turn, setTurn] = useState(0);
+  // Where they have scrolled to, until the ground stands still. Then it is chosen.
+  const scrolledTo = useRef<View | null>(null);
+  const isWriting = writing !== null && asked.get(writing.stepId) === writing.asked;
+  const chosen = isWriting ? writing.at : picked;
+  const choose = (next: Chosen) => {
+    scrolledTo.current = null;
+    setPicked(next);
+    setWriting(null);
+    setTurn((now) => now + 1);
+  };
+  return {
+    chosen,
+    turn,
+    choose,
+    write: (stepId: string, at: View) => {
+      const isFree = chosen === null || chosen === "whole";
+      if (isFree) setWriting({ stepId, asked: asked.get(stepId), at });
+    },
+    scroll: (to: View | null) => {
+      scrolledTo.current = to;
+    },
+    settle: () => {
+      const at = scrolledTo.current;
+      if (!at) return;
+      choose(at);
+      // The field may have come into sight by itself, which is no choice.
+      if (isWriting) {
+        setPicked(picked);
+        setWriting({ ...writing, at });
+      }
+    },
+  };
+}
+
+// Scrolls the ground to where the view is, before it is painted. It answers whether the person has
+// moved it since, and `null` while the ground has a new size that is not measured yet: then the
+// browser may have moved it.
+function usePlaced(
+  ground: RefObject<HTMLElement | null>,
+  { x, y, scale, turn }: View & { readonly turn: number },
+  { width, height }: Size,
+  from: Point,
+  settle: () => void,
+) {
+  const stands = useRef({ left: 0, top: 0 });
+  // The person was still scrolling when something changed: their place comes first.
+  const stayWithThem = useEffectEvent(settle);
+  const [left, top] = [from.x + x * scale, from.y + y * scale];
+  // Another size or zoom counts too: a ground that was too small could not be scrolled that far.
+  const goal = useMemo(
+    () => ({ left, top, seenAt: `${width} ${height} ${scale} ${turn}` }),
+    [left, top, width, height, scale, turn],
+  );
+  useLayoutEffect(() => {
+    const element = ground.current;
+    if (!element) return;
+    element.scrollTo({ left: goal.left, top: goal.top, behavior: "instant" });
+    stands.current = { left: element.scrollLeft, top: element.scrollTop };
+    stayWithThem();
+  }, [ground, goal]);
+  return (): boolean | null => {
+    const element = ground.current;
+    if (element?.clientWidth !== width || element.clientHeight !== height) return null;
+    const { left: wasLeft, top: wasTop } = stands.current;
+    return Math.abs(element.scrollLeft - wasLeft) + Math.abs(element.scrollTop - wasTop) > 3;
+  };
+}

@@ -8,6 +8,7 @@ import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
@@ -16,7 +17,7 @@ import { msg } from "gt-i18n";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
-import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
+import { BACKEND_QUIT_STOP_TIMEOUT, BACKEND_READINESS_PATH } from "./DesktopBackendManager.ts";
 
 // The fields of the server's `server-runtime.json` that identify the owner of a Combraton home.
 const HomeOwnerRuntimeState = Schema.Struct({
@@ -208,15 +209,35 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
   },
 );
 
+/** Whether the recorded server still answers on its port. One that is stopping has closed it. */
+const isServing = Effect.fn("DesktopHomeOwner.isServing")(function* (owner: HomeOwner) {
+  const client = yield* HttpClient.HttpClient;
+  return yield* client.get(`http://127.0.0.1:${owner.port}${BACKEND_READINESS_PATH}`).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.as(true),
+    Effect.timeout(Duration.seconds(1)),
+    Effect.orElseSucceed(() => false),
+  );
+});
+
 /**
  * Whether this app can own its Combraton home: the lock frees within the release grace, or its owner is
  * reclaimable from SSH. Reclaim is retried because an SSH server may record itself while we wait.
+ * A server that still answers and stays is not waited for.
  */
 export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable")(function* () {
   const deadline =
     (yield* Clock.currentTimeMillis) + Duration.toMillis(HOME_OWNERSHIP_RELEASE_GRACE);
   while (yield* isHomeOwnershipLocked()) {
     if (yield* reclaimHomeFromSshServer()) return true;
+    const owner = yield* readLiveHomeOwner();
+    if (
+      Option.isSome(owner) &&
+      (yield* isServing(owner.value)) &&
+      !(yield* isYieldingSshServer(owner.value))
+    ) {
+      return false;
+    }
     if ((yield* Clock.currentTimeMillis) >= deadline) return false;
     yield* Effect.sleep(HOME_OWNERSHIP_RELEASE_POLL_INTERVAL);
   }
@@ -227,37 +248,16 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 export const unknownHomeOwnerMessage = (): string =>
   m(
     msg(
-      "Another Combraton server is using this data folder. Stop it, then open Combraton again. To run both, set another folder as COMBRATON_HOME for one of them.",
+      "Another Combraton is already using this data folder, so stop it and then open this app again.",
     ),
   );
 
-/** `baseDir` is the Combraton home itself, not its `userdata` state directory. */
-export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
-  const uninstallCommand = `combraton service uninstall --base-dir "${baseDir}"`;
-  return Option.match(owner, {
+/** One sentence for a person who opens the app while a server already serves its data folder. */
+export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
+  Option.match(owner, {
     onNone: unknownHomeOwnerMessage,
-    onSome: (owner) => {
-      const variables = {
-        pid: String(owner.pid),
-        port: String(owner.port),
-        version: owner.serverVersion ?? "",
-      };
-      if (owner.serviceManaged) {
-        return owner.serverVersion
-          ? m(
-              msg`The Combraton background service is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-            )
-          : m(
-              msg`The Combraton background service is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-            );
-      }
-      return owner.serverVersion
-        ? m(
-            msg`Another Combraton server (for example \`combraton serve\`, or one started over SSH) is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-          )
-        : m(
-            msg`Another Combraton server (for example \`combraton serve\`, or one started over SSH) is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-          );
-    },
+    onSome: ({ port }) =>
+      m(
+        msg`Combraton is already running on this data folder, so use it in your browser at http://localhost:${{ port: String(port) }}, or stop it and then open this app again.`,
+      ),
   });
-};

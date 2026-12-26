@@ -38,6 +38,7 @@ export type SettingsPath =
   | "/settings/connections"
   | "/settings/access"
   | "/settings/secrets"
+  | "/settings/telegram"
   | "/settings/maintenance"
   | "/settings/labs"
   | "/settings/about"
@@ -121,6 +122,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
   "/settings/secrets": msg("Secrets"),
+  "/settings/telegram": "Telegram",
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
@@ -173,7 +175,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     heading: msg("Connections"),
-    paths: ["/settings/connections", "/settings/access", "/settings/secrets"],
+    paths: ["/settings/connections", "/settings/access", "/settings/secrets", "/settings/telegram"],
   },
   {
     heading: msg("More"),
@@ -562,9 +564,11 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "boring-sidebar",
-    title: msg("Boring sidebar (group by project)"),
+    title: msg("Sidebar by project"),
     to: "/settings/labs",
-    searchTerms: [msg("beta folders project tree classic sidebar")],
+    searchTerms: [
+      msg("beta folders project tree classic sidebar flat list boring group by project"),
+    ],
   },
   {
     id: "thread-groups",
@@ -1548,6 +1552,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "before-a-run",
+    // oxlint-disable-next-line combraton/no-untranslated-copy -- our words are plain English everywhere
+    title: "Before a run",
+    to: "/settings/projects",
+    searchTerms: ["workflow new folder prepare command npm install copy files env"],
+  },
+  {
     id: "project-repositories",
     title: msg("Repositories"),
     to: "/settings/projects",
@@ -1700,6 +1711,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "telegram",
+    title: SETTINGS_SECTION_LABELS["/settings/telegram"],
+    to: "/settings/telegram",
+    searchTerms: ["bot phone message notify answer"],
+  },
+  {
     id: "secret-providers",
     title: msg("Secret providers"),
     to: "/settings/secrets",
@@ -1745,6 +1762,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/connections": "connections",
   "/settings/access": "connections",
   "/settings/secrets": null,
+  "/settings/telegram": null,
   "/settings/scheduled-tasks": null,
   "/settings/tools": null,
   "/settings/maintenance": null,
@@ -1902,7 +1920,7 @@ export function settingsForThisPlatform(
   return items.filter(
     (item) =>
       (isElectron || item.desktopOnly !== true) &&
-      (!item.releaseChannelOnly || isElectron || HOSTED_APP_CHANNEL !== null) &&
+      (!item.releaseChannelOnly || HOSTED_APP_CHANNEL !== null) &&
       (!item.macOnly || isMacPlatform(platform)) &&
       (!item.windowsOnly || isWindowsPlatform(platform)),
   );

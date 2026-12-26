@@ -1,0 +1,74 @@
+// Joins the examples of all lanes. Add yours to the file of your lane, not here.
+import type { WorkRow, WorkView } from "@combraton/drawing/views";
+
+import { compare } from "./compare.ts";
+import { follow } from "./follow.ts";
+import { given } from "./given.ts";
+import type { Lane } from "./lane.ts";
+import { memory } from "./memory.ts";
+import { projects } from "./projects.ts";
+import { publish } from "./publish.ts";
+import { sharedCheck } from "./shared-check.ts";
+import { start } from "./start.ts";
+import { twoPaths } from "./two-paths.ts";
+
+/** The files of examples, one for each part of the product. */
+export const lanes: readonly Lane[] = [
+  start,
+  follow,
+  compare,
+  publish,
+  memory,
+  projects,
+  twoPaths,
+  given,
+  sharedCheck,
+];
+
+const all = lanes.flatMap((lane) => lane.works);
+
+/** The examples of a piece of work, by name. The name is also its `workId`. */
+export const works: ReadonlyMap<string, WorkView> = new Map(all.map((one) => [one.workId, one]));
+
+/** The examples that are a page of the project or the start, by name. */
+export const pages: Lane["pages"] = Object.assign({}, ...lanes.map((lane) => lane.pages));
+
+/** A piece of work as a row of the sidebar, as the server would send it. */
+export const rowOf = (one: WorkView): WorkRow => {
+  const run = one.runs.at(-1);
+  const steps = one.workflow?.steps ?? [];
+  return {
+    workId: one.workId,
+    projectId: one.projectId,
+    title: one.title,
+    state: one.state,
+    stepsDone: run?.steps.filter((step) => step.state === "done").length ?? 0,
+    steps: steps.length,
+    requests: one.runs.reduce((count, { requests }) => count + requests.length, 0),
+    requestIds: one.runs.flatMap(({ requests }) => requests.map(({ requestId }) => requestId)),
+    pausedRunIds: one.runs
+      .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
+      .map(({ runId }) => runId),
+    now: run?.now ?? "",
+    updatedAt: "2026-12-24T10:40:00.000Z",
+    archived: false,
+    startedFromChat: one.startedFromChat?.chatId ?? null,
+    chats: (run?.steps ?? []).flatMap(({ stepId, chatId, state, endedAt }) =>
+      chatId === null
+        ? []
+        : [
+            {
+              stepId,
+              chatId,
+              state,
+              endedAt,
+              name: steps.find(({ id }) => id === stepId)?.name ?? stepId,
+            },
+          ],
+    ),
+    heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
+  };
+};
+
+/** The rows of all examples. */
+export const rows: readonly WorkRow[] = all.map(rowOf);

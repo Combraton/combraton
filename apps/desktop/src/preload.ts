@@ -35,7 +35,10 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   );
 }
 
-exposeClerkBridge({ passkeys: true });
+// Upstream's sign-in bridge. Combraton's build names no account service, so it is left out.
+if (__COMBRATON_BUILD_CONNECT_CONFIG__ !== null) {
+  exposeClerkBridge({ passkeys: true });
+}
 
 // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
 try {
@@ -610,3 +613,11 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     },
   },
 } satisfies DesktopBridge);
+
+// What Combraton's own pages tell the app, beside what the upstream bridge offers.
+contextBridge.exposeInMainWorld("combratonDesktop", {
+  setWorkCounts: (counts: { readonly atWork: number; readonly waiting: number }) =>
+    ipcRenderer.invoke(IpcChannels.SET_WORK_COUNTS_CHANNEL, counts),
+  setUnsaved: (places: readonly string[]) =>
+    ipcRenderer.invoke(IpcChannels.SET_UNSAVED_CHANNEL, places),
+});

@@ -16,6 +16,8 @@ export const ChatCanvasContext = createContext<{
   layout: ReturnType<typeof resolveChatCanvasLayout>;
   previewKey: string | null;
   measureDetailsCard: (measurement: DetailsCardMeasurement) => void;
+  /** Tells how high a row above the timeline is, so that the details card stays below it. */
+  measureHead?: (head: number) => void;
   detailsCardTopInset: number;
   /** Where an inline card sits when nothing overlaps it; null when the canvas is too narrow. */
   preferredDetailsCard: ReturnType<typeof resolveThreadDetailsCardLayout>;

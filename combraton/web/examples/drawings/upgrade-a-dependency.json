@@ -1,0 +1,81 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Safe dependency upgrade",
+  "summary": "Claude Code reads how the dependency is used, Codex makes the upgrade, Claude Code reviews it, tests prove it, then you decide whether to keep it.",
+  "useWhen": "Pick this when you need to upgrade any library or package and want the change checked by a review and the test suite before you accept it.",
+  "blanks": [
+    {
+      "id": "dependency",
+      "ask": "Which dependency should be upgraded, and to which version?",
+      "example": "react from 18.2.0 to 18.3.1"
+    },
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Map how the dependency is used",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Find every place in the project that imports, calls or configures {{dependency}}. Note the APIs used, any deprecated or removed calls in the target version's changelog, and any config that depends on the current version. Do not edit anything.",
+      "gives": "how it is used today",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Upgrade the dependency",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Upgrade {{dependency}} in the package manifest and lockfile. Update the code and config the upgrade breaks, based on the notes from the previous step. Change only what the upgrade requires; leave unrelated code alone.",
+      "gives": "the upgraded code",
+      "after": ["read"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the upgrade",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check the change for {{dependency}}. Confirm the version bump is complete, every breaking change in the changelog is handled, no unrelated edits were made, and no API is still called in its old form. Report any problem; do not edit files.",
+      "gives": "reviewed upgrade",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run the tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Your decision",
+      "question": "Keep this upgrade?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "end"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

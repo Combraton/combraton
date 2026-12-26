@@ -97,10 +97,15 @@ import {
 } from "./folderDrop";
 import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@combraton-base/shared/model";
+import { QuestionPlace, useAskingStep } from "../../combraton/AgentQuestion";
+import { useStepWords } from "../../combraton/stepBox";
+import { useGoalWords } from "../../combraton/WorkflowFrame";
+import { boxOffers } from "../../combraton/workflowBox";
 import { USAGE_LIMITS_COMMAND } from "@combraton-base/shared/usageLimits";
 import {
   lazy,
   memo,
+  type ReactNode,
   Suspense,
   use,
   useEffect,
@@ -453,6 +458,8 @@ export interface ChatComposerHandle {
   stepReasoningEffort: (direction: 1 | -1) => void;
   toggleModelPicker: () => void;
   openControl: (command: KeybindingCommand) => void;
+  /** Ours: whether the control of a key is in sight. With Workflow some are not. */
+  offers?: (control: Parameters<typeof boxOffers>[1]) => boolean;
   isModelPickerOpen: () => boolean;
   isVoiceInputActive: () => boolean;
   /** Stops the running turn through the visible Stop button; false when none is mounted. */
@@ -601,6 +608,8 @@ export interface ChatComposerProps {
     | undefined;
 
   onCompactContext: () => void;
+  /** Our choice between one agent and a workflow. */
+  workflowChoice?: ReactNode;
   onSend: (
     e?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
@@ -792,6 +801,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     onPageScrollRelease,
     onCompactContext,
     onSend,
+    workflowChoice,
     onSteerNextQueuedMessage,
     captureDetachedSend,
     onResume,
@@ -1574,7 +1584,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
-  const showComposerTopDrawer = pendingUserInputs.length > 0;
+  const askingStep = useAskingStep(routeThreadRef, activePendingUserInput);
+  const showComposerTopDrawer = pendingUserInputs.length > 0 && askingStep?.isAbove !== true;
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile;
   const showComposerAttachAction =
     fileStagingLimit !== null &&
@@ -2627,7 +2638,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
-          setIsComposerModelPickerOpen(true);
+          setIsComposerModelPickerOpen(boxOffers(composerFormRef.current, "model"));
         }
         return;
       }
@@ -3171,8 +3182,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   // After /clear the next message starts a fresh session that cannot see what the suggestion refers to.
   const freshSessionArmed = useFreshSessionArmed(scopedThreadKey(routeThreadRef));
+  const goalWords = useGoalWords();
+  const stepWords = useStepWords({
+    environmentId,
+    chatId: activeThreadId,
+    chosen: selectedInstanceId,
+    atWork: activeThread?.modelSelection.instanceId,
+    send: resolveComposerDispatchMode({
+      running: phase === "running" || phase === "connecting",
+      alternateModifier: false,
+      activeTurnDefault: followUpBehavior,
+      canSteer,
+    }),
+  });
   // Offered only where the default placeholder would show, so it never hides a pending question.
   const offeredPromptSuggestion =
+    goalWords === null &&
     phase !== "running" &&
     !isSendBusy &&
     !freshSessionArmed &&
@@ -4493,6 +4518,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         focusComposer();
         return true;
       },
+      offers: (control) => boxOffers(composerFormRef.current, control),
       openModelPicker: openModelPickerStable,
       stepReasoningEffort: (direction) => {
         if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
@@ -4904,28 +4930,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
           {showComposerTopDrawer ? (
-            <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
-                {pendingUserInputs.length > 0 ? (
-                  <ComposerPendingUserInputPanel
-                    pendingUserInputs={pendingUserInputs}
-                    cwd={gitCwd ?? undefined}
-                    threadRef={routeThreadRef}
-                    disabled={!canOperateThread}
-                    respondingRequestIds={
-                      activePendingIsResponding && activePendingUserInput
-                        ? [...respondingRequestIds, activePendingUserInput.requestId]
-                        : respondingRequestIds
-                    }
-                    answers={activePendingDraftAnswers}
-                    questionIndex={activePendingQuestionIndex}
-                    onToggleOption={onSelectActivePendingUserInputOption}
-                    onAdvance={onAdvanceActivePendingUserInput}
-                    onDismiss={onDismissActivePendingUserInput}
-                  />
-                ) : null}
-              </ComposerBanner.Root>
-            </ComposerBanner.Attachment>
+            <QuestionPlace step={askingStep}>
+              {pendingUserInputs.length > 0 ? (
+                <ComposerPendingUserInputPanel
+                  pendingUserInputs={pendingUserInputs}
+                  cwd={gitCwd ?? undefined}
+                  threadRef={routeThreadRef}
+                  disabled={!canOperateThread}
+                  respondingRequestIds={
+                    activePendingIsResponding && activePendingUserInput
+                      ? [...respondingRequestIds, activePendingUserInput.requestId]
+                      : respondingRequestIds
+                  }
+                  answers={activePendingDraftAnswers}
+                  questionIndex={activePendingQuestionIndex}
+                  onToggleOption={onSelectActivePendingUserInputOption}
+                  onAdvance={onAdvanceActivePendingUserInput}
+                  onDismiss={onDismissActivePendingUserInput}
+                />
+              ) : null}
+            </QuestionPlace>
           ) : null}
         </ComposerBanner.Column>
         <ComposerStashBadge
@@ -4987,7 +5011,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       {offeredPromptSuggestion}
                     </span>
                   ) : (
-                    gt`Ask anything...`
+                    (goalWords ?? stepWords ?? gt`Ask anything...`)
                   )}
                 </button>
                 {collapsedComposerImagePreviews}
@@ -5181,14 +5205,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         : activePendingProgress
                           ? isChoiceOnlyPendingQuestion
                             ? gt`Choose an option above`
-                            : activePendingProgress.activeQuestion?.options.length === 0
+                            : activePendingProgress.activeQuestion?.options.length === 0 ||
+                                askingStep !== null
                               ? gt`Type your answer`
                               : gt`Type your own answer, or leave this blank to use the selected option`
                           : projectSelectionRequired
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : (goalWords ??
+                                offeredPromptSuggestion ??
+                                stepWords ??
+                                m(DEFAULT_COMPOSER_PLACEHOLDER))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (
@@ -5289,6 +5317,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {workflowChoice ? <div className="me-2">{workflowChoice}</div> : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

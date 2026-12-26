@@ -618,10 +618,11 @@ export const makeFakeCodexClient = Effect.fn("CodexFakeClient.make")(function* (
     notify: (method, payload) => dispatchNotify(method, payload),
     handleServerRequest: (method, handler) =>
       Effect.sync(() => {
-        requestHandlers.set(
-          method,
-          handler as (params: unknown) => Effect.Effect<unknown, CodexError.CodexAppServerError>,
-        );
+        const handle = handler as (
+          payload: unknown,
+          raw: unknown,
+        ) => Effect.Effect<unknown, CodexError.CodexAppServerError>;
+        requestHandlers.set(method, (params) => handle(params, params));
       }),
     handleServerNotification: (method, handler) =>
       Effect.sync(() => {

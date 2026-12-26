@@ -1,30 +1,38 @@
 # Combraton
 
 Combraton is an app for running coding agents, built on T3 Code v0.1.17 (MIT licence), which is copied here.
-It runs on your computer and opens in the browser. Today it is a normal agent chat: T3 Code under our name,
-with its own data folder and no contact with the T3 team.
-The plan is to show the same work as an easy drawing. **The drawing does not exist yet.**
-[design.md](combraton/docs/design.md) says what it will be.
-The drawing is for a person to see and understand the work. That decides every choice about it.
+It runs on your computer and opens in the browser. It has its own data folder and no contact with the T3 team.
+
+Combraton shows an agent chat, and the same work as a drawing: steps, checks, loops and questions to the
+person. All six stages are built, and there is no release yet. An agent or a template makes the drawing, real
+agents run it, a finished step can start a second path, one path can be merged, and a receipt says what was
+proved. Agents share the memory of the project.
+[design.md](combraton/docs/design.md) says why it is built this way. The drawing is for a person to see and
+understand the work. That decides every choice about it.
 
 ## Where things are
 
-| Path                         | What it holds                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `combraton/brand/`           | Our mark, version and credit line                                                    |
-| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                       |
-| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                               |
-| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void |
-| `apps/server/src/combraton/` | Our code inside T3's server                                                          |
-| `apps/web/src/combraton/`    | Our code inside T3's web app                                                         |
-| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                         |
-| `docs/`, `skills/`           | T3 Code's own pages and skill                                                        |
-| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                               |
+| Path                         | What it holds                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `combraton/drawing/`         | What a drawing and its steps are, the checker, and every call between page and server |
+| `combraton/runner/`          | Runs the steps of a drawing, and says after each event what comes next                |
+| `combraton/memory/`          | What agents and the person keep, shared by every agent of a project                   |
+| `combraton/server/`          | Answers the calls of the page: works, runs, receipts                                  |
+| `combraton/web/`             | The drawing on screen                                                                 |
+| `combraton/telegram/`        | Questions and news in the person's own Telegram bot                                   |
+| `combraton/brand/`           | Our mark, version and credit line                                                     |
+| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                        |
+| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                                |
+| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void  |
+| `apps/server/src/combraton/` | Our code inside T3's server                                                           |
+| `apps/web/src/combraton/`    | Our code inside T3's web app                                                          |
+| `apps/`, `packages/`         | T3 Code. We ship `apps/server`, `apps/web` and, as a Mac app, `apps/desktop`          |
+| `docs/`, `skills/`           | T3 Code's own pages and skill                                                         |
+| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                                |
 
-Planned folders, not there yet: `combraton/drawing/` (what a drawing and its steps are, and the checker),
-`combraton/runner/` (runs the steps), `combraton/memory/`, `combraton/server/` and `combraton/web/` (the screen).
-A new kind of step will start in `combraton/drawing/`.
-[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
+A new kind of step starts in `combraton/drawing/`.
+[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more. A new call between page and server is one
+line in `combraton/drawing/src/views/calls.ts` and one in `combraton/server/src/handlers.ts`.
 
 ## Three ways to hurt yourself
 
@@ -48,6 +56,8 @@ pnpm dev --home-dir <new folder>          # development server, open the pairing
 pnpm exec vp run --filter combraton build        # build what we ship: the server with the web app in it
 node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
 pnpm combraton:check                      # our checks, a few seconds
+pnpm combraton:clicks                     # after a build: a person's journeys in a browser
+pnpm combraton:desktop                    # build Combraton.app, the Mac app (Apple chip)
 pnpm run check:changed origin/upstream-renamed    # format, types, lint, unused code and tests for what we changed
 pnpm exec vp test run combraton/upstream/rename.test.ts     # one test file
 pnpm exec vp run --filter './combraton/*' test              # the tests of our packages

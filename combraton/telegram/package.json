@@ -1,0 +1,20 @@
+{
+  "name": "@combraton/telegram",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@combraton/drawing": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@combraton-base/shared": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

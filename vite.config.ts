@@ -1,7 +1,6 @@
 import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
 import * as NodeURL from "node:url";
-import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
 import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 import legacyMockSoupAllowlist from "./oxlint-plugin-combraton/legacy-mock-soup-allowlist.json" with { type: "json" };
@@ -82,12 +81,7 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
     "Pick a glyph by meaning from PullRequestGlyph in apps/web/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
 };
 
-// Vite+ supports remote configuration before its published types include it.
-const cacheUrl = remoteCacheUrl(import.meta.dirname);
-const taskCacheConfig = {
-  scripts: false,
-  ...(cacheUrl ? { remote: { url: cacheUrl } } : {}),
-};
+const taskCacheConfig = { scripts: false };
 
 // Every Effect diagnostic is listed: an unlisted one runs at its upstream default.
 const EFFECT_RULES = {
@@ -788,6 +782,11 @@ export default defineConfig({
         files: ["combraton/**", "apps/server/src/combraton/**", "apps/web/src/combraton/**"],
         excludeFiles: ["**/*.test.{ts,tsx}"],
         rules: { "eslint/max-lines-per-function": ["error", { max: 50 }] },
+      },
+      {
+        // An answer in a workflow file says what happens "then". Nobody awaits it.
+        files: ["combraton/**", "apps/server/src/combraton/**", "apps/web/src/combraton/**"],
+        rules: { "unicorn/no-thenable": "off" },
       },
       {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.

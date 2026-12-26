@@ -1530,7 +1530,8 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
           }),
         );
         if (result._tag !== "loaded") return result;
-        if (!keepPaging || page.nextCursor === null) return { _tag: "loaded" } as const;
+        const onePage = workAnchorId !== undefined && range?.detach === true;
+        if (!keepPaging || onePage || page.nextCursor === null) return { _tag: "loaded" } as const;
         if (nextBudget !== null) continuationBudget = nextBudget;
         requestCursor = activeCursor = fetchCursor = page.nextCursor;
       }

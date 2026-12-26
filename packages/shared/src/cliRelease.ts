@@ -9,6 +9,11 @@ const CLI_RELEASE_REPOSITORY = OUR_REPOSITORY;
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "COMBRATON_RELEASE_BASE_URL";
+/**
+ * False while we publish no `combraton` package on npm, so anyone can take the name: nothing may
+ * ask npm for it or start an installed copy of it. Set it to true with the first publish.
+ */
+export const NPM_PACKAGE_PUBLISHED: boolean = false;
 
 // Keep archive keys aligned with the Linux matrix, Windows ARM64 build, and cli_archive rows in release.yml,
 // and with the SSH runner's host check in packages/ssh/src/tunnel.ts.

@@ -1,0 +1,5 @@
+/* The line of a command that failed, in the chat of a step. Its words are red already. */
+[data-command-failed] > :first-child {
+  border-radius: var(--radius-md);
+  background-color: var(--error-surface);
+}

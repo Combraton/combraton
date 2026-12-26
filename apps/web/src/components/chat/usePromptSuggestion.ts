@@ -1,6 +1,7 @@
 import type { EnvironmentId, OrchestrationV2Run, RunId } from "@combraton-base/contracts";
 import { useSyncExternalStore } from "react";
 
+import { useDrawingWaits } from "../../combraton/allWork";
 import type { Thread } from "../../types";
 import { useServerConfigs } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
@@ -28,7 +29,7 @@ export function promptSuggestionToAccept(suggestion: string | null, draft: strin
 
 /**
  * The provider's predicted next prompt, while the run that produced it is the thread's latest
- * completed run and Escape has not dismissed it.
+ * completed run and Escape has not dismissed it. Quiet while the drawing of the chat asks something.
  */
 export function usePromptSuggestion(
   environmentId: EnvironmentId,
@@ -47,7 +48,8 @@ export function usePromptSuggestion(
       : null,
   );
   const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed);
-  const offered = offeredPromptSuggestion(data, thread?.latestRun, runs);
+  const waits = useDrawingWaits(environmentId, thread?.id);
+  const offered = waits ? null : offeredPromptSuggestion(data, thread?.latestRun, runs);
   return {
     suggestion:
       offered && !dismissed.has(dismissKey(environmentId, offered.runId)) ? offered.text : null,

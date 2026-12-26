@@ -1,0 +1,71 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Add health endpoint",
+  "summary": "Codex adds the health endpoint and its tests. Claude Code reviews the change, the test command proves it works, then you decide whether to keep it.",
+  "useWhen": "Pick this when you want a small, tested addition to an Express API.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Add the health check",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Read the Express app to learn its routing, structure and test setup. Add a GET /health endpoint that returns status 200 with a small JSON body such as {\"status\":\"ok\"}, following the existing conventions. Keep it free of authentication unless the project requires it, and do not expose secrets or internal details. Add tests for the status code and response body using the existing test framework. If there is none, add a minimal one and make the project's test script run it.",
+      "gives": "endpoint and tests",
+      "after": []
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the change",
+      "agent": "claude",
+      "brief": "Check that GET /health is wired into the app, follows the project's conventions, needs no unintended authentication and leaks no internal details. Check that the tests really call the endpoint and assert the status code and body, and that the test command runs them. Send it back with specific problems if anything is wrong.",
+      "files": "reads",
+      "gives": "reviewed change",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Prove the tests pass",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Decide whether to keep",
+      "question": "The health endpoint is reviewed and the tests pass. Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    },
+    {
+      "from": "tests",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

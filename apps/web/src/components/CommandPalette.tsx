@@ -269,6 +269,8 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+import { useHeldChats } from "../combraton/allWork";
+import { inOurOrder, useSearchGroups } from "../combraton/searchGroups";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -438,7 +440,7 @@ function CommandPaletteDialog(props: {
             ? gt`Search project contents`
             : gt`Command palette`
       }
-      className={cn("overflow-hidden", props.mode === "content" && "h-105")}
+      className={cn("overflow-hidden", props.mode === "content" ? "h-105" : "max-h-130")}
       data-command-palette="true"
       data-palette-mode={props.mode}
       data-testid="command-palette"
@@ -544,8 +546,8 @@ function OpenCommandPaletteDialog(props: {
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
-  const boringSidebarEnabled = useClientSettings((settings) =>
-    settings.labsWarningAccepted ? settings.boringSidebarEnabled : null,
+  const sidebarByProjectEnabled = useClientSettings((settings) =>
+    settings.labsWarningAccepted ? settings.sidebarByProjectEnabled : null,
   );
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
@@ -1181,8 +1183,11 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
+  // The chats of a workflow's steps stand under their work; a search still finds them.
+  const stepChats = useHeldChats();
   const recentThreadItems = allThreadItems
     .filter((item) => item.value !== activeThreadValue)
+    .filter((item) => !stepChats.has(item.value.slice("thread:".length)))
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
@@ -1598,13 +1603,13 @@ function OpenCommandPaletteDialog(props: {
         searchTerms: ["new thread", "chat", "create", "draft"],
         title: (
           <T>
-            New thread in{" "}
+            New chat in{" "}
             <span className="font-semibold">
               <Var>{activeProjectTitle}</Var>
             </span>
           </T>
         ),
-        searchTitle: gt`New thread in ${{ project: activeProjectTitle }}`,
+        searchTitle: gt`New chat in ${{ project: activeProjectTitle }}`,
         icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
         shortcutCommand: "chat.newLocal",
         run: async () => {
@@ -1622,7 +1627,7 @@ function OpenCommandPaletteDialog(props: {
       kind: "submenu",
       value: "action:new-thread-in",
       searchTerms: ["new thread", "project", "pick", "choose", "select"],
-      title: gt`New thread in...`,
+      title: gt`New chat in...`,
       icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
       addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt`Projects`, items: projectThreadItems }],
@@ -1634,7 +1639,7 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:new-thread-without-project",
       searchTerms: ["new thread", "no project", "without project", "none", "chat"],
-      title: gt`New thread without a project`,
+      title: gt`New chat without a project`,
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
       run: () => startScratchThread(scratchTargetEnvironmentId),
@@ -1989,19 +1994,21 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push(themeEditorItem);
 
-  if (boringSidebarEnabled !== null) {
+  if (sidebarByProjectEnabled !== null) {
     actionItems.push({
       kind: "action",
       value: "action:toggle-boring-sidebar",
-      title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
+      title: sidebarByProjectEnabled
+        ? gt`Show the sidebar as one flat list`
+        : gt`Show the sidebar by project`,
       searchTerms: [
         "toggle boring sidebar",
         "group by project",
         "project folders",
-        gt`Boring sidebar (group by project)`,
+        gt`Sidebar by project`,
       ],
       icon: <FolderIcon className={ITEM_ICON_CLASS} />,
-      run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
+      run: () => updateClientSettings({ sidebarByProjectEnabled: !sidebarByProjectEnabled }),
     });
   }
 
@@ -2189,7 +2196,11 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const ownGroups = useSearchGroups(deferredQuery.trim(), contextualProjectRef);
+  const rootGroups = [
+    ...buildRootGroups({ actionItems, recentThreadItems }, messages),
+    ...ownGroups,
+  ];
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -2268,7 +2279,7 @@ function OpenCommandPaletteDialog(props: {
     messages,
   );
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
-  const filteredGroups = searchedGroups.map((group) => {
+  const filteredGroups = inOurOrder(searchedGroups).map((group) => {
     if (group.value !== NEW_THREAD_IN_GROUP) return group;
     const jumpItems = new Map(
       enumerateCommandPaletteItems(
@@ -3777,9 +3788,9 @@ function OpenCommandPaletteDialog(props: {
                       emptyStateMessage: gt`Press Enter to create this folder and add it as a project.`,
                     }
                   : isThreadSearchPending
-                    ? { emptyStateMessage: gt`Searching thread messages…` }
+                    ? { emptyStateMessage: gt`Searching chat messages…` }
                     : isThreadSearchFailed
-                      ? { emptyStateMessage: gt`Couldn't search thread messages.` }
+                      ? { emptyStateMessage: gt`Couldn't search chat messages.` }
                       : {})}
         />
       </CommandPaletteThreadQueryContext>

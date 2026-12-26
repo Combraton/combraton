@@ -17,11 +17,14 @@ import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopEx
 import { makeComponentLogger } from "./DesktopObservability.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
+import { quitQuestion } from "./unsavedChanges.ts";
 
 export class DesktopLifecycleRelaunchError extends Schema.TaggedError<DesktopLifecycleRelaunchError>()(
   "DesktopLifecycleRelaunchError",
@@ -45,10 +48,12 @@ export type DesktopLifecycleRuntimeServices =
 
 type DesktopLifecycleRegistrationServices =
   | DesktopLifecycleRuntimeServices
+  | ElectronDialog.ElectronDialog
+  | ElectronPowerMonitor.ElectronPowerMonitor
   | ElectronWindow.ElectronWindow;
 
 /**
- * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronTheme | ElectronWindow
+ * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronDialog | ElectronPowerMonitor | ElectronTheme | ElectronWindow
  */
 export class DesktopLifecycle extends Context.Service<
   DesktopLifecycle,
@@ -112,6 +117,10 @@ const requestDesktopShutdownAndWait = Effect.fn("desktop.lifecycle.requestShutdo
 interface QuitState {
   phase: "running" | "waiting" | "allowed";
   waitingSinceNanos: bigint;
+  /** The question before a quit is open, or was answered with "Quit". */
+  question: "notAsked" | "asking" | "agreed";
+  /** How many times in the last minute the Mac said that it logs out or shuts down. */
+  systemEnds: number;
 }
 
 // Longer than a backend's stop budget (SIGTERM, 5s grace, SIGKILL, 1s wait),
@@ -145,12 +154,52 @@ const exitIfShutdownStalled = Effect.fn("desktop.lifecycle.exitIfShutdownStalled
   yield* electronApp.exit(0);
 });
 
+// A log out, restart or shut down must not wait for our question. It can be cancelled, and no news
+// of that comes, so what the Mac said counts for a minute.
+const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
+  quit.systemEnds += 1;
+  yield* Effect.sleep("1 minute");
+  quit.systemEnds -= 1;
+});
+
+const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
+  quit.systemEnds === 0 &&
+  quit.question !== "agreed" &&
+  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved).length > 0);
+
+/** Asks whether to quit on runs at work and unsaved changes. A yes quits again, and that one goes through. */
+const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
+  const electronDialog = yield* ElectronDialog.ElectronDialog;
+  const state = yield* DesktopState.DesktopState;
+  quit.question = "asking";
+  // The quit shortcut made the windows invisible before it asked the app to quit.
+  const electronWindow = yield* ElectronWindow.ElectronWindow;
+  yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
+  const { response } = yield* (
+    electronDialog
+      .showMessageBox(
+        quitQuestion((yield* Ref.get(state.workCounts)).atWork, yield* Ref.get(state.unsaved)),
+      )
+      // A question that cannot be shown must not keep the app from quitting.
+      .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
+  );
+  quit.question = response === 0 ? "agreed" : "notAsked";
+  if (response === 0) return yield* (yield* ElectronApp.ElectronApp).quit;
+  if ((yield* Ref.get(state.unsaved)).length === 0) return;
+  // A window that was closed on a Mac is only hidden, and that is where the person can save.
+  const main = yield* electronWindow.main;
+  if (Option.exists(main, (window) => !window.isVisible())) {
+    yield* (yield* DesktopWindow.DesktopWindow).activate;
+  }
+});
+
 function handleBeforeQuit(
   event: Electron.Event,
   runEffect: <A, E>(
     effect: Effect.Effect<A, E, DesktopLifecycleRegistrationServices>,
   ) => Promise<A>,
   quit: QuitState,
+  state: DesktopState.DesktopState["Service"],
 ): void {
   if (quit.phase === "allowed") {
     void runEffect(
@@ -166,6 +215,10 @@ function handleBeforeQuit(
   event.preventDefault();
   if (quit.phase === "waiting") {
     void runEffect(exitIfShutdownStalled(quit, "before-quit"));
+    return;
+  }
+  if (needsQuestion(quit, state)) {
+    if (quit.question === "notAsked") void runEffect(askBeforeQuit(quit));
     return;
   }
   void runEffect(
@@ -270,8 +323,14 @@ export const make = DesktopLifecycle.of({
     const electronTheme = yield* ElectronTheme.ElectronTheme;
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
     const context = yield* Effect.context<DesktopLifecycleRegistrationServices>();
+    const state = yield* DesktopState.DesktopState;
     const runEffect = Effect.runPromiseWith(context);
-    const quit: QuitState = { phase: "running", waitingSinceNanos: 0n };
+    const quit: QuitState = {
+      phase: "running",
+      waitingSinceNanos: 0n,
+      question: "notAsked",
+      systemEnds: 0,
+    };
     yield* electronTheme.onUpdated(() => {
       void runEffect(
         desktopWindow.syncAppearance.pipe(Effect.withSpan("desktop.lifecycle.themeUpdated")),
@@ -297,8 +356,17 @@ export const make = DesktopLifecycle.of({
       );
     });
     yield* electronApp.on("before-quit", (event: Electron.Event) => {
-      handleBeforeQuit(event, runEffect, quit);
+      handleBeforeQuit(event, runEffect, quit, state);
     });
+    // Electron offers this only once the app is ready, and registration comes before that.
+    const powerMonitor = yield* ElectronPowerMonitor.ElectronPowerMonitor;
+    yield* electronApp.whenReady.pipe(
+      Effect.andThen(
+        powerMonitor.onSimpleEvent("shutdown", () => void runEffect(noteSystemEnd(quit))),
+      ),
+      Effect.ignore({ log: true }),
+      Effect.forkScoped({ startImmediately: true }),
+    );
     yield* electronApp.on("activate", () => {
       void runEffect(
         Effect.gen(function* () {

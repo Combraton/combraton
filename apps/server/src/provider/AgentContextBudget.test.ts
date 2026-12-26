@@ -15,6 +15,7 @@ import * as Stream from "effect/Stream";
 import { McpSchema, McpServer } from "effect/ai";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { layerEmptyMemory } from "../combraton/memoryTestkit.ts";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
@@ -308,6 +309,7 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
+  Layer.provide(layerEmptyMemory),
 );
 
 const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf8");
@@ -338,20 +340,20 @@ const codexAdditionalContext = () =>
 
 it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
   // Claude Code loads these tools up front instead of behind ToolSearch, outside this budget.
-  it.effect(
-    "only combraton_background_wait, request_secret, and send_to_user ask Claude Code to load them up front",
-    () =>
-      Effect.gen(function* () {
-        const mcp = yield* McpServer.McpServer;
-        const alwaysLoad = mcp.tools
-          .filter(({ tool }) => tool._meta?.["anthropic/alwaysLoad"] !== undefined)
-          .map(({ tool }) => [tool.name, tool._meta]);
-        expect(alwaysLoad).toEqual([
-          ["combraton_background_wait", { "anthropic/alwaysLoad": true }],
-          ["request_secret", { "anthropic/alwaysLoad": true }],
-          ["send_to_user", { "anthropic/alwaysLoad": true }],
-        ]);
-      }),
+  it.effect("only these tools ask Claude Code to load them up front", () =>
+    Effect.gen(function* () {
+      const mcp = yield* McpServer.McpServer;
+      const alwaysLoad = mcp.tools
+        .filter(({ tool }) => tool._meta?.["anthropic/alwaysLoad"] !== undefined)
+        .map(({ tool }) => [tool.name, tool._meta]);
+      expect(alwaysLoad).toEqual([
+        ["combraton_background_wait", { "anthropic/alwaysLoad": true }],
+        ["request_secret", { "anthropic/alwaysLoad": true }],
+        ["send_to_user", { "anthropic/alwaysLoad": true }],
+        ["memory_ask", { "anthropic/alwaysLoad": true }],
+        ["memory_note", { "anthropic/alwaysLoad": true }],
+      ]);
+    }),
   );
 
   it.effect("serves no tool that reports to the upstream team", () =>
@@ -392,10 +394,7 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
         ),
       };
 
-      expect(
-        measured,
-        "Set agentContextBudget.json to the measured values. Before you cut text to fit, run the evals that cover it (evals/README.md).",
-      ).toEqual(budget);
+      expect(measured, "Set agentContextBudget.json to the measured values.").toEqual(budget);
     }),
   );
 });

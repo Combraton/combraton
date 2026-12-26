@@ -39,6 +39,7 @@ import {
 } from "../provider/Drivers/ClaudeHome.ts";
 import { readClaudeUserSettings } from "../provider/Drivers/ClaudeSkills.ts";
 import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
+import { pinnedSettings, placeOfSettings } from "../combraton/agentsMiniMaxStart.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 
@@ -299,9 +300,14 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       "Failed to encode Claude CLI settings.",
     );
     // The user's settings can hold credentials; a file keeps them out of the process list.
-    const settingsArgument = investigate
+    const inFile = investigate || pinnedSettings(claudeSettings) !== undefined;
+    const settingsArgument = inFile
       ? yield* fileSystem
-          .makeTempFileScoped({ prefix: "combraton-claude-settings-", suffix: ".json" })
+          .makeTempFileScoped({
+            prefix: "combraton-claude-settings-",
+            suffix: ".json",
+            ...placeOfSettings(claudeSettings),
+          })
           .pipe(
             Effect.tap((filePath) => fileSystem.writeFileString(filePath, settingsJson)),
             Effect.mapError((cause) =>

@@ -4,9 +4,16 @@
   "rules": { "types": "off", "nsTypes": "off" },
   // These executables are supplied by the OS or installed separately from npm.
   "ignoreBinaries": ["eas", "file", "mkfifo", "pkill", "pkg-config", "plutil", "sips"],
-  // Only upstream's phone apps used some exports of these files. The code stays until it is removed
-  // together with what else only the phone used.
+  // Only code we removed used some exports of these files: upstream's phone apps, relay, evals,
+  // `install` and `uninstall`. The files stay as upstream has them.
   "ignoreIssues": {
+    "apps/server/src/cli/update.ts": ["exports"],
+    "apps/server/src/cli/invocation.ts": ["exports"],
+    "apps/server/src/orchestration-v2/PullRequestSyncReactor.ts": ["exports"],
+    "apps/server/src/process/windowsVerbatimSpawn.ts": ["exports"],
+    "packages/shared/src/dpop.ts": ["exports"],
+    "packages/shared/src/hostRequest.ts": ["exports"],
+    "packages/shared/src/relayJwt.ts": ["exports"],
     "packages/client-runtime/src/connection/routes.ts": ["exports"],
     "packages/client-runtime/src/errors/translatable.ts": ["exports"],
     "packages/client-runtime/src/issueLinks.ts": ["exports"],
@@ -91,6 +98,10 @@
     "packages/source-control-core/src/shared/definition.ts": ["exports"],
   },
   "workspaces": {
+    "combraton/*": {
+      // A package of ours is there, with what it may depend on, before all of its code is.
+      "ignoreDependencies": ["@combraton/.+", "effect", "@effect/vitest"],
+    },
     ".": {
       // Keep vendored reference repositories outside the root project.
       "project": ["*.{js,mjs,cjs,ts,mts,cts}", ".github/**/*.cjs"],
@@ -98,10 +109,6 @@
         // scripts/i18n-untranslated.ts passes it to `vp lint --config`.
         "vite.i18n-audit.config.ts",
       ],
-    },
-    "evals": {
-      // The grader loads these answers by path, as the server loads a definitions file.
-      "entry": ["workflow-authoring/fixtures/*.ts"],
     },
     "scripts": {
       // Knip loads its preprocessor through a CLI option; native verification and
@@ -206,30 +213,13 @@
       // reports an entire component module when nothing imports it.
       "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
     },
+    "combraton/web": {
+      // The examples page, its settings and its picture script run on their own.
+      "entry": ["examples/main.tsx", "examples/picture.ts", "examples/vite.config.ts"],
+    },
     "apps/docs": {
       // The blume CLI loads its config and component overrides by file name.
       "entry": ["blume.config.ts!", "components.ts!"],
-    },
-    "infra/task-cache": {
-      "ignore": ["vendor/**"],
-      // The bootstrap and Vite+ hook are loaded by shell/package configuration.
-      "entry": [
-        "alchemy.run.ts!",
-        "scripts/install.ts",
-        "scripts/install-ci.ts",
-        "src/runHook.ts",
-        "src/flush.ts",
-        "src/nativeRunHook.js",
-        "src/preload.mjs",
-      ],
-    },
-    "infra/state-key": {
-      "entry": ["alchemy.run.ts!"],
-    },
-    "infra/relay": {
-      // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
-      "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],
-      "vitest": { "entry": ["{src,stories}/**/*.{test,story}.ts"] },
     },
     "packages/*": {
       // These workspace packages are private to this monorepo.

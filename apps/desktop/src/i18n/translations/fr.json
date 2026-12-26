@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Échec du démarrage de Combraton",
-  "f083aa0b5db19cbb": "Ce home Combraton n’est pas disponible",
+  "2d1fe8601f492e70": "Combraton est déjà lancé",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
     "Le changement fermera ",
@@ -49,42 +49,11 @@
   "6f91e9d414a6c90f": "Combraton utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "632cd8e048f27953": "Retour au backend Windows pour que Combraton puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
-  "433b7d39b50aafc0": "Un autre serveur Combraton utilise ce dossier de données. Arrêtez-le, puis rouvrez Combraton. Pour utiliser les deux, définissez un autre dossier dans COMBRATON_HOME pour l’un d’eux.",
-  "e47076a4c285ebe1": [
-    "Le service en arrière-plan de Combraton utilise ce home Combraton (PID ",
-    ["pid"],
-    ", port ",
+  "62a9bc1bc5e5bcd2": "Un autre Combraton utilise déjà ce dossier de données : arrêtez-le, puis rouvrez cette application.",
+  "57c074976adcfcd2": [
+    "Combraton est déjà lancé sur ce dossier de données : utilisez-le dans votre navigateur à l’adresse http://localhost:",
     ["port"],
-    ", version ",
-    ["version"],
-    "). Arrêtez-le avec `",
-    ["command"],
-    "`, puis rouvrez Combraton. Vous pouvez aussi définir un COMBRATON_HOME distinct et vous appairer avec le serveur en cours d’exécution."
-  ],
-  "f158d8fec1db0776": [
-    "Le service en arrière-plan de Combraton utilise ce home Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Arrêtez-le avec `",
-    ["command"],
-    "`, puis rouvrez Combraton. Vous pouvez aussi définir un COMBRATON_HOME distinct et vous appairer avec le serveur en cours d’exécution."
-  ],
-  "46dc1a4fb8743517": [
-    "Un autre serveur Combraton (par exemple `combraton serve`, ou un serveur démarré via SSH) utilise ce home Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Si une app Combraton sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Combraton. Vous pouvez aussi définir un COMBRATON_HOME distinct et vous appairer avec le serveur en cours d’exécution."
-  ],
-  "15a6b6b41d505252": [
-    "Un autre serveur Combraton (par exemple `combraton serve`, ou un serveur démarré via SSH) utilise ce home Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Si une app Combraton sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Combraton. Vous pouvez aussi définir un COMBRATON_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    ", ou arrêtez-le puis rouvrez cette application."
   ],
   "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
   "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",

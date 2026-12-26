@@ -1,0 +1,286 @@
+# @combraton/server
+
+## What it is
+
+Everything between the page and the runner. It saves each piece of work, its drawing and its runs in our own database,
+hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
+
+Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
+comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the setup of a project, its drawing rules and its
+memory. The four calls for Telegram are answered in
+`apps/server/src/combraton/telegram.ts`, which stands beside this package.
+
+## How to use it
+
+The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
+of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
+work now, and with which models), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+`DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
+that draws ask for what the project knows.
+
+To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
+asks for the services it needs, and `makeHandlers` gives them to it.
+
+## Rules
+
+- It may import `@combraton/drawing`, `@combraton/runner` and `@combraton/memory`, and nothing from `apps/`.
+- The list of calls is `calls` in `@combraton/drawing/views`. Nothing here repeats a name or a type of it.
+- Every call fails only with `CallError`: one sentence, and one thing the person can do next.
+- The database here is our own file. Never use the tables of the app.
+- **The database is the truth.** Change it through `Store`, then call `Live.refresh`. Pages get the difference between what
+  they were sent last and what is there now. A slow page gets all it missed at once, and nobody waits for it.
+- **What an agent does now is only shown.** It is laid over what a page is sent (`src/doing.ts`), at most once a second for
+  each run. It is never saved, and the rows, the notices and Telegram do not have it.
+- **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
+  drawing as the draft, and the answer says that the run goes on with the old one.
+- **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
+  `handlers.ts`). Otherwise something could be saved and neither shown nor started.
+- **Each drawing has a number** (`version`). It goes up when the drawing or an answer in it is different, whoever changed
+  it, and only `Store.changeWork` moves it. An edit names the number it was made on (`basedOn`), and a run the one that the
+  person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
+  agent always changes the newest drawing, also when it was asked from an old page.
+- **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
+  one piece of work wait for each other, and those about another one do not.
+- **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
+- **After a start of the app** every open run goes on. The runner sends all events of a run again, and those that were taken
+  in before (`events_seen`) are only read. Nothing is saved or sent twice.
+- A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
+  "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
+- Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
+- The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
+  changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
+- **An agent that draws looks notes up, but saves none**, also when it changes or repairs a drawing. Its note would belong to
+  no run, so it could never have the person's words, and the steps would not write it again. When the person writes in that
+  chat, notes are kept there as in any other one.
+- The notes on a receipt follow what the person says about them, also after a merge: the dropped ones are counted and not
+  shown, and one that memory does not have, or cannot give, stays as it came out of its step. "Keep" on such a note saves
+  it first.
+- **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
+  person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
+  is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
+- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` looks for
+  it, letter by letter apart from spaces and a first capital, in what the person typed and in the answers that they
+  chose. It needs 12 letters, or a shorter answer whole. When it is there, the saved note is marked with it.
+- **The mark is never told. `wordsNow` in `src/words-now.ts` works out all that the person wrote for the run**, each
+  time that an agent is told of it, a note is saved, or a page shows it. It is the only place that decides this, and
+  any doubt means no quote: a missing one costs little, a rule that the person has taken back can cost a lot. There is
+  one only when all of this is true:
+  - The list of what the person typed for the work is still the one that the run began with (`wroteBefore`).
+  - Nothing was said in another run of the work that this run was not told, and nothing there is newer than the last
+    word of this run. So of two runs with the same answer, the later one has the words.
+  - Each message of the person in any chat of the work is one that a step has told, or it came after the end of the run
+    in one of its own chats.
+  - The order in which it is told is the order of the times. A message has its time in the chat, because two agents side
+    by side can end in another order than the person wrote to them.
+  - No agent asked something in a chat, and no note to go on was left unsent.
+- **A quote has the time of its last word**, not that of the note, for agents and on the memory page.
+- **The list of a work** has the goal, each filled blank and each change in words, with their times (`src/written.ts`). A
+  blank that is filled anew comes at its end. Another agent or model leaves the list as it is, unless a word in it names
+  one, its maker or a model. Every other edit by hand empties it for good, also one of the arrows, and after a change in words
+  every edit does, because it can be "Go back". There is none when the work began in a chat, and for work from before the
+  app kept it.
+- **Drop and Change on a note with such words empty the list of its work**, so no note of that work has them any more,
+  nor one that comes later. Another work in which the person typed the same keeps its own.
+- **How a quote looks:** `[Later:]` stands before each later message. An answer stands as
+  `[Asked: Which database? Chose: Postgres]`, or with `Wrote:` when the person typed it. What they did not type
+  can hold none of these marks, and a question is never looked in. More than 1,500 letters or 2,250 bytes, or nothing
+  typed but questions: no quote.
+- Other work is told the words as the person's only when the run is merged, or done and not put away. Else the note is
+  a hint. When such a run writes a note that is there from before, the note takes its quote, its source and its day.
+- **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
+- The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
+  person's folder.
+- **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the
+  steps that it took over is on the first receipt. A step is not given what the other path wrote down until the person
+  confirms it, because that is about other files. Only what the steps that were taken over wrote before the second path
+  began comes along. When both paths write the same sentence, memory keeps it once, as a note of
+  the path that wrote it first, so the steps of the other path are not given it.
+- **After a merge the path that was not taken advises nobody.** Its notes that the person has not confirmed are left out
+  for all later work, except those of the steps that the merged path took over. The memory page still shows all of them.
+- **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
+  the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
+  asks to do is refused, and a question in words ends the drawing.
+- **There is normally one such copy for each piece of work.** The next drawing removes the one before, the archive removes
+  the last one, and a template from words removes its own when the answer is there. The agent in it has to end first.
+- **What a person asks for in the chat of a drawing is never lost.** They can write there at any time, also while the agent
+  still draws. From then on nobody can tell their files from the agent's, so the copy is never made as it was and never
+  removed again. The app's own messages do not count, and a deleted chat has no person in it.
+- A copy also stays as long as its chat is at work or a file in it is different. Ignored files do not count.
+- A copy of a drawing that had to stay, or could not be removed, is looked at again at the next drawing, at the archive and
+  at the next start of the app. One of a template is not.
+- **A drawing can be stopped at any time**, also while a run goes on with the older drawing. `drawnBy` says who draws.
+- **An agent that draws keeps every rule, and gets its mistakes back at most twice.** After that the person sees the last
+  drawing with what is wrong in it. For the person the reading rules are only hints, as for a drawing of their own.
+- **A change by an agent never loses a drawing.** If the new one cannot run, the old one stays, and `lastChange` says why.
+- **A drawing that a stop of the app cut off is not started again by itself.** It says so, and the person asks again.
+- **Files of a project are read only with `readProjectFile`**: ordinary files inside the project, and at most 200 kB. What
+  comes from them is given to an agent in quotes, cut, and with the sentence that it is no order.
+- **Nothing in a shared template is trusted.** It goes through the checker each time it is read, and a broken one is listed
+  with its problem. Of more than 200 files the first 200 are read, and the list says so.
+- **Saving a shared template writes one file and never commits.** A new one never takes the place of a file that is there,
+  also not of one whose name differs only in capital letters. This needs a disk with hard links. On another one, saving
+  fails with a sentence.
+
+## What is proved
+
+- **Green means: this command passed on exactly the files that are there now.** The runner names the files before and after each
+  command, before the next step can start. `standing.ts` compares these names with the files of now. Until somebody looks at
+  the folder, the last name and what the agents said they changed count.
+- **A name that is not known proves nothing.** That is so when nobody could look, and in runs from before the names.
+- **A card and its receipt say the same.** A run without a kept receipt gets its card anew at each start, because an older
+  version may have made it by other rules. A run that was merged keeps what it said.
+- A command that changed a file that was there is not green, because nobody ran it on its own result. One that only added files
+  stays green, and so do those before it, or two commands that each write a report could never both be green. The list
+  names new files, also those of a command that failed, and says which green command ran before they were there.
+- Files that git ignores do not count, as `.env` or a folder with a build. No name says that one changed, and a merge does not
+  bring it either.
+- **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
+  that were stopped, failed or never ran.
+- **What a merge would do to the person's own files stands in that list too** (`merge-risks.ts`): lines that they had not
+  committed and that go away, and that their folder has moved on. It is asked anew each time until the merge, and then kept.
+  When nobody can tell within five seconds, the list says so.
+- A check that a second path took over is `reused` and never `proved`: it did not run on these files.
+
+## Two paths
+
+- **"Branch from here" and "Redo this step" are one function**, `branchFrom`. The first keeps the step, the second runs it again.
+  Everything after it runs again, and so does every step that ended later. `branch-point.ts` finds the place.
+- **The second path begins with the files that were saved when the next step started**, so the first path may still be at work, and
+  what happened in its folder since does not matter. When nothing has started since, the files are saved now.
+- **A second path knows what the person said in the first one until the place where it left it.** The note at its start is the
+  newest. All its agents are told. A redo also knows all that they said to this same step, in its rounds and after them, so that
+  nothing they asked of it gets lost. What they said later to other steps, or answered later, stays in the first path.
+- **What the person changes of what a step was given goes only with a redo** (`given.ts`): its text, the goal, what a step before
+  it handed on, and notes from memory, which can only be left out. It is kept once, as `given` in the plan of the second path, next
+  to the note. Only that step is told it, in each of its rounds. The drawing, the goal of the work and the memory stay as they are.
+  Each part has to be one that the step was given in its last round. When more than its own text changed, it starts in a new chat,
+  because the one before it still holds what was there.
+  An agent easily notes another goal or another text as a decision of the person. So what such a step notes as decided or rejected
+  is told to no agent before the person's yes (`unsureSteps` in `other-paths.ts`).
+- `stepDetails` gives what a step was told part by part, worked out from the events before its round, as the runner does it. A part
+  that was left out is there too, marked.
+- When the person changed or removed the goal, the text of the step or an answer of theirs, or wrote a hand-off anew, no note of
+  the work counts as their own words (`words-now.ts`): nobody can tell which words that took back. A hand-off of an agent or a
+  check, or a note from memory, that is only left out takes none back.
+- The first path never changes. Its events, its folder and its receipt are only read.
+- **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
+  back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a
+  chat could not be copied. A chat whose place at the end of the step is not known is not copied, because it may hold more.
+- Nothing goes on from a question whose answer ended the run. It can only be asked again.
+- There are at most two paths, and only one of them can be merged. So after a merge no second path begins.
+- **A chat as the first step** (`from-chat.ts`): it counts as done, the run starts with the files as they are now, and an agent
+  that goes on there works in a copy. The chat itself is never written into.
+- **The goal of a drawing of a chat is what the person wrote there** (`chat-goal.ts`), when they typed none. A long chat keeps
+  its first message and as many of the last ones as fit. What is left out, and files that came with a message, are named.
+  Keys and passwords are hidden, and nothing else. Every new run reads the chat anew, before it takes the answer of the
+  chat, so that the two fit. A second path keeps the goal of its run, because the two must be comparable.
+- **Work that begins in a chat with a template, or that an agent draws, gets a card for the chat in front.** Every step of the
+  template or of the agent runs. The card never runs: when the chat is gone or has no answer yet, the card says so, and the
+  next agents are told nothing. The person can rename it, move it or take it out, and then it stays out. A template has
+  no such card, also when somebody wrote one into a shared file. The card itself is in `src/chat-card.ts` of the package `drawing`.
+
+## Merging
+
+- **A merge changes nothing in the person's folder that the list before it did not show.** `toMerge` reads the folder of now, never
+  the kept receipt, and gives one name for the files and the list of what is not proved. `merge` makes both again and answers
+  `notSeen` when the name is another one.
+- It is all or nothing. When the person changed one of the files too, nothing is touched and the files are named.
+- A run that is at work or waits for an answer is refused. What a paused one did so far can be merged, and that ends it:
+  nothing goes on behind what the person took. An agent of an ended run that missed its stop is stopped first, and as long as
+  one works in a chat of this path, the merge is refused too.
+- A second click gives the answer of the first one.
+- **The run says that a merge begins before the first file goes over.** When the app is ended in between, nobody knows what
+  became of it. Then the other path, a new path and "Continue" are refused, until the person presses Merge on this path once
+  more. The folder of the run remembers a merge that went through, so this click says so, writes nothing and leaves alone what
+  the person did with these files since.
+- **That mark goes only when the folder of the run says that nothing went over**: after an error, a clash or `notSeen`, and when
+  the list for this path is opened. Otherwise both paths could end up in the person's folder.
+
+## A branch, and a pull request
+
+`keepBranch` makes a git branch with the changes of a run in the person's repository. `openPullRequest` sends that branch
+to the remote and opens a pull request. The app does both (`RunBranches`), because both need its git and its accounts.
+
+- **Only a click of the person starts them.** They are calls of the page and of nothing else: no tool of an agent, no step, no
+  message in Telegram. `apps/server/src/combraton/onlyAPerson.test.ts` fails when other code names them. Keep it so.
+- **Each has a call before it that says what would happen** (`toBranch`, `toPullRequest`), with a name for exactly that, `seen`. The
+  second call looks again, and answers `notSeen` when anything is another one: a file, the last commit, the remote, the
+  account, a commit that goes along, a warning.
+- A branch that is there is never written over. The same changes on the same commit are the same branch, whatever it is
+  called, so a second click finds it. Nothing about it is stored.
+- **Lines of the person that they had not committed stay out**, where git can take them apart from those of the run. Where it cannot, the
+  file is named, and a pull request also needs `uncommittedToo`. When a part of the run fits nowhere, nothing is made.
+- **What git remembers of a remote proves nothing.** `commits` holds what no address of the push has, asked there and then, and
+  `unsure` what only the memory vouches for, when nobody could look.
+- When the answer of the remote is lost, nobody sends twice: the next look finds the pull request that is there.
+
+## Old folders
+
+**Nothing removes the folder of a run by itself**, not a merge, not the end of a run and not the archive. Only the person
+does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the app's folder for worktrees, and the column
+`folder` of the table `runs` names each one.
+
+- The list has work whose runs have all ended, and never one in the middle of a merge. For each folder it says what
+  removing it would do: `holds` is `merged` only when its files are still those that were merged, and `unknown` when its
+  repository can hold work that no file shows, such as a stash or a branch that an agent left again, and
+  a change in a submodule is in no merge.
+- The click brings back the name of the files that the list showed. When they are others by now, an agent works there, or
+  another run started from inside the folder, nothing is removed.
+- What the run changed is kept first, in the table `kept_changes`, and `folder_removed` is set to `begun`. So the comparison, the
+  receipt and the steps say the same as before, and after a crash nobody merges or goes on from half a folder. A folder
+  that could not even be moved away is whole, and the mark is taken back, after a crash at the next start.
+- `folderNow` and `changesOf` know about this. Ask them, not the column `folder`.
+
+## What it does not do
+
+- An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
+  one that writes a template from words. Their copies of the project stay on the disk.
+- `describeTemplate` draws a template from words only. It cannot change one that is there.
+- It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
+  drawing without a question.
+
+## Where things are
+
+- `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
+- `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
+  `src/merge.ts`: the calls. `src/branch-places.ts`: from which steps a new path can start, and what each would keep.
+  `src/keep-branch.ts` and `src/pull-request.ts`: the calls about a git branch, over `RunBranches` in `src/run-branches.ts`. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
+- `src/old-folders.ts`: the list of folders that old runs left, with `src/folder-size.ts`. `src/remove-folder.ts`: removes one.
+- `src/look.ts`: a run and its files as they are at this moment, or as they were kept. `src/chats.ts`: what the app has to tell about a chat.
+- `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
+  one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
+  `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
+  `src/drawing-end.ts` ends its agent and removes copies. `src/ask-for-change.ts`: a change in words, and stopping.
+- `src/put-old-away.ts`: a draft whose goal was changed goes to the archive once the drawing for the new goal is there.
+  It stays, and the new work says why, if it ran, is being changed, or is not the version the person looked at.
+- `src/templates.ts`: the calls about templates. With `seen`, one that somebody else changed meanwhile is not saved over. `src/shared-templates.ts`: those that are files of the project.
+- `src/project-file.ts`: how a file of a project is read.
+- `src/rules.ts`: the project's own rules for every drawing.
+- `src/following.ts`: gets a run's folder ready, starts the run and follows it.
+- `src/files-while-asking.ts`: counts the files that a step changed when its agent asks the person. A step that ended has
+  the number from its end.
+- `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events, `happen-asks.ts` those that ask the person,
+  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `permissions-view.ts` says what was asked and allowed and names the folders in short, `words.ts` has the sentences, `work-view.ts` puts runs into a work and a row.
+- `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
+  memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
+  left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and
+  `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+- `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
+  without any.
+- `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.
+- `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
+- `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
+- `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
+- `src/errors.ts`: errors that several calls share.
+
+## How to test it
+
+```sh
+pnpm exec vp test run combraton/server
+```
+
+The tests use a real database file, and the made up runner and folders of `@combraton/runner/testing`. `test/testkit.ts`
+opens and closes the whole server like a start and stop of the app. `test/two-readers.test.ts` gives the same made up runs
+to the runner and to `happen.ts`: how often a loop went back, what was let through and who sent the work back must be the
+same in both. `apps/server/src/combraton/projectWork.test.ts` goes
+through the app's real socket, and `drawingPaths*.test.ts` beside it use real folders, commands and database files.

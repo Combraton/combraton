@@ -2,6 +2,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { onWindows } from "@combraton/runner/testing";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as NetService from "@combraton-base/shared/Net";
 import * as NodeChildProcess from "node:child_process";
@@ -16,7 +17,6 @@ import { vi } from "vite-plus/test";
 import { dropResumableFamilies, runMigrateDevDb } from "../../scripts/migrate-dev-db.ts";
 import { runSqliteState } from "../../scripts/combraton-sqlite-state.ts";
 import { setupBaseDir } from "../cli/browser.ts";
-import { installCli } from "../cli/install.ts";
 import { policyCommand } from "../cli/policy.ts";
 import { sshHelperCommand } from "../cli/sshHelper.ts";
 import { themeCommand } from "../cli/theme.ts";
@@ -211,58 +211,36 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
     }),
   );
 
-  it.effect("no command is written there to be run from", () =>
-    Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const { home, theirs } = yield* makeHome;
-      const before = yield* readTree(theirs);
-      const runtime = path.join(home, ".combraton", "runtime");
-      const error = yield* installCli().pipe(
-        Effect.provideService(HostProcess.HomeDirectory, home),
-        Effect.provideService(HostProcess.IsExecutable, true),
-        Effect.provideService(HostProcess.Platform, "linux"),
-        Effect.provideService(
-          HostProcess.ExecutablePath,
-          path.join(runtime, "versions", "1.0.0", "combraton"),
-        ),
-        Effect.provideService(HostProcess.Environment, {
-          PATH: "/usr/bin",
-          COMBRATON_INSTALL_BIN_DIR: path.join(theirs, "bin"),
-        }),
-        Effect.flip,
-      );
-      assert.match(error.message, REFUSED);
-      assert.deepEqual(yield* readTree(theirs), before);
-    }),
-  );
-
-  it.effect("browser setup under sudo keeps out of that person's T3 Code folder", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const { home, theirs } = yield* makeHome;
-      // The account database, as far as the setup asks it: it names that person's home.
-      const tools = path.join(home, "tools");
-      yield* fs.makeDirectory(tools);
-      yield* fs.writeFileString(
-        path.join(tools, "getent"),
-        `#!/bin/sh\necho 'them:x:1000:1000::${home}:/bin/sh'\n`,
-      );
-      yield* fs.chmod(path.join(tools, "getent"), 0o755);
-      yield* Effect.acquireRelease(
-        Effect.sync(() => vi.stubEnv("PATH", `${tools}:${systemPath}`)),
-        () => Effect.sync(() => void vi.unstubAllEnvs()),
-      );
-      yield* fs.symlink(theirs, path.join(home, ".combraton"));
-      for (const chosen of [Option.none<string>(), Option.some(theirs)]) {
-        const error = yield* setupBaseDir(chosen).pipe(
-          Effect.provideService(HostProcess.Environment, { SUDO_USER: "them" }),
-          Effect.provideService(HostProcess.HomeDirectory, path.join(home, "root")),
-          Effect.flip,
+  // Windows has no sudo, and starts no script like the made-up tool here.
+  it.effect.skipIf(onWindows)(
+    "browser setup under sudo keeps out of that person's T3 Code folder",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { home, theirs } = yield* makeHome;
+        // The account database, as far as the setup asks it: it names that person's home.
+        const tools = path.join(home, "tools");
+        yield* fs.makeDirectory(tools);
+        yield* fs.writeFileString(
+          path.join(tools, "getent"),
+          `#!/bin/sh\necho 'them:x:1000:1000::${home}:/bin/sh'\n`,
         );
-        assert.equal(error._tag, "T3DataFolderRefusedError", Option.getOrUndefined(chosen));
-      }
-    }),
+        yield* fs.chmod(path.join(tools, "getent"), 0o755);
+        yield* Effect.acquireRelease(
+          Effect.sync(() => vi.stubEnv("PATH", `${tools}:${systemPath}`)),
+          () => Effect.sync(() => void vi.unstubAllEnvs()),
+        );
+        yield* fs.symlink(theirs, path.join(home, ".combraton"));
+        for (const chosen of [Option.none<string>(), Option.some(theirs)]) {
+          const error = yield* setupBaseDir(chosen).pipe(
+            Effect.provideService(HostProcess.Environment, { SUDO_USER: "them" }),
+            Effect.provideService(HostProcess.HomeDirectory, path.join(home, "root")),
+            Effect.flip,
+          );
+          assert.equal(error._tag, "T3DataFolderRefusedError", Option.getOrUndefined(chosen));
+        }
+      }),
   );
 
   it.effect("the npm launcher refuses it by any way of writing it", () =>

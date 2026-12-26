@@ -1,3 +1,5 @@
+import type { AgentId } from "@combraton/drawing";
+import type { ServerProvider } from "./server.ts";
 import { ReadAloudPreference } from "./readAloud.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
@@ -436,7 +438,7 @@ export const ClientSettingsSchema = Schema.Struct({
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
-  inAppNotificationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  inAppNotificationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
@@ -568,7 +570,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  sidebarByProjectEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   boringSidebarMultilineRows: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -2576,3 +2578,87 @@ export function requiredScopesForProjectMutation(
     ]),
   ];
 }
+
+/** The set-up agent that does the steps of each agent of a drawing. Nothing else decides this. */
+export const instanceOfAgent: Readonly<Record<AgentId, ProviderInstanceId>> = {
+  claude: ProviderInstanceId.make("claudeAgent"),
+  codex: ProviderInstanceId.make("codex"),
+  minimax: ProviderInstanceId.make("minimax"),
+  gemini: ProviderInstanceId.make("antigravity"),
+};
+
+const miniMaxModel = "MiniMax-M4[1m]";
+const miniMaxAddress = "https://api.minimax.io/anthropic";
+
+/**
+ * Whether an agent of the app is our MiniMax: a Claude Code with its name that asks MiniMax.
+ * A person may have given the name to another agent, and that one stays as it is.
+ */
+export const isMiniMax = (instanceId: string, driver: string, address = ""): boolean =>
+  instanceId === instanceOfAgent.minimax &&
+  driver === "claudeAgent" &&
+  URL.parse(address)?.origin === new URL(miniMaxAddress).origin;
+
+/** `isMiniMax` for an agent as the settings hold it. */
+export const isMiniMaxInstance = (
+  instanceId: string,
+  { driver, environment = [] }: Pick<ProviderInstanceConfig, "driver" | "environment">,
+): boolean => {
+  const address = environment.find(({ name }) => name === "ANTHROPIC_BASE_URL")?.value;
+  return isMiniMax(instanceId, driver, typeof address === "string" ? address : undefined);
+};
+
+/** The set-up agent that does the steps of `agent`, among those that a server reports. */
+export const setUpAgentOf = (
+  agent: AgentId,
+  providers: readonly ServerProvider[],
+): ServerProvider | undefined =>
+  providers.find(
+    ({ instanceId, driver, auth }) =>
+      instanceId === instanceOfAgent[agent] &&
+      (agent !== "minimax" || isMiniMax(instanceId, driver, auth.endpoint)),
+  );
+
+/** Whether a set-up agent can work now. The server and the page both go by this. */
+export const canWorkNow = (provider: ServerProvider): boolean =>
+  provider.enabled &&
+  provider.installed &&
+  provider.availability !== "unavailable" &&
+  provider.auth.status !== "unauthenticated" &&
+  // A warning beside a login that works is about something else, such as a late list of models.
+  (provider.status === "ready" ||
+    (provider.status === "warning" && provider.auth.status === "authenticated"));
+
+/**
+ * MiniMax as a Claude Code of its own, with its own folder.
+ * Names and values: platform.minimax.io/docs/m-plan/claude-code, read on 24 December 2026.
+ */
+export const miniMaxInstance = (key: string, configFolder: string): ProviderInstanceConfig => ({
+  driver: ProviderDriverKind.make("claudeAgent"),
+  displayName: "MiniMax",
+  enabled: true,
+  usageAccess: "denied",
+  environment: [
+    { name: "ANTHROPIC_AUTH_TOKEN", value: key, sensitive: true },
+    ...Object.entries({
+      ANTHROPIC_BASE_URL: miniMaxAddress,
+      ANTHROPIC_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_OPUS_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_SONNET_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: miniMaxModel,
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+      // MiniMax does not judge commands for the auto mode, so Claude Code has to ask for it itself.
+      // Claude Code ignores this from 16 February 2027: code.claude.com/docs/en/auto-mode-classifier-billing
+      CLAUDE_CODE_AUTO_MODE_SERVER: "0",
+    }).map(([name, value]) => ({ name, value, sensitive: false })),
+  ],
+  config: {
+    homePath: configFolder,
+    autoCompactWindow: "524288",
+    customModels: [
+      { slug: miniMaxModel, name: "MiniMax M4" },
+      { slug: "MiniMax-M3.1-Flash[1m]", name: "MiniMax M3.1 Flash" },
+      { slug: "DeepSeek-Flash", name: "DeepSeek Flash" },
+    ],
+  },
+});

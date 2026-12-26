@@ -1,0 +1,57 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Assess Search Migration",
+  "summary": "Claude Code reviews the current search design, Codex compares service options and tradeoffs, then Claude Code checks the recommendation. You decide whether to proceed; the evidence is the code review and comparison.",
+  "useWhen": "Pick this when you need a grounded recommendation on whether to replace Postgres full text search with a search service.",
+  "blanks": [],
+  "steps": [
+    {
+      "id": "inspect",
+      "kind": "agent",
+      "name": "Map Current Search",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the search implementation and relevant data model. Explain how indexing, queries, ranking, updates, and operations work today, and identify constraints a replacement would need to meet. Do not change files.",
+      "gives": "current search map",
+      "after": []
+    },
+    {
+      "id": "compare",
+      "kind": "agent",
+      "name": "Compare Search Options",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Using the current search map and repository evidence, assess whether a search service is warranted. Compare staying on Postgres with suitable service options against likely query needs, scale, relevance, freshness, cost, and operational burden. State assumptions, risks, and a recommendation. Do not change files.",
+      "gives": "option comparison",
+      "after": ["inspect"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Check Recommendation",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the comparison against the code and current search map. Check that claims are supported, assumptions are explicit, and important migration and operating costs are covered. Return a corrected or confirmed recommendation. Do not change files.",
+      "gives": "trusted recommendation",
+      "after": ["compare"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Choose Next Step",
+      "question": "What should happen with this recommendation?",
+      "answers": [
+        {
+          "say": "Keep the recommendation",
+          "then": "continue"
+        },
+        {
+          "say": "End here",
+          "then": "end"
+        }
+      ],
+      "after": ["review"]
+    }
+  ],
+  "loops": []
+}
