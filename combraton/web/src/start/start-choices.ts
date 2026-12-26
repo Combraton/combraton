@@ -114,7 +114,7 @@ export function forgetStart(boxKey: string): void {
   if (choices.delete(boxKey)) tell();
 }
 
-// Where the boxes went that have another name now.
+// Where the boxes went whose answer was on its way. Any other box may get their old name later.
 const moved = new Map<string, string>();
 
 /** The name that a message box has now. An answer that comes late still knows its old one. */
@@ -126,9 +126,9 @@ export function boxNow(boxKey: string): string {
 /** Takes what was chosen and typed along when a message box gets another name. */
 export function moveStart(from: string, to: string): void {
   moved.delete(to);
-  moved.set(from, to);
   const choice = choices.get(from);
   if (!choice) return;
+  if (choice.sending) moved.set(from, to);
   choices.delete(from);
   choices.set(to, choice);
   tell();

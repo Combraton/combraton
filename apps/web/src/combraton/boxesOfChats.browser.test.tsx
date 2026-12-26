@@ -125,6 +125,11 @@ it("takes the choice and the answers along when a new chat goes to another compu
   await seeAt(after, true);
   forgetBoxesOf(projectOf(here, "moves"));
   expect(places()).toEqual([]);
+  // A chat that has the old name is one of its own.
+  await answerAt(before);
+  await seeAt(before, true);
+  await seeAt(after, false);
+  forgetBox(before);
 });
 
 // Presses "Show the drawing" in a new chat, and takes the chat to another computer before the answer.
