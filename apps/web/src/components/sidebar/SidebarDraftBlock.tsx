@@ -227,6 +227,8 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
       className={cn(
         "ml-auto flex h-5 min-w-5 shrink-0 items-center justify-end",
         props.jumpLabel && JUMP_HINT_SLOT_CLASS_NAME,
+        // It lies over the end of the name.
+        props.byProject && props.jumpLabel && "rounded-md bg-card",
       )}
     >
       <SharedTooltipTrigger
@@ -237,7 +239,6 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
             onClick={handleDiscard}
             className={cn(
               "pointer-events-none inline-flex cursor-pointer items-center rounded-md bg-transparent px-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/sidebar-row:pointer-events-auto group-hover/sidebar-row:opacity-100",
-              // It lies over the end of the name.
               props.byProject && "h-5 bg-card ring-1 ring-border ring-inset",
             )}
           >

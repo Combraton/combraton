@@ -6,16 +6,20 @@ import { ProjectId, ThreadId } from "@combraton-base/contracts";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { render } from "../../test/render";
+import { SidebarDraftBlock } from "../components/sidebar/SidebarDraftBlock";
+import { DEFAULT_SIDEBAR_ROW_LAYOUT } from "../components/sidebar/sidebarRowLayout";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import * as example from "./sidebarExample";
 import { openSidebar, rowOf } from "./sidebarScreen";
 
 const words = "Say in the readme how a parcel without a stamp is found again";
 
+const draftId = DraftId.make("unsent");
+
 /** Words that wait in the message box of a new chat. The store is as before at the end. */
 function unsentWords(text = words): Disposable {
   const before = useComposerDraftStore.getState();
-  const draftId = DraftId.make("unsent");
   const project = scopeProjectRef(example.chats[0]!.environmentId, ProjectId.make("parcelbay"));
   before.setProjectDraftThreadId(project, draftId, { threadId: ThreadId.make("unsent-chat") });
   before.setPrompt(draftId, text);
@@ -75,4 +79,30 @@ it("gives its words the whole width, also while the button to throw it away is t
     .element(row.getByRole("button", { name: "Discard draft" }))
     .toHaveStyle("opacity: 1");
   expect(width()).toBe(line.getBoundingClientRect().width);
+});
+
+it("shows its number on a solid ground, as the words go on behind it", async () => {
+  using _words = unsentWords();
+  await using screen = await render(
+    <ul style={{ width: 240 }}>
+      <SidebarDraftBlock
+        byProject
+        draftIds={[draftId]}
+        routeDraftComposer={null}
+        routeDraftId={null}
+        terminalLabels={new Map()}
+        jumpLabelByDraftId={new Map([[draftId, "⌘1"]])}
+        projectByKey={new Map()}
+        projectDisplayNameByKey={new Map()}
+        layout={DEFAULT_SIDEBAR_ROW_LAYOUT}
+        onNavigateToDraft={() => {}}
+        onDraftContextMenu={() => {}}
+        onFileDropDraft={() => {}}
+      />
+    </ul>,
+  );
+  const number = screen.getByText("⌘1");
+  await expect.element(number).toBeVisible();
+  const ground = getComputedStyle(number.element().parentElement!).backgroundColor;
+  expect(ground).toBe("rgb(255, 255, 255)");
 });
