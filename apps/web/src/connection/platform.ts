@@ -54,6 +54,7 @@ import {
   readPrimaryEnvironmentTarget,
   type PrimaryEnvironmentTarget,
 } from "../environments/primary/target";
+import { forgetBoxesOn } from "../combraton/startBoxes";
 import { clearComposerDraftsEnvironment } from "../composerDraftStore";
 import { isHostedStaticApp } from "../hostedPairing";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
@@ -902,6 +903,7 @@ const layerEnvironmentOwnedDataCleanup = Layer.succeed(
     clear: Effect.fn("Persistence.EnvironmentOwnedDataCleanup.clear")(function (environmentId) {
       return Effect.sync(() => {
         clearComposerDraftsEnvironment(environmentId);
+        forgetBoxesOn(environmentId);
         clearIssueCommentDraftsEnvironment(appAtomRegistry, environmentId);
       }).pipe(
         Effect.andThen(

@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { AcpProcessExitedError } from "effect-acp/errors";
+import { AcpProcessExitedError, AcpTransportError } from "effect-acp/errors";
 
 const isStorageFullExit = Schema.is(
   Schema.TaggedStruct("AcpProcessExitedError", {
@@ -43,6 +43,8 @@ export const diagnoseAntigravityExit = Effect.fnUntraced(function* (
   });
 });
 
+const isGone = Schema.is(Schema.Union([AcpProcessExitedError, AcpTransportError]));
+
 export const antigravityPromptFailure = (cause: unknown) =>
   isStorageFullExit(cause)
     ? makeProviderFailure({
@@ -52,4 +54,6 @@ export const antigravityPromptFailure = (cause: unknown) =>
           "Antigravity could not save the turn because its disk or database was full. Check free space on the machine running Combraton before retrying.",
         retryable: false,
       })
-    : undefined;
+    : isGone(cause)
+      ? makeProviderFailure({ class: "transport_error", cause })
+      : undefined;

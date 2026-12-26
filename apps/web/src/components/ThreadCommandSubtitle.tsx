@@ -112,7 +112,7 @@ export function ThreadCommandSubtitle(props: {
             <CommandPaletteMetaDot />
           ) : null}
           <span className="max-w-max flex-1 truncate">
-            <T>Current thread</T>
+            <T>Current chat</T>
           </span>
         </>
       ) : null}

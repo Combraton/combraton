@@ -8,6 +8,7 @@ import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { getTerminalLabel } from "@combraton-base/shared/terminalLabelsCopy";
 import { agentControlledBrowserCloseConfirmation } from "../components/ChatView.logic";
 import { useClosedViewStore } from "../closedViewStore";
+import { forgetBox } from "../combraton/startBoxes";
 import { closePreviewSession } from "../components/preview/closePreviewSession";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
 import { useMessages } from "gt-react";
@@ -90,6 +91,7 @@ export function useRightPanelSurfaceClose(input: {
       }).then(async (result) => {
         if (result._tag !== "Success" || !(await waitForThreadShellRemoval(sideChatRef))) return;
         useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: ref, surface });
+        forgetBox(sideChatRef);
       });
     }
   };

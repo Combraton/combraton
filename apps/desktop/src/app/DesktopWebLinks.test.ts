@@ -12,14 +12,17 @@ import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 const makeWindow = () => {
   const sent: Array<string> = [];
   const revealed: Array<unknown> = [];
+  const loaded: Array<string> = [];
   const open = () => {
     const webContents = Object.assign(new NodeEvents.EventEmitter(), {
       isDestroyed: () => false,
+      getURL: () => "combraton://app/#/settings/general",
       send: (channel: string, url: string) => {
         if (channel === WEB_LINK_OPEN_CHANNEL) sent.push(url);
       },
     });
-    return { webContents } as unknown as Electron.BrowserWindow;
+    const loadURL = (url: string) => Promise.resolve(void loaded.push(url));
+    return { webContents, loadURL } as unknown as Electron.BrowserWindow;
   };
   let window = Option.some(open());
   const reload = () => {
@@ -55,7 +58,7 @@ const makeWindow = () => {
       ),
     ),
   );
-  return { sent, revealed, layer, reload, close, reopen };
+  return { sent, loaded, revealed, layer, reload, close, reopen };
 };
 
 describe("DesktopWebLinks", () => {
@@ -105,6 +108,21 @@ describe("DesktopWebLinks", () => {
         "https://example.com/at-launch",
         "https://example.com/after-close",
       ]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("opens a link to a run itself, once the page is ready for it", () => {
+    const { sent, loaded, revealed, layer } = makeWindow();
+    return Effect.gen(function* () {
+      const webLinks = yield* DesktopWebLinks.DesktopWebLinks;
+      yield* webLinks.receive("combraton://work/env-1/work-1?run=run-1");
+      assert.deepStrictEqual(loaded, []);
+
+      yield* webLinks.setRendererReady(true);
+
+      assert.deepStrictEqual(loaded, ["combraton://app/#/work/env-1/work-1?run=run-1"]);
+      assert.deepStrictEqual(sent, []);
+      assert.strictEqual(revealed.length, 1);
     }).pipe(Effect.provide(layer));
   });
 });

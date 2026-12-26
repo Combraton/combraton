@@ -1,0 +1,96 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Retry failed messages",
+  "summary": "Claude reads the backend and admin page together. Codex adds retries to the backend, then shows them on the admin page. Claude reviews it, the tests prove it, then you decide.",
+  "useWhen": "Pick this when failed messages should retry automatically and admins need to see each retry.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read_backend",
+      "kind": "agent",
+      "name": "Read message delivery flow",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Find where messages are sent and where failures are caught in the backend. Note the message model, any existing retry logic, and where a retry count and next-attempt time could be stored. Do not edit anything.",
+      "gives": "how delivery works today",
+      "after": []
+    },
+    {
+      "id": "read_admin",
+      "kind": "agent",
+      "name": "Read admin page data",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Find the admin page that lists messages and how it gets its data. Note which API or query it uses and how rows are displayed. Do not edit anything.",
+      "gives": "how the admin page works today",
+      "after": []
+    },
+    {
+      "id": "build_backend",
+      "kind": "agent",
+      "name": "Add backend retries",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Retry a failed message automatically with a capped number of attempts and increasing delays. Store the attempt count, last error and next attempt time on each message. Expose these fields through the API the admin page uses. Keep the change small and do not change the admin page.",
+      "gives": "backend retry change",
+      "after": ["read_backend"]
+    },
+    {
+      "id": "build_admin",
+      "kind": "agent",
+      "name": "Show retries on admin",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Add retry count, last error and next attempt time to the admin message list, using the fields built in the backend step. Runs after the backend step because two change steps cannot run at once. Keep the existing layout and styling.",
+      "gives": "admin page change",
+      "after": ["build_backend", "read_admin"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the change",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check that retries stop at the cap, delays grow, failed messages are not lost, and the admin page shows the stored retry fields correctly. Report any problems with file and line.",
+      "gives": "reviewed change",
+      "after": ["build_admin"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run the tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Decide whether to keep",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build_backend",
+      "max": 3
+    }
+  ]
+}

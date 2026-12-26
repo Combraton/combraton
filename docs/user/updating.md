@@ -19,6 +19,7 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 In the desktop app, change **Settings → About → Update track** to switch connected machines together.
 
 - Moving a background service to an older Stable release requires running `combraton update --channel stable --allow-downgrade` on that host.
+- An older version does not know the newer keyboard shortcuts. It reports them as invalid entries and leaves them out, and the others keep working.
 - A switch is blocked if the machine's database has schema changes the target track doesn't support yet. macOS desktop apps must switch on that Mac.
 
 ## Continue threads after restarts

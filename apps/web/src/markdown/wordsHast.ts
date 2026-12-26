@@ -18,7 +18,9 @@ import { GITHUB_ALERT_MARKER } from "@combraton-base/shared/markdownGithubAlerts
 import { isWindowsDrivePath } from "@combraton-base/shared/path";
 import {
   absoluteFilePathMatches,
+  holdFileLinkSpaces,
   literalFileLinkLabel,
+  restoreFileLinkSpaces,
 } from "@combraton-base/shared/markdownLinks";
 import {
   rehypeNormalizeLocalFileLinks,
@@ -451,18 +453,18 @@ function hasRawHeading(source: string, options: RenderOptions): boolean {
  * HTML escaped, and a range claimed more often than that is trusted for none of its claimants.
  */
 function parse(markdown: string, options: RenderOptions): Root {
-  const offsetOf = utf16Offsets(markdown);
-  const render = (escapeHtml?: true) =>
-    tokenize(
-      decoder.decode(
-        renderToHtml(markdown, {
-          ...options,
-          ...(escapeHtml ? { escapeHtml } : {}),
-          sourcePositions: true,
-        }),
-      ),
-      offsetOf,
+  const held = holdFileLinkSpaces(markdown);
+  const offsetOf = utf16Offsets(held);
+  const render = (escapeHtml?: true) => {
+    const html = decoder.decode(
+      renderToHtml(held, {
+        ...options,
+        ...(escapeHtml ? { escapeHtml } : {}),
+        sourcePositions: true,
+      }),
     );
+    return tokenize(held === markdown ? html : restoreFileLinkSpaces(html), offsetOf);
+  };
   const { root, positioned, hardBreaks } = render();
   // Only alert detection asks which breaks are Markdown's, so skip the probe render without a marker.
   if (hardBreaks.length > 0 && markdown.includes("[!")) {
@@ -473,7 +475,7 @@ function parse(markdown: string, options: RenderOptions): Root {
       const probed = tokenize(
         decoder.decode(
           renderToHtml(
-            markdown.replaceAll("<br />", rawBreakTag),
+            held.replaceAll("<br />", rawBreakTag),
             { ...options, sourcePositions: true },
             markdown,
           ),

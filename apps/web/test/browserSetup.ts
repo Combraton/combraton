@@ -1,4 +1,4 @@
-import { beforeEach } from "vite-plus/test";
+import { beforeEach, vi } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 
 declare module "vite-plus/test/browser" {
@@ -36,6 +36,13 @@ await Promise.all(
 beforeEach(async () => {
   await commands.resetPointer();
 });
+
+// These tests look for the words that stand in the code. A person sees ours for some of them, and
+// `englishWords.browser.test.tsx` and the click journeys look at those.
+vi.mock(import("../src/combraton/englishWords"), async (original) => ({
+  ...(await original()),
+  loadEnglishWords: () => Promise.resolve({}),
+}));
 
 // The app initializes GT at startup; components using its hooks need the same here.
 await import("../src/i18n/initializeI18n");

@@ -1,5 +1,6 @@
 import type { ScopedThreadRef } from "@combraton-base/contracts";
 import { type ComponentProps, useLayoutEffect } from "react";
+import { StepChatLines } from "../../combraton/StepChatLines";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
 import type { TimelineEntriesInput, TimelineEntry } from "../../session-logic";
 import { useTimelineVisibleTurnItems } from "../../state/entities";
@@ -60,6 +61,19 @@ export function ThreadTimeline({
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
   return (
-    <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+    <StepChatLines
+      threadRef={draftEntries === null ? threadDetailRef : null}
+      items={visibleTurnItems}
+      entriesInput={entriesInput}
+    >
+      {(changes) => (
+        <MessagesTimeline
+          {...timelineProps}
+          syncing={syncing}
+          timelineEntries={displayedEntries}
+          {...changes}
+        />
+      )}
+    </StepChatLines>
   );
 }

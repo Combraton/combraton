@@ -108,7 +108,7 @@ function stripTrailingNewline(value: string): string {
   return value.replace(/\r?\n$|\r$/, "");
 }
 
-function buildDiffReviewLines(
+export function buildDiffReviewLines(
   fileDiff: FileDiffMetadata,
   includeExpandedContext: boolean,
   slice?: { readonly startIndex: number; readonly endIndex: number },
@@ -221,7 +221,7 @@ function buildDiffReviewLines(
   return rows;
 }
 
-function getDiffReviewSelectionPoint(
+export function getDiffReviewSelectionPoint(
   line: DiffExcerptLine,
 ): { lineNumber: number; side: SelectionSide } | null {
   if (line.change === "delete" && line.oldLineNumber !== null) {

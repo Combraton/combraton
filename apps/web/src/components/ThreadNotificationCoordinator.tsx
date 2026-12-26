@@ -24,6 +24,8 @@ import {
   ShieldQuestionIcon,
 } from "lucide-react";
 
+import { placedRowsAtom } from "../combraton/allWork";
+import { isStepChat } from "../combraton/stepChats";
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
 import { environmentSummaries } from "../state/presentation";
@@ -189,6 +191,7 @@ export function startThreadNotifications(
     const { thread, status } = state;
     if (
       !inProjectScope(environmentId, thread) ||
+      isStepChat(() => registry.get(placedRowsAtom), environmentId, state.raw) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
         .has(threadKey({ environmentId, threadId: thread.id }))

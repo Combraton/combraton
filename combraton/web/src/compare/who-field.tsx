@@ -1,0 +1,76 @@
+// Who does a step again on a new path.
+import type { AgentId } from "@combraton/drawing";
+import { use, useId } from "react";
+
+import { ProjectContext, useHost } from "../host.ts";
+import { agentNames } from "../parts/agent-mark.tsx";
+
+/** How a field of the forms of a new path looks. */
+export const pathField =
+  "rounded-lg border border-input bg-popover px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Who does a step again. */
+export interface Who {
+  readonly agent: AgentId;
+  readonly model: string | null;
+}
+
+const isSame = (one: Who, other: Who | null) =>
+  one.agent === other?.agent && one.model === other.model;
+
+// Every agent that is ready, with its usual model and each other one.
+function useChoices(value: Who | null) {
+  const { agents, usualModel } = useHost();
+  const projectId = use(ProjectContext);
+  const usualOf = (agent: AgentId) => {
+    const name = projectId === null ? null : usualModel(projectId, agent);
+    return `${agentNames[agent]}, its usual model${name === null ? "" : ` (${name})`}`;
+  };
+  const ready = agents.flatMap(({ agent, models }) => [
+    { agent, model: null, words: usualOf(agent) },
+    ...models.map(({ model, name }) => ({
+      agent,
+      model,
+      words: `${agentNames[agent]}, ${name}`,
+    })),
+  ]);
+  if (value === null || ready.some((one) => isSame(one, value))) return ready;
+  // One that was chosen before and is not ready now is still what would be sent, so it shows.
+  const words = `${agentNames[value.agent]}, ${value.model ?? "its usual model"}`;
+  return [...ready, { ...value, words }];
+}
+
+/** The choice of the agent and the model. `null` is "as before". */
+export function WhoField({
+  value,
+  onChange,
+}: {
+  readonly value: Who | null;
+  readonly onChange: (by: Who | null) => void;
+}) {
+  const id = useId();
+  const options = useChoices(value);
+  return (
+    <>
+      <label htmlFor={id} className="font-medium">
+        Who does it this time?
+      </label>
+      <select
+        id={id}
+        value={options.find((one) => isSame(one, value))?.words ?? ""}
+        onChange={(event) => {
+          const chosen = options.find((one) => one.words === event.target.value);
+          onChange(chosen ? { agent: chosen.agent, model: chosen.model } : null);
+        }}
+        className={pathField}
+      >
+        <option value="">The same as before</option>
+        {options.map(({ words }) => (
+          <option key={words} value={words}>
+            {words}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}

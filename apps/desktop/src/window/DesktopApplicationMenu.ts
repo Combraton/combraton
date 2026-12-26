@@ -20,6 +20,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
+import * as DesktopUpdatePolicy from "../updates/DesktopUpdatePolicy.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { pickCustomFrontend } from "./DesktopFrontendPicker.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
@@ -209,6 +210,9 @@ export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const electronApp = yield* ElectronApp.ElectronApp;
   const clientSettings = yield* Effect.serviceOption(DesktopClientSettings.DesktopClientSettings);
+  // With the updater off there is nothing to check, so no menu offers it.
+  const updatePolicy = yield* Effect.serviceOption(DesktopUpdatePolicy.DesktopUpdatePolicy);
+  const selfUpdates = Option.getOrUndefined(updatePolicy)?.mode !== "off";
   const context = yield* Effect.context<DesktopApplicationMenuRuntimeServices>();
   const runPromise = Effect.runPromiseWith(context);
   const runFork = Effect.runForkWith(context);
@@ -266,6 +270,9 @@ export const make = Effect.gen(function* () {
     const mainContentsClick = (command: DesktopWindow.MainWindowContentsCommand) => () => {
       runMenuEffect(command, runMainContentsCommand(command));
     };
+    const updateItems: Electron.MenuItemConstructorOptions[] = selfUpdates
+      ? [{ label: m(msg("Check for Updates...")), click: checkForUpdatesClick }]
+      : [];
     const template: Electron.MenuItemConstructorOptions[] = [];
 
     if (environment.platform === "darwin") {
@@ -273,10 +280,7 @@ export const make = Effect.gen(function* () {
         label: environment.displayName,
         submenu: [
           { role: "about", label: m(msg`About ${{ appName: environment.displayName }}`) },
-          {
-            label: m(msg("Check for Updates...")),
-            click: checkForUpdatesClick,
-          },
+          ...updateItems,
           { type: "separator" },
           {
             label: m(msg("Settings...")),
@@ -474,12 +478,7 @@ export const make = Effect.gen(function* () {
       {
         role: "help",
         label: m(msg({ context: "menu bar title" })`Help`),
-        submenu: [
-          {
-            label: m(msg("Check for Updates...")),
-            click: checkForUpdatesClick,
-          },
-        ],
+        submenu: updateItems,
       },
     );
 

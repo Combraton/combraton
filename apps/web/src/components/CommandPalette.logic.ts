@@ -515,7 +515,7 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
       thread.id === input.activeThread?.id &&
       thread.environmentId === input.activeThread.environmentId;
     if (isCurrent) {
-      descriptionParts.push(resolve(msg("Current thread")));
+      descriptionParts.push(resolve(msg("Current chat")));
     }
 
     const leadingContent = input.renderLeadingContent?.(thread);
@@ -898,7 +898,7 @@ export function getCommandPaletteInputPlaceholder(
 ): string {
   switch (mode) {
     case "root":
-      return resolve(msg("Search commands, projects, and threads..."));
+      return resolve(msg("Search chats, workflows, templates and actions"));
     case "root-browse":
       return resolve(msg("Enter project path (e.g. ~/projects/my-app)"));
     case "submenu":

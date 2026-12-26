@@ -24,6 +24,7 @@ import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useClosedViewStore } from "../../closedViewStore";
+import { forgetBox } from "../../combraton/startBoxes";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { ComposerHandleContext } from "../../composerHandleContext";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -243,6 +244,7 @@ export default function SideThreadPane(props: {
     if (result._tag === "Success") {
       releaseComposerDraftUploads(threadRef);
       useComposerDraftStore.getState().clearDraftThread(threadRef);
+      forgetBox(threadRef);
       useRightPanelStore.getState().closeSurface(parentRef, surface.id);
       useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: parentRef, surface });
     } else if (!isAtomCommandInterrupted(result)) {

@@ -1,0 +1,44 @@
+{
+  "name": "@combraton/web",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./chat-done": "./src/work/chat-done.tsx",
+    "./files-card": "./src/work/files-card.tsx",
+    "./examples/*": "./examples/*",
+    "./needs-you": "./src/needs-you/on-chat.tsx",
+    "./old-folders": "./src/folders/old-folders.tsx",
+    "./open-project": "./src/start/open-project.tsx",
+    "./plain-chat": "./src/work/plain-chat-screen.tsx",
+    "./project-screen": "./src/project/project-screen.tsx",
+    "./projects-page": "./src/project/projects-page.tsx",
+    "./save-note": "./src/memory/save-note.tsx",
+    "./start-panel": "./src/start/start-panel.tsx",
+    "./telegram-settings": "./src/telegram/telegram-settings.tsx",
+    "./use-template": "./src/templates/use-dialog.tsx",
+    "./work-page": "./src/work/work-page.tsx"
+  },
+  "scripts": {
+    "examples": "vp dev --config examples/vite.config.ts",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@combraton/drawing": "workspace:*",
+    "effect": "catalog:",
+    "lucide-react": "^0.564.0",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.1.2",
+    "playwright": "1.64.1",
+    "react-dom": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Release version 2.0",
+  "summary": "Claude writes the changelog and bumps the version to 2.0, Codex reviews it, tests must pass, you approve, then it publishes to npm.",
+  "useWhen": "Pick this when you are ready to release version 2.0 of an npm package.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs all the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "prepare",
+      "kind": "agent",
+      "name": "Prepare the 2.0 release",
+      "agent": "claude",
+      "files": "changes",
+      "brief": "Find all changes since the last release from the git history, tags and existing changelog. Add a 2.0.0 entry to the changelog in its existing style, clearly listing breaking changes and any steps users need to upgrade. Set the version to 2.0.0 in package.json, lockfiles and anywhere else the version is written. Do not publish, tag or push.",
+      "gives": "changelog and new version",
+      "after": []
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Check the release notes",
+      "agent": "codex",
+      "brief": "Compare the changelog with the actual changes since the last release. Check for missing or wrong entries, unlisted breaking changes, and inconsistent version numbers. Check which files npm would include in the package, and flag secrets or missing build output.",
+      "gives": "reviewed release",
+      "after": ["prepare"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Prove all tests pass",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "approve",
+      "kind": "question",
+      "name": "Approve the public release",
+      "question": "Tests passed. Publish version 2.0.0 to npm? A published version number cannot be reused. Check that you are logged in to npm and have any one-time code ready.",
+      "answers": [
+        {
+          "say": "Publish it",
+          "then": "continue"
+        },
+        {
+          "say": "Do not publish",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    },
+    {
+      "id": "publish",
+      "kind": "check",
+      "name": "Publish version to npm",
+      "command": "npm publish",
+      "after": ["approve"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "prepare",
+      "max": 3
+    },
+    {
+      "from": "tests",
+      "backTo": "prepare",
+      "max": 3
+    }
+  ]
+}

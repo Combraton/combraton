@@ -1,0 +1,76 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Fix Duplicate Pickup Messages",
+  "summary": "Claude traces pickup message delivery and maps likely duplicate paths. Codex adds safeguards and diagnostic coverage. Claude reviews, the test command checks the fix, then you decide whether to keep it.",
+  "useWhen": "Pick this when pickup messages are sometimes duplicated but you cannot reproduce the issue yet.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "trace",
+      "kind": "agent",
+      "name": "Trace message delivery",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the pickup message flow, delivery integrations, retries, and existing logs or tests. Identify plausible duplicate paths and the best way to detect them without assuming a single cause.",
+      "gives": "delivery map and hypotheses",
+      "after": []
+    },
+    {
+      "id": "fix",
+      "kind": "agent",
+      "name": "Prevent duplicate sends",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Use the delivery map to fix the most likely duplicate paths with an appropriate idempotency or retry safeguard. Add focused tests or diagnostics that help reveal the cause if duplication persists.",
+      "gives": "safeguarded change",
+      "after": ["trace"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the safeguards",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the change for correctness across retries, concurrent delivery, and failure handling. Check that diagnostics help distinguish the suspected causes and report any required fixes.",
+      "gives": "review findings",
+      "after": ["fix"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Check the change",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "decision",
+      "kind": "question",
+      "name": "Choose whether to keep",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "fix",
+      "max": 3
+    }
+  ]
+}

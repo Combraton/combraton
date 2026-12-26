@@ -1,0 +1,136 @@
+// What of a text is in clear sight: nothing cuts it off, no soft edge fades over it, and neither the
+// strip, nor the bar, nor the open panel, nor the zoom buttons cover it.
+import type { Box } from "../drawing/geometry.ts";
+import { readable } from "../drawing/view.ts";
+import type { Line, Spot } from "./read-commands.ts";
+
+type Span = readonly [from: number, to: number];
+
+// Whether a part is in sight along one side. Of what is wider than the place, the side that matters.
+function isWithin([from, to]: Span, [low, high]: Span, side: Spot["side"]): boolean {
+  if (high <= low) return false;
+  if (to - from <= high - low + 1) return from >= low - 1 && to <= high + 1;
+  return side === "start" ? from >= low - 1 && from < high : to <= high + 1 && to > low;
+}
+
+/** How far to move so that a part stands inside. What does not fit shows the side that matters. */
+export function shiftInto([from, to]: Span, [low, high]: Span, side: Spot["side"]): number {
+  if (to - from > high - low) return side === "start" ? from - low : to - high;
+  return from < low ? from - low : Math.max(0, to - high);
+}
+
+/** Which of the lines of a text are inside `free`. */
+export function linesWithin(lines: readonly Box[], free: Box): readonly Line[] {
+  // Each counts as wide as the widest one: what is cut off at the side is not read.
+  const wide = [
+    Math.min(...lines.map(({ left }) => left)),
+    Math.max(...lines.map(({ right }) => right)),
+  ] as const;
+  return lines.map(({ left, right, top, bottom }) => {
+    const isIn = (side: Spot["side"]) =>
+      isWithin([top, bottom], [free.top, free.bottom], "start") &&
+      isWithin(wide, [free.left, free.right], side);
+    return {
+      share: (right - left) / (wide[1] - wide[0]),
+      start: isIn("start"),
+      end: isIn("end"),
+    };
+  });
+}
+
+function linesOf(text: Element): readonly Box[] {
+  const all = document.createRange();
+  all.selectNodeContents(text);
+  // A line break has a box too, without any width.
+  return [...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
+}
+
+const overlap = (one: Box, other: Box): Box => ({
+  left: Math.max(one.left, other.left),
+  top: Math.max(one.top, other.top),
+  right: Math.min(one.right, other.right),
+  bottom: Math.min(one.bottom, other.bottom),
+});
+
+// The part of the page in which nothing hides a text, as everything stands now.
+function freeAround(text: Element, page: Element): Box {
+  let free: Box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  for (let up = text.parentElement; up; up = up.parentElement) {
+    if (getComputedStyle(up).overflow !== "visible") {
+      free = overlap(free, up.getBoundingClientRect());
+    }
+    for (const edge of up.querySelectorAll<HTMLElement>(":scope > [data-more]")) {
+      const { top, bottom } = edge.getBoundingClientRect();
+      free = overlap(
+        free,
+        edge.dataset.more === "above" ? { ...free, top: bottom } : { ...free, bottom: top },
+      );
+    }
+  }
+  for (const cover of page.querySelectorAll("[data-covers]")) {
+    if (cover.contains(text)) continue;
+    const { top, bottom } = cover.getBoundingClientRect();
+    // The strip comes before the drawing, and the bar after it.
+    const isAbove = cover.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING;
+    free = overlap(free, isAbove ? { ...free, top: bottom } : { ...free, bottom: top });
+  }
+  const panel = page.querySelector("aside")?.getBoundingClientRect();
+  if (panel) free = overlap(free, { ...free, right: panel.left });
+  const zoom = page.querySelector('[role="group"][aria-label="Zoom"]');
+  return zoom ? besides(zoom.getBoundingClientRect(), text.getBoundingClientRect(), free) : free;
+}
+
+const roomIn = ({ left, right, top, bottom }: Box) =>
+  Math.max(0, right - left) * Math.max(0, bottom - top);
+
+/** What is free beside or over the zoom buttons, whichever is more, where they lie over a text. */
+export function besides(zoom: Box, text: Box, free: Box): Box {
+  if (roomIn(overlap(zoom, text)) === 0) return free;
+  const [beside, over] = [
+    { ...free, right: Math.min(free.right, zoom.left) },
+    { ...free, bottom: Math.min(free.bottom, zoom.top) },
+  ];
+  return roomIn(beside) > roomIn(over) ? beside : over;
+}
+
+/** Whether a text is large enough to be read. Only a drawing can be made smaller than that. */
+export function isReadable(text: HTMLElement): boolean {
+  const card = text.closest<HTMLElement>("[data-step]");
+  // The browser rounds the width that a card has without the zoom.
+  return !card || card.getBoundingClientRect().width / card.offsetWidth > readable - 0.01;
+}
+
+/** Which lines of a text are in clear sight on `page` now. */
+export function sightOf(text: HTMLElement, page: Element): readonly Line[] {
+  const lines = linesWithin(linesOf(text), freeAround(text, page));
+  return isReadable(text) ? lines : lines.map((one) => ({ ...one, start: false, end: false }));
+}
+
+/**
+ * Scrolls so that a text is in clear sight from `spot` on, as much of it as fits. At its beginning
+ * what it belongs to comes too, such as the name of the step.
+ */
+export function bringIntoSight(text: HTMLElement, page: Element, { line, side }: Spot) {
+  const behavior = "instant";
+  const scroller = text.closest(".overflow-auto");
+  if (line === 0) {
+    text.closest("li, [data-step]")?.scrollIntoView({ block: "nearest", behavior });
+    text.scrollIntoView({ block: "nearest", behavior });
+  }
+  const [first, next] = [linesOf(text)[0], linesOf(text)[line]];
+  if (!first || !next) return;
+  if (!sightOf(text, page)[line]?.[side]) {
+    text.scrollIntoView({ block: "start", behavior });
+    scroller?.scrollBy({ top: next.top - first.top, behavior });
+  }
+  if (!text.closest("[data-step]")) return;
+  // The browser does not know what lies over the drawing: the panel, and the zoom buttons.
+  const free = freeAround(text, page);
+  const { left, right, bottom } = text.getBoundingClientRect();
+  const from = linesOf(text)[line]?.top ?? bottom;
+  scroller?.scrollBy({
+    left: shiftInto([left, right], [free.left + 12, free.right - 12], side),
+    top: shiftInto([from, bottom], [free.top + 4, free.bottom - 4], "start"),
+    behavior,
+  });
+}

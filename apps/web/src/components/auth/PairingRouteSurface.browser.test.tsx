@@ -74,6 +74,7 @@ it("signs in with a pairing address pasted into the open tab", async () => {
     />,
   );
   await expect.element(screen.getByLabelText("Pairing token")).toBeVisible();
+  await expect.element(screen.getByText(/The token is in the terminal/)).toBeVisible();
   expect(state.submit).not.toHaveBeenCalled();
 
   window.location.hash = "token=pasted-token";

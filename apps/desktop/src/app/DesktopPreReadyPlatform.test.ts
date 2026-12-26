@@ -134,7 +134,7 @@ describe("DesktopPreReadyPlatform", () => {
         );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "COMBRATON_HOME='/home/alice/.combraton-desktop'");
-        assert.include(identity.desktopEntry ?? "", "Name=Combraton (Beta)");
+        assert.include(identity.desktopEntry ?? "", "\nName=Combraton\n");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/combraton;");
         assert.include(
           identity.desktopEntry ?? "",

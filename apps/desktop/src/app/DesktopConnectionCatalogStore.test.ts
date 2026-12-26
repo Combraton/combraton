@@ -29,12 +29,19 @@ const encodeLegacySavedEnvironments = Schema.encodeEffect(
   ),
 );
 // `key` models Electron's os_crypt key: replacing it orphans everything encrypted before.
-function layerSafeStorageFor(available: boolean, key: Ref.Ref<string> | null = null) {
+function layerSafeStorageFor(
+  available: boolean,
+  key: Ref.Ref<string> | null = null,
+  onAsked: () => void = () => {},
+) {
   const prefix = Effect.gen(function* () {
     return key === null ? "encrypted:" : `encrypted:${yield* Ref.get(key)}:`;
   });
   return Layer.succeed(ElectronSafeStorage.ElectronSafeStorage, {
-    isEncryptionAvailable: Effect.succeed(available),
+    isEncryptionAvailable: Effect.sync(() => {
+      onAsked();
+      return available;
+    }),
     encryptString: (value) =>
       prefix.pipe(Effect.map((current) => textEncoder.encode(`${current}${value}`))),
     decryptString: (value) => {
@@ -58,6 +65,7 @@ function layerFor(
   encryptionAvailable = true,
   key: Ref.Ref<string> | null = null,
   fileSystemLayer: Layer.Layer<FileSystem.FileSystem> = NodeServices.layer,
+  onAsked?: () => void,
 ) {
   const layerEnvironment = DesktopEnvironment.layer({
     dirname: "/repo/apps/desktop/src",
@@ -74,7 +82,7 @@ function layerFor(
       Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ COMBRATON_HOME: baseDir })),
     ),
   );
-  const layerSafeStorage = layerSafeStorageFor(encryptionAvailable, key);
+  const layerSafeStorage = layerSafeStorageFor(encryptionAvailable, key, onAsked);
   const layerDependencies = Layer.mergeAll(
     layerEnvironment,
     layerSafeStorage,
@@ -107,6 +115,24 @@ const withStore = <A, E, R>(
 describe("DesktopConnectionCatalogStore", () => {
   const emptyCatalog =
     '{"schemaVersion":1,"targets":[],"profiles":[],"credentials":[],"remoteDpopTokens":[],"disabledEnvironmentIds":[]}';
+
+  it.effect("does not ask the system for its key when nothing is stored", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "combraton-desktop-connection-catalog-test-",
+      });
+      let asked = 0;
+      const catalog = yield* Effect.gen(function* () {
+        return yield* (yield* DesktopConnectionCatalogStore.DesktopConnectionCatalogStore).get;
+      }).pipe(
+        Effect.provide(layerFor(baseDir, true, null, NodeServices.layer, () => (asked += 1))),
+      );
+
+      assert.deepStrictEqual(catalog, Option.none());
+      assert.equal(asked, 0);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
 
   it.effect("persists and reads an encrypted connection catalog", () =>
     withStore(

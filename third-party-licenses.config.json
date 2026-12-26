@@ -1,6 +1,20 @@
 {
   "customNotices": [
     {
+      "bundles": ["desktop", "web"],
+      "license": "OFL-1.1",
+      "name": "Hanken Grotesk",
+      "noticeFile": "apps/web/src/combraton/fonts/OFL-hanken-grotesk.txt",
+      "sourceUrl": "https://github.com/marcologous/hanken-grotesk"
+    },
+    {
+      "bundles": ["desktop", "web"],
+      "license": "OFL-1.1",
+      "name": "Spline Sans Mono",
+      "noticeFile": "apps/web/src/combraton/fonts/OFL-spline-sans-mono.txt",
+      "sourceUrl": "https://github.com/SorkinType/SplineSansMono"
+    },
+    {
       "bundles": ["desktop"],
       "license": "MIT",
       "name": "Apple Speech engine (adapted from @react-native-ai/apple)",

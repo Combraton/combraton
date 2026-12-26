@@ -1,0 +1,76 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Add health endpoint",
+  "summary": "Claude reads the Express API. Codex adds the /health route and its tests. Claude reviews the change, the tests run, then you decide whether to keep it.",
+  "useWhen": "Pick this when an Express API needs a GET /health route with tests, and you want the change checked before you keep it.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Read how the API works",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the Express app entry point, the existing routes, middleware order, and the current test setup. Describe how requests are routed and how tests are written in this project. Change nothing.",
+      "gives": "how the API works today",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Add the health route",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Add a GET /health route that returns status 200 with JSON {\"status\":\"ok\"}. Register it so it works without authentication and before any catch-all handler. Add tests for the route in the project's existing test style, covering the status code and the response body. Do not change unrelated code.",
+      "gives": "the health route and tests",
+      "after": ["read"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the change",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check that /health returns 200 with {\"status\":\"ok\"}, is reachable without auth, and is not shadowed by other middleware or routes. Check the tests assert real behavior and follow the project's style. Check no unrelated files changed. Reply PASS, or list each problem.",
+      "gives": "reviewed change",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run the tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Decide whether to keep it",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

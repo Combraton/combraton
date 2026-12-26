@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { WEB_LINK_OPEN_CHANNEL } from "../ipc/channels.ts";
+import { workLinkRoute } from "./workLinks.ts";
 
 export const isWebLink = (value: string) => {
   if (!URL.canParse(value)) return false;
@@ -45,7 +46,17 @@ const make = Effect.gen(function* () {
       stopListening();
       return;
     }
-    for (const url of pending.splice(0)) listening.send(WEB_LINK_OPEN_CHANNEL, url);
+    for (const url of pending.splice(0)) {
+      const route = workLinkRoute(url);
+      if (route === null) {
+        listening.send(WEB_LINK_OPEN_CHANNEL, url);
+        continue;
+      }
+      // The app's pages stand behind the "#" of its address, so this shows one without a reload.
+      const page = new URL(listening.getURL());
+      page.hash = route;
+      yield* Effect.promise(() => window.value.loadURL(page.href)).pipe(Effect.ignoreCause);
+    }
     yield* desktopWindow.activate.pipe(Effect.ignore);
   });
 

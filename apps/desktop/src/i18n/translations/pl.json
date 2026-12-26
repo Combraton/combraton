@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Nie udało się uruchomić Combraton",
-  "f083aa0b5db19cbb": "Ten katalog domowy Combraton jest niedostępny",
+  "2d1fe8601f492e70": "Combraton już działa",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Przełączenie zamknie ",
@@ -45,42 +45,11 @@
   "6f91e9d414a6c90f": "Przy tym uruchomieniu Combraton użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "632cd8e048f27953": "Przechodzimy na backend Windows, aby Combraton mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "433b7d39b50aafc0": "Inny serwer Combraton używa tego folderu danych. Zatrzymaj go, a potem ponownie otwórz Combraton. Aby uruchomić oba, ustaw dla jednego z nich inny folder w COMBRATON_HOME.",
-  "e47076a4c285ebe1": [
-    "Usługa w tle Combraton korzysta z tego katalogu domowego Combraton (PID ",
-    ["pid"],
-    ", port ",
+  "62a9bc1bc5e5bcd2": "Inny Combraton korzysta już z tego folderu danych, więc zatrzymaj go i otwórz tę aplikację ponownie.",
+  "57c074976adcfcd2": [
+    "Combraton już działa na tym folderze danych, więc użyj go w przeglądarce pod adresem http://localhost:",
     ["port"],
-    ", wersja ",
-    ["version"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "f158d8fec1db0776": [
-    "Usługa w tle Combraton korzysta z tego katalogu domowego Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "46dc1a4fb8743517": [
-    "Inny serwer Combraton (na przykład `combraton serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", wersja ",
-    ["version"],
-    "). Jeśli aplikacja Combraton na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "15a6b6b41d505252": [
-    "Inny serwer Combraton (na przykład `combraton serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Combraton (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Jeśli aplikacja Combraton na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem."
+    ", albo zatrzymaj go i otwórz tę aplikację ponownie."
   ],
   "8d0e24a49eef1cd1": "Sprawdź serwer deweloperski i spróbuj ponownie.",
   "84da4a267b180590": "Zbuduj aplikację webową do tego folderu. Okno przeładuje się, gdy pojawi się index.html.",

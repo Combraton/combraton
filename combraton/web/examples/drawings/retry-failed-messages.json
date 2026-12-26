@@ -1,0 +1,91 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Retry failed messages",
+  "summary": "Claude Code and Codex study the backend and admin page side by side. Codex builds both parts in one pass, because edits cannot overlap. Claude Code reviews while tests run, then you decide.",
+  "useWhen": "Pick this when you want failed messages retried and visible to admins quickly, with analysis and verification running in parallel.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read_backend",
+      "kind": "agent",
+      "name": "Trace message failures",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Find how the backend sends messages, records failures and runs background jobs. Identify any existing retry logic, the risk of sending a message twice, and which errors are temporary or permanent. Propose a retry design with a maximum attempt count, increasing delays and the retry data the admin page needs. Keep it short so building can start quickly.",
+      "gives": "backend retry plan",
+      "after": []
+    },
+    {
+      "id": "read_admin",
+      "kind": "agent",
+      "name": "Map the admin view",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Find the admin page that shows messages, how it gets its data, its access controls, existing UI patterns and relevant tests. Say where retry count, status, last error and next retry time should appear. Keep it short so building can start quickly.",
+      "gives": "admin page plan",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Add visible message retries",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Using both plans, add backend retry for failed messages with a maximum attempt count and increasing delays. Retry only temporary failures and prevent duplicate sends, including when several workers run. Record attempt count, status, last error and next retry time, and show them on the admin page behind its existing access controls, without exposing sensitive data. Add any needed migration files without running them against live data. Add tests for success after retry, permanent failure, exhausted attempts, duplicate prevention and the admin display. If review or tests send the work back, fix the reported problems.",
+      "gives": "retries and admin display",
+      "after": ["read_backend", "read_admin"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Check retry safety",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the change for duplicate sends, endless retries, race conditions, lost failures, unsafe migrations, exposed sensitive data and mismatches between backend data and the admin page. Check that the tests cover these cases. Send back only real problems, with a clear fix for each.",
+      "gives": "safety review",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Prove retries work",
+      "command": "{{test_command}}",
+      "after": ["build"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Approve the finished work",
+      "question": "The review and tests are done. Keep the retry feature?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["review", "tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 2
+    },
+    {
+      "from": "tests",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

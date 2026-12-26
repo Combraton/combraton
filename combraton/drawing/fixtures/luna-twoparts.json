@@ -1,0 +1,86 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Retry Failed Messages",
+  "summary": "Claude reads the backend while Codex reads the admin page. Codex adds retries and displays them, Claude reviews, the tests check the result, then you decide whether to keep it.",
+  "useWhen": "Pick this when you want failed backend messages to retry and those retries to appear on the admin page.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read_backend",
+      "kind": "agent",
+      "name": "Trace message failures",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the backend message handling code. Explain how failures are recorded and where retry behavior should fit.",
+      "gives": "backend flow",
+      "after": []
+    },
+    {
+      "id": "read_admin",
+      "kind": "agent",
+      "name": "Trace admin messages",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Read the admin page and its data flow. Explain how message status is shown and where retry information should appear.",
+      "gives": "admin flow",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Add visible retries",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Use both readouts to add retry handling for failed backend messages and show retry information on the admin page. Follow existing project patterns.",
+      "gives": "retry change",
+      "after": ["read_backend", "read_admin"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review retry behavior",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the change for correct retry behavior, useful admin display, and regressions. Report any fixes needed.",
+      "gives": "review findings",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Check the change",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "decision",
+      "kind": "question",
+      "name": "Choose what happens",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

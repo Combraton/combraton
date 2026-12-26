@@ -1,0 +1,92 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Choose your search engine",
+  "summary": "Claude examines your current search while Codex compares alternatives. Claude recommends, Codex challenges it, Claude finalizes, and you decide. Evidence and stated unknowns back the answer; no code changes.",
+  "useWhen": "You need a trustworthy, evidence-based decision on whether to keep Postgres full text search or move to a search service, without changing any code.",
+  "blanks": [
+    {
+      "id": "pain_points",
+      "ask": "What is making you consider a switch, and what must search do well in the next year or two?",
+      "example": "Poor typo handling, slow results on large accounts, facets needed by summer"
+    },
+    {
+      "id": "evidence",
+      "ask": "Where can the agents find search timings, data size, traffic and user complaints? Say 'none' if there is nothing.",
+      "example": "docs/search-metrics.md and docs/support-tickets.csv"
+    },
+    {
+      "id": "limits",
+      "ask": "What limits apply to budget, team time, hosting and data privacy?",
+      "example": "Under $300 a month, one engineer for two weeks, data stays in the EU"
+    }
+  ],
+  "steps": [
+    {
+      "id": "current",
+      "kind": "agent",
+      "name": "Understand current search",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Examine how Postgres full text search is used here: queries, indexes, ranking, language settings, how data is kept up to date, permission filtering and tests. Study the evidence at: {{evidence}}. The concerns and future needs are: {{pain_points}}. For each concern, say whether it is shown by evidence, only suspected, or contradicted. Say whether its cause is Postgres itself or how it is used, and what could be fixed while staying on Postgres. Cite files and figures. List missing measurements and exactly how to collect them. Change nothing.",
+      "gives": "current facts and gaps",
+      "after": []
+    },
+    {
+      "id": "options",
+      "kind": "agent",
+      "name": "Compare realistic alternatives",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Compare an improved Postgres setup (full text search, trigram matching and suitable extensions available on this hosting) with a small number of realistic search services. Judge them against these needs: {{pain_points}}, and these limits: {{limits}}. Read the project to learn its stack and hosting. Cover relevance, speed at the expected size, keeping data in sync, permission filtering, privacy, running costs, migration effort, failure modes and how hard it is to reverse. Give sources and dates for external claims, and mark anything you could not verify.",
+      "gives": "sourced options comparison",
+      "after": []
+    },
+    {
+      "id": "draft",
+      "kind": "agent",
+      "name": "Draft a clear recommendation",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Using the current findings and options comparison, recommend one path: keep as is, improve Postgres, or move to a named service. Respect these limits: {{limits}}. Map each need in {{pain_points}} to evidence. State costs, risks, confidence level, assumptions, what would change the answer, and measurable triggers for revisiting it. If evidence is too thin, say so and name the smallest test that would settle it. Change no files.",
+      "gives": "draft recommendation",
+      "after": ["current", "options"]
+    },
+    {
+      "id": "challenge",
+      "kind": "review",
+      "name": "Challenge the recommendation",
+      "agent": "codex",
+      "brief": "Try to disprove the draft. Check its claims against the project, the evidence at {{evidence}} and the cited sources. Argue the strongest case for the rejected paths. Look for unmeasured speed or relevance claims, missing sync and operating costs, bias toward or against migration, and unmet limits: {{limits}}. List each problem with its severity and say whether the conclusion still holds.",
+      "gives": "objections and weak spots",
+      "after": ["draft"]
+    },
+    {
+      "id": "final",
+      "kind": "agent",
+      "name": "Finalize the recommendation",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Answer every objection: fix the recommendation, or explain with evidence why the objection does not hold. Deliver a short final report with the answer first, then the reasons, confidence level, remaining disagreements, unknowns, next actions and triggers for revisiting. Do not hide doubts raised in the review. Change no files.",
+      "gives": "final recommendation with doubts",
+      "after": ["challenge"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Make your decision",
+      "question": "Do you accept this recommendation? To ask for more evidence or a different angle, send it back with a note.",
+      "answers": [
+        {
+          "say": "Accept it",
+          "then": "continue"
+        },
+        {
+          "say": "Reject it and stop",
+          "then": "end"
+        }
+      ],
+      "after": ["final"]
+    }
+  ],
+  "loops": []
+}

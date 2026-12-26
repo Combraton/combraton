@@ -1,4 +1,5 @@
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import { beforeEach, expect, vi } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
@@ -26,6 +27,7 @@ vi.mock("electron", () => ({
   nativeImage: { createFromDataURL: native.createFromDataURL },
 }));
 
+import * as DesktopState from "../../app/DesktopState.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import { installNotificationBadge } from "./notificationBadge.ts";
@@ -79,6 +81,7 @@ it.effect("validates IPC and clears on native focus, quit, and disposal", () =>
     ).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),
       Effect.provide([
+        DesktopState.layer,
         ElectronApp.layer,
         DesktopIpc.layerTest({
           handle: (channel, handler) => {
@@ -97,3 +100,74 @@ it.effect("validates IPC and clears on native focus, quit, and disposal", () =>
     expect(handlers.size).toBe(0);
   }),
 );
+
+it.effect("keeps the number of things that wait on the icon, also after a look at the app", () => {
+  const handlers = new Map<string, DesktopIpc.DesktopIpcHandleListener>();
+  return Effect.gen(function* () {
+    yield* installNotificationBadge();
+    const send = (channel: string, payload: unknown) =>
+      Effect.promise(() => Promise.resolve(handlers.get(channel)!({ sender: { id: 1 } }, payload)));
+    const counts = (atWork: number, waiting: number) =>
+      send("desktop:set-work-counts", { atWork, waiting });
+
+    yield* counts(2, 3);
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(3);
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).workCounts)).toEqual({
+      atWork: 2,
+      waiting: 3,
+    });
+    const places = ["Before a run in Fernpost", ""];
+    yield* send("desktop:set-unsaved", places);
+    // A name comes from outside: two lines, hidden signs, too long, or too many.
+    for (const invalid of [
+      true,
+      ["Two\nlines"],
+      ["Bell\u0007"],
+      ["Turned\u202e"],
+      ["Line\u2028"],
+      ["x".repeat(201)],
+      Array.from({ length: 51 }, () => "x"),
+    ]) {
+      yield* Effect.promise(() =>
+        expect(
+          Promise.resolve(handlers.get("desktop:set-unsaved")!({ sender: { id: 1 } }, invalid)),
+        ).rejects.toBeDefined(),
+      );
+    }
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).unsaved)).toEqual(places);
+    // Two chats with news come on top, and a look at the app takes only those away.
+    yield* send("desktop:set-notification-badge", badge);
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(5);
+    yield* counts(2, 1);
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(3);
+    native.listeners.get("browser-window-focus")!();
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(1);
+    yield* counts(0, 0);
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(0);
+    yield* Effect.promise(() =>
+      expect(
+        Promise.resolve(
+          handlers.get("desktop:set-work-counts")!(
+            { sender: { id: 1 } },
+            { atWork: -1, waiting: 0 },
+          ),
+        ),
+      ).rejects.toBeDefined(),
+    );
+  }).pipe(
+    Effect.scoped,
+    Effect.provideService(HostProcess.Platform, "darwin"),
+    Effect.provide([
+      DesktopState.layer,
+      ElectronApp.layer,
+      DesktopIpc.layerTest({
+        handle: (channel, handler) => {
+          handlers.set(channel, handler);
+        },
+        removeHandler: () => undefined,
+        on: vi.fn(),
+        removeAllListeners: vi.fn(),
+      }),
+    ]),
+  );
+});

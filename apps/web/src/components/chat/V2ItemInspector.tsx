@@ -21,6 +21,7 @@ import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { ExternalLinkIcon } from "lucide-react";
 import { memo, type ReactNode, Suspense, use } from "react";
 
+import { answerOfMemory } from "../../combraton/memoryAnswer";
 import { canOpenLinksInApp, resolveLinkTarget } from "../../browser/browserLinkTarget";
 import { useOpenLink } from "../../browser/useOpenLink";
 import { isElectron } from "../../env";
@@ -158,7 +159,7 @@ function useFetchedTurnItem(
   return {
     item,
     output: {
-      output: turnItemOutputText(item),
+      output: answerOfMemory(item) ?? turnItemOutputText(item),
       images: turnItemOutputImages(item),
       environmentId,
       pending: item === wireItem && detail.isPending,

@@ -10,6 +10,7 @@ import { errorDisplayMessage } from "@combraton-base/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import React, { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { WhereTokenIs } from "../../combraton/WhereTokenIs";
 import { connectPairing } from "../../connection/onboarding";
 import {
   fetchSessionState,
@@ -132,6 +133,7 @@ export function PairingRouteSurface({
         title={gt`Pair with this environment`}
         description={describeAuthGate(auth.bootstrapMethods, messages)}
       />
+      <WhereTokenIs methods={auth.bootstrapMethods} />
 
       <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
         <div className="space-y-2">

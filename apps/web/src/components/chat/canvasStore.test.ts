@@ -164,6 +164,27 @@ describe("chat canvas model", () => {
     });
   });
 
+  it("puts the details card below a row that spans the canvas", () => {
+    const store = createChatCanvasStore();
+    store.getState().setMeasurements(measurements(1400), true);
+    store.getState().setMeasurements(measurements(1400), false);
+    const cardTop = () =>
+      resolveChatCanvasModel({
+        measurements: store.getState().measurements,
+        detailsCardMeasurement: null,
+        threadRef,
+        preview: null,
+        detailsCardInlineOpen: true,
+      }).detailsCardPlacement?.y ?? 0;
+    const alone = cardTop();
+    store.getState().measureHead(46);
+    expect(cardTop()).toBe(alone + 46);
+    // Neither a later measurement nor the other state of the panel forgets it.
+    store.getState().setMeasurements(measurements(1300), false);
+    expect(cardTop()).toBe(alone + 46);
+    expect(store.getState().measurementsByRightPanel.open?.head).toBe(46);
+  });
+
   it("keeps state identity when a measurement repeats", () => {
     const store = createChatCanvasStore();
     store.getState().setMeasurements(measurements(1400), false);

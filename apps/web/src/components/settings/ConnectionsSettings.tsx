@@ -1458,7 +1458,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             {accessServerConfig?.environment.capabilities.previewTunnelSetting ? (
               <SettingsRow
                 title={searchableSetting("preview-tunnel").title}
-                description={gt`Lets other devices open this machine's local servers: browser tabs loaded on the device, Open on this device, and port forwarding. Off: browser tabs stream from this machine.`}
+                description={gt`Lets other devices open this machine's local servers: browser tabs loaded on the device and port forwarding. Off: browser tabs stream from this machine.`}
                 managed={previewTunnelDenial}
                 control={
                   <Switch

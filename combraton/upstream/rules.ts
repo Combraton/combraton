@@ -82,7 +82,7 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   { why: "`pnpm install` writes it.", path: /^pnpm-lock\.yaml$/ },
   {
     why: "Our guides. They say what we are built on, and which folder is T3 Code's.",
-    path: /^(?:(?:AGENTS|CONTRIBUTING|README)\.md$|\.agents\/skills\/(?:run-combraton|take-a-t3-update)\/)/,
+    path: /^(?:(?:AGENTS|CHANGELOG|CONTRIBUTING|README|ROADMAP)\.md$|\.agents\/skills\/(?:run-combraton|take-a-t3-update)\/)/,
   },
   {
     why: "What we wrote for our own GitHub.",

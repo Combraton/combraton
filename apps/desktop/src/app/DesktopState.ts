@@ -13,6 +13,12 @@ export type PrimaryBackendStartup =
   | { readonly _tag: "Ready" }
   | ({ readonly _tag: "Failing" } & BackendStartupFailure);
 
+/** What the page last said of all work: how much is under way, and how much waits. */
+export interface DesktopWorkCounts {
+  readonly atWork: number;
+  readonly waiting: number;
+}
+
 export class DesktopState extends Context.Service<
   DesktopState,
   {
@@ -24,6 +30,10 @@ export class DesktopState extends Context.Service<
     readonly canInstallUpdates: Ref.Ref<boolean>;
     readonly primaryBackendStartup: SubscriptionRef.SubscriptionRef<PrimaryBackendStartup>;
     readonly databaseMigrationProgress: Ref.Ref<DatabaseMigrationProgress | null>;
+    // For the number on the Dock icon and the question before a quit.
+    readonly workCounts: Ref.Ref<DesktopWorkCounts>;
+    // Where the page holds something of the person's that is not saved. "" is a place without a name.
+    readonly unsaved: Ref.Ref<readonly string[]>;
   }
 >()("@combraton-base/desktop/app/DesktopState") {}
 
@@ -34,6 +44,8 @@ const make = Effect.all({
   canInstallUpdates: Ref.make(false),
   primaryBackendStartup: SubscriptionRef.make<PrimaryBackendStartup>({ _tag: "Starting" }),
   databaseMigrationProgress: Ref.make<DatabaseMigrationProgress | null>(null),
+  workCounts: Ref.make<DesktopWorkCounts>({ atWork: 0, waiting: 0 }),
+  unsaved: Ref.make<readonly string[]>([]),
 });
 
 export const layer = Layer.effect(DesktopState, make);

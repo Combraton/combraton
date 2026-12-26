@@ -55,16 +55,19 @@ const baseDirFor = (home: string, env: Record<string, string>) =>
 
 it.layer(NodeServices.layer)("data folder", (it) => {
   it.effect("looks up each part of a plainly written path only once", () =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const work = path.resolve("/work");
+      const project = path.join(work, "project");
       const readLink = vi.spyOn(fileSystemOfNode, "readlinkSync");
       const stat = vi.spyOn(fileSystemOfNode, "statSync");
       NodeModule.syncBuiltinESMExports();
       try {
-        isInT3DataFolder("/work/project", "/home/someone");
+        isInT3DataFolder(project, path.resolve("/home/someone"));
         const asked = (calls: ReadonlyArray<ReadonlyArray<unknown>>) =>
-          calls.map(([path]) => String(path)).filter((path) => path.startsWith("/work"));
-        assert.deepEqual(asked(readLink.mock.calls), ["/work", "/work/project"]);
-        assert.deepEqual(asked(stat.mock.calls), ["/work/project"]);
+          calls.map(([asked]) => String(asked)).filter((asked) => asked.startsWith(work));
+        assert.deepEqual(asked(readLink.mock.calls), [work, project]);
+        assert.deepEqual(asked(stat.mock.calls), [project]);
       } finally {
         readLink.mockRestore();
         stat.mockRestore();

@@ -97,6 +97,8 @@ import {
   formatSearchToolLabel,
 } from "@combraton-base/shared/toolActivityCopy";
 import { isHostPath } from "@combraton-base/shared/path";
+import { isKeptOpen } from "../../combraton/openWork";
+import { idsAlone } from "../../combraton/smallActions";
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -1953,6 +1955,10 @@ export function deriveMessagesTimelineRows(
     latestRun?: TimelineLatestRun | null;
     runningRunId?: RunId | null;
     expandedRunIds?: ReadonlySet<RunId>;
+    /** The work of a finished turn is open until it is folded, and each command has its own line. */
+    workStandsOpen?: boolean;
+    /** What the person opened among the lines of work, with `workStandsOpen`. */
+    keptEntries?: ReadonlySet<string>;
     subagentRequests?: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;
     expandedAttemptIds?: ReadonlySet<RunAttemptId>;
     expandedWorkGroupIds?: ReadonlySet<string>;
@@ -2041,7 +2047,7 @@ export function deriveMessagesTimelineRows(
           ]),
           resolve,
         });
-  const standaloneTrailingWorkEntryIds =
+  const trailingWorkEntryIds =
     turnGroups === null
       ? new Set<string>()
       : deriveStandaloneTrailingWorkEntryIds({
@@ -2050,6 +2056,11 @@ export function deriveMessagesTimelineRows(
           unfoldedRunIds: activeVisualResponseRunIds,
           runlessWorkActive,
         });
+  const standaloneTrailingWorkEntryIds = input.workStandsOpen
+    ? new Set([...trailingWorkEntryIds, ...idsAlone(timelineEntries, input.keptEntries)])
+    : trailingWorkEntryIds;
+  const isTurnOpen = (runId: RunId) =>
+    isKeptOpen(input.expandedRunIds, runId) ?? input.workStandsOpen ?? false;
   const timelineEntryById = new Map<string, TimelineEntry>();
   if (foldsByAnchorEntryId.size > 0 || supersededFoldsByAnchorEntryId.size > 0) {
     for (const entry of timelineEntries) timelineEntryById.set(entry.id, entry);
@@ -2057,7 +2068,7 @@ export function deriveMessagesTimelineRows(
   const collapsedEntryIds = new Set(turnGroups?.completedWakeIds);
   const collapsedFoldMemberIds = new Set<string>();
   for (const fold of foldsByAnchorEntryId.values()) {
-    if (!input.expandedRunIds?.has(fold.runId)) {
+    if (!isTurnOpen(fold.runId)) {
       for (const entryId of fold.hiddenEntryIds) {
         collapsedEntryIds.add(entryId);
       }
@@ -2180,6 +2191,8 @@ export function deriveMessagesTimelineRows(
       const entry = timelineEntries[index]!;
       if (
         entry.kind !== "work" ||
+        (input.workStandsOpen &&
+          (activeToolEntries.length > 0 || workEntryDisplayIndicatesToolFailure(entry.entry))) ||
         isHiddenDeferredTurnAnchor(entry.entry) ||
         entry.entry.tone === "error" ||
         entry.entry.sourceActivityKind === "runtime.error" ||
@@ -2389,7 +2402,7 @@ export function deriveMessagesTimelineRows(
 
     const turnFold = foldsByAnchorEntryId.get(timelineEntry.id);
     if (turnFold) {
-      const expanded = input.expandedRunIds?.has(turnFold.runId) ?? false;
+      const expanded = isTurnOpen(turnFold.runId);
       const deferredWorkItemIds = [...turnFold.entryIds].flatMap((entryId) => {
         const entry = timelineEntryById.get(entryId);
         return entry?.kind === "work" &&

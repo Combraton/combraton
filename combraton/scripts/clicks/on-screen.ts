@@ -1,0 +1,55 @@
+// What a person does again and again, found by role and by the words on the screen.
+import { expect, type Locator, type Page, test } from "playwright/test";
+
+import { PROOF } from "./project.ts";
+
+/** The goal of every made up piece of work. */
+export const GOAL = "Add the owl to the list of birds";
+
+/** A card of the drawing, by the start of what a screen reader says: name, who does it and state. */
+export const card = (page: Page, says: string): Locator =>
+  page.getByRole("group", { name: "The drawing" }).getByRole("button", { name: says });
+
+/** The panel at the side, which has this title. */
+export const panel = (page: Page, title: string): Locator =>
+  page.getByRole("complementary").filter({ hasText: title });
+
+/** Waits until this text is on the screen. */
+export const see = (page: Page | Locator, text: string | RegExp): Promise<void> =>
+  expect(page.getByText(text).first()).toBeVisible();
+
+/** Presses the button with exactly this name. */
+export const press = (page: Page | Locator, name: string): Promise<void> =>
+  page.getByRole("button", { name, exact: true }).click();
+
+/** Chooses the template "Build, then review", fills in its fields and shows the drawing. */
+export async function drawFromTemplate(page: Page): Promise<void> {
+  await test.step("draw from a template", async () => {
+    await press(page, "Workflow");
+    const start = page.getByRole("region", { name: "New workflow" });
+    await start.getByText("Build, then review", { exact: true }).click();
+    await start.getByLabel("What should be built?").fill(GOAL);
+    await start.getByLabel("Which command proves that it works?").fill(PROOF);
+    await press(start, "Show the drawing");
+    await see(page, "Not started. Nothing runs until you press Run.");
+  });
+}
+
+/** Writes the goal, lets an agent draw and waits for its drawing. */
+export async function letAgentDraw(page: Page): Promise<void> {
+  await test.step("let an agent draw", async () => {
+    await press(page, "Workflow");
+    await see(page, "Write your goal below. The agent draws the steps");
+    await page.getByRole("textbox").fill(GOAL);
+    await press(page, "Draw the workflow");
+    await see(page, "Not started. Nothing runs until you press Run.");
+  });
+}
+
+/** Presses Run for the first time in a project, which asks once how a copy gets ready. */
+export async function runFirst(page: Page): Promise<void> {
+  await test.step("run", async () => {
+    await press(page, "Run");
+    await press(page.getByRole("dialog"), "Save and run");
+  });
+}

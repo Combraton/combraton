@@ -1,4 +1,8 @@
-import { KeybindingRule, KeybindingsConfig } from "@combraton-base/contracts";
+import {
+  COMBRATON_KEYBINDINGS,
+  KeybindingRule,
+  KeybindingsConfig,
+} from "@combraton-base/contracts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
@@ -286,6 +290,32 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       });
       yield* keybindings.syncDefaultKeybindingsOnStartup;
       assert.deepEqual((yield* readKeybindingsConfig(keybindingsConfigPath)).at(-1), recent);
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
+  it.effect("keeps Ctrl+Enter free for our drawings in a file of the version before", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const steer = {
+        key: "ctrl+enter",
+        command: "thread.steerQueuedMessage",
+        when: "!terminalFocus && (!editableFocus || composerFocus) && (isMac || !composerFocus || composerEmpty)",
+      } as const;
+      const before = SharedKeybindings.DEFAULT_KEYBINDINGS.filter(
+        (rule) => !COMBRATON_KEYBINDINGS.includes(rule),
+      ).map((rule) => (rule.key === "ctrl+enter" ? steer : rule));
+      yield* writeKeybindingsConfig(keybindingsConfigPath, before);
+
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepEqual(
+        persisted.filter(({ key }) => key === "ctrl+enter"),
+        [{ ...steer, when: `${steer.when} && !drawingEditable` }],
+      );
+      assert.deepEqual(persisted.slice(0, COMBRATON_KEYBINDINGS.length), [
+        ...COMBRATON_KEYBINDINGS,
+      ]);
     }).pipe(Effect.provide(layerKeybindings())),
   );
 

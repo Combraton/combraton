@@ -65,11 +65,11 @@ async function openSearchApp(history: ReadonlyArray<string> = []) {
   return {
     app: stack.move(),
     router,
-    search: screen.getByRole("combobox", { name: "Search threads" }),
-    results: screen.getByRole("listbox", { name: "Thread search results" }),
+    search: screen.getByRole("combobox", { name: "Search chats" }),
+    results: screen.getByRole("listbox", { name: "Chat search results" }),
     recent: screen.getByRole("listbox", { name: "Recent searches" }),
     clearHistory: screen.getByRole("button", { name: "Clear search history" }),
-    clearSearch: screen.getByRole("button", { name: "Clear thread search" }),
+    clearSearch: screen.getByRole("button", { name: "Clear chat search" }),
   };
 }
 
@@ -165,10 +165,11 @@ it("widens the header icon buttons' touch targets without covering each other", 
   const projectsLocator = page.getByRole("combobox", { name: "Projects" });
   await expect.element(projectsLocator).toBeVisible();
   const projects = projectsLocator.element();
-  const newThread = page.getByRole("button", { name: "New thread" }).element();
+  const newThread = page.getByRole("button", { name: "New chat" }).element();
   const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
   const box = newThread.getBoundingClientRect();
-  expect(hit(box.left + box.width / 2, box.bottom + 8)).toBe(newThread);
+  // 48 px around the middle, however large the button itself is drawn.
+  expect(hit(box.left + box.width / 2, box.top + box.height / 2 + 23)).toBe(newThread);
   const edge = projects.getBoundingClientRect();
   expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
 });

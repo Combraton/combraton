@@ -19,6 +19,8 @@ import { InfoIcon, Trash2Icon } from "lucide-react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 
+import { BeforeARunSettings } from "../../combraton/BeforeARunSettings";
+import { forgetBoxesOf } from "../../combraton/startBoxes";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
 import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
@@ -442,6 +444,7 @@ function ProjectDetail({
           });
         }
       }
+      forgetBoxesOf(projectRef, memberThreads);
       draftStore.clearProjectDraftThreadId(projectRef);
     }
 
@@ -713,6 +716,7 @@ function ProjectDetail({
         </SettingsSection>
         <ProjectDefaultsSettings category="project" />
         <ProjectActionsSettings />
+        <BeforeARunSettings checkouts={group.memberProjects} />
         <ProjectRepositoriesSettings members={group.memberProjects} />
         <ProjectWorktreeLayoutSettings members={group.memberProjects} />
         {checkoutChoices}

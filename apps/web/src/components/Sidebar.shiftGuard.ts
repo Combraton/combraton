@@ -41,6 +41,8 @@ export function createSidebarShiftGuard(list: HTMLElement) {
   let tops = readTops(list);
   const movedAt = new WeakMap<Element, number>();
   let lastInputAt = Number.NEGATIVE_INFINITY;
+  // A press that counted. Whatever the user presses next, they aimed at after it.
+  let lastPressAt = Number.NEGATIVE_INFINITY;
   // Pointers still down on a dropped press. Only their own release or cancel ends the drop, so
   // a key or another pointer meanwhile cannot hand that press's click to the row.
   const heldDrops = new Set<number>();
@@ -63,7 +65,7 @@ export function createSidebarShiftGuard(list: HTMLElement) {
     const now = performance.now();
     const row = rowOf(event.target);
     const moved = row === null ? undefined : movedAt.get(row);
-    if (moved !== undefined && now - moved < MOVED_ROW_PRESS_DELAY_MS) {
+    if (moved !== undefined && moved >= lastPressAt && now - moved < MOVED_ROW_PRESS_DELAY_MS) {
       heldDrops.add(event.pointerId);
       pressDropped = true;
       swallow(event);
@@ -71,6 +73,7 @@ export function createSidebarShiftGuard(list: HTMLElement) {
     }
     pressDropped = false;
     lastInputAt = now;
+    lastPressAt = now;
   };
   const onPointerUp = (event: PointerEvent) => {
     const dropped = heldDrops.delete(event.pointerId);

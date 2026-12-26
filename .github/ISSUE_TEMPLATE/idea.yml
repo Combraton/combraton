@@ -1,0 +1,21 @@
+name: An idea
+description: Something you miss, or something that could be easier.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: What were you trying to do?
+      description: A short story of your work helps us more than a finished solution.
+    validations:
+      required: true
+  - type: textarea
+    id: way
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: looked
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked at the [roadmap](https://github.com/Combraton/combraton/blob/main/ROADMAP.md) and the open issues.

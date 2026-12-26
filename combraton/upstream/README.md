@@ -24,7 +24,10 @@ Start once, when our own tree gets the new name:
 3. Run `git merge -s ours --allow-unrelated-histories upstream-renamed`. Git now knows that we hold that release
    already. The two branches have no commit in common before that.
 
-After that, for each release: `import-upstream.sh`, then `record-release.ts`, then `git merge upstream-renamed`.
+After that, for each release, follow the
+[take-a-t3-update skill](../../.agents/skills/take-a-t3-update/SKILL.md). It first runs `record-release.ts` and
+merges what that adds alone, so that new "Left out" rows do not mix with T3's news. Then come `import-upstream.sh`,
+`record-release.ts` and `git merge upstream-renamed`.
 
 If you change a rule or leave out more, prepare our own tree again and commit it. Then run `record-release.ts`: it
 sees that the last release now comes out different and adds it once more. Merge that before the next release, so

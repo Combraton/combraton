@@ -62,7 +62,12 @@ async function startThread(
   let output = "";
   const start = ["thread", "start", work, "Say hello", "--wait", "--model", "none"];
   await whileServing(env, async () => {
-    output = (await run([...start, ...choices], env)).output;
+    // The server answers its page a moment before it notes that it runs, and commands need the note.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      output = (await run([...start, ...choices], env)).output;
+      if (!output.includes("No running Combraton server uses")) return;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
   });
   const saved = await NodeFSP.readFile(file, "utf8");
   await NodeFSP.rm(file);

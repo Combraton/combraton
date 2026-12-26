@@ -1,6 +1,7 @@
 import { AsyncResult } from "effect/reactivity";
 import { getMessages, msg } from "gt-react";
 
+import { forgetBox } from "../combraton/startBoxes";
 import { cancelPreparingComposerImages } from "../components/chat/preparingComposerImages";
 import {
   type ComposerThreadTarget,
@@ -53,6 +54,7 @@ export function discardComposerDraft(target: ComposerThreadTarget): void {
   }
 
   const releaseDiscardedDraft = () => {
+    if (discardsSession && session) forgetBox(session);
     if (!draft) return;
     releaseDraftAttachments([...draft.images, ...draft.files]);
     // Draft-session removal already revoked these previews.

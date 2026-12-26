@@ -4,6 +4,7 @@ import {
   type DesktopServerExposureMode,
   type DesktopUpdateChannel,
 } from "@combraton-base/contracts";
+import { DEFAULT_TAILSCALE_SERVE_PORT } from "@combraton-base/tailscale";
 import { fromLenientJson } from "@combraton-base/shared/schemaJson";
 import { resolveSymlinkTarget } from "@combraton-base/shared/symlink";
 import * as Context from "effect/Context";
@@ -55,7 +56,6 @@ export interface DesktopSettingsChange {
   readonly changed: boolean;
 }
 
-const DEFAULT_TAILSCALE_SERVE_PORT = 443;
 // Fits half and third tiles of common scaled displays (down to 480x432 DIP) on
 // Wayland, where Electron's client-side frame adds 32x42 DIP to the enforced
 // minimum. The web layout already handles phone widths.

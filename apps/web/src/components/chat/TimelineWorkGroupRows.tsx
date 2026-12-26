@@ -65,6 +65,7 @@ import {
 import { sliceThoughtPreviewSource, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { useMcpServerIcon } from "./McpServerIconsContext";
+import { useLiveRow } from "../../combraton/StepWork";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
   anchorKey,
@@ -685,6 +686,7 @@ export function LiveWorkEntryTimelineRow({
   );
   const label = liveWorkEntryLabel(row.entry, ctx.workspaceRoot, row.active, m, ctx.windowsHost);
   const threadLabel = threadReadLabel(label, row.entry, threadTarget, m);
+  const keepLive = useLiveRow(row);
 
   const item = row.entry.projectedItem?.item;
   const pendingApproval =
@@ -711,7 +713,10 @@ export function LiveWorkEntryTimelineRow({
           : undefined
       }
       aria-expanded={row.expanded}
-      onClick={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
+      onClick={() => {
+        keepLive();
+        ctx.onToggleWorkGroup(row.groupId, row.id);
+      }}
     >
       {thoughtLine ? (
         <WorkLogRow

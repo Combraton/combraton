@@ -1,0 +1,126 @@
+// The top line of our pages in a narrow window, with every button that it can have.
+import "../index.css";
+
+import { CallsContext, HostContext } from "@combraton/web";
+import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { ProjectScreen } from "@combraton/web/project-screen";
+import { WorkPage } from "@combraton/web/work-page";
+import { expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+import { render } from "../../test/render";
+import { PageHeader } from "./PageHeader";
+
+const drawing = { page: "drawing", runId: null, stepId: null } as const;
+
+// What is left beside the sidebar in a window of 900, and in one of 1440.
+it.each([
+  { width: 644, lines: 2 },
+  { width: 1184, lines: 1 },
+])("shows the name and every button at $width", async ({ width, lines }) => {
+  await page.viewport(width, 900);
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+      <CallsContext value={callsOf("two-paths")}>
+        <WorkPage workId="two-paths" place={drawing} />
+      </CallsContext>
+    </HostContext>,
+  );
+  const links = screen.getByRole("navigation", { name: "This work and its project" });
+  await expect.element(links.getByRole("button", { name: "Compare" })).toBeVisible();
+  await expect.element(links.getByRole("button", { name: "Receipt" })).toBeVisible();
+  await expect.element(links.getByRole("button", { name: /^Needs you/ })).toBeVisible();
+  const nav = links.element();
+  expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+  expect(nav.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+  const name = screen.getByRole("heading", { level: 1 }).element();
+  // The narrowest place for 12 signs of an ordinary name.
+  expect(name.clientWidth).toBeGreaterThan(100);
+  const isBelow = nav.getBoundingClientRect().top >= name.getBoundingClientRect().bottom;
+  expect(isBelow ? 2 : 1).toBe(lines);
+  // On one line it is as high as the top line of the app, and it grows only for the second.
+  const top = nav.closest("header");
+  if (top === null) throw new Error("The links are not in the top line.");
+  expect(top.offsetHeight === Number.parseFloat(getComputedStyle(top).minHeight)).toBe(lines === 1);
+});
+
+it.each([
+  { name: "Needs you", shown: "needsYou" },
+  { name: "All steps", shown: "steps" },
+] as const)("lights only the link $name on its page", async ({ name, shown }) => {
+  await page.viewport(1184, 900);
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+      <CallsContext value={callsOf("two-paths")}>
+        <WorkPage workId="two-paths" place={{ ...drawing, page: shown }} />
+      </CallsContext>
+    </HostContext>,
+  );
+  const links = screen.getByRole("navigation", { name: "This work and its project" });
+  await expect.element(links.getByRole("button", { name: "Receipt" })).toBeVisible();
+  const lit = [...links.element().querySelectorAll("button[aria-pressed]")].filter(
+    (one) => !/transparent|, 0\)/.test(getComputedStyle(one).borderTopColor),
+  );
+  expect(lit.map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([name]);
+});
+
+it.each([
+  { name: "Compare", shown: "compare" },
+  { name: "Receipt", shown: "receipt" },
+] as const)(
+  "has only the links of every page on $name, and one heading",
+  async ({ name, shown }) => {
+    await page.viewport(1184, 900);
+    const went: string[] = [];
+    const openProject = (_projectId: string, to: string) => void went.push(to);
+    await using screen = await render(
+      <HostContext value={{ ...fakeHost(() => undefined), PageHeader, openProject }}>
+        <CallsContext value={callsOf("two-paths")}>
+          <WorkPage workId="two-paths" place={{ ...drawing, page: shown }} />
+        </CallsContext>
+      </HostContext>,
+    );
+    const links = screen.getByRole("navigation", { name: "This work and its project" });
+    await expect.element(links.getByRole("button", { name: "Memory" })).toBeVisible();
+    const words = links.elements()[0]!.querySelectorAll("button[aria-pressed]");
+    expect([...words].map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([
+      "Needs you",
+      "Memory",
+      "Templates",
+    ]);
+    await expect.element(screen.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect(screen.getByRole("heading", { name, exact: true }).elements()).toHaveLength(1);
+    await screen.getByRole("button", { name: "Fernpost" }).click();
+    expect(went).toEqual(["work"]);
+  },
+);
+
+// A phone, and what is left beside the sidebar in a window of 900, and in one of 1440.
+it.each([
+  { width: 360, lines: 2 },
+  { width: 644, lines: 1 },
+  { width: 1184, lines: 1 },
+])("shows each page of a project and the way back at $width", async ({ width, lines }) => {
+  await page.viewport(width, 900);
+  const projectName = () => "The shop of the neighbour at the corner, with its counters";
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader, projectName }}>
+      <CallsContext value={callsOf("memory")}>
+        <ProjectScreen projectId="fernpost" page="memory" />
+      </CallsContext>
+    </HostContext>,
+  );
+  const boxOf = (one: { element: () => Element }) => one.element().getBoundingClientRect();
+  const pages = boxOf(screen.getByRole("navigation", { name: /this project$/ }));
+  const back = boxOf(screen.getByRole("button", { name: "Back" }));
+  const name = boxOf(screen.getByText(projectName()));
+  const title = boxOf(screen.getByRole("heading", { level: 1, name: "Memory" }));
+  expect(pages.right).toBeLessThanOrEqual(width);
+  expect(name.width).toBeGreaterThan(100);
+  expect(name.left).toBeGreaterThanOrEqual(back.right);
+  expect(title.left).toBeGreaterThan(name.right);
+  expect(title.right).toBeLessThanOrEqual(width);
+  if (lines === 1) expect(pages.left).toBeGreaterThan(title.right);
+  else expect(pages.top).toBeGreaterThanOrEqual(back.bottom);
+});

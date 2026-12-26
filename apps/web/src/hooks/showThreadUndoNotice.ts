@@ -20,7 +20,7 @@ type UndoResult =
   | { readonly _tag: "Refused"; readonly message: string };
 
 type UndoOptions = {
-  action: "Settled" | "Snoozed" | "Unpinned" | "Archived" | "Discarded";
+  action: "Settled" | "Snoozed" | "Unpinned" | "Archived" | "ArchivedWork" | "Discarded";
   undo: () => Promise<UndoResult>;
   failureTitle: string;
   claim: ReturnType<typeof ThreadUndo.begin>;
@@ -68,6 +68,14 @@ const SUMMARY = {
         other: part`${{ count }} threads`,
       },
     )}`,
+  ArchivedWork: ({ count }: { count: number }) =>
+    msg`Archived ${plural(
+      { count },
+      {
+        one: part`${{ count }} piece of work`,
+        other: part`${{ count }} pieces of work`,
+      },
+    )}`,
   Discarded: ({ count }: { count: number }) =>
     msg`Discarded ${plural(
       { count },
@@ -109,6 +117,14 @@ const UNDONE = {
       {
         one: part`${{ count }} thread`,
         other: part`${{ count }} threads`,
+      },
+    )}`,
+  ArchivedWork: ({ count }: { count: number }) =>
+    msg`Undid archive of ${plural(
+      { count },
+      {
+        one: part`${{ count }} piece of work`,
+        other: part`${{ count }} pieces of work`,
       },
     )}`,
   Discarded: ({ count }: { count: number }) =>

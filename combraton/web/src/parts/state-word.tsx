@@ -1,0 +1,76 @@
+import type { StepState, StepView, WorkState } from "@combraton/drawing/views";
+
+/** How loud a state is. Only "proved" is green, and only a command that passed gives it. */
+export type Tone = "quiet" | "working" | "needsYou" | "failed" | "proved";
+
+/** A state in the one word the whole app uses for it, with its colour. */
+export interface StateLook {
+  readonly word: string;
+  readonly tone: Tone;
+}
+
+const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
+  drawing: { word: "Being drawn", tone: "working" },
+  couldNotDraw: { word: "Could not be drawn", tone: "failed" },
+  draft: { word: "Draft", tone: "quiet" },
+  running: { word: "Working", tone: "working" },
+  paused: { word: "Paused", tone: "needsYou" },
+  ended: { word: "Ended", tone: "quiet" },
+  waiting: { word: "Not started", tone: "quiet" },
+  working: { word: "Working", tone: "working" },
+  needsYou: { word: "Needs you", tone: "needsYou" },
+  done: { word: "Finished", tone: "quiet" },
+  failed: { word: "Failed", tone: "failed" },
+  stopped: { word: "Stopped", tone: "quiet" },
+};
+
+/** The word and colour of a piece of work or a chat, never green: only a single step can be proved. */
+export const workLook = (state: WorkState | StepState): StateLook => looks[state];
+
+/**
+ * The word and colour of a step. A result that was taken over says so, `from` naming where from,
+ * and is never green: nothing passed here.
+ */
+export const stepLook = (
+  { state, proved, reused }: Pick<StepView, "state" | "proved" | "reused">,
+  from: string | null = null,
+): StateLook => {
+  if (state === "done" && reused) {
+    return { word: from === null ? "Taken over" : `From ${from}`, tone: "quiet" };
+  }
+  return state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
+};
+
+/** The colour of the dot of each state. */
+export const dots: Readonly<Record<Tone, string>> = {
+  quiet: "bg-muted-foreground/50",
+  working: "bg-info",
+  needsYou: "bg-warning",
+  failed: "bg-error",
+  proved: "bg-success",
+};
+
+const words: Readonly<Record<Tone, string>> = {
+  quiet: "text-muted-foreground",
+  working: "text-info-foreground",
+  needsYou: "text-warning-foreground",
+  failed: "text-error-foreground",
+  proved: "text-success-foreground",
+};
+
+/** The dot of a state. Its word stands near it, because a colour alone says nothing to many people. */
+export const StateDot = ({ tone }: Pick<StateLook, "tone">) => (
+  <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+);
+
+/** A state as a dot and its word, or as the word alone where the dot stands apart from it. */
+export function StateWord({ word, tone, dot = true }: StateLook & { readonly dot?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${words[tone]}`}
+    >
+      {dot ? <StateDot tone={tone} /> : null}
+      {word}
+    </span>
+  );
+}

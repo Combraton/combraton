@@ -100,6 +100,30 @@ describe("third-party license generation", () => {
     });
   });
 
+  it("asks our own packages for no notice, but lists what they depend on", async () => {
+    const { appManifest, configFile, root } = await createFixture();
+    const ourRoot = NodePath.join(root, "node_modules", "@combraton", "drawing");
+    await writeJson(appManifest, {
+      name: "fixture-app",
+      dependencies: { "@combraton/drawing": "workspace:*" },
+    });
+    await writeJson(NodePath.join(ourRoot, "package.json"), {
+      name: "@combraton/drawing",
+      version: "0.0.1",
+      dependencies: { "demo-dependency": "1.2.3" },
+    });
+    const bundledFile = NodePath.join(ourRoot, "index.js");
+    await NodeFSP.writeFile(bundledFile, "export {};\n", "utf8");
+
+    const manifest = await generateThirdPartyLicenseManifest({
+      bundledModuleIds: [bundledFile],
+      bundleName: "web",
+      configFile,
+      packageManifests: [{ bundle: "web", path: appManifest }],
+    });
+    expect(manifest.entries.map(({ name }) => name)).toEqual(["demo-asset", "demo-dependency"]);
+  });
+
   it("lists every package behind sibling symlinked bundled modules", async () => {
     const { dependencyRoot, root } = await createFixture();
     const otherRoot = NodePath.join(root, "node_modules", "other-dependency");

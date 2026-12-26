@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Combraton kunde inte starta",
-  "f083aa0b5db19cbb": "Den här Combraton-hemkatalogen är inte tillgänglig",
+  "2d1fe8601f492e70": "Combraton körs redan",
   "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Vid bytet stängs ",
@@ -49,42 +49,11 @@
   "6f91e9d414a6c90f": "Combraton använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "632cd8e048f27953": "Faller tillbaka på Windows-backend så att Combraton kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "433b7d39b50aafc0": "En annan Combraton-server använder den här datamappen. Stoppa den och öppna sedan Combraton igen. För att köra båda anger du en annan mapp i COMBRATON_HOME för en av dem.",
-  "e47076a4c285ebe1": [
-    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
-    ["pid"],
-    ", port ",
+  "62a9bc1bc5e5bcd2": "En annan Combraton använder redan den här datamappen, så stoppa den och öppna sedan appen igen.",
+  "57c074976adcfcd2": [
+    "Combraton körs redan med den här datamappen, så använd den i webbläsaren på http://localhost:",
     ["port"],
-    ", version ",
-    ["version"],
-    "). Stoppa den med `",
-    ["command"],
-    "` och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
-  ],
-  "f158d8fec1db0776": [
-    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stoppa den med `",
-    ["command"],
-    "` och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
-  ],
-  "46dc1a4fb8743517": [
-    "En annan Combraton-server (till exempel `combraton serve` eller en som startats över SSH) använder den här Combraton-hemkatalogen (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). Om en Combraton-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
-  ],
-  "15a6b6b41d505252": [
-    "En annan Combraton-server (till exempel `combraton serve` eller en som startats över SSH) använder den här Combraton-hemkatalogen (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Om en Combraton-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
+    ", eller stoppa den och öppna sedan appen igen."
   ],
   "8d0e24a49eef1cd1": "Kontrollera utvecklingsservern och försök igen.",
   "84da4a267b180590": "Bygg webbappen till den här mappen. Fönstret laddas om när index.html dyker upp.",

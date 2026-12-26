@@ -37,6 +37,12 @@ it("does not offer a downgrade after a startup failure", () => {
   ).toEqual({ _tag: "Releases" });
 });
 
+it("offers no update and no releases page when the updater is off", () => {
+  expect(resolveStartupRecoveryOffer(updateState({ enabled: false }), "generic")).toEqual({
+    _tag: "NoUpdates",
+  });
+});
+
 it.effect.each([false, true])("shows a refusal after a crash (started: %s)", (started) =>
   Effect.scoped(
     Effect.gen(function* () {

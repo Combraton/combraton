@@ -1,0 +1,86 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Upgrade a dependency safely",
+  "summary": "Claude checks the dependency and upgrade path. Codex updates it. Claude reviews the change, the test command checks it, then you decide whether to keep the work.",
+  "useWhen": "Pick this when you want to upgrade a dependency and review the change before keeping it.",
+  "blanks": [
+    {
+      "id": "dependency",
+      "ask": "Which dependency should be upgraded?",
+      "example": "react"
+    },
+    {
+      "id": "target_version",
+      "ask": "Which version should it be upgraded to?",
+      "example": "19.1.0"
+    },
+    {
+      "id": "test_command",
+      "ask": "Which command checks the change?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "inspect",
+      "kind": "agent",
+      "name": "Check the upgrade path",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the dependency declarations, lockfile, relevant usage, and project guidance. Identify the current version, compatibility concerns, and checks needed to upgrade {{dependency}} to {{target_version}}.",
+      "gives": "upgrade guidance",
+      "after": []
+    },
+    {
+      "id": "upgrade",
+      "kind": "agent",
+      "name": "Apply the upgrade",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Upgrade {{dependency}} to {{target_version}} using the project's package manager. Update the lockfile and make only necessary compatibility changes, following the upgrade guidance.",
+      "gives": "updated dependency",
+      "after": ["inspect"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the changes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the dependency and compatibility changes for correctness, scope, and upgrade risks. Report issues and whether the change is ready for checks.",
+      "gives": "review findings",
+      "after": ["upgrade"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Check the upgrade",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "decision",
+      "kind": "question",
+      "name": "Decide whether to keep",
+      "question": "Keep this dependency upgrade?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "upgrade",
+      "max": 3
+    }
+  ]
+}

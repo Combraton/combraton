@@ -1,0 +1,88 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Prepare npm 2.0 release",
+  "summary": "Claude checks the release files, then Codex updates the changelog and version. Claude reviews, all tests prove the change, and you approve before publishing to npm.",
+  "useWhen": "Pick this when preparing and publishing the 2.0 release to npm.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs all tests?",
+      "example": "npm test"
+    },
+    {
+      "id": "publish_command",
+      "ask": "Which command publishes the package to npm?",
+      "example": "npm publish"
+    }
+  ],
+  "steps": [
+    {
+      "id": "inspect",
+      "kind": "agent",
+      "name": "Check release files",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the package metadata, changelog, and release instructions. Report the current version, expected 2.0 changes, and any release requirements for updating and publishing.",
+      "gives": "release requirements",
+      "after": []
+    },
+    {
+      "id": "prepare",
+      "kind": "agent",
+      "name": "Prepare release files",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Using the release requirements, update the changelog for version 2.0 and bump the package version to 2.0. Keep the edits focused and report what changed.",
+      "gives": "updated release files",
+      "after": ["inspect"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review release changes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the changelog and version changes for correctness and consistency with the release requirements. Report issues or confirm they are ready for tests.",
+      "gives": "review findings",
+      "after": ["prepare"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run all tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "approve",
+      "kind": "question",
+      "name": "Approve npm publish",
+      "question": "All tests passed. Publish version 2.0 to npm?",
+      "answers": [
+        {
+          "say": "Publish 2.0",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    },
+    {
+      "id": "publish",
+      "kind": "check",
+      "name": "Publish version 2.0",
+      "command": "{{publish_command}}",
+      "after": ["approve"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "prepare",
+      "max": 3
+    }
+  ]
+}

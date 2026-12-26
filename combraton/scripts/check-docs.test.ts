@@ -97,7 +97,7 @@ describe("findDocProblems", () => {
     ["/** Why. */\n// a note\n\nexport const a = 1;", "a"],
     ["/** About something else. */\n/* the last comment counts */\nexport const a = 1;", "a"],
   ])("fails %j", (code, name) => {
-    const problems = problemsIn("apps/web/src/combraton/a.tsx", code);
+    const problems = problemsIn("combraton/web/a.tsx", code);
 
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain(`exported "${name}" has no doc comment`);
@@ -142,12 +142,15 @@ describe("checkDocs on a repository", () => {
     write("AGENTS.md", "line\n".repeat(121));
     write("combraton/web/package.json", "{}");
     write("apps/server/src/combraton/a.ts", "export type A = 1;");
+    write("apps/web/src/combraton/b.ts", "");
     write("apps/server/src/ws.ts", "export type B = 2;\n" + lines(400));
     write("apps/server/AGENTS.md", "line\n".repeat(121));
 
     expect(checkDocs(root).map((problem) => problem.split(":")[0])).toEqual([
       "AGENTS.md",
+      "apps/server/src/combraton/README.md",
       "apps/server/src/combraton/a.ts",
+      "apps/web/src/combraton/README.md",
       "combraton/web",
     ]);
   });

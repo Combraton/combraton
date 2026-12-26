@@ -413,12 +413,19 @@ function formatElementDetails(element: ElementContextDetails): string[] {
   return lines;
 }
 
+/** A name on one line. A file name may hold a line break, and must not pose as another field. */
+const onOneLine = (name: string): string =>
+  name.replace(
+    /[\p{Cc}\u2028\u2029]/gu,
+    (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 function formatComposerContextProviderPayload(record: KnownComposerContextRecord): string {
   switch (record.kind) {
     case "image":
     case "file":
       return [
-        `name: ${record.name}`,
+        `name: ${onOneLine(record.name)}`,
         `mimeType: ${record.mimeType}`,
         `sizeBytes: ${record.sizeBytes}`,
         `attachmentId: ${record.attachmentId}`,
@@ -454,9 +461,9 @@ function formatComposerContextProviderPayload(record: KnownComposerContextRecord
     }
     case "review-comment": {
       const lines = [
-        `file: ${record.filePath}`,
+        `file: ${onOneLine(record.filePath)}`,
         `range: ${record.rangeLabel} (${record.startIndex}-${record.endIndex})`,
-        `section: ${record.sectionTitle}`,
+        `section: ${onOneLine(record.sectionTitle)}`,
       ];
       if (record.text.trim()) lines.push("comment:", indent(record.text.trim()));
       if (record.diff.trim()) {
@@ -465,7 +472,7 @@ function formatComposerContextProviderPayload(record: KnownComposerContextRecord
       return lines.join("\n");
     }
     case "mention":
-      return `path: ${record.path}`;
+      return `path: ${onOneLine(record.path)}`;
     case "skill":
       return `name: ${record.name}`;
     case "thread":

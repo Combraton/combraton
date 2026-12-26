@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Combraton failed to start",
-  "f083aa0b5db19cbb": "This Combraton home is unavailable",
+  "2d1fe8601f492e70": "Combraton is already running",
   "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Switching will close ",
@@ -44,42 +44,11 @@
   "6f91e9d414a6c90f": "Combraton will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "632cd8e048f27953": "Falling back to the Windows backend so Combraton can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "433b7d39b50aafc0": "Another Combraton server is using this data folder. Stop it, then open Combraton again. To run both, set another folder as COMBRATON_HOME for one of them.",
-  "e47076a4c285ebe1": [
-    "The Combraton background service is using this Combraton home (PID ",
-    ["pid"],
-    ", port ",
+  "62a9bc1bc5e5bcd2": "Another Combraton is already using this data folder, so stop it and then open this app again.",
+  "57c074976adcfcd2": [
+    "Combraton is already running on this data folder, so use it in your browser at http://localhost:",
     ["port"],
-    ", version ",
-    ["version"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server."
-  ],
-  "f158d8fec1db0776": [
-    "The Combraton background service is using this Combraton home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Stop it with `",
-    ["command"],
-    "` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server."
-  ],
-  "46dc1a4fb8743517": [
-    "Another Combraton server (for example `combraton serve`, or one started over SSH) is using this Combraton home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", version ",
-    ["version"],
-    "). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server."
-  ],
-  "15a6b6b41d505252": [
-    "Another Combraton server (for example `combraton serve`, or one started over SSH) is using this Combraton home (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server."
+    ", or stop it and then open this app again."
   ],
   "8d0e24a49eef1cd1": "Check the dev server, then try again.",
   "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",

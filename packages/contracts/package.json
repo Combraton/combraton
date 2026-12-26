@@ -28,6 +28,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
+    "@combraton/drawing": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

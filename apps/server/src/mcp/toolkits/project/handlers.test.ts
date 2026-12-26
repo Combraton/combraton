@@ -3,6 +3,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
+  CommandId,
   EnvironmentId,
   EventId,
   ProjectId,
@@ -15,13 +16,16 @@ import {
   type RuntimeMode,
   type ServerProvider,
 } from "@combraton-base/contracts";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
+import { layerHolding } from "../../../combraton/emptyProjectTestkit.ts";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../../../orchestration-v2/ProjectStore.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
@@ -60,6 +64,8 @@ const clientLaunchHarness = (input: {
   /** A thread making the call, instead of a client. */
   readonly callerThread?: OrchestrationV2ThreadShell;
   readonly isScratchProject?: (projectId: ProjectId) => boolean;
+  /** Whether the project holds something of ours. It does not when a test does not say. */
+  readonly holdsOurs?: Parameters<typeof layerHolding>[0];
   readonly onDeleteProject?: (projectId: ProjectId) => void;
   readonly importThread?: ThreadImportService.ThreadImportService["Service"]["importThread"];
 }) => {
@@ -246,6 +252,7 @@ const clientLaunchHarness = (input: {
     layerWrappedProjects,
     layerWrappedManagedFolders,
     layerWrappedImport,
+    layerHolding(input.holdsOurs ?? false),
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId,
       requestNamespace: "client:session-1",
@@ -1047,7 +1054,75 @@ it.effect("a client launches with the fallback for an exhausted default", () =>
   ),
 );
 
-it.effect("an agent cannot delete the built-in scratch project, even with force", () =>
+it.effect("an agent deletes an empty project, but none with a chat, even with force", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { projectId, modelSelection, built, call } = yield* clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched: [],
+      });
+      const threads = Context.get(built, ThreadManagement.ThreadManagementService);
+      const projects = Context.get(built, Project.ProjectService);
+      const threadId = ThreadId.make("thread:of-the-person");
+      yield* threads.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("command:create-chat"),
+        threadId,
+        projectId,
+        title: "Mine",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const withForce = { projectId, force: true };
+
+      const refused = yield* call("combraton_project_delete", withForce);
+
+      expect(refused.at(-1)?.result).toMatchObject({
+        code: "invalid_request",
+        message:
+          "The project is not empty, so only the user can delete it, in the project's settings.",
+      });
+      expect(Option.isSome(yield* projects.getById(projectId))).toBe(true);
+
+      yield* threads.dispatch({
+        type: "thread.delete",
+        commandId: CommandId.make("command:delete-chat"),
+        threadId,
+      });
+      yield* call("combraton_project_delete", { projectId });
+      expect(Option.isNone(yield* projects.getById(projectId))).toBe(true);
+    }),
+  ),
+);
+
+it.effect("an agent cannot delete a project without chats that may hold something of ours", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const answers = [
+        [true, "The project is not empty, so only the user can delete it"],
+        ["cannotRead", "Combraton could not see whether the project is empty"],
+      ] as const;
+      for (const [answer, words] of answers) {
+        const { projectId, built, call } = yield* clientLaunchHarness({
+          runtimeModeCeiling: "full-access",
+          launched: [],
+          holdsOurs: answer,
+        });
+        const refused = yield* call("combraton_project_delete", { projectId });
+        expect(refused.at(-1)?.result).toMatchObject({ message: expect.stringContaining(words) });
+        const projects = Context.get(built, Project.ProjectService);
+        expect(Option.isSome(yield* projects.getById(projectId))).toBe(true);
+      }
+    }),
+  ),
+);
+
+it.effect("an agent cannot delete the built-in scratch project", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const deleted: Array<ProjectId> = [];
@@ -1060,7 +1135,7 @@ it.effect("an agent cannot delete the built-in scratch project, even with force"
         },
       });
 
-      const refused = yield* call("combraton_project_delete", { projectId, force: true });
+      const refused = yield* call("combraton_project_delete", { projectId });
 
       expect(deleted).toEqual([]);
       expect(refused.at(-1)?.result).toMatchObject({

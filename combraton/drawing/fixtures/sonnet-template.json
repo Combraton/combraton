@@ -1,0 +1,124 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Safe dependency upgrade",
+  "summary": "Tests run first while Claude reads release notes and Codex finds usage. You approve the plan, Codex upgrades, tests check it, Claude reviews, and you decide.",
+  "useWhen": "Pick this when you need to move one library or package to a newer version without breaking what already works.",
+  "blanks": [
+    {
+      "id": "dependency",
+      "ask": "Which dependency are you upgrading?",
+      "example": "react"
+    },
+    {
+      "id": "target_version",
+      "ask": "Which version should it move to?",
+      "example": "19.0.0"
+    },
+    {
+      "id": "test_command",
+      "ask": "Which command proves the project works, including the build if there is one?",
+      "example": "npm run build && npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "baseline",
+      "kind": "check",
+      "name": "Confirm tests pass today",
+      "command": "{{test_command}}",
+      "after": []
+    },
+    {
+      "id": "notes",
+      "kind": "agent",
+      "name": "Learn what changes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Find the version of {{dependency}} currently in use. Read the release notes, changelog and migration guides for every version after it up to {{target_version}}. List breaking changes, deprecations, changed defaults, new runtime or peer requirements, and known security or regression issues with the target. Cite sources, and say clearly if any notes could not be obtained.",
+      "gives": "list of upgrade risks",
+      "after": []
+    },
+    {
+      "id": "usage",
+      "kind": "agent",
+      "name": "Find where it matters",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Find every place the project depends on {{dependency}}: imports, calls, configuration, build scripts, type definitions and other packages that require it. Note which of these places have test coverage and which do not.",
+      "gives": "map of affected code",
+      "after": []
+    },
+    {
+      "id": "approve",
+      "kind": "question",
+      "name": "Approve the upgrade",
+      "question": "Given the risks and the affected code, should the upgrade to {{dependency}} {{target_version}} go ahead?",
+      "answers": [
+        {
+          "say": "Upgrade it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["baseline", "notes", "usage"]
+    },
+    {
+      "id": "upgrade",
+      "kind": "agent",
+      "name": "Upgrade and fix code",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Upgrade {{dependency}} to {{target_version}} using the project's package manager so the manifest and lockfile stay consistent. Change only what the upgrade requires, using the risk list and affected code map. Do not upgrade unrelated packages unless required, and report any that were. Add tests for affected behaviour that has no coverage. Never delete, skip or weaken tests to make them pass.",
+      "gives": "the upgraded project",
+      "after": ["approve"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Prove nothing broke",
+      "command": "{{test_command}}",
+      "after": ["upgrade"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review for hidden breakage",
+      "agent": "claude",
+      "brief": "Review the changes against the release notes and affected code. Look for breaking changes or changed defaults that tests would miss, unrelated or unexpected lockfile changes, new deprecation warnings, and weakened or skipped tests. Confirm the installed version is {{target_version}}. Send back concrete problems, and list what still needs a manual check.",
+      "gives": "findings and remaining risks",
+      "after": ["tests"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Decide whether to keep",
+      "question": "Keep the upgrade? Check the review's remaining risks first.",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["review"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "tests",
+      "backTo": "upgrade",
+      "max": 3
+    },
+    {
+      "from": "review",
+      "backTo": "upgrade",
+      "max": 2
+    }
+  ]
+}

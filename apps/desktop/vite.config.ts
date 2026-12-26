@@ -1,14 +1,11 @@
 import "vite-plus/test/config";
 import * as NodeOS from "node:os";
 
-import type { DesktopBridge } from "@combraton-base/contracts";
 import { defaultInclude, defineConfig } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 
 import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
-import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 
-const repoEnv = loadRepoEnv();
 const domTests = ["src/preview/PickPreload.test.ts"];
 
 // Install only bundle externals; the server bundle already carries its dependency tree.
@@ -22,16 +19,11 @@ const devElectronCommand =
   NodeOS.platform() === "win32"
     ? "node scripts/dev-electron.mjs"
     : "exec node scripts/dev-electron.mjs";
-const clerkPublishableKey = repoEnv.COMBRATON_CLERK_PUBLISHABLE_KEY?.trim();
-const clerkJwtTemplate = repoEnv.COMBRATON_CLERK_JWT_TEMPLATE?.trim();
-const relayUrl = repoEnv.COMBRATON_RELAY_URL?.trim();
-const connectConfig: DesktopBridge["connectConfig"] =
-  clerkPublishableKey && clerkJwtTemplate && relayUrl
-    ? { clerkPublishableKey, clerkJwtTemplate, relayUrl }
-    : null;
+// Combraton has no account and uses no relay. Nothing is read from the environment or a `.env`
+// file, so no build can name them, and the code that would use them stays off.
 const publicConfigDefine = {
-  __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey ?? ""),
-  __COMBRATON_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
+  __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(""),
+  __COMBRATON_BUILD_CONNECT_CONFIG__: JSON.stringify(null),
 };
 
 const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;

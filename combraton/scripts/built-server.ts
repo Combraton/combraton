@@ -33,21 +33,26 @@ export async function run(args: ReadonlyArray<string>, env: NodeJS.ProcessEnv, s
   return { code: Number(code), output };
 }
 
-/** Waits until the server answers its page, which takes a moment after the start. */
-async function waitForPage(url: string): Promise<void> {
+/** Waits until the server answers with its page. Before that, it may answer that it is starting. */
+async function waitForPage(url: string, running: NodeChildProcess.ChildProcess): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
-    const status = await fetch(url).then(
-      (response) => response.status,
-      () => 0,
+    NodeAssert.equal(running.exitCode, null, "The server ended while it started.");
+    const page = await fetch(url).then(
+      (response) => (response.ok ? response.text() : ""),
+      () => "",
     );
-    if (status === 200) return;
+    if (page.includes("<html")) return;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   NodeAssert.fail(`The server did not answer at ${url}.`);
 }
 
 /** Calls one method over the app's websocket and gives everything the server sent until the end. */
-export function callOverSocket(socketUrl: string, method: string): Promise<string> {
+export function callOverSocket(
+  socketUrl: string,
+  method: string,
+  payload: object = {},
+): Promise<string> {
   const socket = new WebSocket(socketUrl);
   return new Promise((resolve, reject) => {
     let received = "";
@@ -57,7 +62,7 @@ export function callOverSocket(socketUrl: string, method: string): Promise<strin
       socket.close();
     }, 30_000);
     socket.addEventListener("open", () => {
-      const request = { _tag: "Request", id: "1", tag: method, payload: {}, headers: [] };
+      const request = { _tag: "Request", id: "1", tag: method, payload, headers: [] };
       socket.send(JSON.stringify(request));
     });
     socket.addEventListener("message", (event) => {
@@ -74,23 +79,50 @@ export function callOverSocket(socketUrl: string, method: string): Promise<strin
   });
 }
 
+/** A server that was started, and how to stop it. */
+export interface BuiltServer {
+  readonly url: string;
+  /** Waits until it answers. */
+  readonly ready: () => Promise<void>;
+  /** "SIGTERM" lets it finish what it does. "SIGKILL" ends it at once, like a power cut. */
+  readonly stop: (signal: "SIGTERM" | "SIGKILL") => Promise<void>;
+}
+
+/**
+ * Starts the server, and gives it back before it answers, so that it can be stopped at any moment.
+ * What it prints goes to `output`, an open file.
+ */
+export async function startServer(
+  env: NodeJS.ProcessEnv,
+  { port, output }: { readonly port?: number; readonly output?: number } = {},
+): Promise<BuiltServer> {
+  const url = `http://127.0.0.1:${port ?? (await findFreePort())}`;
+  const args = ["serve", "--host", "127.0.0.1", "--port", new URL(url).port];
+  const running = NodeChildProcess.spawn(process.execPath, [server, ...args], {
+    env,
+    stdio: ["ignore", output ?? "ignore", output ?? "ignore"],
+  });
+  const exited = NodeEvents.EventEmitter.once(running, "exit");
+  const stop = async (signal: "SIGTERM" | "SIGKILL") => {
+    running.kill(signal);
+    // A server that does not listen to the first signal must not hang the check.
+    const tooLong = setTimeout(() => running.kill("SIGKILL"), 10_000);
+    await exited;
+    clearTimeout(tooLong);
+  };
+  return { url, ready: () => waitForPage(url, running), stop };
+}
+
 /** Serves while `use` runs, then stops the server. `use` gets the server's address. */
 export async function whileServing(
   env: NodeJS.ProcessEnv,
   use: (url: string) => Promise<void>,
 ): Promise<void> {
-  const port = await findFreePort();
-  const args = ["serve", "--host", "127.0.0.1", "--port", String(port)];
-  const running = NodeChildProcess.spawn(process.execPath, [server, ...args], {
-    env,
-    stdio: "ignore",
-  });
-  const exited = NodeEvents.EventEmitter.once(running, "exit");
+  const { url, ready, stop } = await startServer(env);
   try {
-    await waitForPage(`http://127.0.0.1:${port}/`);
-    await use(`http://127.0.0.1:${port}`);
+    await ready();
+    await use(url);
   } finally {
-    running.kill("SIGTERM");
-    await exited;
+    await stop("SIGTERM");
   }
 }

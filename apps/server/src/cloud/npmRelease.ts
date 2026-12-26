@@ -3,7 +3,10 @@ import {
   ServerNpmReleaseInput,
   type ServerNpmRelease,
 } from "@combraton-base/contracts";
-import { npmReleaseDatabaseMigration } from "@combraton-base/shared/cliRelease";
+import {
+  NPM_PACKAGE_PUBLISHED,
+  npmReleaseDatabaseMigration,
+} from "@combraton-base/shared/cliRelease";
 import { resolveCommandPath } from "@combraton-base/shared/shell";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
@@ -128,4 +131,9 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
   });
 });
 
-export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));
+const noRelease = NpmRelease.of({ get: Effect.fn("NpmRelease.get")(() => Effect.succeed(null)) });
+
+export const layer = Layer.effect(
+  NpmRelease,
+  Effect.suspend(() => (NPM_PACKAGE_PUBLISHED ? make() : Effect.succeed(noRelease))),
+).pipe(Layer.provide(ProcessRunner.layer));

@@ -335,12 +335,13 @@ const isBrowserUnavailable = Schema.is(
 );
 const encodeHostSetup = Schema.encodeSync(Schema.fromJsonString(PreviewStreamHostSetup));
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-// ws throws on a close reason over 123 bytes; the full command goes ahead as a message.
+// ws throws on a close reason over 123 bytes; the full command goes ahead as a message, and a
+// shorter one would name the wrong program.
 const closeReason = (setup: PreviewStreamHostSetup) => {
   const reason = encodeHostSetup(setup);
   return Buffer.byteLength(reason) <= 123
     ? reason
-    : encodeHostSetup({ need: setup.need, command: "sudo combraton browser setup" });
+    : encodeHostSetup({ need: setup.need, command: "" });
 };
 
 // The request span already covers this download route.

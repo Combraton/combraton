@@ -1,7 +1,6 @@
-// Fails when the built app holds an address of the T3 team: their hosts, their pages on other
-// sites, and the key that names their sign-in server. `check-name.ts` reads our source. This reads the
-// result, which also holds other people's packages. Run it after
-// `pnpm exec vp run --filter combraton build`.
+// Fails when a built file holds an address of the T3 team: their hosts, pages or sign-in key, in
+// our code or another package's. Run it after `pnpm exec vp run --filter combraton build`. Given
+// folders, it reads those instead: the Mac app's `Contents/Resources`, or a list of addresses.
 import { BUILT_APP, type BuiltFile, readBuiltFiles } from "./built-files.ts";
 
 // Their hosts with any subdomain and path, their GitHub account and repositories on any host,
@@ -40,8 +39,15 @@ export function findHostProblems(files: ReadonlyArray<BuiltFile>): string[] {
   });
 }
 
+/** The files of every folder named, or of the built app when none is. */
+async function readFolders(folders: ReadonlyArray<string>): Promise<BuiltFile[]> {
+  const read = await Promise.all((folders.length > 0 ? folders : [BUILT_APP]).map(readBuiltFiles));
+  // A folder with nothing in it must not pass because another one had files.
+  return read.some((files) => files.length === 0) ? [] : read.flat();
+}
+
 if (import.meta.main) {
-  const problems = findHostProblems(await readBuiltFiles(BUILT_APP));
+  const problems = findHostProblems(await readFolders(process.argv.slice(2)));
   for (const problem of problems) process.stderr.write(`${problem}\n`);
   process.stderr.write(`check-hosts: ${problems.length} problem(s)\n`);
   process.exitCode = problems.length === 0 ? 0 : 1;

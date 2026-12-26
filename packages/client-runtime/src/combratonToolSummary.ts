@@ -76,6 +76,11 @@ export function combratonToolOutcomeLabel(
   call: CombratonToolSummaryCall,
   resolve: M = mSource,
 ): string | undefined {
+  if (action === "memory-ask") {
+    const question = id(readInput(call.input)?.question)?.replace(/\s+/g, " ").trim();
+    // oxlint-disable-next-line combraton/no-untranslated-copy -- our words are plain English, as those of the memory below
+    return question === undefined ? undefined : `Looked up memory: ${question}`;
+  }
   if (
     action !== "create-pr" &&
     action !== "merge-pr" &&
@@ -1550,6 +1555,12 @@ export function summarizeCombratonToolCalls(
           );
       break;
     }
+    case "memory-ask":
+      label = `${done ? "Looked up" : "Tried to look up"} memory`;
+      break;
+    case "memory-note":
+      label = `${done ? "Wrote" : "Tried to write"} into the project's memory`;
+      break;
     case "theme-read": {
       const count = selected.length;
       label = done

@@ -9,6 +9,7 @@ import { markdownMathRanges, mayContainMath, parseMarkdownWithMath } from "./mar
 import {
   inlineCodeFilePathCandidate,
   isMarkdownFileLinkLabel,
+  parseFileLinkSpaces,
   parseMarkdownFileLink,
 } from "./markdownLinks.ts";
 import { remarkEndAutolinksAtScriptPunctuation } from "./markdownScriptPunctuationAutolinks.ts";
@@ -475,8 +476,9 @@ export function readAloudSpeech(
       for (const child of node.children) block(child);
   };
   const used = speakMath && mayContainMath(markdown) ? mathParser : parser;
-  const tree =
-    used === mathParser ? parseMarkdownWithMath(markdown, mathParser) : parser.parse(markdown);
+  const tree = parseFileLinkSpaces(markdown, (held) =>
+    used === mathParser ? parseMarkdownWithMath(held, mathParser) : parser.parse(held),
+  );
   used.runSync(tree, { value: markdown });
   remarkGithubAlerts()(tree);
   const footnotes = markdown.includes("[^") ? visibleFootnotes(tree) : undefined;

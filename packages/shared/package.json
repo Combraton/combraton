@@ -102,10 +102,6 @@
       "types": "./src/projectMonogram.ts",
       "import": "./src/projectMonogram.ts"
     },
-    "./mobileSourceMaps": {
-      "types": "./src/mobileSourceMaps.ts",
-      "import": "./src/mobileSourceMaps.ts"
-    },
     "./model": {
       "types": "./src/model.ts",
       "import": "./src/model.ts"
@@ -265,6 +261,10 @@
     "./projectSettings": {
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"
+    },
+    "./usualModel": {
+      "types": "./src/usualModel.ts",
+      "import": "./src/usualModel.ts"
     },
     "./combratonProjectFile": {
       "types": "./src/combratonProjectFile.ts",

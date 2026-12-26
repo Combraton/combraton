@@ -1,0 +1,61 @@
+// oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
+// The files of a change, above it: how much changed in each, and which one is in sight.
+import { LinesChanged } from "@combraton/web";
+import type { FileDiffMetadata } from "@pierre/diffs";
+
+import type { DrawnFile } from "./drawnFiles";
+
+const count = (file: FileDiffMetadata) => ({
+  added: file.hunks.reduce((sum, { additionLines }) => sum + additionLines, 0),
+  removed: file.hunks.reduce((sum, { deletionLines }) => sum + deletionLines, 0),
+});
+
+const rowLook = "flex min-h-7 w-full items-center gap-3 rounded-md px-2 py-1 text-start text-xs";
+
+/** Each changed file on a line. A click goes to it. From six on the list scrolls. */
+export function FileList({
+  files,
+  inSight,
+  onGo,
+}: {
+  readonly files: readonly DrawnFile[];
+  readonly inSight: string | null;
+  readonly onGo: (fileKey: string) => void;
+}) {
+  return (
+    <ul
+      aria-label="Changed files"
+      className="flex max-h-35 shrink-0 flex-col overflow-y-auto scrollbar-gutter-stable"
+    >
+      {files.map(({ path, patch, lines: [first] }) => {
+        const name = <span className="min-w-0 flex-1 font-mono wrap-anywhere">{path}</span>;
+        if (first === undefined) {
+          return (
+            <li key={path} className={rowLook}>
+              {name}
+              {patch === null ? (
+                <span className="shrink-0 text-muted-foreground">Not a text file.</span>
+              ) : null}
+            </li>
+          );
+        }
+        const isHere = first.fileKey === inSight;
+        return (
+          <li key={path}>
+            <button
+              type="button"
+              aria-current={isHere ? "true" : undefined}
+              onClick={() => onGo(first.fileKey)}
+              className={`${rowLook} cursor-pointer outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${isHere ? "bg-accent" : ""}`}
+            >
+              {name}
+              <span className="shrink-0">
+                <LinesChanged {...count(first.fileDiff)} />
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

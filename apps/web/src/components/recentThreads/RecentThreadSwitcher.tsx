@@ -19,6 +19,7 @@ import { type AtomRegistry } from "effect/reactivity";
 import { use, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
+import { heldChatsAtom } from "../../combraton/allWork";
 import { resolveShortcutCommand } from "../../keybindings";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { primaryServerKeybindingsAtom } from "../../state/server";
@@ -101,10 +102,13 @@ function createRecentThreadSwitcher(router: AnyRouter, registry: AtomRegistry.At
       .get(environmentThreadShells.visibleThreadShellsAtom)
       .filter((t) => t.archivedAt === null);
     const moved = movedThreadCopyKeys(active);
+    // The chats of a workflow's steps stand under their work.
+    const stepChats = registry.get(heldChatsAtom);
     return new Set(
       active
         .filter((t) => !moved.has(threadKey(scopeThreadRef(t.environmentId, t.id))))
-        .map(threadKeyOf),
+        .map(threadKeyOf)
+        .filter((key) => !stepChats.has(key)),
     );
   };
 

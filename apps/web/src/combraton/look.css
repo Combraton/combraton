@@ -1,0 +1,267 @@
+/*
+ * The look of Combraton: its colours in light and dark, and its two typefaces. The values of
+ * upstream stay in index.css. A theme that the person chose or made still wins over everything here.
+ */
+
+/* Both under the SIL Open Font License, which stands beside the files. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/hanken-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/hanken-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Spline Sans Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./fonts/spline-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Spline Sans Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./fonts/spline-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * From this width of a page on, a panel at its right stands beside it and no longer lies over it,
+ * and from the second one on it may be wide. Both grow with the letters.
+ */
+@theme static {
+  --container-beside: 53.75rem;
+  --container-beside-wide: 71.5rem;
+}
+
+@theme inline {
+  /* The ground of a drawing with its dots. */
+  --color-ground: var(--ground);
+  --color-ground-dot: var(--ground-dot);
+  /* Two lines that are stronger than a border: around controls, and the arrows of a drawing. */
+  --color-line-strong: var(--line-strong);
+  --color-line-loud: var(--line-loud);
+  /* Words between the main text and the quiet one. */
+  --color-soft: var(--soft);
+  /* The work goes back: loops and their rounds. */
+  --color-loop: var(--loop);
+  /* What a step has handed on moves along its arrow while the next one works. */
+  --animate-flow: flow 1s linear infinite;
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
+  --shadow-card: var(--card-shadow);
+  --shadow-raised: var(--raised-shadow);
+}
+
+/* Under a theme that the person chose, our own names follow its colours. */
+:root {
+  --ground: var(--background);
+  --ground-dot: var(--input);
+  --line-strong: var(--input);
+  --line-loud: color-mix(in srgb, var(--muted-foreground) 60%, var(--background));
+  --soft: var(--foreground);
+  --loop: #6947ac;
+  --card-shadow: 0 1px 2px #0b0f140d, 0 6px 18px -10px #0b0f1433;
+  --shadow-below: 0 24px 60px -20px #0b0f1452;
+  --raised-shadow: 0 2px 6px #0b0f1414, var(--shadow-below);
+  /* Lies over the page behind a window. */
+  --veil: #0b0f1459;
+
+  @variant dark {
+    --loop: #ab8fe6;
+    --card-shadow: 0 1px 2px #0006, 0 8px 22px -12px #000a;
+    --shadow-below: 0 30px 70px -24px #000c;
+    --raised-shadow: 0 2px 8px #0008, var(--shadow-below);
+  }
+}
+
+:root:root:is(:not([data-theme-id]), [data-theme-id=""]) {
+  --ground: #eef0f1;
+  --ground-dot: #c3c9d0;
+  --line-strong: #c3c9d0;
+  --line-loud: #9ba3ae;
+  --soft: #444c58;
+  --background: #f7f8f9;
+  --app-chrome-background: #fff;
+  --foreground: #13161a;
+  --card: #fff;
+  --card-foreground: #13161a;
+  --popover: #fff;
+  --popover-foreground: #13161a;
+  --primary: #a9531d;
+  --secondary: #e6e9ec;
+  --secondary-foreground: #13161a;
+  --muted: #e6e9ec;
+  --muted-foreground: #606874;
+  --secondary-label: #606874;
+  --accent: #e6e9ec;
+  --accent-foreground: #13161a;
+  --border: #dadee2;
+  --input: #c3c9d0;
+  --message-surface: #e6e9ec;
+  --error: #b92f29;
+  --error-foreground: #b92f29;
+  --success: #177a4f;
+  --success-foreground: #177a4f;
+  --warning: #d29510;
+  --warning-foreground: #8a5d00;
+  --info: #0b6f92;
+  --info-foreground: #0b6f92;
+
+  @variant dark {
+    --ground: #12151a;
+    --ground-dot: #3a434f;
+    --line-strong: #3a434f;
+    --line-loud: #66707e;
+    --soft: #c0c8d3;
+    --background: #171b21;
+    --app-chrome-background: #1c2128;
+    --surface-raised: #1c2128;
+    --foreground: #edf1f5;
+    --card: #1c2128;
+    --card-foreground: #edf1f5;
+    --popover: #1c2128;
+    --popover-foreground: #edf1f5;
+    --primary: #e08a4d;
+    --primary-foreground: #1a0f07;
+    --secondary: #262d36;
+    --secondary-foreground: #edf1f5;
+    --muted: #0e1115;
+    --muted-foreground: #98a2af;
+    --secondary-label: #98a2af;
+    --accent: #262d36;
+    --accent-foreground: #edf1f5;
+    --border: #2a313a;
+    --input: #3a434f;
+    --message-surface: #262d36;
+    --error: #f07a73;
+    --error-foreground: #f07a73;
+    --success: #52c592;
+    --success-foreground: #52c592;
+    --warning: #e8b84a;
+    --warning-foreground: #e8b84a;
+    --info: #4cc0e2;
+    --info-foreground: #4cc0e2;
+  }
+}
+
+/* White words need a darker red below them than red words need around them. */
+:root:root:is(:not([data-theme-id]), [data-theme-id=""]) .bg-destructive {
+  @variant dark {
+    --destructive: #c8453e;
+  }
+}
+
+/* The side bar has its own names, which do not follow those above. */
+:root:root:is(:not([data-theme-id]), [data-theme-id=""]) [data-app-sidebar] {
+  --background: #f7f8f9;
+  --foreground: #13161a;
+  --card: #fff;
+  --card-foreground: #13161a;
+  --accent: #e6e9ec;
+  --accent-foreground: #13161a;
+  --muted: #e6e9ec;
+  --muted-foreground: #606874;
+  --border: #dadee2;
+  --input: #c3c9d0;
+  --sidebar: #f7f8f9;
+  --sidebar-foreground: #13161a;
+  --sidebar-muted-foreground: #606874;
+  --sidebar-control-surface: #fff;
+  --sidebar-row-hover: #e6e9ec;
+  --sidebar-row-active: #fff;
+  --sidebar-row-selected: #fff;
+  --sidebar-border: #dadee2;
+
+  @variant dark {
+    --background: #171b21;
+    --foreground: #edf1f5;
+    --card: #1c2128;
+    --card-foreground: #edf1f5;
+    --accent: #262d36;
+    --accent-foreground: #edf1f5;
+    --muted: #0e1115;
+    --muted-foreground: #98a2af;
+    --border: #2a313a;
+    --input: #3a434f;
+    --secondary-label: #98a2af;
+    --sidebar: #171b21;
+    --sidebar-foreground: #edf1f5;
+    --sidebar-muted-foreground: #98a2af;
+    --sidebar-control-surface: #1c2128;
+    --sidebar-row-hover: #0e1115;
+    --sidebar-row-active: #1c2128;
+    --sidebar-row-selected: #1c2128;
+    --sidebar-border: #2a313a;
+  }
+}
+
+/*
+ * The message box stands out from the page, and its edge is orange while the person writes. With
+ * Workflow our panel above it has the same edge, and only the lower one of the two has a shadow.
+ * Beside a drawing the box lies flat. A banner above the box is narrower and has no shadow.
+ */
+[data-slot="composer-shell"],
+:has(> .workflow-box) {
+  --box-shadow: var(--raised-shadow);
+  --box-line: color-mix(
+    in srgb,
+    var(--border),
+    var(--foreground) var(--appearance-contrast-border-boost)
+  );
+  --box-edge: color-mix(
+    in srgb,
+    var(--line-strong),
+    var(--foreground) var(--appearance-contrast-border-boost)
+  );
+}
+[data-slot="composer-shell"]:focus-within,
+:has(> .workflow-box):focus-within {
+  --box-edge: var(--primary);
+}
+.workflow-box [data-slot="composer-shell"] {
+  --box-edge: inherit;
+  --box-shadow: var(--shadow-below);
+}
+[data-chat-beside] [data-slot="composer-shell"] {
+  --box-shadow: none;
+}
+[data-slot="composer-shell"] {
+  --chat-composer-contrast-outline: var(--box-edge);
+}
+[data-slot="composer-host"],
+[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"])
+  [data-chat-composer-main-surface] {
+  box-shadow: var(--box-shadow);
+}
+[data-slot="composer-host"]:has([data-composer-banner-surface="attached"]) {
+  box-shadow: none;
+}
+.workflow-box [data-slot="composer-host"]::after {
+  border-top-color: var(--box-line);
+}
