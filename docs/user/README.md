@@ -5,7 +5,8 @@ slug: index
 # Combraton User Guide
 
 > Combraton is young, and part of this guide describes things that it does not have yet: releases, an
-> installer, a desktop or phone app, a hosted web app and Connect. Where a page says `combraton <command>`, run
+> installer, a phone app, a hosted web app and Connect. The desktop app is only for a Mac, and you
+> [build it yourself](../../combraton/docs/mac-app.md). Where a page says `combraton <command>`, run
 > `node apps/server/dist/bin.mjs <command>` in a built copy of this repository. There is no `up`, `status`,
 > `service`, `update`, `install`, `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command.
 > See [what Combraton has](../../README.md#status).

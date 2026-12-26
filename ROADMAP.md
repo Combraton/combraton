@@ -12,7 +12,7 @@ easily.** What makes it harder to read does not come in.
 - [x] **Drawings that run.** Steps, checks, loops with a limit, and questions to you, with real agents
 - [x] **An agent draws the work** from your goal, and you change it by hand or in words
 - [x] **A second path** from a finished step, both side by side, and a merge of the one you take
-- [x] **Shared memory.** Decisions and findings with their source, for every agent of a project
+- [x] **Shared memory.** Decisions and findings with their source, for the agents of a project
 - [x] **Receipt and templates.** What was asked, done, proved and not proved, and drawings to use again
 - [x] **Bring it home.** Keep a run as a git branch or open a pull request
 - [x] **Telegram.** Questions and news in your own bot
@@ -43,6 +43,7 @@ easily.** What makes it harder to read does not come in.
 
 ## Not planned
 
+- A phone app
 - A hosted version, or accounts with us
 - Usage reports of any kind
 - An editor for experts. The drawing is for reading first

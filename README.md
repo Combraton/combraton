@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Run coding agents as a drawing you can read, change and check.</strong><br>
-  Open source, on your own computer, with the agents you already use.
+  Open source, on your own computer, with the agents you already use.<br>
+  An unofficial fork of T3 Code, not made or endorsed by T3 Tools.
 </p>
 
 <p align="center">
@@ -30,10 +31,10 @@
 </picture>
 
 > [!WARNING]
-> **Combraton is in beta. Use it at your own risk.** Agents change files and run commands on your computer, and
-> a drawing does not ask before each command. Its agents are not locked into their folder. Things can break or
-> change between versions. Use it only in projects that you trust, commit your work first, and keep a backup of
-> what you cannot lose.
+> **Combraton is in beta. Use it at your own risk.** Agents change files and run commands on your computer.
+> New chats start with full access and ask nothing, and a drawing does not ask before each command. No agent is
+> locked into its folder. Things can break or change between versions. Use it only in projects that you trust,
+> commit your work first, and keep a backup of what you cannot lose.
 
 ## Why
 
@@ -48,14 +49,14 @@ honest receipt.
 
 - **Draws the work from your goal.** Write what you want, and an agent draws the steps. Or start from a template:
   "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". You can change every step.
-- **Lets agents work together.** One builds, another reviews, and a command proves it. When the review or the
-  tests find a problem, the work goes back, up to a limit that you see.
+- **Lets agents work together.** One builds, another reviews, and a command proves it. Where the drawing has an
+  arrow back, a review or a test that finds a problem sends the work back, up to a limit that you see.
 - **Stops for you.** A question waits on its card and under **Needs you**, and can also reach you in Telegram.
 - **Tries another way.** Go back to a finished step, say what should be different, and run a second path beside
   the first. Compare both and keep the better one.
 - **Tells you what was proved.** Green means one thing: a command passed on the files that are there now. An
   agent's approval is never green. The receipt lists what was proved and what was not.
-- **Remembers.** Decisions and findings of a project reach every agent that works in it later, whichever agent
+- **Remembers.** Later agents of a project get the decisions and findings that fit their work, whichever agent
   wrote them. You can confirm, change or drop each note.
 - **Brings the work home.** Merge a path into your folder, keep it as a git branch, or open a pull request. Only
   you can press these buttons.
@@ -164,27 +165,30 @@ The [guide](combraton/docs/guide.md) explains every screen.
 - **We collect nothing.** No usage reports, crash reports or feedback go to us or to the T3 team.
 - **The app looks up a few public things:** new versions of your agents, a list of models and their prices.
   You can switch off **Provider update checks** in the settings.
+- **Speech stays on your computer unless you choose otherwise.** The first press of the microphone downloads a speech
+  model from Hugging Face and a speech library from T3's GitHub. If you set up a cloud service for speech, your
+  recordings go there.
 - **MiniMax works through the program `claude`,** with its own key. A program in the project could read that key.
 
 ## Status
 
 Combraton is in beta. All parts described here are built, and there is no release yet.
 
-| What           | How far it is tested                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| Agents         | Real runs with Claude Code, Codex and MiniMax. Gemini only against a made up service                          |
-| Telegram       | Only against a made up service                                                                                |
-| macOS          | We use it and test it here                                                                                    |
-| Linux          | Our automatic checks build it and click through it. Nobody has used it by hand                                |
-| Windows        | Our automatic checks run the tests and start the server. Real agents and the desktop app are not tested there |
-| Browsers       | Chromium. Safari and Firefox are not tested                                                                   |
-| Screen readers | Built with them in mind, not tried with a real one                                                            |
+| What           | How far it is tested                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agents         | Real runs with Claude Code, Codex and MiniMax. Gemini only against a made up service                                                                         |
+| Telegram       | Only against a made up service                                                                                                                               |
+| macOS          | We use it and test it here                                                                                                                                   |
+| Linux          | Our automatic checks build it and click through it. Nobody has used it by hand                                                                               |
+| Windows        | Our automatic checks run our own tests and start the server, without clicks through the page. Real agents, Telegram and the desktop app are not tested there |
+| Browsers       | Chromium. Safari and Firefox are not tested                                                                                                                  |
+| Screen readers | Built with them in mind, not tried with a real one                                                                                                           |
 
 Found something that does not work? [Tell us](https://github.com/Combraton/combraton/issues/new/choose).
 
 ## Built on T3 Code
 
-Combraton is a fork of [T3 Code](https://github.com/pingdotgg/t3code) v0.1.17, an open source app by T3 Tools for
+Combraton is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code) v0.1.17, an open source app by T3 Tools for
 running coding agents. We did not want to build a good agent chat again, so we started from one.
 
 **From T3 Code** come the chat, the connections to the agents, their logins, separate work folders, saved points,
@@ -195,35 +199,45 @@ memory, templates, questions through Telegram, and the look of the app.
 
 ```mermaid
 flowchart TB
-  screens["Our screens: drawing, compare, receipt, memory, templates"]
-  chat["T3 Code's web app: chat, changes, terminal, settings"]
-  drawing["drawing: what a drawing is, and its rules"]
-  runner["runner: what comes next, second paths"]
-  memory["memory: notes that every agent gets"]
-  server["T3 Code's server: agents, folders, saved points, workflow engine"]
+  subgraph ours["Combraton"]
+    screens["Screens: drawing, compare, receipt, memory, templates"]
+    telegram["Telegram: questions and answers"]
+    server["Server: drawings, runs, receipts"]
+    drawing["Drawing: its steps and rules"]
+    runner["Runner: what comes next, second paths"]
+    memory["Memory: notes for the agents"]
+  end
+  subgraph base["T3 Code"]
+    chat["Web app: chat, changes, terminal"]
+    engine["Server: agents, folders, saved points, workflow engine"]
+  end
   agents["Claude Code, Codex, Gemini, MiniMax"]
 
-  screens --> drawing
-  chat --> server
-  drawing --> runner
-  memory --> runner
-  runner --> server
-  server --> agents
+  screens --> server
+  telegram --> server
+  server --> drawing
+  server --> runner
+  server --> memory
+  runner --> engine
+  chat --> engine
+  engine --> agents
 ```
+
+An arrow means "uses".
 
 How we keep the two apart, so that newer versions of T3 Code can still come in:
 
-- **Our code has its own place.** About 88,000 lines, with 71,000 more of tests, are in `combraton/` and two small
+- **Our code has its own place.** About 88,000 lines, with 71,000 more of tests, are in `combraton/` and in two
   folders that join it to the server and the web app. Our packages never import from T3 Code's apps.
 - **Every change to a T3 Code file is written down.** [SEAMS.md](combraton/docs/SEAMS.md) names each file, says why
   we changed it and how to do it again. An automatic check fails when one is missing.
 - **It stands beside T3 Code.** Combraton has its own name, port and data folder. It never opens T3 Code's
-  folder `~/.t3` by itself, and nothing goes to the T3 team.
+  folder `~/.t3` by itself, and reports nothing to the T3 team.
 
 | Folder                                                  | What it holds                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `combraton/`                                            | Our own packages, checks and documents                                    |
-| `apps/server/src/combraton/`, `apps/web/src/combraton/` | The small part that joins our code to the server and the web app          |
+| `apps/server/src/combraton/`, `apps/web/src/combraton/` | Joins our code to the server and the web app                              |
 | `apps/`, `packages/`                                    | T3 Code with our name in it                                               |
 | `docs/user/`                                            | The [user guide](docs/user/README.md) of the parts that come from T3 Code |
 
