@@ -11,18 +11,23 @@ export const usual = "Build, then review";
 /** The first field of that template. */
 export const firstQuestion = () => page.getByRole("textbox", { name: "What should be built?" });
 
+const makesWork: Calls["createWork"] = async () => ({ workId: "made" });
+
 /** Message boxes, as the app keeps them in one component. */
 export function Boxes({
   boxKey,
   goal,
-  listTemplates = callsOf("start").listTemplates,
+  listTemplates,
+  createWork = makesWork,
 }: {
   readonly boxKey: string;
   readonly goal: string;
   readonly listTemplates?: Calls["listTemplates"];
+  readonly createWork?: Calls["createWork"];
 }) {
-  const createWork = async () => ({ workId: "made" });
-  const calls: Calls = { ...callsOf("start"), createWork, listTemplates };
+  const usualCalls = callsOf("start");
+  const lists = listTemplates ?? usualCalls.listTemplates;
+  const calls: Calls = { ...usualCalls, createWork, listTemplates: lists };
   const host = fakeHost(() => undefined);
   const start = useStart({ boxKey, createWork, agents: host.agents, projectId, chatId: null });
   const send = () => void start.draw({ goal: "", onlyText: true });

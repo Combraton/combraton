@@ -13,6 +13,8 @@ import {
   type ScopedThreadRef,
   ThreadId,
 } from "@combraton-base/contracts";
+import { CallError } from "@combraton/drawing/views";
+import type { Calls } from "@combraton/web";
 import { projectId } from "@combraton/web/examples/story.ts";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -20,8 +22,7 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
-import { forgetBoxesOf } from "./forgetBoxesOf";
-import { changeBox, forgetBox, forgetBoxesOn, useBox } from "./startBoxes";
+import { changeBox, forgetBox, forgetBoxesOf, forgetBoxesOn, useBox } from "./startBoxes";
 import { Boxes, firstQuestion, usual } from "./startBoxesExample";
 import { places } from "./unsavedPlaces";
 
@@ -123,6 +124,45 @@ it("takes the choice and the answers along when a new chat goes to another compu
   forgetBoxesOf(projectOf(far, "moves"));
   await seeAt(after, true);
   forgetBoxesOf(projectOf(here, "moves"));
+  expect(places()).toEqual([]);
+});
+
+// Presses "Show the drawing" in a new chat, and takes the chat to another computer before the answer.
+async function moveWhileSending(id: string, createWork: Calls["createWork"]) {
+  const before = newChat(projectOf(far, id), id);
+  await answerAt(before);
+  const at = (chat: ScopedThreadRef) => (
+    <Boxes boxKey={scopedThreadKey(chat)} goal="" createWork={createWork} />
+  );
+  const screen = await render(at(before));
+  await page.getByRole("textbox", { name: "Which command proves it?" }).fill("make");
+  await page.getByRole("button", { name: "Show the drawing" }).click();
+  store.setDraftThreadContext(DraftId.make(id), { projectRef: projectOf(here, id) });
+  const after = chatNow(id);
+  await screen.rerender(at(after));
+  await expect.element(firstQuestion()).toHaveValue("A status page");
+  return { ...screen, before, after };
+}
+
+it("begins anew at the new place too, when the work is made only then", async () => {
+  const work = Promise.withResolvers<{ readonly workId: string }>();
+  await using moved = await moveWhileSending("draft:made", () => work.promise);
+  work.resolve({ workId: "made" });
+  await expect.poll(places).toEqual([]);
+  await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
+  // The app closes the workflow under the name that it knew at Send.
+  changeBox(scopedThreadKey(moved.before), { kind: "agent" });
+  await moved.unmount();
+  await seeAt(moved.after, false);
+});
+
+it("says at the new place why no work was made", async () => {
+  const work = Promise.withResolvers<{ readonly workId: string }>();
+  await using moved = await moveWhileSending("draft:failed", () => work.promise);
+  work.reject(new CallError({ reason: "failed", message: "No disk.", nextAction: "Try again." }));
+  await expect.element(page.getByText("No disk.")).toBeVisible();
+  await expect.element(firstQuestion()).toHaveValue("A status page");
+  forgetBox(moved.after);
   expect(places()).toEqual([]);
 });
 

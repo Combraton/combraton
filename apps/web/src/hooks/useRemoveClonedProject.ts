@@ -4,7 +4,7 @@ import { squashAtomCommandFailure } from "@combraton-base/client-runtime/state/r
 import type { ScopedProjectRef } from "@combraton-base/contracts";
 import { useMessages, msg } from "gt-react";
 
-import { forgetBoxesOf } from "../combraton/forgetBoxesOf";
+import { forgetBoxesOf } from "../combraton/startBoxes";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { releaseProjectDraftUploads } from "../lib/composerDraftUploads";

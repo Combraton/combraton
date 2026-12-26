@@ -4,9 +4,9 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@combraton-base/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "@combraton-base/contracts";
+import type { EnvironmentId, ScopedProjectRef, ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
-import { forgetStart, moveStart, type OldDraft, type StartKind } from "@combraton/web";
+import { boxNow, forgetStart, moveStart, type OldDraft, type StartKind } from "@combraton/web";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -17,12 +17,12 @@ import { readComposerDraftPrompt, useComposerDraftStore } from "../composerDraft
 export interface BoxState {
   readonly kind: StartKind;
   /** The work that has started while the person went on typing or was in another chat. */
-  readonly startedWorkId: string | null;
+  readonly started: { readonly workId: string; readonly environmentId: EnvironmentId } | null;
   /** The draft whose place the new workflow takes. */
   readonly replaces: OldDraft | null;
 }
 
-const oneAgent: BoxState = { kind: "agent", startedWorkId: null, replaces: null };
+const oneAgent: BoxState = { kind: "agent", started: null, replaces: null };
 
 const Workflow = Schema.Struct({
   replaces: Schema.NullOr(
@@ -37,6 +37,8 @@ const Workflow = Schema.Struct({
   ),
 });
 const read = Schema.decodeUnknownOption(Schema.fromJsonString(Workflow));
+
+type Drafts = ReturnType<typeof useComposerDraftStore.getState>["draftThreadsByThreadKey"];
 
 const prefix = "combraton.start ";
 
@@ -62,7 +64,7 @@ function keep(boxKey: string, { kind, replaces }: BoxState) {
   }
 }
 
-// A new chat can go to another computer, and then its box has another key.
+// A new chat can go to another computer or get a new id, and then its box has another key.
 function moveBox(from: string, to: string) {
   const { [from]: box, ...others } = useBoxes.getState();
   if (!box) return;
@@ -72,6 +74,15 @@ function moveBox(from: string, to: string) {
   moveStart(from, to);
 }
 
+function followChats(now: Drafts, before: Drafts) {
+  if (now === before) return;
+  for (const [id, draft] of Object.entries(now)) {
+    const was = before[id];
+    const [from, to] = [was && boxKeyOf(was), boxKeyOf(draft)];
+    if (from !== undefined && from !== to) moveBox(from, to);
+  }
+}
+
 // A choice goes with its words and with its chat, wherever they are changed. Only a box with a
 // workflow needs that.
 let isWatching = false;
@@ -79,12 +90,7 @@ function watchDrafts() {
   if (isWatching) return;
   isWatching = true;
   useComposerDraftStore.subscribe((now, before) => {
-    for (const [id, draft] of Object.entries(now.draftThreadsByThreadKey)) {
-      const was = before.draftThreadsByThreadKey[id];
-      if (was && was.environmentId !== draft.environmentId) {
-        moveBox(boxKeyOf(was), boxKeyOf(draft));
-      }
-    }
+    followChats(now.draftThreadsByThreadKey, before.draftThreadsByThreadKey);
     if (now.draftsByThreadKey === before.draftsByThreadKey) return;
     for (const [boxKey, box] of Object.entries(useBoxes.getState())) {
       if (box.kind === "workflow") keep(boxKey, box);
@@ -115,7 +121,8 @@ function readKept(): Readonly<Record<string, BoxState>> {
 const useBoxes = create<Readonly<Record<string, BoxState>>>(readKept);
 
 /** Changes the choice at a message box. It is kept as long as the words in the box. */
-export function changeBox(boxKey: string, next: Partial<BoxState>): void {
+export function changeBox(anyKey: string, next: Partial<BoxState>): void {
+  const boxKey = boxNow(anyKey);
   const box = { ...(useBoxes.getState()[boxKey] ?? oneAgent), ...next };
   useBoxes.setState({ [boxKey]: box });
   keep(boxKey, box);
@@ -129,6 +136,18 @@ export function forgetBox(chat: ScopedThreadRef): void {
   useBoxes.setState(others, true);
   keep(boxKey, oneAgent);
   forgetStart(boxKey);
+}
+
+type Chat = Pick<ScopedThreadRef, "environmentId"> & { readonly id: ScopedThreadRef["threadId"] };
+
+/** Forgets them for the new chats of a project that is gone, and for `chats`. */
+export function forgetBoxesOf(project: ScopedProjectRef, chats: readonly Chat[] = []): void {
+  const drafts = Object.values(useComposerDraftStore.getState().draftThreadsByThreadKey).filter(
+    ({ environmentId, projectId }) =>
+      environmentId === project.environmentId && projectId === project.projectId,
+  );
+  for (const draft of drafts) forgetBox(draft);
+  for (const { environmentId, id } of chats) forgetBox(scopeThreadRef(environmentId, id));
 }
 
 /** Forgets them for all chats of a computer that was removed. */
