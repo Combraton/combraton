@@ -8,7 +8,7 @@ slug: index
 > installer, a desktop or phone app, a hosted web app and Connect. Where a page says `combraton <command>`, run
 > `node apps/server/dist/bin.mjs <command>` in a built copy of this repository. There is no `up`, `status`,
 > `service`, `update`, `install`, `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command.
-> See [what Combraton has](../../README.md#what-works-today).
+> See [what Combraton has](../../README.md#status).
 
 Welcome to Combraton. This guide explains how Combraton works, what you need before starting, what to expect, and where to find documentation for every feature.
 

@@ -4,75 +4,88 @@
 
 <h1 align="center">Combraton</h1>
 
-<p align="center">An app for running coding agents where you can see the work.</p>
+<p align="center">
+  <strong>Run coding agents as a drawing you can read, change and check.</strong><br>
+  Open source, on your own computer, with the agents you already use.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Combraton/combraton/actions/workflows/combraton.yml"><img src="https://github.com/Combraton/combraton/actions/workflows/combraton.yml/badge.svg?branch=main" alt="Checks on main"></a>
+  <a href="#status"><img src="https://img.shields.io/badge/status-beta-b4531a" alt="Status: beta"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence: MIT"></a>
+  <a href="#built-on-t3-code"><img src="https://img.shields.io/badge/built%20on-T3%20Code%20v0.1.17-555" alt="Built on T3 Code v0.1.17"></a>
+</p>
 
 <p align="center">
   <a href="#start-it">Start it</a> ·
-  <a href="#what-works-today">What works today</a> ·
+  <a href="#what-it-does">What it does</a> ·
   <a href="combraton/docs/guide.md">Guide</a> ·
-  <a href="https://github.com/Combraton/combraton/issues/1">Roadmap</a> ·
-  <a href="CONTRIBUTING.md">Take part</a>
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Coding agents such as Claude Code and Codex are good at one task. In larger work it gets hard to see what
-they did, why they did it, and what was really checked. Combraton runs your agents on your own computer in
-one chat. It can also show the work as a simple drawing that you can read, change, run and review.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/drawing-dark.png">
+  <img src="combraton/docs/drawing.png" alt="A drawing at work: two agents have read the code, one has planned, you chose 6 hours, and Codex builds. A review and the tests come next, each with an arrow back">
+</picture>
 
-> **Combraton is early.** The chat and the drawing work. There is no release yet.
+> [!WARNING]
+> **Combraton is in beta. Use it at your own risk.** Agents change files and run commands on your computer, and
+> a drawing does not ask before each command. Its agents are not locked into their folder. Things can break or
+> change between versions. Use it only in projects that you trust, commit your work first, and keep a backup of
+> what you cannot lose.
 
-![A chat in Combraton: the message, the answer, the file that changed, and that nothing was proved](combraton/docs/chat.png)
+## Why
 
-The app today. In all pictures here, made up agents work on a made up project.
+Coding agents such as Claude Code and Codex are good at one task. In larger work it gets hard to see what they
+did, why they did it, and what was really checked.
 
-## The idea
+Combraton starts as a normal chat with your agent. When the work is larger, it becomes a drawing: who does what,
+where it stops for you, and what proves that it is right. You read it before it runs, and at the end you get an
+honest receipt.
 
-A drawing shows who does what, where the work stops for you, and what proves that it is right. This is a
-sketch of one, not a picture of the app:
+## What it does
 
-![Your goal, Claude Code builds, the tests run, Codex reads it, you decide, receipt. When the tests fail, Claude Code tries again, at most 3 times](combraton/docs/idea.svg)
+- **Draws the work from your goal.** Write what you want, and an agent draws the steps. Or start from a template:
+  "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". You can change every step.
+- **Lets agents work together.** One builds, another reviews, and a command proves it. When the review or the
+  tests find a problem, the work goes back, up to a limit that you see.
+- **Stops for you.** A question waits on its card and under **Needs you**, and can also reach you in Telegram.
+- **Tries another way.** Go back to a finished step, say what should be different, and run a second path beside
+  the first. Compare both and keep the better one.
+- **Tells you what was proved.** Green means one thing: a command passed on the files that are there now. An
+  agent's approval is never green. The receipt lists what was proved and what was not.
+- **Remembers.** Decisions and findings of a project reach every agent that works in it later, whichever agent
+  wrote them. You can confirm, change or drop each note.
+- **Brings the work home.** Merge a path into your folder, keep it as a git branch, or open a pull request. Only
+  you can press these buttons.
 
-This is one at work in the app. Claude Code has made the plan, and Codex makes the change now:
+**Two paths side by side:**
 
-![A drawing in Combraton with seven steps: two agents have read, the plan is made and a question is answered, Codex builds now, then come a review and the tests](combraton/docs/drawing.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/compare-dark.png">
+  <img src="combraton/docs/compare.png" alt="The page Compare: what each path tried, that the tests passed in both, and what you leave out when you take one">
+</picture>
 
-- **You can follow it.** Click a step to see everything the agent did.
-- **You can try another way.** Go back to a finished step, take a new path, and compare both.
-- **Green means one thing:** a command passed. When an agent says "looks good", that is not proof.
-- **The receipt is honest.** It says what was asked, done and proved, and also what was not proved.
+**The receipt at the end:**
 
-[design.md](combraton/docs/design.md) says why it is built this way.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/receipt-dark.png">
+  <img src="combraton/docs/receipt.png" alt="A receipt: what was asked, done, proved and not proved, what you decided, and a note of an agent to keep or drop">
+</picture>
 
-## What works today
+**A normal chat, which can grow into a drawing:**
 
-- **Your agents in one chat.** We tried real agents with Claude Code, Codex and MiniMax. Gemini and Telegram
-  were tested only against made up services. A chat shows the changed files and the commands that ran.
-- **A drawing of the work.** An agent draws it from your goal, or you use a template. It has steps, checks,
-  loops and questions for you. You can go back to a finished step, try another way and compare both.
-- **A receipt** says what was done, what a command proved and what was not proved.
-- **Memory** keeps decisions and findings of a project for every agent that works in it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/chat-dark.png">
+  <img src="combraton/docs/chat.png" alt="A chat: the message, the answer, the file that changed, and that nothing was proved because no check ran">
+</picture>
 
-Most of the chat comes from [T3 Code](https://github.com/pingdotgg/t3code), which Combraton is built on.
-
-**Not there yet:** a release, an installer or an app to download. On Windows, GitHub runs our tests and
-starts the built server. Real agents, the desktop app and Telegram are not tested there. There will be no
-phone app.
-
-## What comes next
-
-| Stage                          | What you get                                                        | State            |
-| ------------------------------ | ------------------------------------------------------------------- | ---------------- |
-| 1. Base                        | The chat, under our own name and with its own data folder           | Done             |
-| 2. First real drawing          | A small drawing runs real agents                                    | Done             |
-| 3. Full drawing                | An agent draws the work from your goal, and you can change it       | Done             |
-| 4. Try another way and compare | Two paths from the same step, side by side                          | Done             |
-| 5. Shared memory               | Decisions and findings that every agent can use                     | Done             |
-| 6. Receipt and templates       | An honest account at the end, drawings you can reuse, first release | Done, no release |
-
-The [roadmap](https://github.com/Combraton/combraton/issues/1) says more about each stage.
+In all pictures, made up agents work on a made up project.
 
 ## Start it
 
-You need:
+There is no download yet, so you build it from this repository. You need:
 
 - [Git](https://git-scm.com)
 - [Node](https://nodejs.org) 26.14.0
@@ -94,33 +107,10 @@ On Windows, type `pnpm.cmd combraton` when PowerShell says that running scripts 
 3. The app helps you set up an agent. If you already use `claude` or `codex` in your terminal, it finds them.
 4. Add a project folder and write your first message.
 
-### Your first drawing
-
-The project must be a git repository with at least one commit. Use one you trust: Claude Code and Codex do
-not ask before each command of a drawing. The [guide](combraton/docs/guide.md) says more than these steps.
-
-1. Open a chat of your project. Under the text box, choose **Workflow**.
-2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
-   On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **Draw it for me**, write your
-   goal and press **Draw the workflow**.
-3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**.
-4. When it asks **Do you want to keep this work?**, press **Keep it**.
-5. Press **Receipt** and read **Proved** and **Not proved**.
-6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
-   and press **Redo this step** again. Answer what it asks you.
-7. Press **Compare**, **Take the new path**, then **Merge into your folder** (or **Merge with N things not proved**).
-
-Two paths side by side, and a receipt:
-
-![The page Compare: what each path tried, that the tests passed in both, and what you leave out when you take one](combraton/docs/compare.png)
-
-![A receipt: what was asked, done, proved and not proved, what you decided, and a note of an agent to keep or drop](combraton/docs/receipt.png)
-
 Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
 `pnpm combraton` again.
 
-We try it on macOS. On Linux only our automatic checks build and test it. The same on Windows, without the
-clicks through the page.
+On a Mac with an Apple chip you can also [build it as an app](combraton/docs/mac-app.md).
 
 <details>
 <summary>Another port, another data folder, and single steps</summary>
@@ -145,35 +135,22 @@ Where the app says `combraton <command>`, run `node apps/server/dist/bin.mjs <co
 
 </details>
 
-## An app on your Mac
+### Your first drawing
 
-On a Mac with an Apple chip you can build Combraton as an app. You also need [Rust](https://rustup.rs) and
-Apple's command line tools (`xcode-select --install`).
+The project must be a git repository with at least one commit.
 
-Stop Combraton before you build.
+1. Open a chat of your project. Under the text box, choose **Workflow**.
+2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
+   On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **Draw it for me**, write your
+   goal and press **Draw the workflow**.
+3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**.
+4. When it asks **Do you want to keep this work?**, press **Keep it**.
+5. Press **Receipt** and read **Proved** and **Not proved**.
+6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
+   and press **Redo this step** again. Answer what it asks you.
+7. Press **Compare**, **Take the new path**, then **Merge into your folder** (or **Merge with N things not proved**).
 
-```sh
-pnpm install
-pnpm combraton:desktop
-```
-
-The command ends by saying where `Combraton.app` is. The app has the same chats and drawings as
-`pnpm combraton` and keeps them in the same place, so use one of the two at a time.
-
-- **Closing the window stops nothing.** Click Combraton in the Dock to come back.
-- **Quitting stops the runs.** When runs are at work, the app asks once: "1 run is at work. Quitting stops
-  it. When you open Combraton again, it goes on or asks you to continue." For more runs: "2 runs are at work.
-  Quitting stops them. When you open Combraton again, they go on or ask you to continue."
-- **It can tell you when a run needs you.** Choose **Tell me when it needs me** at a run, or set it in
-  **Settings**, **General**. A message names the project, not the work or what an agent wrote. The number on
-  the Dock icon shows what waits, with or without messages. We have not seen whether macOS shows the messages
-  of an app that Apple has not signed. With a browser window and the app open at the same time, one question
-  gives two messages: that stays, because macOS may not show the app's message at all, and two messages are
-  better than none.
-- **A `combraton://work/…` link opens that run.** A link starts, answers and allows nothing.
-
-Apple has not signed the app, so if macOS refuses to open it, open **System Settings**, then **Privacy &
-Security**, and click **Open Anyway**. You need to do this only once.
+The [guide](combraton/docs/guide.md) explains every screen.
 
 ## Good to know
 
@@ -181,34 +158,108 @@ Security**, and click **Open Anyway**. You need to do this only once.
   asked first, choose **Supervised** below the message box.
 - **A drawing runs in a folder of its own, but its agents are not locked in there.** A command can change files
   elsewhere. Files that git ignores are not compared, and a merge does not bring them.
-- **MiniMax works through the program `claude`,** with its own key. Use it only in projects you trust.
 - **Your data stays on your computer,** in `~/.combraton`. Your agents send your messages and code to their
   own makers, just as they do without Combraton. If you connect Telegram, questions, commands, results and a
   short receipt go through Telegram's servers.
 - **We collect nothing.** No usage reports, crash reports or feedback go to us or to the T3 team.
 - **The app looks up a few public things:** new versions of your agents, a list of models and their prices.
   You can switch off **Provider update checks** in the settings.
-- **T3 Code can be installed beside it.** Combraton itself never opens T3 Code's folder `~/.t3`. A command that
-  you type in its terminal can.
+- **MiniMax works through the program `claude`,** with its own key. A program in the project could read that key.
 
-## How the code is organised
+## Status
 
-| Folder                                                  | What it holds                                                                                     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `combraton/`                                            | Our own packages, checks and documents                                                            |
-| `apps/server/src/combraton/`, `apps/web/src/combraton/` | The small part that joins our code to the server and the web app                                  |
-| `apps/`, `packages/`                                    | T3 Code with our name in it. [SEAMS.md](combraton/docs/SEAMS.md) lists every file that we changed |
-| `docs/user/`                                            | The [user guide](docs/user/README.md)                                                             |
+Combraton is in beta. All parts described here are built, and there is no release yet.
 
-[AGENTS.md](AGENTS.md) has the commands and the rules. It is for people as much as for coding agents.
+| What           | How far it is tested                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| Agents         | Real runs with Claude Code, Codex and MiniMax. Gemini only against a made up service                          |
+| Telegram       | Only against a made up service                                                                                |
+| macOS          | We use it and test it here                                                                                    |
+| Linux          | Our automatic checks build it and click through it. Nobody has used it by hand                                |
+| Windows        | Our automatic checks run the tests and start the server. Real agents and the desktop app are not tested there |
+| Browsers       | Chromium. Safari and Firefox are not tested                                                                   |
+| Screen readers | Built with them in mind, not tried with a real one                                                            |
 
-## Take part
+Found something that does not work? [Tell us](https://github.com/Combraton/combraton/issues/new/choose).
 
-Combraton is young, so ideas and bug reports help a lot. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Found a
-security problem? Please report it in private, as [SECURITY.md](SECURITY.md) says.
+## Built on T3 Code
 
-## Licence and credit
+Combraton is a fork of [T3 Code](https://github.com/pingdotgg/t3code) v0.1.17, an open source app by T3 Tools for
+running coding agents. We did not want to build a good agent chat again, so we started from one.
 
-[MIT](LICENSE).
+**From T3 Code** come the chat, the connections to the agents, their logins, separate work folders, saved points,
+the changes view, the terminal, source control and the engine that keeps a run going after a restart.
 
-Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools.
+**Ours** are the drawing and its checker, the runner, second paths and Compare, merging, the receipt, the shared
+memory, templates, questions through Telegram, and the look of the app.
+
+```mermaid
+flowchart TB
+  screens["Our screens: drawing, compare, receipt, memory, templates"]
+  chat["T3 Code's web app: chat, changes, terminal, settings"]
+  drawing["drawing: what a drawing is, and its rules"]
+  runner["runner: what comes next, second paths"]
+  memory["memory: notes that every agent gets"]
+  server["T3 Code's server: agents, folders, saved points, workflow engine"]
+  agents["Claude Code, Codex, Gemini, MiniMax"]
+
+  screens --> drawing
+  chat --> server
+  drawing --> runner
+  memory --> runner
+  runner --> server
+  server --> agents
+```
+
+How we keep the two apart, so that newer versions of T3 Code can still come in:
+
+- **Our code has its own place.** About 88,000 lines, with 71,000 more of tests, are in `combraton/` and two small
+  folders that join it to the server and the web app. Our packages never import from T3 Code's apps.
+- **Every change to a T3 Code file is written down.** [SEAMS.md](combraton/docs/SEAMS.md) names each file, says why
+  we changed it and how to do it again. An automatic check fails when one is missing.
+- **It stands beside T3 Code.** Combraton has its own name, port and data folder. It never opens T3 Code's
+  folder `~/.t3` by itself, and nothing goes to the T3 team.
+
+| Folder                                                  | What it holds                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `combraton/`                                            | Our own packages, checks and documents                                    |
+| `apps/server/src/combraton/`, `apps/web/src/combraton/` | The small part that joins our code to the server and the web app          |
+| `apps/`, `packages/`                                    | T3 Code with our name in it                                               |
+| `docs/user/`                                            | The [user guide](docs/user/README.md) of the parts that come from T3 Code |
+
+Thank you to the T3 Code team and its contributors. Combraton is not made or endorsed by T3 Tools. Please bring
+problems with Combraton to us, not to them.
+
+## What comes next
+
+1. **Now, the beta:** use it on real work and mend what breaks. Test Gemini, Telegram, Safari, Firefox and Windows
+   with the real thing.
+2. **The first release:** start it with one command, with nothing to clone or build.
+3. **After that:** more than one agent changing files at the same time, templates you change in words, and our own
+   runner and memory engine.
+
+The [roadmap](ROADMAP.md) says more.
+
+## Documents
+
+| Document                                 | What it is for                                       |
+| ---------------------------------------- | ---------------------------------------------------- |
+| [Guide](combraton/docs/guide.md)         | How to use every part                                |
+| [Glossary](combraton/docs/glossary.md)   | What our words mean                                  |
+| [Design](combraton/docs/design.md)       | What we are making, why, and how it fits together    |
+| [Decisions](combraton/docs/decisions.md) | Why we chose what we chose                           |
+| [AGENTS.md](AGENTS.md)                   | Commands and rules, for people and for coding agents |
+| [Changelog](CHANGELOG.md)                | What changed                                         |
+
+## Contribute
+
+Ideas, bug reports and pull requests help a lot, and so does trying it on a computer that is not like ours.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+Found a security problem? Please report it in private, as [SECURITY.md](SECURITY.md) says.
+
+## Licence
+
+[MIT](LICENSE). It comes without any warranty.
+
+Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools. The names and logos of T3 Tools are
+theirs, as [TRADEMARK.md](TRADEMARK.md) says.

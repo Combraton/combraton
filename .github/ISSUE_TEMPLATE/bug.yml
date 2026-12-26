@@ -1,0 +1,53 @@
+name: Something does not work
+description: Tell us what went wrong. A few words are fine.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read this. Leave out keys, passwords, private code and names.
+        A security problem? Please use the [private form](https://github.com/Combraton/combraton/security/advisories/new).
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open a chat and choose Workflow
+        2. ...
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your system
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser or the Mac app
+      placeholder: Firefox 150
+  - type: input
+    id: agent
+    attributes:
+      label: Which agent?
+      placeholder: Claude Code, Codex, Gemini, MiniMax, or none
+  - type: input
+    id: version
+    attributes:
+      label: Which commit?
+      description: The answer of `git rev-parse --short HEAD` in the folder of Combraton.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What the terminal said
+      description: Read it first, and take out what is private.
+      render: text
