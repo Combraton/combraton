@@ -18,7 +18,7 @@ export function SideDraft({
   readonly name: string;
   readonly place: string | null;
   readonly environmentId: EnvironmentId;
-  /** What stands at the end of the first line. */
+  /** What lies over the end of the first line, so that the name keeps its whole width. */
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -31,12 +31,10 @@ export function SideDraft({
       >
         <SquarePenIcon className="size-3" />
       </span>
-      <div className="flex min-w-0 items-start gap-x-2">
-        <span className={sideNameLook} dir={markdownProseDirection(name)}>
-          {name}
-        </span>
-        {children}
-      </div>
+      <span className={`${sideNameLook} text-start`} dir={markdownProseDirection(name)}>
+        {name}
+      </span>
+      <span className="absolute end-1.5 top-1">{children}</span>
       <div className="col-start-2 min-w-0">
         <SideLine state={gt`Unsent draft`} words={[place, computer]} />
       </div>

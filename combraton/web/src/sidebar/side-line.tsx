@@ -6,7 +6,7 @@ import { type StateLook, StateWord } from "../parts/state-word.tsx";
 
 /** The box of a row: the open one is a white card, the others are flat. */
 export const sideRowLook = (open: boolean) =>
-  `rounded-[0.625rem] border ${open ? "border-line-strong bg-card shadow-card forced-colors:outline-2 forced-colors:-outline-offset-2" : "border-transparent"}`;
+  `rounded-[0.625rem] border ${open ? "border-line-strong bg-card shadow-card forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2" : "border-transparent"}`;
 
 /** The name of a row, on up to two lines. With large text the time goes below it. */
 export const sideNameLook =
