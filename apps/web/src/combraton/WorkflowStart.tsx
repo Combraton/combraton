@@ -48,18 +48,16 @@ const takesPlaceOf = (
   return { title: old.title, onCancel };
 };
 
-const startedNote = (
-  workId: string | null,
-  close: () => void,
-  openWork: (workId: string) => void,
-): ReactNode => {
-  if (workId === null) return null;
+// The chat may have gone to another computer since Send, but its work has not.
+function useStartedNote(started: BoxState["started"], here: EnvironmentId, close: () => void) {
+  const openWork = useOpenWork(started?.environmentId ?? here);
+  if (started === null) return null;
   const open = () => {
     close();
-    openWork(workId);
+    openWork(started.workId);
   };
   return <StartedNote onOpen={open} onClose={close} />;
-};
+}
 
 // The panel above the message box, with the note of a work that has started.
 function Panel({
@@ -98,7 +96,7 @@ interface WorkflowPlace {
  */
 export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const { boxKey, box, environmentId, projectId, chatId, offered, ownWorkspace } = place;
-  const [{ kind, startedWorkId, replaces: old }, change] = useBox(boxKey);
+  const [{ kind, started, replaces: old }, change] = useBox(boxKey);
   // In another project it takes the place of nothing.
   const replaces = old?.projectId === projectId ? old : null;
   const isClosed = useIsClosedChat(environmentId, chatId);
@@ -107,7 +105,7 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
   const start = useStart({ boxKey, createWork, agents, projectId, chatId, replaces });
-  const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
+  const note = useStartedNote(started, environmentId, () => change({ started: null }));
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
   if (isClosed) return { choice: null, ...asAlways, panel: <ClosedChatNote />, hidesBox: true };
@@ -124,7 +122,7 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const send = (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
     return sendGoal(hidesBox ? leftAsItIs(box) : box, start.draw, ({ workId, open }) => {
-      change({ kind: "agent", startedWorkId: open ? null : workId, replaces: null });
+      change({ kind: "agent", started: open ? null : { workId, environmentId }, replaces: null });
       if (open) openWork(workId);
     });
   };

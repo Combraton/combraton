@@ -60,6 +60,7 @@ describe("a chosen project", () => {
     expect(chosen()).toEqual(before);
 
     await rowOf(screen, "Shorten the readme").click();
+    await expect.poll(() => screen.placeNow()).toBe("/local/readme");
     await expect.poll(() => orderOf(screen)).not.toContain("fernpost");
     expect(orderOf(screen)).not.toContain(question);
     expect(chosen()).toEqual(before);
