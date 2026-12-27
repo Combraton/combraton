@@ -13,9 +13,9 @@ export interface ChatState {
 
 /** What the app must know of a chat to say what it does. */
 export type ChatStateInput = ThreadListStatusInput &
-  Pick<EnvironmentThreadShell, "latestRun" | "visibleItemCount">;
+  Pick<EnvironmentThreadShell, "latestRun" | "latestUserMessageAt" | "visibleItemCount">;
 
-// Nothing stands in it. A chat that was forked from another one shows the messages of that one.
+// No turn and no message shows in it. A chat that was forked from another one shows the messages of that one.
 const isEmpty = ({ latestRun, visibleItemCount }: ChatStateInput) =>
   latestRun === null && visibleItemCount === 0;
 
@@ -43,7 +43,10 @@ export function chatState(chat: ChatStateInput): ChatState {
     case "waiting":
       return { state: "working", connectionLost };
     default:
-      if (isEmpty(chat)) return { state: "waiting", connectionLost };
+      // A message that was written and still does not show was held when the server started again.
+      if (isEmpty(chat)) {
+        return { state: chat.latestUserMessageAt === null ? "waiting" : "stopped", connectionLost };
+      }
       return { state: isStopped(chat) ? "stopped" : "done", connectionLost };
   }
 }
