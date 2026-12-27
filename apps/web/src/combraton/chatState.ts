@@ -1,3 +1,4 @@
+import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import {
   resolveThreadListStatus,
   type ThreadListStatusInput,
@@ -10,6 +11,14 @@ export interface ChatState {
   readonly connectionLost: boolean;
 }
 
+/** What the app must know of a chat to say what it does. */
+export type ChatStateInput = ThreadListStatusInput &
+  Pick<EnvironmentThreadShell, "latestRun" | "visibleItemCount">;
+
+// Nothing stands in it. A chat that was forked from another one shows the messages of that one.
+const isEmpty = ({ latestRun, visibleItemCount }: ChatStateInput) =>
+  latestRun === null && visibleItemCount === 0;
+
 // Its last turn ended before the agent was done, also when the person took the turn back.
 const isStopped = ({ runtime }: ThreadListStatusInput) =>
   runtime?.status === "interrupted" ||
@@ -17,7 +26,7 @@ const isStopped = ({ runtime }: ThreadListStatusInput) =>
   runtime?.status === "rolled_back";
 
 /** Without a connection a chat keeps its last state, so a finished one is not "working" again. */
-export function chatState(chat: ThreadListStatusInput): ChatState {
+export function chatState(chat: ChatStateInput): ChatState {
   const now = resolveThreadListStatus(chat);
   const connectionLost = now === "offline" || now === "reconnecting";
   switch (resolveThreadListStatus({ ...chat, connectionPhase: "connected" })) {
@@ -34,6 +43,7 @@ export function chatState(chat: ThreadListStatusInput): ChatState {
     case "waiting":
       return { state: "working", connectionLost };
     default:
+      if (isEmpty(chat)) return { state: "waiting", connectionLost };
       return { state: isStopped(chat) ? "stopped" : "done", connectionLost };
   }
 }

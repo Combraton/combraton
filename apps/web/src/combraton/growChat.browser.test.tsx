@@ -115,6 +115,17 @@ describe("the drawing of a normal chat at rest", () => {
     await expect.element(screen.getByRole("complementary")).not.toBeInTheDocument();
   });
 
+  it("says that nothing was asked yet in a chat that is empty", async () => {
+    const empty = { state: "waiting", turn: null, files: null, answered: false } as const;
+    await using screen = await show(empty);
+    await expect.element(screen.getByText("Nothing was asked yet.")).toBeVisible();
+    await expect.element(screen.getByText(/finished/i)).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Read the goal" }).click();
+    const goal = screen.getByRole("dialog");
+    await expect.element(goal.getByText("Nothing was asked yet.")).toBeVisible();
+    await expect.element(goal.getByText(/could not be read/)).not.toBeInTheDocument();
+  });
+
   it("leaves the files out when nobody counted them, and when there are none", async () => {
     for (const files of [null, 0]) {
       await using screen = await show({ files });
