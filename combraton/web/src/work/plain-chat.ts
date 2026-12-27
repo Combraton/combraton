@@ -40,8 +40,11 @@ export const mayBeChecked = ({ begun, ranAt, turn }: PlainChat): boolean =>
   begun?.isDraft === false ||
   (ranAt !== null && Date.parse(ranAt) > Date.parse(turn?.endedAt ?? ""));
 
+/** What a chat says in which nobody has written. */
+export const nothingAsked = "Nothing was asked yet.";
+
 const line: Readonly<Record<StepState, string>> = {
-  waiting: "Nothing was asked yet.",
+  waiting: nothingAsked,
   working: "The agent is working.",
   needsYou: "The agent waits for you.",
   done: "The agent has finished.",

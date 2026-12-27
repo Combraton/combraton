@@ -65,6 +65,12 @@ describe("projectCards", () => {
     expect(earlier.map(({ id }) => id)).toEqual(["ended", "rests", "old"]);
   });
 
+  it("does not call a chat finished in which nothing was asked", () => {
+    const { now, earlier } = projectCards("one", [], null, [chat("empty", { state: "waiting" })]);
+    expect(now.map(({ look }) => look)).toEqual([{ word: "Not started", tone: "quiet" }]);
+    expect(earlier).toEqual([]);
+  });
+
   it("says how finished work stands, and that tests passed only when they did", () => {
     const tests = [{ name: "Notification tests", command: "npm run notify" }];
     const lint = [{ name: "Style", command: "npm run lint" }];
