@@ -19,6 +19,7 @@ import {
   formatClaudeVersionUpgradeMessage,
   resolveClaudeModelsForVersion,
 } from "../provider/ClaudeModelCatalog.ts";
+import { buildAntigravityModelsFromSession } from "../provider/AntigravityProvider.ts";
 import manifest from "../provider/model-manifest.json" with { type: "json" };
 
 const claude = manifest.providers.claudeAgent;
@@ -155,5 +156,47 @@ describe("Claude Opus 5.6 and Claude Sonnet 5.6", () => {
       options: [{ id: "effort", value: "high" }],
     };
     expect(usualIn("2.1.354", chosen)).toEqual(chosen);
+  });
+});
+
+describe("the usual Gemini model", () => {
+  /**
+   * Antigravity for an account that has these models, with the first of them as the one that
+   * its program begins with. The app remembers our usual one, which only Enterprise has.
+   */
+  const usualFor = (...ids: readonly string[]) => {
+    const models = buildAntigravityModelsFromSession(
+      {
+        configOptions: [
+          {
+            id: "model",
+            name: "Model",
+            category: "model",
+            type: "select",
+            currentValue: ids[0] ?? "",
+            options: ids.map((value) => ({ value, name: value })),
+          },
+        ],
+      },
+      new Map(),
+      { defaultModel: manifest.providers.antigravity.defaults.chat },
+    );
+    const gemini: ServerProvider = {
+      ...claudeOf("2.1.354"),
+      instanceId: ProviderInstanceId.make("antigravity"),
+      driver: ProviderDriverKind.make("antigravity"),
+      models,
+    };
+    return usualModel(gemini, DEFAULT_SERVER_SETTINGS, projectId, null)?.model;
+  };
+
+  it("is one that the account has, so a step without a choice does not fail", () => {
+    expect(usualFor("gemini-4-neon", "gemini-3.8-flash-high")).toBe("gemini-3.8-flash-high");
+    // Without Enterprise that one is not in the list of the program.
+    expect(usualFor("gemini-helium", "gemini-4-hydrogen")).toBe("gemini-helium");
+  });
+
+  it("is left to the program while the app has seen no list", () => {
+    expect(usualFor()).toBe("antigravity-default");
   });
 });

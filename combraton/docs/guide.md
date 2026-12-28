@@ -57,7 +57,8 @@ the project first. A chat with an agent that no drawing knows cannot either.
   keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. For an agent you can choose the **Model** and the **Effort**, which is how hard it thinks. The
-  levels are those of the model. Without a choice it takes your default. In **Settings** under **Default for each
+  levels are those of the model. When the agent would not get the level that you chose, the card says so. Without a
+  choice it takes your default. In **Settings** under **Default for each
   agent** you choose that for every agent. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
