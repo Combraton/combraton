@@ -7,6 +7,7 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
+import { NoRunHere } from "./folder-note.tsx";
 import { firstTyped, SetupFields, setupOf } from "./setup-fields.tsx";
 
 function SetupForm({
@@ -59,7 +60,9 @@ export function SetupQuestion({
 }) {
   const { getProject } = useCalls();
   const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
-  const { value: project, problem } = useAnswer(ask);
+  const [tries, setTries] = useState(0);
+  const { value: project, problem } = useAnswer(ask, String(tries));
+  const refusal = project?.refusal;
   return (
     <Dialog
       title={project?.setup ? "A new copy of your project" : "Before the first run"}
@@ -72,7 +75,8 @@ export function SetupQuestion({
         page Templates.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
-      {project === null ? (
+      {refusal ? <NoRunHere refusal={refusal} onAgain={() => setTries((now) => now + 1)} /> : null}
+      {project === null || refusal ? (
         <Button onClick={onClose}>Close</Button>
       ) : (
         <SetupForm project={project} onDone={onDone} onClose={onClose} />

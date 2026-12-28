@@ -48,6 +48,14 @@ export const ProjectView = Schema.Struct({
   projectId: Schema.String,
   /** Why no drawing can run here: the folder is not a git repository, or has no commit yet. */
   problem: Schema.NullOr(Schema.Literals(["notGit", "noCommit"])),
+  /** Why no drawing can run here in the app's words, and what helps. Without it one can. */
+  refusal: Schema.optionalKey(
+    Schema.Struct({
+      message: Schema.String,
+      nextAction: Schema.String,
+      offer: Schema.optionalKey(Schema.Literal("openFolder")),
+    }),
+  ),
   setup: Schema.NullOr(ProjectSetup),
   suggestion: Schema.Struct({
     prepareCommand: Schema.NullOr(Schema.String),

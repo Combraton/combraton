@@ -254,8 +254,9 @@ describe("Run is refused with a sentence and one thing to do", () => {
             nextAction: "Run “git init” in it and commit your files, then press Run.",
           });
           expect((yield* watchUntil(server, workId, () => true)).runs).toEqual([]);
-          const { nextAction } = yield* Effect.flip(server.getProject({ projectId }));
-          expect(nextAction).toMatch(/^Run “git init” in it .* then try again\.$/);
+          const { problem, refusal } = yield* server.getProject({ projectId });
+          expect(problem).toBe("notGit");
+          expect(refusal?.nextAction).toMatch(/^Run “git init” in it .* then try again\.$/);
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

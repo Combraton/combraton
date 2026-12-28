@@ -62,7 +62,7 @@ const whyNoRun = (
   { name, kind }: FolderPlace,
   state: "ready" | "notGit" | "noCommit",
   then: string,
-): Omit<ConstructorParameters<typeof CallError>[0], "reason"> | null => {
+): ProjectView["refusal"] | null => {
   // Also when it is a repository: a run would copy everything the person has.
   if (kind === "home") {
     const message = `${name} is your home folder and not one project, so a run cannot work in it.`;
@@ -86,19 +86,24 @@ const whyNoRun = (
   return { message, nextAction: `Run “git init” in it and commit your files, then ${then}.` };
 };
 
+// It fails where there is no project at all. `then` is what to do after mending it, such as "press Run".
+const lookAtFolder = Effect.fnUntraced(function* (projectId: string, then: string) {
+  const folder = yield* projectFolderOf(projectId);
+  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
+  const place = yield* (yield* Projects).placeOf(folder);
+  if (place.kind === "noProject") return yield* noProject();
+  return { folder, state, refusal: whyNoRun(place, state, then) };
+});
+
 /** Fails with what the person must do first when no run can get a folder in this project. */
 export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
   projectId: string,
   /** What to do after that, such as "press Run". */
   then: string,
 ) {
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
-  const place = yield* (yield* Projects).placeOf(folder);
-  if (place.kind === "noProject") return yield* noProject();
-  const why = whyNoRun(place, state, then);
-  if (why === null) return folder;
-  return yield* new CallError({ reason: state === "ready" ? "cannotRun" : state, ...why });
+  const { folder, state, refusal } = yield* lookAtFolder(projectId, then);
+  if (!refusal) return folder;
+  return yield* new CallError({ reason: state === "ready" ? "cannotRun" : state, ...refusal });
 });
 
 const noProject = () =>
@@ -141,21 +146,21 @@ export const drawingRules = Effect.fn("drawingRules")(function* (projectId: stri
   return row?.text ?? "";
 }, Effect.catch(cannotRead));
 
-/**
- * What the page shows and asks before the first run in a project. It fails with the same words as a
- * run when none can work there, so that every page says it alike.
- */
+/** What the page shows and asks before the first run in a project, or why none can work there. */
 export const getProject = Effect.fn("getProject")(function* ({
   projectId,
 }: {
   readonly projectId: string;
 }) {
-  const folder = yield* folderToRunIn(projectId, "try again");
+  const { folder, state, refusal } = yield* lookAtFolder(projectId, "try again");
   const folders = yield* RunFolders;
-  const ignoredFiles = yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
+  const ignoredFiles = refusal
+    ? []
+    : yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
   const project: ProjectView = {
     projectId,
-    problem: null,
+    problem: state === "ready" ? null : state,
+    ...(refusal ? { refusal } : {}),
     setup: yield* savedSetup(projectId),
     suggestion: { prepareCommand: yield* suggestedCommand(folder), ignoredFiles },
     drawingRules: yield* drawingRules(projectId),

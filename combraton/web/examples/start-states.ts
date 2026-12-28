@@ -1,7 +1,8 @@
 // The panel above the message box in each of its states.
 import type { Template } from "@combraton/drawing";
 
-import { fails, inHomeFolder, type Lane, slowly } from "./lane.ts";
+import { fails, homeRefusal, inHomeFolder, type Lane, slowly } from "./lane.ts";
+import { projectWith } from "./setup-states.ts";
 
 const longWords =
   "Move every message that the old pickup service could not send into the new queue, and keep the order";
@@ -57,7 +58,10 @@ export function startStates(templates: readonly Template[]): Pick<Lane, "pages" 
       "start-error": {
         createWork: fails("This project has no commit yet.", "Make a first commit.", "noCommit"),
       },
-      "start-home": { getProject: inHomeFolder, createWork: inHomeFolder },
+      "start-home": {
+        getProject: projectWith(null, { problem: "notGit", refusal: homeRefusal }),
+        createWork: inHomeFolder,
+      },
     },
   };
 }

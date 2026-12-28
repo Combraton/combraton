@@ -151,10 +151,10 @@ describe("the folder of a project in which no run can work", () => {
         };
         expect(yield* refused(home)).toEqual(says);
         // The page hears the same before anything is made.
-        expect(yield* Effect.flip(server.getProject({ projectId: home }))).toMatchObject({
-          reason: "cannotRun",
-          offer: "openFolder",
-        });
+        const { problem, refusal } = yield* server.getProject({ projectId: home });
+        expect(problem).toBe(null);
+        expect(`${refusal?.message} ${refusal?.nextAction}`).toBe(says.says);
+        expect(refusal?.offer).toBe("openFolder");
       }).pipe(Effect.scoped, Effect.provide(layerGit)),
     slow,
   );

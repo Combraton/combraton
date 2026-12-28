@@ -21,22 +21,20 @@ export const nothing = () => Promise.resolve({});
 
 /** A call that fails with these words. */
 export const fails =
-  (
-    message: string,
-    nextAction: string,
-    reason: CallError["reason"] = "failed",
-    more: Pick<CallError, "offer"> = {},
-  ) =>
+  (message: string, nextAction: string, reason: CallError["reason"] = "failed") =>
   () =>
-    Promise.reject(new CallError({ reason, message, nextAction, ...more }));
+    Promise.reject(new CallError({ reason, message, nextAction }));
 
-/** What the server says of a project in the person's home folder. */
-export const inHomeFolder = fails(
-  "~ is your home folder and not one project, so a run cannot work in it.",
-  "Open the folder of your project instead.",
-  "notGit",
-  { offer: "openFolder" },
-);
+/** Why no run can work in the person's home folder, in the words of the server. */
+export const homeRefusal = {
+  message: "~ is your home folder and not one project, so a run cannot work in it.",
+  nextAction: "Open the folder of your project instead.",
+  offer: "openFolder",
+} as const;
+
+/** A call that is refused in the person's home folder. */
+export const inHomeFolder = () =>
+  Promise.reject(new CallError({ reason: "notGit", ...homeRefusal }));
 
 /** An answer that lets the person wait. */
 export const slowly =
