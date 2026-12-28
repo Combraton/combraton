@@ -10,6 +10,7 @@ import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt, RunResult } from "./receipt.ts";
+import { OpenWhere, RunFileLines, RunFiles } from "./run-files.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
@@ -185,6 +186,24 @@ export const calls = {
   receipt: read({ runId: text }, Receipt),
   /** What came out of a run, also of an old one. Each call looks anew at the files outside its folder. */
   runResult: read({ runId: text }, RunResult),
+  /** Which files a run changed until now, by name. Ask again when `filesNews` of the run is another. */
+  runFiles: read({ runId: text }, RunFiles),
+  /**
+   * What changed in one of them: by the whole run, or by one step alone. `round` is `null` for the
+   * last one in which the step changed it.
+   */
+  runFileLines: read(
+    { runId: text, path: text, stepId: textOrNull, round: Schema.NullOr(Schema.Int) },
+    RunFileLines,
+  ),
+  /**
+   * Shows a file in a program on the computer of the server, or the folder when `path` is `null`. Only
+   * for a person who sits there. `editor` is one of the programs that the app found, by its id.
+   */
+  openInProgram: operate(
+    { where: OpenWhere, path: textOrNull, editor: text, line: Schema.NullOr(Schema.Int) },
+    nothing,
+  ),
 
   /** What a branch with the changes of a path would hold. Only a person asks for one: no agent can. */
   toBranch: read({ runId: text }, ToBranch),

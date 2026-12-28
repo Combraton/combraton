@@ -76,6 +76,22 @@ it("no other code of the server names the two calls, or what they are made with"
   ]);
 });
 
+it("no other code of the server names the call that opens a program, or what it is made with", () => {
+  expect(filesWith(/\bopenInProgram\b/).toSorted()).toEqual([
+    "apps/server/src/combraton/onlyAPerson.ts",
+    "combraton/drawing/src/views/calls.ts",
+    "combraton/server/src/handlers.ts",
+    "combraton/server/src/open-in-program.ts",
+  ]);
+  expect(filesWith(/import \{[^}]*\bPrograms\b|class Programs\b/).toSorted()).toEqual([
+    "apps/server/src/combraton/programs.ts",
+    "combraton/server/src/open-in-program.ts",
+    "combraton/server/src/programs.ts",
+  ]);
+  const ofOurs = filesWith(/externalLauncher/i).filter((file) => file.includes("combraton/"));
+  expect(ofOurs).toEqual(["apps/server/src/combraton/programs.ts"]);
+});
+
 it("on the page only the two questions name them, and nothing sends them by itself", () => {
   // Upstream's own pages have an "openPullRequest" too, which shows one in the panel at the right. Its
   // list of a chat asks for one, and the log of a run gives it a function that does nothing.
@@ -159,6 +175,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "decideMemory",
     "keepBranch",
     "merge",
+    "openInProgram",
     "openPullRequest",
     "removeOldFolder",
     "saveDrawingRules",
@@ -173,6 +190,7 @@ it.live.each([
   ["merge", '{"runId":"r","seen":"s"}'],
   ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
   ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],
+  ["openInProgram", '{"where":{"kind":"run","runId":"r"},"path":null,"editor":"zed","line":null}'],
   ["removeOldFolder", '{"runId":"r","seen":"s"}'],
   ["saveMemory", '{"projectId":"p","kind":"decision","text":"t","files":[],"chatId":null}'],
   ["decideMemory", '{"memoryIds":["m"],"keep":true}'],

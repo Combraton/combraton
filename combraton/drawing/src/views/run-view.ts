@@ -241,5 +241,10 @@ export const RunView = Schema.Struct({
   folderRemoved: Schema.optionalKey(Schema.Boolean),
   /** The goal that it was given, where that is another one than the goal of the work now. */
   goal: Schema.optionalKey(Schema.String),
+  /**
+   * It is greater each time that files of the run may have changed, at most every three seconds. Never
+   * saved, and missing when nothing happened in the run since the app was started.
+   */
+  filesNews: Schema.optionalKey(Schema.Finite),
 });
 export type RunView = typeof RunView.Type;

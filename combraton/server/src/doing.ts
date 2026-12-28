@@ -52,6 +52,8 @@ interface Around {
   /** What the agent of a chat does, from now on. `null` when there are no words for it. */
   readonly doing: (chatId: string) => Stream.Stream<string | null, RunnerError>;
   readonly tell: Effect.Effect<unknown>;
+  /** Hears each time that an agent of a run begins or finishes something, and if any is at it. */
+  readonly acts?: (runId: string, isAtIt: boolean) => Effect.Effect<unknown>;
 }
 
 const makeWords = () => ({
@@ -122,18 +124,21 @@ const makeWarnings = () => {
 };
 
 /** Listens to the chats of open steps for as long as its scope is open. */
-export const makeDoing = Effect.fnUntraced(function* ({ doing, tell }: Around) {
+export const makeDoing = Effect.fnUntraced(function* ({ doing, tell, acts }: Around) {
   const words = makeWords();
   const { rounds, newest, told } = words;
   const telling = yield* makeTelling(words, tell);
   const listening = yield* FiberMap.make<string>();
   const warnOf = makeWarnings();
 
+  // Two that read can work at the same time.
+  const isAnyAtIt = (runId: string) =>
+    [...rounds.values()].flat().some((one) => one.runId === runId && newest.has(one.key));
   const listen = ({ key, runId, chatId }: OpenRound) => {
     const take = (now: string | null) => {
       if (now === null) newest.delete(key);
       else newest.set(key, now);
-      return telling.soon(runId);
+      return Effect.andThen(telling.soon(runId), acts?.(runId, isAnyAtIt(runId)) ?? Effect.void);
     };
     return listenTo(doing(chatId), { take, warn: warnOf(chatId) });
   };

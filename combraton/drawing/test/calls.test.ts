@@ -9,6 +9,7 @@ import {
   calls,
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
+import { aboutFiles } from "./files.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
 
@@ -129,6 +130,7 @@ const examples: Examples = {
   },
   receipt: { input: run, answer: example.receipt },
   runResult: { input: run, answer: runResult },
+  ...aboutFiles,
   toBranch: { input: run, answer: inBranch },
   keepBranch: {
     input: { ...run, seen: "state-1", branch: "combraton/mend-it", message: "Mend it" },
@@ -260,6 +262,8 @@ describe("the list of calls", () => {
       "toMerge",
       "receipt",
       "runResult",
+      "runFiles",
+      "runFileLines",
       "toBranch",
       "toPullRequest",
       "listOldFolders",

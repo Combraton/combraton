@@ -91,6 +91,13 @@ const lookAtPlace = Effect.fnUntraced(
   }),
 );
 
+/** Looks at one told file as it is now. Nobody asks here since when it is so. */
+export const findTold = Effect.fn("findTold")(function* (told: string) {
+  const place = yield* placeOf(told);
+  if (place === null) return without("notLooked");
+  return yield* lookAtPlace(place, DateTime.formatIso(yield* DateTime.now));
+});
+
 /**
  * Each told file once, with the words that were told last. What lies in `folder`, where the run
  * worked, is left out: the receipt knows better what was changed there. Only the first files are

@@ -16,6 +16,7 @@ import { isOurChat } from "./stepChats.ts";
 /**
  * Each of our calls, and who may make it. "person" is for what a run must never decide about itself:
  * its answers, what leaves its folder, what is gone for good, and what agents are told as the person's word.
+ * The programs of the person's computer are theirs too.
  */
 export const callers = {
   answer: "person",
@@ -25,6 +26,8 @@ export const callers = {
   merge: "person",
   keepBranch: "person",
   openPullRequest: "person",
+  // It opens a program on the person's computer.
+  openInProgram: "person",
   removeOldFolder: "person",
   saveMemory: "person",
   decideMemory: "person",
@@ -56,6 +59,8 @@ export const callers = {
   toMerge: "anyone",
   receipt: "anyone",
   runResult: "anyone",
+  runFiles: "anyone",
+  runFileLines: "anyone",
   toBranch: "anyone",
   toPullRequest: "anyone",
   listOldFolders: "anyone",
