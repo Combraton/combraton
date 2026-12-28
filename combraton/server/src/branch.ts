@@ -9,7 +9,7 @@ import {
   givesUp,
 } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders, saidIn } from "@combraton/runner";
+import { type NumberedRunEvent, RunFolders, RunLog, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
@@ -215,10 +215,9 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     const isMoving = first.run.endedAt === null && first.run.view?.state === "running";
     if (isMoving) return null;
     const saved = yield* (yield* RunFolders).save(first.folder).pipe(Effect.catch(fromRunner));
-    const { run } = yield* read;
-    return run.eventsSeen === first.run.eventsSeen
-      ? { first, files: saved, kept, saidBefore }
-      : null;
+    // The log and not the saved run, which hears of a start a moment later.
+    const now = yield* (yield* RunLog).read(input.runId).pipe(Effect.catch(fromRunner));
+    return now.length === first.run.eventsSeen ? { first, files: saved, kept, saidBefore } : null;
   });
   const found = yield* look.pipe(
     Effect.repeat({ while: (place) => place === null, times: 50, schedule: WAIT }),

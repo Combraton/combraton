@@ -48,9 +48,14 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `plan-changes.ts` puts the new one there, with the event that brought it. A second path begins with that one too. `begunWith` in
   what was seen is the first drawing, for the lines in the log. The log and the receipt name each change, and the receipt
   without the person's words. When they changed it by hand, nobody can tell which of their older words still hold, so none is quoted.
-- **Going on after the end** (`change-plan.ts`) is refused for a run that was merged, archived, given up or has no folder any more.
-  That it was asked is saved before the runner hears of it. So when the app stops in between, the next start finds out in the log
-  whether the run goes on. No call of the page reaches this yet.
+- **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
+  runner has the order, and then the run goes on after that end. That a change was asked is saved before the runner hears of it.
+  After the order the log is read up to its newest event, before the next decision about this work, and the run is followed anew.
+  When the app stops in between, the next start reads the log before it takes the first call. So a saved end is one that nobody
+  has gone on after, and merge, archive, the folders and "End the run" may go by it.
+- **A change is refused** (`change-plan.ts`) for a run that was merged, archived, given up or has no folder any more, when there is
+  a newer run, and when the other path is in the person's folder. `RunView` says the number of the drawing (`plan`) and which steps
+  have begun (`begun`). No call of the page reaches this yet.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.

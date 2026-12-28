@@ -31,7 +31,8 @@ export function takePlan(run: RunRecord, event: RunEvent): RunRecord {
     ...run,
     plan: { ...withPlan(plan, event.workflow), ...(isKnown && wroteBefore && { wroteBefore }) },
     seen: { ...seen, begunWith: seen.begunWith ?? run.plan.workflow },
-    ...(event.type === "wentOn" && { endedAt: null, receipt: null }),
+    // One that was merged comes here only when its events are read anew. Its receipt says what went over.
+    ...(event.type === "wentOn" && run.mergedAt === null && { endedAt: null, receipt: null }),
   };
 }
 

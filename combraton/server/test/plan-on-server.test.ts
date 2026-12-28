@@ -7,7 +7,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import type { Handlers } from "../src/index.ts";
 import { proved, started, workflow } from "./examples.ts";
 import { inDatabase, type Statement } from "./old-folders.ts";
-import { lint, Plans, takeChanges, withLint } from "./plans.ts";
+import { change, more, type Plans, takeChanges, withLint } from "./plans.ts";
 import { finish, lastStart } from "./second-path.ts";
 import {
   layerDatabase,
@@ -19,16 +19,11 @@ import {
   watchUntil,
 } from "./testkit.ts";
 
-const how = { workflow: withLint, words: "", proposedBy: "person", basedOn: 0 } as const;
-const more = { ...workflow, steps: [...workflow.steps, { ...lint, after: ["decide"] }] };
 const lintPassed = [
   started("lint"),
   { type: "checkEnded", stepId: "lint", round: 1, command: "l", exitCode: 0, output: "" },
   { type: "finished" },
 ] as const;
-
-const change = (runId: string, other: Partial<Parameters<Plans["Service"]["change"]>[0]> = {}) =>
-  Effect.flatMap(Plans, (plans) => plans.change({ ...how, runId, ...other }));
 
 const startsOf = ({ runner }: TestPlace) =>
   Effect.map(runner.orders, (all) => all.filter((one) => one.order === "start"));
@@ -78,6 +73,10 @@ describe("a change while the run is at work", () => {
           expect(now.runs[0]?.steps.at(-1)).toMatchObject({ stepId: "lint", state: "waiting" });
           const { lines } = yield* server.runLog({ runId: work.runId });
           expect(lines.at(-1)?.number).toBe(proved.length + 1);
+          // What the page names when the person changes it once more.
+          const begun = ["build", "review", "tests"];
+          expect(now.runs[0]).toMatchObject({ plan: proved.length + 1, begun });
+          yield* startNumber(place, 2);
           return work;
         }),
       );
@@ -85,7 +84,7 @@ describe("a change while the run is at work", () => {
         Effect.fnUntraced(function* (server) {
           const shown = yield* watchUntil(server, workId, () => true);
           expect(shown.runs[0]?.workflow).toEqual(withLint);
-          expect(yield* startNumber(place, 2)).toMatchObject({ runId, workflow: withLint });
+          expect(yield* startNumber(place, 3)).toMatchObject({ runId, workflow: withLint });
           yield* pushAll(place, runId, lintPassed);
           yield* watchUntil(server, workId, runStateIs("done"));
           const { done } = yield* server.receipt({ runId });

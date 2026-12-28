@@ -66,8 +66,9 @@ describe("what goes over the socket", () => {
       ["whole"],
       ["build", "run"],
       ["build", "review", "tests", "run"],
-      ["tests"],
-      ["tests", "draft"],
+      // The run says which steps have begun.
+      ["tests", "run"],
+      ["tests", "run", "draft"],
     ]);
     expect(workUpdates(after(reviewed), after(reviewed))).toEqual([]);
   });

@@ -57,12 +57,9 @@ export const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
   }
 });
 
-/** A path that can go into the person's folder, looked at now. */
-const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
+/** Only one of two paths can go into the person's folder. Refuses this one when it is the other. */
+export const refuseOtherMerged = Effect.fnUntraced(function* (run: RunRecord) {
   const other = otherPathOf(run, yield* (yield* Store).runsOf(run.workId));
-  if (run.mergedAt !== null) {
-    return yield* notNow("This path is in your folder already.", "Look at your files there.");
-  }
   if (other !== undefined && other.mergedAt !== null) {
     return yield* notNow(
       `${capital(thePath[other.path])} is in your folder already, so this one cannot go there too.`,
@@ -70,6 +67,14 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
     );
   }
   if (other?.seen.merging) return yield* mayBeMerged(other.path);
+});
+
+/** A path that can go into the person's folder, looked at now. */
+const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
+  if (run.mergedAt !== null) {
+    return yield* notNow("This path is in your folder already.", "Look at your files there.");
+  }
+  yield* refuseOtherMerged(run);
   if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
     return yield* notNow(

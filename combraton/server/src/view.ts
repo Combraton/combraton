@@ -4,6 +4,7 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
+import { planOf } from "./plan-changes.ts";
 import { newProgress, noteAsking, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
@@ -222,5 +223,6 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     startedAt: run.startedAt,
     endedAt: progress.endedAt,
     mergedAt: run.mergedAt,
+    ...planOf(run, events),
   };
 }

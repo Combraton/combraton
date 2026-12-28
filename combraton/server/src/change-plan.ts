@@ -4,12 +4,26 @@ import * as Effect from "effect/Effect";
 
 import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
-import { refuseAtWork } from "./merge.ts";
+import { refuseAtWork, refuseOtherMerged } from "./merge.ts";
 import { checkModels } from "./models.ts";
 import { planOf } from "./plan-changes.ts";
 import { inputOf, type RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
+
+/** Refuses a run that others have left behind: what it does now could never be merged, or be seen. */
+const refuseLeftBehind = Effect.fnUntraced(function* (run: RunRecord) {
+  const newest = (yield* (yield* Store).runsOf(run.workId)).findLast(
+    ({ path }) => path === "first",
+  );
+  if (newest?.runId !== (run.branchedFrom?.runId ?? run.runId)) {
+    return yield* notNow(
+      "There is a newer run of this work.",
+      "Change that one, or start a new run.",
+    );
+  }
+  yield* refuseOtherMerged(run);
+});
 
 /** The folder of a run in which work can go on, now or after its end. */
 const folderToGoOnIn = Effect.fnUntraced(function* (run: RunRecord) {
@@ -22,6 +36,7 @@ const folderToGoOnIn = Effect.fnUntraced(function* (run: RunRecord) {
     );
   }
   if (run.seen.merging) return yield* mayBeMerged(run.path);
+  yield* refuseLeftBehind(run);
   if (run.folderRemoved !== null) {
     return yield* notNow("You removed the folder of this run.", "Start a new run.");
   }
@@ -56,9 +71,9 @@ export const changePlan = Effect.fn("changePlan")(function* ({
     const order = runs
       .changePlan({ ...how, input: inputOf(run, folder) })
       .pipe(Effect.catch(fromRunner));
-    if (run.endedAt === null) return yield* order;
-    yield* refuseAtWork(run);
-    yield* following.goOn(runId, order);
+    if (run.endedAt !== null) yield* refuseAtWork(run);
+    // Also for a run that is open here: it can come to its end before the runner has the order.
+    yield* following.change(runId, order);
   });
   yield* following.oneByOne((yield* store.run(runId)).workId)(change);
 });

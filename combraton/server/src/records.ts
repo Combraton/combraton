@@ -187,7 +187,7 @@ export const Seen = Schema.Struct({
   ),
   /** The drawing that the run began with. Missing when it was never changed. */
   begunWith: Schema.optionalKey(Workflow),
-  /** The person wants to go on after the end, and the event of it was not read yet. */
+  /** The person changed the drawing, and nobody read yet whether the run went on after its end. */
   goingOn: Schema.optionalKey(Schema.Boolean),
 });
 export type Seen = typeof Seen.Type;

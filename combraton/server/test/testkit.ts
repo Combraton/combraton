@@ -8,6 +8,7 @@ import {
   DrawingRuns,
   type RunEvent,
   RunFolders,
+  RunLog,
   type StartStep,
   StepRunner,
 } from "@combraton/runner";
@@ -115,6 +116,7 @@ export interface TestPlace {
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
+  readonly log: Context.Service.Shape<typeof RunLog>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** The chats of the app, and those that came only as a text. */
@@ -194,6 +196,7 @@ export const makeTestPlace = Effect.gen(function* () {
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
+    log: Context.get(outside, RunLog),
     ...madeUp,
     steps,
     whileOpen: (work) =>

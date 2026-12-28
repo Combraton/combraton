@@ -62,6 +62,17 @@ export const drawingWith = (step: Step): Workflow => ({
 /** The small drawing with a command at its end that nobody has run. */
 export const withLint = drawingWith(lint);
 
+/** The small drawing with one more command after its last step. */
+export const more: Workflow = {
+  ...workflow,
+  steps: [...workflow.steps, { ...lint, after: ["decide"] }],
+};
+
+const how = { workflow: withLint, words: "", proposedBy: "person", basedOn: 0 } as const;
+/** The person changes the drawing of a run, by hand and without a word. */
+export const change = (runId: string, other: Partial<Parameters<Change>[0]> = {}) =>
+  Effect.flatMap(Plans, (plans) => plans.change({ ...how, runId, ...other }));
+
 /** Lets the made up runner save each change, as the real one does. */
 export const takeChanges = ({ runs, runner }: TestPlace, type: "planChanged" | "wentOn") =>
   Object.assign(runs, {
