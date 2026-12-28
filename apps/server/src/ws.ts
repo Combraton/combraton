@@ -5100,7 +5100,7 @@ export const makeWsRoute = <E, R>(
         url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),
       );
       const middleware = Layer.merge(
-        RpcAuthorization.layer(session.scopes, (method, payload) => {
+        RpcAuthorization.layer(session.scopes, session.subject, (method, payload) => {
           // Anonymous product signal: the feature and its enum variant,
           // credited to the connecting client's surface only.
           const usage = featureUsage(method, payload);

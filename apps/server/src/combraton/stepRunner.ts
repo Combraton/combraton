@@ -228,8 +228,7 @@ const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   yield* chatOf(point.chatId);
-  const { hash } = yield* namesOf(`${COPY}${key}`);
-  const copy = ThreadId.make(`drawing-copy:${hash}`);
+  const { copyId: copy } = yield* namesOf(`${COPY}${key}`);
   const cannotCopy = cannot("The earlier chat could not be copied.");
   const isThere = (yield* threads.getThreadShell(copy).pipe(Effect.mapError(cannotCopy))) !== null;
   if (!isThere) {

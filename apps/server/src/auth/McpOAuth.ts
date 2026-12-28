@@ -432,7 +432,9 @@ const make = Effect.gen(function* () {
       Effect.flatMap((session) =>
         // Approving manages access, and a session may only hand out scopes it holds.
         session.scopes.includes(AuthAccessWriteScope) &&
-        session.scopes.includes(AuthOrchestrationReadScope)
+        session.scopes.includes(AuthOrchestrationReadScope) &&
+        // Whoever comes over a link can count as a person, so no program lets one in.
+        (!authorization.client.peerLink || EnvironmentAuth.isOfAPerson(session.subject))
           ? // The hosted app may get a fresh credential per call, all bound to one browser key.
             csrfToken(
               session.proofKeyThumbprint === undefined
