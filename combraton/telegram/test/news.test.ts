@@ -150,6 +150,26 @@ Not proved
   }).pipe(Effect.scoped),
 );
 
+it.effect("tells the end again of a run that went on after it, once for each part", () =>
+  Effect.gen(function* () {
+    const { telegram, server } = yield* makeOpenPlace;
+    const part = (endedAt: string, plan: number) =>
+      workWith({ state: "done", now: "Finished.", endedAt, plan });
+    yield* server.show(part("2030-01-01T00:00:00.000Z", 0));
+    yield* pass(1);
+    expect(telegram.calls("sendMessage")).toHaveLength(1);
+    yield* server.show(workWith({ state: "running", endedAt: null, plan: 12 }));
+    yield* pass(1);
+    yield* server.show(part("2030-01-01T01:00:00.000Z", 12));
+    yield* pass(1);
+    yield* server.show({ ...part("2030-01-01T01:00:00.000Z", 12), lastChange: "Merged." });
+    yield* pass(1);
+    expect(telegram.calls("sendMessage")).toHaveLength(2);
+    // The first message told the truth of its moment, so it stays.
+    expect(telegram.calls("editMessageText")).toEqual([]);
+  }).pipe(Effect.scoped),
+);
+
 it.effect("does not tell what was done before the account was allowed", () =>
   Effect.gen(function* () {
     const { telegram, server } = yield* makeOpenPlace;
