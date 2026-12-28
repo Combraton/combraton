@@ -9,7 +9,7 @@ import { useIsClosedChat } from "./allWork";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
-import { type BoxState, useBox } from "./startBoxes";
+import { type BoxState, projectKeyOf, useBox } from "./startBoxes";
 import { useIsStepChat } from "./stepBox";
 import { workflowBoxClass } from "./workflowBox";
 import { WorkflowStartFolder } from "./WorkflowStartFolder";
@@ -135,7 +135,8 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
-  const start = useStart({ boxKey, createWork, agents, projectId, chatId, replaces });
+  const projectKey = projectKeyOf(environmentId, projectId);
+  const start = useStart({ boxKey, createWork, agents, projectId, projectKey, chatId, replaces });
   const note = useStartedNote(started, environmentId, () => change({ started: null }));
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };

@@ -6,7 +6,16 @@ import {
 } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentId, ScopedProjectRef, ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
-import { boxNow, forgetStart, moveStart, type OldDraft, type StartKind } from "@combraton/web";
+import {
+  boxNow,
+  forgetStart,
+  forgetWaiting,
+  leaveStart,
+  moveStart,
+  offerStart,
+  type OldDraft,
+  type StartKind,
+} from "@combraton/web";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -135,7 +144,8 @@ export function changeBox(anyKey: string, next: Partial<BoxState>): void {
 
 /**
  * For a new chat that is still empty: the app then opens the new chat of the other project instead of
- * moving this one. Gives what brings the choice "Workflow" into it, once it is open.
+ * moving this one. Gives what brings the choice "Workflow" into it, once it is open. Answers for a
+ * template are only offered to it, and what stands there already is never written over.
  */
 export function takeChoiceAlong(draftId: DraftId) {
   const { getDraftSession } = useComposerDraftStore.getState();
@@ -144,9 +154,22 @@ export function takeChoiceAlong(draftId: DraftId) {
     const now = opened && getDraftSession(opened.draftId);
     if (!was || !now) return;
     const [from, to] = [boxKeyOf(was), boxKeyOf(now)];
-    if (from !== to && useBoxes.getState()[from]?.kind === "workflow") moveBox(from, to);
+    const { [from]: box, [to]: there } = useBoxes.getState();
+    if (from === to || box?.kind !== "workflow") return;
+    if (offerStart(from, to) || there) changeBox(to, { kind: "workflow" });
+    else moveBox(from, to);
   };
 }
+
+/** Lets the answers wait in their project where an empty new chat of `before` is not there any more. */
+export function leaveBoxesOf(before: Drafts): void {
+  const now = useComposerDraftStore.getState().draftThreadsByThreadKey;
+  for (const [id, draft] of Object.entries(before)) if (!now[id]) leaveStart(boxKeyOf(draft));
+}
+
+/** Names a project among those of all computers. */
+export const projectKeyOf = (computer: EnvironmentId, projectId: string | null) =>
+  `${computer} ${projectId}`;
 
 /** Forgets what was chosen and typed above the message box of a chat that is gone. */
 export function forgetBox(chat: ScopedThreadRef): void {
@@ -167,6 +190,8 @@ export function forgetBoxesOf(project: ScopedProjectRef, chats: readonly Chat[] 
   );
   for (const draft of drafts) forgetBox(draft);
   for (const { environmentId, id } of chats) forgetBox(scopeThreadRef(environmentId, id));
+  const gone = projectKeyOf(project.environmentId, project.projectId);
+  forgetWaiting((projectKey) => projectKey === gone);
 }
 
 /** Forgets them for all chats of a computer that was removed. */
@@ -175,6 +200,7 @@ export function forgetBoxesOn(computer: EnvironmentId): void {
     const chat = parseScopedThreadKey(boxKey);
     if (chat?.environmentId === computer) forgetBox(chat);
   }
+  forgetWaiting((projectKey) => projectKey.startsWith(projectKeyOf(computer, "")));
 }
 
 /** The choice at this message box, and the way to change it. */

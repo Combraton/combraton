@@ -114,7 +114,6 @@ import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useActiveCopyReferenceTarget } from "../hooks/useActiveCopyReferenceTarget";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { copyActiveReference, resolveActiveReferenceCopyTarget } from "../lib/copyThreadReference";
-import { moveDraftToProject } from "../lib/moveDraftToProject";
 import {
   queueWorkspaceFocusFromPalette,
   restoreWorkspaceFocusFromPalette,
@@ -270,6 +269,7 @@ import {
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import { useHeldChats } from "../combraton/allWork";
+import { moveChatWithWords } from "../combraton/moveNewChat";
 import { inOurOrder, useSearchGroups } from "../combraton/searchGroups";
 import { takeChoiceAlong } from "../combraton/startBoxes";
 import {
@@ -737,7 +737,7 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject,
     pathnameAtSubmit: string,
   ): Promise<boolean> => {
-    if (addProjectDraftId === null || !moveDraftToProject(addProjectDraftId, project)) {
+    if (addProjectDraftId === null || !moveChatWithWords(addProjectDraftId, project)) {
       return false;
     }
     if (router.latestLocation.pathname === pathnameAtSubmit) {

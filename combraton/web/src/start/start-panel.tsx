@@ -212,12 +212,17 @@ function useTemplates(projectId: string) {
   return { templates: value?.templates ?? null, loading, problem };
 }
 
+const fieldsOf = (templates: readonly Template[]) =>
+  new Map(
+    templates.map(({ templateId, workflow }) => [templateId, workflow.blanks.map(({ id }) => id)]),
+  );
+
 // The templates, and the chosen one. One can be removed while the person looks at another page.
-function useChosen({ from, keepOnly }: Start, projectId: string) {
+function useChosen({ from, settle }: Start, projectId: string) {
   const { templates, loading, problem } = useTemplates(projectId);
   useEffect(() => {
-    if (templates !== null) keepOnly(templates.map((one) => one.templateId));
-  }, [templates, keepOnly]);
+    if (templates !== null) settle(fieldsOf(templates));
+  }, [templates, settle]);
   const id = from?.kind === "template" ? from.templateId : null;
   const template = templates?.find((one) => one.templateId === id);
   return { templates: templates ?? [], loading, problem, isChosen: id !== null, template };
