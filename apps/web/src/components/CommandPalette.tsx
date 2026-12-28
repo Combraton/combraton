@@ -271,6 +271,7 @@ import {
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import { useHeldChats } from "../combraton/allWork";
 import { inOurOrder, useSearchGroups } from "../combraton/searchGroups";
+import { takeChoiceAlong } from "../combraton/startBoxes";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -735,12 +736,16 @@ function OpenCommandPaletteDialog(props: {
     }
     return true;
   };
-  const openProjectNewThread = (projectRef: ScopedProjectRef) => {
+  const openProjectNewThread = async (projectRef: ScopedProjectRef) => {
     const group =
       addProjectDraftId === null
         ? undefined
         : useComposerDraftStore.getState().getDraftSession(addProjectDraftId)?.group;
-    return group ? handleNewThread(projectRef, { group }) : handleNewThread(projectRef);
+    const follow = addProjectDraftId === null ? null : takeChoiceAlong(addProjectDraftId);
+    const opened = await (group
+      ? handleNewThread(projectRef, { group })
+      : handleNewThread(projectRef));
+    follow?.(opened);
   };
   const openSyncedProject = async (
     projectRef: ScopedProjectRef,
@@ -1144,8 +1149,8 @@ function OpenCommandPaletteDialog(props: {
         {
           kind: "action" as const,
           value: NEW_THREAD_NO_PROJECT_VALUE,
-          searchTerms: ["no project", "without project", "none"],
-          title: gt`No project`,
+          searchTerms: ["no project", "without project", "none", "skip"],
+          title: gt`Skip: chat without a project`,
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
           run: () => startScratchThread(scratchTargetEnvironmentId),
@@ -2220,8 +2225,10 @@ function OpenCommandPaletteDialog(props: {
                 {
                   value: NEW_THREAD_IN_GROUP,
                   label: gt`Projects`,
-                  // Every project archived and no "No project" home leaves only adding one.
-                  items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
+                  items: [
+                    ...projectThreadItems,
+                    { ...addProjectAction, title: gt`Open another folder` },
+                  ],
                 },
               ]
             : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem

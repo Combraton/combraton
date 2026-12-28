@@ -83,6 +83,7 @@ export {
 export { timeWords } from "./sidebar/time-words.ts";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { WorkOption } from "./sidebar/work-option.tsx";
+export { FolderLine } from "./start/folder-line.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
 export { StartHead } from "./start/start-head.tsx";
 export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";

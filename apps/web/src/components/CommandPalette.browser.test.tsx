@@ -166,6 +166,22 @@ describe("CommandPalette open intents", () => {
     );
   });
 
+  it("always offers another folder below the projects, and without any", async () => {
+    setup({ projects: [makeProject("server")] });
+    {
+      await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+      openCommandPalette({ open: "new-thread-in" });
+      await expect.element(page.getByRole("option", { name: /server/ })).toBeVisible();
+      await page.getByRole("option", { name: "Open another folder" }).click();
+      await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
+    }
+    setup();
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+    openCommandPalette({ open: "new-thread-in" });
+    await expect.element(page.getByRole("option", { name: "Open another folder" })).toBeVisible();
+    expect(entities.handleNewThread).not.toHaveBeenCalled();
+  });
+
   it("lets Shift+Home and Shift+End select text in the search input", async () => {
     setup({ projects: [makeProject("server"), makeProject("lima")] });
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);

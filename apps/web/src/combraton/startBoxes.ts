@@ -11,7 +11,11 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
-import { readComposerDraftPrompt, useComposerDraftStore } from "../composerDraftStore";
+import {
+  type DraftId,
+  readComposerDraftPrompt,
+  useComposerDraftStore,
+} from "../composerDraftStore";
 
 /** The choice at one message box. */
 export interface BoxState {
@@ -127,6 +131,21 @@ export function changeBox(anyKey: string, next: Partial<BoxState>): void {
   useBoxes.setState({ [boxKey]: box });
   keep(boxKey, box);
   if (box.kind === "workflow") watchDrafts();
+}
+
+/**
+ * For a new chat that is still empty: the app then opens the new chat of the other project instead of
+ * moving this one. Gives what brings the choice "Workflow" into it, once it is open.
+ */
+export function takeChoiceAlong(draftId: DraftId) {
+  const { getDraftSession } = useComposerDraftStore.getState();
+  const was = getDraftSession(draftId);
+  return (opened: { readonly draftId: DraftId } | null): void => {
+    const now = opened && getDraftSession(opened.draftId);
+    if (!was || !now) return;
+    const [from, to] = [boxKeyOf(was), boxKeyOf(now)];
+    if (from !== to && useBoxes.getState()[from]?.kind === "workflow") moveBox(from, to);
+  };
 }
 
 /** Forgets what was chosen and typed above the message box of a chat that is gone. */
