@@ -7,8 +7,9 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
-import { type FolderPlace, Projects } from "./projects.ts";
+import { folderUnreadable, Projects } from "./projects.ts";
 import { SetupRecord } from "./records.ts";
+import { openAnother, whyNoRun } from "./why-no-run.ts";
 
 type PythonNames = ReturnType<typeof pythonOn>;
 
@@ -55,48 +56,10 @@ export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) 
   return setup;
 }, Effect.catch(cannotRead));
 
-const openAnother = "Open the folder of your project instead.";
-
-/** Why no run can work in a folder, and what helps. `null` when one can. */
-const whyNoRun = (
-  { name, kind, repository }: FolderPlace,
-  state: "ready" | "notGit" | "noCommit",
-  then: string,
-): ProjectView["refusal"] | null => {
-  // Also when it is a repository: a run would copy everything the person has.
-  if (kind === "home") {
-    const message = `${name} is your home folder and not one project, so a run cannot work in it.`;
-    return { message, nextAction: openAnother, offer: "openFolder" };
-  }
-  if (state === "ready" && repository === undefined) return null;
-  if (kind === "aboveProjects") {
-    const message = `${name} is a place for many things and not one project, so a run cannot work in it.`;
-    return { message, nextAction: openAnother, offer: "openFolder" };
-  }
-  if (repository !== undefined) {
-    const message = `${name} has no git of its own, so a run would copy all of ${repository}, which is a git repository.`;
-    return {
-      message,
-      nextAction: `Run “git init” in ${name} and commit your files there, then ${then}.`,
-    };
-  }
-  if (state === "noCommit") {
-    const message = `${name} has no commit yet, so a run has nothing to start from.`;
-    return { message, nextAction: `Commit your files once, then ${then}.` };
-  }
-  if (kind === "inRepository") {
-    const message = `${name} lies in a git repository that ignores it, so a run would find no files.`;
-    const nextAction = "Open the folder of that repository instead.";
-    return { message, nextAction, offer: "openFolder" };
-  }
-  const message = `${name} is not a git repository, so a run cannot get a folder of its own.`;
-  return { message, nextAction: `Run “git init” in it and commit your files, then ${then}.` };
-};
-
 // It fails where there is no project at all. `then` is what to do after mending it, such as "press Run".
 const lookAtFolder = Effect.fnUntraced(function* (projectId: string, then: string) {
   const folder = yield* projectFolderOf(projectId);
-  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
+  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(folderUnreadable));
   const place = yield* (yield* Projects).placeOf(folder);
   if (place.kind === "noProject") return yield* noProject();
   return { folder, state, refusal: whyNoRun(place, state, then) };
