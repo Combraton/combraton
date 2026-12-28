@@ -14,6 +14,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { isWorkflowChat } from "../combraton/workflowChatIds.ts";
+import { readingPolicy } from "../combraton/workflowLock.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderAdapter from "@combraton-base/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
@@ -153,6 +155,15 @@ export const layerFromProjectStore: Layer.Layer<
       resolve: Effect.fn("RuntimePolicyV2.resolve")(function* (input) {
         yield* refuseAboveCeiling(managedPolicy, input.thread);
         const instance = yield* providerInstances.getInstance(input.modelSelection.instanceId);
+        if (isWorkflowChat(input.thread.id)) {
+          const { projectId } = input.thread;
+          const { instanceId: providerInstanceId } = input.modelSelection;
+          return yield* readingPolicy(input.thread.worktreePath, instance?.driverKind).pipe(
+            Effect.mapError(
+              (cause) => new RuntimePolicyResolveError({ projectId, providerInstanceId, cause }),
+            ),
+          );
+        }
         const supportedRuntimeModes =
           instance === undefined
             ? undefined

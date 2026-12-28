@@ -129,7 +129,9 @@ it.effect.each<Row>([
   }).pipe(Effect.provide(layerChats)),
 );
 
-const stepChats = ["drawing:step", "drawing-copy:step"].map((name) => ThreadId.make(name));
+const stepChats = ["drawing:step", "drawing-copy:step", "workflow-chat:work"].map((name) =>
+  ThreadId.make(name),
+);
 const changes = [
   { action: "edit", text: "Forget the owl." },
   { action: "cancel" },

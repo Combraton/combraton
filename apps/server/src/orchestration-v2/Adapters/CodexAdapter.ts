@@ -183,6 +183,7 @@ import {
 } from "@combraton-base/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
 import { keepCommand, withMayAlso } from "../../combraton/wholeCommands.ts";
+import { isWorkflowChat } from "../../combraton/workflowChatIds.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
@@ -1843,6 +1844,7 @@ function codexThreadRuntimeParams(input: {
   readonly config: Readonly<Record<string, Schema.Json>>;
 } {
   const { mcpSession } = input;
+  const onlyReads = input.threadId !== null && isWorkflowChat(input.threadId);
   const combratonServer =
     mcpSession === undefined
       ? undefined
@@ -1913,10 +1915,12 @@ function codexThreadRuntimeParams(input: {
             ),
           }),
       ...mcpServerConfig,
+      // Both reach out of the sandbox, and so do the person's own servers, which go off below.
+      ...(onlyReads ? { web_search: "disabled", "features.apps": false } : {}),
       // A partial entry for a server Codex has no definition of fails the thread, so only the
       // names its config defines are switched off.
       ...Object.fromEntries(
-        (tools.disabledAgentMcpServers ?? [])
+        (onlyReads ? (input.mcpServerNames?.all ?? []) : (tools.disabledAgentMcpServers ?? []))
           .filter(
             (name) =>
               (input.mcpServerNames?.all ?? []).includes(name) &&

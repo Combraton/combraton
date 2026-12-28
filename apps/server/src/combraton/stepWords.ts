@@ -23,7 +23,7 @@ import { cannot } from "./stepChats.ts";
  * program of an agent calls the person's, "mcp" came through a tool, and a timer sends in their name.
  * A guest has words of their own, also when the person lets them through.
  */
-const isByPerson = (message: OrchestrationV2ConversationMessage) =>
+export const isByPerson = (message: OrchestrationV2ConversationMessage) =>
   message.createdBy === "user" &&
   message.creationSource !== "provider" &&
   message.creationSource !== "mcp" &&
@@ -35,7 +35,7 @@ const isByPerson = (message: OrchestrationV2ConversationMessage) =>
  * Whether the person took it out of the queue again before the agent read it. One that joined the turn
  * at work was in the queue too for a moment, but now belongs to that turn.
  */
-const isTakenBack = (
+export const isTakenBack = (
   { id, runId }: OrchestrationV2ConversationMessage,
   turns: readonly OrchestrationV2Run[],
 ) =>

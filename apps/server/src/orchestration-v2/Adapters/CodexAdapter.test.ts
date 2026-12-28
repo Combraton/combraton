@@ -4,6 +4,7 @@ import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { historyResponseItems } from "@combraton-base/provider-core/server/handoffBudget";
 import { mayAlsoOf, wholeCommandOf } from "../../combraton/wholeCommands.ts";
+import { readingPolicy } from "../../combraton/workflowLock.ts";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
@@ -1947,6 +1948,51 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         },
         enabled_tools: ["combraton_thread_wait", "delegate_task"],
         omit_tools_from: ["code_mode", "deferred"],
+      });
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("in the chat about a workflow Codex only reads, without the person's own servers", () =>
+    Effect.gen(function* () {
+      const threadId = ThreadId.make("workflow-chat:1");
+      const { harness, controller } = yield* openCodexHarness({
+        ensureThread: false,
+        client: {
+          onRequest: (method, _params, _ctrl, fallback) =>
+            method === "config/read"
+              ? Effect.succeed({
+                  config: {
+                    mcp_servers: {
+                      shell: { command: "node" },
+                      remote: { url: "https://example.com/mcp" },
+                    },
+                  },
+                  origins: {},
+                })
+              : fallback(),
+        },
+      });
+      const how = {
+        threadId,
+        modelSelection: CODEX_TEST_MODEL_SELECTION,
+        runtimePolicy: yield* readingPolicy("/copy", "codex"),
+      };
+      const thread = yield* harness.ensureThread(how);
+      yield* thread.turn("How is it?");
+      const sent = (name: string) =>
+        controller.requests().find(({ method }) => method === name)?.params as Record<
+          string,
+          unknown
+        >;
+      const config = sent("thread/start")["config"] as Record<string, unknown>;
+      assert.equal(config?.["mcp_servers.shell.enabled"], false);
+      assert.equal(config?.["mcp_servers.remote.enabled"], false);
+      assert.equal(config?.["web_search"], "disabled");
+      assert.equal(config?.["features.apps"], false);
+      assert.deepInclude(sent("turn/start"), {
+        approvalPolicy: "never",
+        sandboxPolicy: { type: "readOnly" },
+        cwd: "/copy",
       });
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );

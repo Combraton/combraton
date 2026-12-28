@@ -969,6 +969,7 @@ const unreadableSettings =
 function runBrowserAccessScenario(input: {
   readonly enableAgentBrowserAccess: boolean;
   readonly projectOverride: boolean;
+  readonly threadId?: string;
   readonly deviceOverride?: boolean;
   readonly enableAgentDeviceAccess?: boolean;
   readonly enableDeviceSupport?: boolean;
@@ -988,7 +989,9 @@ function runBrowserAccessScenario(input: {
       ReadonlyArray<McpProviderSession.McpProviderSessionConfig | undefined>
     >([]);
     const projectId = ProjectId.make("project-provider-session-manager-browser-access");
-    const threadId = ThreadId.make("thread-provider-session-manager-browser-access");
+    const threadId = ThreadId.make(
+      input.threadId ?? "thread-provider-session-manager-browser-access",
+    );
 
     yield* Effect.gen(function* () {
       const eventSink = yield* EventSink.EventSinkV2;
@@ -2200,6 +2203,37 @@ it.effect("ProviderSessionManagerV2 honors a project browser-access opt-out", ()
     assert.isDefined(captured);
     assert.equal(captured?.browserToolsAvailable, false);
   }),
+);
+
+it.effect(
+  "the chat about a workflow gets none of the person's tools, no browser and no device",
+  () =>
+    Effect.gen(function* () {
+      const all = {
+        enableAgentBrowserAccess: true,
+        projectOverride: true,
+        enableDeviceSupport: true,
+        enableAgentDeviceAccess: true,
+        mcpServers: {
+          files: {
+            enabled: true,
+            transport: { type: "stdio" as const, command: "files", args: [], env: [] },
+          },
+        },
+      };
+      const normal = yield* runBrowserAccessScenario(all);
+      assert.deepEqual(
+        normal?.tools?.servers.map(({ name }) => name),
+        ["files"],
+      );
+      assert.isTrue(normal?.browserToolsAvailable);
+
+      const ours = yield* runBrowserAccessScenario({ ...all, threadId: "workflow-chat:1" });
+      assert.deepEqual(ours?.tools?.servers, []);
+      assert.isFalse(ours?.browserToolsAvailable);
+      assert.isFalse(ours?.capabilities?.has("device") ?? false);
+      assert.isUndefined(ours?.mcpProject);
+    }),
 );
 
 it.effect("ProviderSessionManagerV2 terminal detach revokes the thread's MCP credential", () =>

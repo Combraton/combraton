@@ -33,10 +33,17 @@ const steps = names.map((id, index): Step => ({
 }));
 const long: Workflow = { ...workflow, name: "Build the shop", steps, loops: [] };
 
+/** Gemini's program cuts an answer of a tool at about 10,000 bytes, and says nothing in the answer. */
+const MOST = 9500;
+/** How long an answer is on its way to the agent. */
+const bytesOf = (text: string) => new TextEncoder().encode(JSON.stringify(text)).length;
+
+const at = "2026-12-24T10:00:00.000Z";
+
 /** 300 things that an agent said or did, about 100,000 characters. */
 const chatOf = (id: string): readonly ChatEntry[] =>
   Array.from({ length: 300 }, (_, index) => ({
-    at: "2026-12-24T10:00:00.000Z",
+    at,
     who: index % 3 === 0 ? "agent" : "action",
     text: `${id} ${index}: ${paragraph.repeat(4)}`,
   }));
@@ -73,16 +80,23 @@ it.live("a run of 20 steps with long chats is told in short, and the rest only w
         const stepId = "step-7";
         const allChats = names.flatMap(chatOf).reduce((sum, { text }) => sum + text.length, 0);
         expect(allChats).toBeGreaterThan(2_000_000);
-        // Measured on 29 December 2026: 2642, 2047, 7044, 12149, 12123 and 1343 characters.
         expect(talk.begun[0]?.text.length).toBeLessThan(3500);
         const texts = [
           [yield* read.state(chatId, {}), 3000],
           [yield* read.step(chatId, { stepId }), 9000],
-          [yield* read.stepChat(chatId, { stepId }), 12_600],
-          [yield* read.drawing(chatId, { path: "first" }), 12_600],
+          [yield* read.stepChat(chatId, { stepId }), MOST],
+          [yield* read.drawing(chatId, { path: "first" }), MOST],
           [yield* read.files(chatId, {}), 2000],
         ] as const;
-        for (const [text, most] of texts) expect(text.length).toBeLessThan(most);
+        for (const [text, most] of texts) expect(bytesOf(text)).toBeLessThan(most);
+
+        // Signs that take three bytes each, and lines that are nothing but signs with a \ before them.
+        for (const long of ["चाबी मेज़ पर है। ".repeat(4000), '"\\"\t'.repeat(9000)]) {
+          talk.entries.set(`chat-${stepId}`, [{ at, who: "agent", text: long }]);
+          for (const part of [undefined, 1, 2]) {
+            expect(bytesOf(yield* read.stepChat(chatId, { stepId, part }))).toBeLessThan(MOST);
+          }
+        }
       }),
     );
   }).pipe(Effect.scoped),

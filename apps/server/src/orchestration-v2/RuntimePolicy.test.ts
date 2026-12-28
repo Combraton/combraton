@@ -7,8 +7,9 @@ import {
   type ModelSelection,
   type OrchestrationV2AppThread,
   ProjectId,
+  ProviderDriverKind,
   ProviderInstanceId,
-  type RuntimeMode,
+  RuntimeMode,
   type ServerProvider,
   ThreadId,
 } from "@combraton-base/contracts";
@@ -82,6 +83,7 @@ const supportedRuntimeModesByInstance = new Map<ProviderInstanceId, ReadonlyArra
 ]);
 const providerInstanceFor = (instanceId: ProviderInstanceId) =>
   ({
+    driverKind: ProviderDriverKind.make(instanceId),
     snapshot: {
       getSnapshot: Effect.succeed({
         supportedRuntimeModes: supportedRuntimeModesByInstance.get(instanceId),
@@ -335,6 +337,58 @@ it.layer(layerTaskFolderPolicy)("RuntimePolicyV2 in a task folder", (it) => {
     }),
   );
 });
+
+it.effect("the chat about a workflow only reads its copy, whatever it is set to", () =>
+  Effect.gen(function* () {
+    const { resolve } = yield* RuntimePolicy.RuntimePolicyV2;
+    const thread = {
+      ...makeThread({ now: yield* DateTime.now, worktreePath: "/copy" }),
+      id: ThreadId.make("workflow-chat:1"),
+    };
+    const chosen = (instance: string) => ({
+      instanceId: ProviderInstanceId.make(instance),
+      model: "any",
+    });
+    for (const instance of ["codex", "claudeAgent", "antigravity"]) {
+      for (const runtimeMode of RuntimeMode.literals) {
+        for (const interactionMode of ["default", "plan"] as const) {
+          const policy = yield* resolve({
+            thread: { ...thread, runtimeMode, interactionMode },
+            modelSelection: chosen(instance),
+          });
+          assert.deepEqual(policy, {
+            runtimeMode: "approval-required",
+            maxRuntimeMode: "approval-required",
+            interactionMode: "default",
+            cwd: "/copy",
+            approvalPolicy: "never",
+            sandboxPolicy: { type: "readOnly" },
+          });
+        }
+      }
+    }
+    // Nobody has checked what this program does with such a policy.
+    const grok = yield* Effect.flip(resolve({ thread, modelSelection: chosen("grok") }));
+    assert.include(String(Reflect.get(grok, "cause")), "Only Claude Code, Codex, Gemini");
+    // A chat without a folder of its own works in the project.
+    const moved = { thread: { ...thread, worktreePath: null }, modelSelection };
+    assert.include(
+      String(Reflect.get(yield* Effect.flip(resolve(moved)), "cause")),
+      "no copy of the project",
+    );
+  }).pipe(
+    Effect.provide(
+      layerWithPolicy(undefined, {
+        agentEnvironment: Layer.succeed(
+          AgentSourceControlEnvironment.AgentSourceControlEnvironment,
+          AgentSourceControlEnvironment.AgentSourceControlEnvironment.of({
+            forCheckout: () => Effect.succeed({ GH_TOKEN: Redacted.make("work-token") }),
+          }),
+        ),
+      }),
+    ),
+  ),
+);
 
 it.layer(
   layerWithPolicy({

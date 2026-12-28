@@ -1,7 +1,14 @@
 import { calls } from "@combraton/drawing/views";
 import { layerNoMemory, RunnerError } from "@combraton/runner";
 import { layerFakeStepRunner } from "@combraton/runner/testing";
-import { type ChatNow, Chats, CombratonServer, ReadyAgents, RunBranches } from "@combraton/server";
+import {
+  type ChatNow,
+  Chats,
+  CombratonServer,
+  ReadyAgents,
+  RunBranches,
+  WorkflowChats,
+} from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -37,20 +44,25 @@ export const layerChatsOf = (
     doing: () => Stream.never,
   });
 
+/** No agent is ready to work. */
+export const layerNoneReady = Layer.succeed(ReadyAgents, {
+  list: Effect.succeed([]),
+  offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
+  modelsOf: Effect.fn("ReadyAgents.modelsOf")(() => Effect.succeed({ models: [], isWhole: false })),
+  isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
+  worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
+});
+
+/** For tests in which nobody asks about a workflow. */
+export const layerNoWorkflowChats = Layer.mock(WorkflowChats, { idOf: (key) => key });
+
 /** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
 export const layerNoAgents = Layer.mergeAll(
-  Layer.succeed(ReadyAgents, {
-    list: Effect.succeed([]),
-    offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
-    modelsOf: Effect.fn("ReadyAgents.modelsOf")(() =>
-      Effect.succeed({ models: [], isWhole: false }),
-    ),
-    isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
-    worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
-  }),
+  layerNoneReady,
   layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
+  layerNoWorkflowChats,
   // A test that makes a branch or a pull request brings its own.
   Layer.mock(RunBranches, {}),
 );

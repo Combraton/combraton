@@ -5,8 +5,11 @@ import * as Effect from "effect/Effect";
 import { wrongInput } from "./errors.ts";
 import { quoted } from "./project-facts.ts";
 
-/** So many characters of a text are given at once at most. */
-export const LONGEST_PART = 12_000;
+/**
+ * So many bytes of a text are given at once at most. The program of Gemini cuts an answer of a tool at
+ * about 10,000, and then an agent would think that it read a whole part.
+ */
+const LONGEST_PART = 8500;
 const LONGEST_LINE = 1000;
 const LONGEST_NAME = 300;
 
@@ -29,19 +32,22 @@ export const theirs = (text: string): string =>
 /** A name or one sentence of somebody else, for the middle of a line of ours. */
 export const theirName = (text: string): string => quoted(keysHidden(text), LONGEST_NAME);
 
+/** How long a line is on its way to the agent, with the "\n" behind it. */
+const bytesOf = (line: string) => new TextEncoder().encode(JSON.stringify(line)).length;
+
 /** Cuts a text between two lines. No line of `theirs` and `theirName` is longer than a part. */
 function partsFromStart(text: string): readonly string[] {
   const parts: string[] = [];
   let part: string[] = [];
   let length = 0;
   for (const line of text.split("\n")) {
-    if (part.length > 0 && length + line.length > LONGEST_PART) {
+    if (part.length > 0 && length + bytesOf(line) > LONGEST_PART) {
       parts.push(part.join("\n"));
       part = [];
       length = 0;
     }
     part.push(line);
-    length += line.length + 1;
+    length += bytesOf(line);
   }
   return [...parts, part.join("\n")];
 }

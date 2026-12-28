@@ -33,6 +33,8 @@ export const callers = {
   saveDrawingRules: "person",
   askForChange: "person",
   changeWorkflow: "person",
+  // What is written there stands in the chat as the person's question.
+  askWorkflow: "person",
   // An account that is allowed answers for the person.
   connectTelegram: "person",
   allowTelegramAccount: "person",
