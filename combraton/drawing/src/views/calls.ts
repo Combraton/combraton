@@ -35,6 +35,8 @@ export class CallError extends Schema.TaggedError<CallError>()("CallError", {
   reason: CallProblem,
   message: Schema.String,
   nextAction: Schema.String,
+  /** What the app can do for the person now, as a button beside the sentence. */
+  offer: Schema.optionalKey(Schema.Literal("openFolder")),
 }) {}
 
 /** How a new piece of work gets its drawing: an agent draws it, or it is there already. */

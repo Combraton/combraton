@@ -81,6 +81,7 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
     title: step.name,
     agent: step.agent,
     ...(step.model === undefined ? {} : { model: step.model }),
+    ...(step.effort === undefined ? {} : { effort: step.effort }),
     brief,
     files: step.files,
     ...(chatId === null ? {} : { chatId }),

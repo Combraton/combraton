@@ -9,7 +9,12 @@ import type { ProjectChat } from "./project/project-cards.ts";
 /** An agent that is installed and signed in, with the models the person can pick for it. */
 export interface ReadyAgent {
   readonly agent: AgentId;
-  readonly models: readonly { readonly model: string; readonly name: string }[];
+  readonly models: readonly {
+    readonly model: string;
+    readonly name: string;
+    /** How hard this model can think, the least first. Missing when nobody knows. */
+    readonly efforts?: readonly { readonly effort: string; readonly name: string }[];
+  }[];
   /** There may be more models than these. */
   readonly modelsIncomplete?: true;
 }
@@ -188,6 +193,8 @@ export interface Host {
   readonly openSearch: () => void;
   /** Opens the page of all projects. */
   readonly openProjects: () => void;
+  /** Lets the person choose a folder on this computer and makes it a project. */
+  readonly openFolder: () => void;
   /**
    * While it is on the page, a panel stands beside a drawing, and the sidebar makes room when too
    * little is left between the two.

@@ -31,6 +31,8 @@ const everyStep = {
 const agentWork = {
   agent: AgentId,
   model: Schema.optionalKey(Schema.String),
+  /** How hard the agent thinks, in the words of its provider, such as "high". Only when chosen. */
+  effort: Schema.optionalKey(Schema.String),
   brief: Schema.String,
   gives: Schema.String,
 };

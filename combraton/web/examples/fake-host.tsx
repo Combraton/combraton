@@ -58,6 +58,7 @@ const waysOut = (go: (address: string) => void) => ({
   newChat: () => go(addressOf("start")),
   newWorkflow: () => go(addressOf("start")),
   openProjects: () => go(addressOf("projects")),
+  openFolder: () => go(addressOf("projects")),
   leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
 });
 

@@ -19,6 +19,8 @@ export interface StartStep {
   readonly title: string;
   readonly agent: AgentId;
   readonly model?: string;
+  /** Only when the person chose one for this step. */
+  readonly effort?: string;
   readonly brief: string;
   readonly files: "reads" | "changes";
   /**
@@ -53,6 +55,10 @@ export const PersonSaid = Schema.Struct({
 });
 export type PersonSaid = typeof PersonSaid.Type;
 
+/** A file outside the folder of the run, as an agent told it. Nobody has looked whether it is there. */
+export const ToldFile = Schema.Struct({ path: Schema.String, what: Schema.String });
+export type ToldFile = typeof ToldFile.Type;
+
 /**
  * How a step ended. A step without a result is "failed", and so is one whose agent crashed. `why`
  * says it for code and `reason` in one sentence. Both are `null` for a step that is done.
@@ -78,6 +84,10 @@ export const StepEnd = Schema.Struct({
    * more than the goal, so nothing that an agent or the app wrote may be in it.
    */
   personSaid: Schema.optionalKey(Schema.Array(PersonSaid)),
+  /** What the agent could not look at or check, one plain sentence each. */
+  notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Files that it says it made or changed outside the folder of the run. */
+  made: Schema.optionalKey(Schema.Array(ToldFile)),
 });
 export type StepEnd = typeof StepEnd.Type;
 
