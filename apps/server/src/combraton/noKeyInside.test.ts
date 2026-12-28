@@ -70,13 +70,28 @@ const run = Effect.fnUntraced(function* (command: readonly string[], server: num
   return { printed, wrongInput, database, why: Exit.isFailure(exit) ? String(exit.cause) : null };
 });
 
-const parentOf = (pid: number) =>
-  Number(
-    NodeChildProcess.execFileSync("ps", ["-o", "ppid=", "-p", String(pid)], { encoding: "utf8" }),
-  );
+// Asked in another way than the code does it, so that both must be right.
+const parentOf = (pid: number) => {
+  const [program, args] =
+    NodePath.sep === "\\"
+      ? [
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").ParentProcessId`,
+          ],
+        ]
+      : ["ps", ["-o", "ppid=", "-p", String(pid)]];
+  return Number(NodeChildProcess.execFileSync(program, args, { encoding: "utf8" }));
+};
 
 const another = Effect.acquireRelease(
-  Effect.sync(() => NodeChildProcess.spawn("sleep", ["60"], { stdio: "ignore" })),
+  Effect.sync(() =>
+    NodeChildProcess.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], {
+      stdio: "ignore",
+    }),
+  ),
   (program) => Effect.sync(() => program.kill()),
 );
 

@@ -62,7 +62,7 @@ import { requestUrl } from "../requestUrl.ts";
 
 const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
 /** Of a pairing link that a key of the command line made, and of who pairs with it: no person did. */
-export const PAIRED_BY_KEY_SUBJECT = "cli-issued-pairing";
+const PAIRED_BY_KEY_SUBJECT = "cli-issued-pairing";
 export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
 /** Sessions and pairing links Connect minted for a device signed in to the linked account. */
 export const CLOUD_CONNECT_SUBJECT = "cloud-connect";

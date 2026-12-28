@@ -21,6 +21,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effe
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import { removeAtEnd } from "./folderTestkit.ts";
 import { connect, openPage } from "./projectTestSocket.ts";
 
 const workflow = {
@@ -41,10 +42,12 @@ const REFUSED =
 
 /** With a key only: a project, a drawing, and a run of it that ended and left a new file in its folder. */
 const finishedRun = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  // Before the server, so that it goes after it: Windows removes no folder that a program works in.
+  const folder = yield* fs.makeTempDirectory({ prefix: "a project é " });
+  yield* removeAtEnd(folder);
   const program = yield* openPage("key");
   const { context } = program;
-  const fs = yield* FileSystem.FileSystem;
-  const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a project é " });
   yield* fs.makeDirectory(`${folder}/.git`);
   const projectId = "project-1";
   yield* Context.get(context, ProjectService.ProjectService).create({
