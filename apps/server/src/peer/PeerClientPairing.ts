@@ -39,7 +39,13 @@ const ClientPairingApi = HttpApi.make(EnvironmentHttpApi.identifier)
 export class PeerClientPairingRefused extends Schema.TaggedError<PeerClientPairingRefused>()(
   "PeerClientPairingRefused",
   {
-    reason: Schema.Literals(["disabled", "not_a_full_access_link", "no_scopes", "policy"]),
+    reason: Schema.Literals([
+      "disabled",
+      "not_a_full_access_link",
+      "made_by_program",
+      "no_scopes",
+      "policy",
+    ]),
     message: Schema.String,
   },
 ) {}
@@ -102,7 +108,8 @@ const makeIssuer = Effect.gen(function* () {
     }
     // A full-access link's agents already run as this machine's user, so the scopes here add no power.
     // Any lower link would gain more than it holds, and so would one an administrator's ceiling holds
-    // below full access. Whether the new session counts as a person's is what `byProgram` says.
+    // below full access. Whether the new session counts as a person's is what `byProgram` says: of who
+    // asks, and of the link itself, because all that comes from what a program made is a program's.
     if (
       !caller.peerLink ||
       caller.access !== "full-access" ||
@@ -118,7 +125,14 @@ const makeIssuer = Effect.gen(function* () {
       : caller.label;
     const refusedByPolicy = (error: { readonly message: string }) =>
       Effect.fail(new PeerClientPairingRefused({ reason: "policy", message: error.message }));
+    const byProgram = caller.byProgram || request.byProgram === true;
     if (request.link !== undefined) {
+      if (byProgram) {
+        return yield* new PeerClientPairingRefused({
+          reason: "made_by_program",
+          message: NO_LINK_CODE,
+        });
+      }
       // A link pairing code, as this machine's own Sharing & access would mint. The caller has full
       // access, so no access level is more than it holds, and it asks for one only for a person.
       const issued = yield* auth
@@ -143,7 +157,7 @@ const makeIssuer = Effect.gen(function* () {
       .createPairingLink({
         scopes,
         ttl: CLIENT_PAIRING_TTL,
-        ...(request.byProgram === true ? { subject: EnvironmentAuth.PAIRED_BY_KEY_SUBJECT } : {}),
+        ...(byProgram ? { subject: EnvironmentAuth.PAIRED_BY_KEY_SUBJECT } : {}),
         label: `${clientLabel} · via ${via}`,
       })
       .pipe(Effect.catchTags({ ManagedPolicyRefusedError: refusedByPolicy }));
