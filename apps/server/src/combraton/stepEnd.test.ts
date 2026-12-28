@@ -1,18 +1,23 @@
 // What the person reads when an agent ends in trouble.
+import { StepRunner } from "@combraton/runner";
 import {
+  CommandId,
   type OrchestrationV2Run,
   ProviderDriverKind,
   ProviderSessionId,
+  ThreadId,
 } from "@combraton-base/contracts";
 import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import { ProviderAdapterEventStreamError } from "@combraton-base/provider-core/server/ProviderAdapter";
 import { describe, expect, it } from "@effect/vitest";
 import { CodexAppServerProcessExitedError } from "effect-codex-app-server/errors";
 import { AcpProcessExitedError, AcpRequestError } from "effect-acp/errors";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { answerSchema, kindOf } from "./stepEnd.ts";
-import { doStep, step, withTurns } from "./stepRunnerTestkit.ts";
+import { doStep, said, step, withTurns } from "./stepRunnerTestkit.ts";
 
 const streamClosed = new ProviderAdapterEventStreamError({
   driver: ProviderDriverKind.make("codex"),
@@ -61,6 +66,34 @@ describe("what an agent is asked to hand back", () => {
       }),
     ),
   );
+
+  it.live("is refused without the two lists, and the agent can hand it in again", () => {
+    const handedIn = Deferred.makeUnsafe<void>();
+    return withTurns(
+      () => [() => Effect.as(Deferred.await(handedIn), said)],
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const threads = yield* ThreadManagement.ThreadManagementService;
+        const handle = yield* runner.startStep(step(folder));
+        // As the tool of the agent does it. The test kit would fill the lists in.
+        const handIn = (name: string, value: object) =>
+          threads.submitRunOutput({
+            threadId: ThreadId.make(handle.chatId),
+            commandId: CommandId.make(name),
+            json: JSON.stringify(value),
+          });
+        const answer = { result: "Looked at two files", notes: [] };
+        const refused = yield* Effect.flip(handIn("without", answer));
+        expect(refused).toMatchObject({ _tag: "ThreadManagementRunOutputRejectedError" });
+        // The agent is told what is missing, from the cause.
+        expect(String("cause" in refused && refused.cause)).toMatch(/notChecked[^]*made/);
+        yield* handIn("with", { ...answer, notChecked: ["The queue"], made: [] });
+        yield* Deferred.succeed(handedIn, undefined);
+        const end = yield* runner.waitForStep(handle);
+        expect(end).toMatchObject({ outcome: "done", notChecked: ["The queue"], made: [] });
+      }),
+    );
+  });
 });
 
 describe("trouble", () => {
