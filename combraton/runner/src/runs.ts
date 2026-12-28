@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import type * as Stream from "effect/Stream";
 
 import type { RunnerError } from "./errors.ts";
-import type { NumberedRunEvent } from "./run-events.ts";
+import type { NumberedRunEvent, ProposedBy } from "./run-events.ts";
 import { ChatPoint, PersonSaid } from "./slot.ts";
 
 /** A step that a run takes over from a first path or a chat. It does not run, but hands on its result. */
@@ -59,8 +59,22 @@ export const RunInput = Schema.Struct({
   ),
   /** The steps whose agents go on in a copy of an earlier chat. */
   continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: ChatPoint })),
+  /** Only for the engine: 2 after the person went on once after the end. Missing until then. */
+  part: Schema.optionalKey(Schema.Int),
 });
 export type RunInput = typeof RunInput.Type;
+
+/** A new drawing for a run that is there already, in the place of the one it has. */
+export interface NewPlan {
+  /** The run as it was started, with the drawing that it had then. */
+  readonly input: RunInput;
+  /** The whole new drawing, with its blanks filled. */
+  readonly workflow: Workflow;
+  readonly words: string;
+  readonly proposedBy: ProposedBy;
+  /** `plan` of the history that the person looked at: which drawing they changed. */
+  readonly basedOn: number;
+}
 
 /**
  * Runs whole drawings. The server gives orders here and learns everything else from `events`. Only
@@ -91,8 +105,14 @@ export class DrawingRuns extends Context.Service<
       readonly redo: boolean;
       readonly note: string;
     }) => Effect.Effect<void, RunnerError>;
+    /**
+     * Changes what has not begun yet, or goes on after "finished". It is refused as a whole, and
+     * then nothing is saved: after "ended", when a step that has begun would change, when the
+     * drawing cannot run, and when the drawing changed since the person looked.
+     */
+    readonly changePlan: (how: NewPlan) => Effect.Effect<void, RunnerError>;
     readonly endRun: (runId: string) => Effect.Effect<void, RunnerError>;
-    /** All events from the start, then each new one. It ends after "finished" or "ended". */
+    /** All events from the start, then each new one. It ends when the newest one is an end. */
     readonly events: (runId: string) => Stream.Stream<NumberedRunEvent, RunnerError>;
   }
 >()("@combraton/runner/runs/DrawingRuns") {}

@@ -1,5 +1,4 @@
 import type { RequestAnswer } from "@combraton/drawing/views";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -7,24 +6,15 @@ import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 
 import { agentAtWork, stepsAtWork } from "./at-work.ts";
+import { changePlan } from "./change-plan.ts";
 import { RunnerError } from "./errors.ts";
 import { allowByItself, allowedForRun, handOver } from "./permissions.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
+import { RunEngine, start } from "./run-engine.ts";
 import { RunLog } from "./run-log.ts";
 import { RunWork } from "./run-work.ts";
-import { DrawingRuns, type RunInput } from "./runs.ts";
+import { DrawingRuns } from "./runs.ts";
 import type { StepRunner } from "./slot.ts";
-
-/** Keeps runs going over a restart of the app. It calls `runDrawing` for each of them. */
-export class RunEngine extends Context.Service<
-  RunEngine,
-  {
-    /** The same runId starts once. For a run that is there already it does nothing. */
-    readonly start: (input: RunInput) => Effect.Effect<void, RunnerError>;
-    /** The person decided something, so a sleeping run looks what to do. */
-    readonly wake: (runId: string) => Effect.Effect<void, RunnerError>;
-  }
->()("@combraton/runner/drawing-runs/RunEngine") {}
 
 // Together at most 3 seconds.
 const LOOK_AGAIN = Schedule.spaced("200 millis");
@@ -203,13 +193,6 @@ const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string, backgro
   yield* (yield* RunEngine).wake(runId);
 });
 
-const start = Effect.fn("DrawingRuns.start")(function* (input: RunInput) {
-  const engine = yield* RunEngine;
-  yield* engine.start(input);
-  // An answer may have been saved just before the app stopped, and nobody was woken for it.
-  yield* engine.wake(input.runId);
-});
-
 const stopStep = Effect.fn("DrawingRuns.stopStep")(function* (step: {
   readonly runId: string;
   readonly stepId: string;
@@ -232,6 +215,7 @@ export const layerDrawingRuns = Layer.effect(
       takeBackPermission: flow(takeBackPermission, here),
       stopStep: flow(stopStep, here),
       continueRun: flow(continueRun, here),
+      changePlan: flow(changePlan, here),
       // Not in the row with the others: nothing that hangs may keep a run from ending.
       endRun: flow((runId: string) => endRun(runId, background), here),
       events: follow,

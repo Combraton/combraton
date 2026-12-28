@@ -6,7 +6,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { NumberedRunEvent, RunEvent } from "../run-events.ts";
-import { RunLog } from "../run-log.ts";
+import { isAtEnd, RunLog } from "../run-log.ts";
 import { DrawingRuns } from "../runs.ts";
 
 type Runs = Context.Service.Shape<typeof DrawingRuns>;
@@ -26,8 +26,6 @@ export class FakeDrawingRuns extends Context.Service<
   }
 >()("@combraton/runner/testing/fake-drawing-runs/FakeDrawingRuns") {}
 
-const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
-
 const make = Effect.gen(function* () {
   const orders: RecordedOrder[] = [];
   const saved = yield* SubscriptionRef.make<Readonly<Record<string, readonly NumberedRunEvent[]>>>(
@@ -41,16 +39,17 @@ const make = Effect.gen(function* () {
     takeBackPermission: (input) => record({ order: "takeBackPermission", input }),
     stopStep: (input) => record({ order: "stopStep", input }),
     continueRun: (input) => record({ order: "continueRun", input }),
+    changePlan: (input) => record({ order: "changePlan", input }),
     endRun: (input) => record({ order: "endRun", input }),
     events: (runId) =>
       SubscriptionRef.changes(saved).pipe(
         Stream.map((all) => all[runId] ?? []),
+        Stream.takeUntil(isAtEnd),
         // Each change holds all events of the run, so send on only the ones not sent yet.
         Stream.mapAccum(
           () => 0,
           (sent, events) => [Math.max(sent, events.length), events.slice(sent)] as const,
         ),
-        Stream.takeUntil(isLast),
       ),
   });
   const control = FakeDrawingRuns.of({
@@ -66,6 +65,7 @@ const make = Effect.gen(function* () {
   const log = RunLog.of({
     read: (runId) => Effect.map(SubscriptionRef.get(saved), (all) => all[runId] ?? []),
     append: () => Effect.die("Only the test makes things happen here."),
+    decide: () => Effect.die("Only the test makes things happen here."),
     follow: runs.events,
   });
   return Context.make(DrawingRuns, runs).pipe(
