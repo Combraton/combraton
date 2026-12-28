@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { Handlers } from "../src/index.ts";
-import { closedInBetween, lost, wentOn } from "./closed-in-between.ts";
+import { closedInBetween, lost, wentOn, withoutLog } from "./closed-in-between.ts";
 import {
   layerDatabase,
   makeTestPlace,
@@ -20,18 +20,6 @@ interface Ids {
   readonly workId: string;
   readonly runId: string;
 }
-
-/** Takes the log of a run away, and gives what puts it back. The runner needs it for an end too. */
-const withoutLog = ({ log, runs }: TestPlace, runId: string, answer = Effect.fail(lost)) => {
-  const { read } = log;
-  const { endRun } = runs;
-  Object.assign(log, { read: (id: string) => (id === runId ? answer : read(id)) });
-  Object.assign(runs, { endRun: () => answer });
-  return () => {
-    Object.assign(log, { read });
-    Object.assign(runs, { endRun });
-  };
-};
 
 const endUnread = Effect.fnUntraced(function* (server: Handlers, { workId, runId }: Ids) {
   yield* watchUntil(server, workId, runStateIs("paused"));

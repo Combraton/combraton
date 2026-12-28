@@ -7,6 +7,7 @@ import * as Equal from "effect/Equal";
 
 import { Chats, type SaidInChat } from "./chats.ts";
 import { notNow } from "./errors.ts";
+import { sourceIdOf } from "./new-run.ts";
 import { wholeQuote } from "./persons-words.ts";
 import { readLog } from "./read-log.ts";
 import type { RunRecord } from "./records.ts";
@@ -45,11 +46,11 @@ function pastOf(
     { ...run.plan, folder: run.folder ?? run.plan.projectFolder },
     events,
   );
-  const first = earlier.find((one) => one.run.runId === run.branchedFrom?.runId);
+  const source = earlier.find((one) => one.run.runId === sourceIdOf(run));
   const inherited = run.plan.saidBefore?.length ?? 0;
   const timed = said.map(({ text, asked }, place): Timed => {
-    // A second path begins with words from the first one, and those have their time there.
-    const before = place < inherited ? first?.said[place]?.at : undefined;
+    // Words that a run took over from another one have their time there.
+    const before = place < inherited ? source?.said[place]?.at : undefined;
     const told = events.find(({ number }) => number === saidAt[place]);
     const isMessage = told?.event.type === "stepEnded" && asked === undefined;
     const typed = isMessage ? takeOut(open, text) : undefined;

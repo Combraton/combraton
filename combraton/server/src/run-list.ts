@@ -10,6 +10,7 @@ import type {
 import * as Effect from "effect/Effect";
 
 import { goalOf } from "./goal.ts";
+import { numberedRuns } from "./new-run.ts";
 import { planOf } from "./plan-changes.ts";
 import { resultOf } from "./project-work.ts";
 import type { RunRecord } from "./records.ts";
@@ -55,10 +56,6 @@ const pathInList = (run: RunRecord): PathInList => {
     changes: changesOf(run),
   };
 };
-
-/** The runs of a work that are no second path, each with the number that the person knows it by. */
-export const numberedRuns = (runs: readonly RunRecord[]) =>
-  runs.filter(({ path }) => path === "first").map((run, place) => ({ run, number: place + 1 }));
 
 /** Every run of these, the oldest first. */
 export const inList = (runs: readonly RunRecord[]): readonly RunInList[] =>

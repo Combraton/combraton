@@ -25,6 +25,17 @@ export const newRun = Effect.fnUntraced(function* (
   return { ...run, view: runView(run, []) };
 });
 
+/** The run whose results this one took over, or `null` when it began at the first step. */
+export const sourceIdOf = ({
+  branchedFrom,
+  plan,
+}: Pick<RunRecord, "branchedFrom" | "plan">): string | null =>
+  branchedFrom?.runId ?? plan.begunFrom?.runId ?? null;
+
+/** The runs of a work that are no second path, each with the number that the person knows it by. */
+export const numberedRuns = (runs: readonly RunRecord[]) =>
+  runs.filter(({ path }) => path === "first").map((run, place) => ({ run, number: place + 1 }));
+
 /** The other path of the same piece of work. One that was ended before it had a folder is none. */
 export const otherPathOf = (run: RunRecord, runs: readonly RunRecord[]) =>
   runs.find(

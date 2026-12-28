@@ -22,7 +22,8 @@ const outsideOf = ({ paths }: RunInList) =>
 
 /** What another run would be made from. It refuses what `runAgain` would refuse. */
 export const toRunAgain = Effect.fn("toRunAgain")(function* ({ workId }: CallInput<"toRunAgain">) {
-  const { work, workflow } = yield* workToRun(workId);
+  const press = "press “Run it again”";
+  const { work, workflow } = yield* workToRun(workId, press);
   const store = yield* Store;
   const runs = yield* store.runsOf(workId);
   const last = inList(runs).at(-1);
@@ -32,7 +33,7 @@ export const toRunAgain = Effect.fn("toRunAgain")(function* ({ workId }: CallInp
   const told: RunAgain = {
     number: last.number + 1,
     version: work.version,
-    goal: yield* goalToRun(work),
+    goal: yield* goalToRun(work, press),
     // Read anew: the look at its result makes its receipt, when it has none yet.
     last: inList(yield* store.runsOf(workId)).at(-1) ?? last,
     outside,

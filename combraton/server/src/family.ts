@@ -4,21 +4,30 @@ import { capital, thePath } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
 import { mayBeMerged, notNow, runItAgain } from "./errors.ts";
-import { otherPathOf } from "./new-run.ts";
+import { numberedRuns, otherPathOf, sourceIdOf } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
-import { numberedRuns } from "./run-list.ts";
 import { Store } from "./store.ts";
 
-type Beginning = Pick<RunRecord, "branchedFrom" | "plan">;
-
-/** The run whose results this one took over, or `null` when it began at the first step. */
-export const sourceIdOf = ({ branchedFrom, plan }: Beginning): string | null =>
-  branchedFrom?.runId ?? plan.begunFrom?.runId ?? null;
+/** The run whose results `run` took over, if there is one. */
+export const sourceOf = (run: RunRecord, runs: readonly RunRecord[]): RunRecord | undefined => {
+  const sourceId = sourceIdOf(run);
+  return sourceId === null ? undefined : runs.find(({ runId }) => runId === sourceId);
+};
 
 /** The run that everything in this one goes back to. It is this one when it took nothing over. */
 export function rootOf(run: RunRecord, runs: readonly RunRecord[]): RunRecord {
-  const source = runs.find(({ runId }) => runId === sourceIdOf(run));
+  const source = sourceOf(run, runs);
   return source === undefined ? run : rootOf(source, runs);
+}
+
+/** The run that did a step, also when others took it over from there. A chat did its own card. */
+export function whoDid(run: RunRecord, stepId: string, runs: readonly RunRecord[]): RunRecord {
+  const source = sourceOf(run, runs);
+  // A loop may have sent the work back to it here since, and its card knows that.
+  const isTaken =
+    run.view?.steps.find((step) => step.stepId === stepId)?.reused ??
+    run.plan.reused.some((step) => step.stepId === stepId);
+  return isTaken && source !== undefined ? whoDid(source, stepId, runs) : run;
 }
 
 /** The other runs that share steps with this one. */
@@ -27,13 +36,17 @@ export const relativesOf = (run: RunRecord, runs: readonly RunRecord[]) => {
   return runs.filter((one) => one.runId !== run.runId && rootOf(one, runs).runId === runId);
 };
 
-/** How a sentence about `run` calls another one of the same work. */
-export const nameBeside = (run: RunRecord, other: RunRecord, runs: readonly RunRecord[]) => {
-  if (otherPathOf(run, runs)?.runId === other.runId) return thePath[other.path];
-  const first = other.branchedFrom?.runId ?? other.runId;
+/** What the person knows a run by, such as "run 4" or "the new path of run 4". */
+export const nameOfRun = (run: RunRecord, runs: readonly RunRecord[]) => {
+  const first = run.branchedFrom?.runId ?? run.runId;
   const number = numberedRuns(runs).find((one) => one.run.runId === first)?.number;
-  return `${other.path === "second" ? "the new path of " : ""}run ${number}`;
+  const isPair = otherPathOf(run, runs) !== undefined;
+  return `${isPair ? `${thePath[run.path]} of ` : ""}run ${number}`;
 };
+
+/** The same in a sentence about the run `beside` it: the other path of that one needs no number. */
+const nameBeside = (run: RunRecord, beside: RunRecord, runs: readonly RunRecord[]) =>
+  otherPathOf(beside, runs)?.runId === run.runId ? thePath[run.path] : nameOfRun(run, runs);
 
 /** Refuses a run when one that shares steps with it is in the person's folder, or may be there. */
 export const refuseOtherMerged = Effect.fnUntraced(function* (
@@ -44,9 +57,9 @@ export const refuseOtherMerged = Effect.fnUntraced(function* (
   const relatives = relativesOf(run, runs);
   const merged = relatives.find(({ mergedAt }) => mergedAt !== null);
   if (merged) {
-    const name = capital(nameBeside(run, merged, runs));
+    const name = capital(nameBeside(merged, run, runs));
     return yield* notNow(`${name} is in your folder already, ${so}.`, runItAgain);
   }
   const merging = relatives.find(({ seen }) => seen.merging);
-  if (merging) return yield* mayBeMerged(nameBeside(run, merging, runs));
+  if (merging) return yield* mayBeMerged(nameBeside(merging, run, runs));
 });

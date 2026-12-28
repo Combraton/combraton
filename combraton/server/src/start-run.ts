@@ -25,8 +25,11 @@ import type { RunPlan, RunRecord, WorkRecord } from "./records.ts";
 import { refuseUnseen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 
+/** The button that the person pressed, for the sentences that say what to do before they press it again. */
+export type Press = "press Run" | "press “Run it again”" | "press “Start from a step”";
+
 /** The drawing with its blanks filled, when it can run like that. */
-const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord) {
+const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord, press: Press) {
   if (workflow === null) {
     return yield* cannotRun("There is no drawing yet.", "Draw the steps first.");
   }
@@ -35,13 +38,13 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
   const problem = [...drawn, ...problemsWithValues(workflow, values)].find(
     ({ level }) => level === "mustFix",
   );
-  if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
+  if (problem) return yield* cannotRun(problem.text, `Mend this in the drawing, then ${press}.`);
   return fillBlanks(workflow, values);
 });
 
 /** Whether a run can start in this project at all, and whether the person was asked how. */
-export const checkProject = Effect.fnUntraced(function* (projectId: string) {
-  const folder = yield* folderToRunIn(projectId, "press Run");
+const checkProject = Effect.fnUntraced(function* (projectId: string, press: Press) {
+  const folder = yield* folderToRunIn(projectId, press);
   if ((yield* savedSetup(projectId)) === null) {
     return yield* new CallError({
       reason: "setupNeeded",
@@ -77,17 +80,17 @@ const writtenIn = ({ written, startedFromChat }: WorkRecord) => ({
 });
 
 /** The goal of the next run. Of a drawing of a chat it is read there anew, and the run keeps it. */
-export const goalToRun = Effect.fnUntraced(function* (work: WorkRecord) {
+export const goalToRun = Effect.fnUntraced(function* (work: WorkRecord, press: Press) {
   const goal = yield* goalNow(work);
   if (goal !== null) return goalOf({ ...work, goal });
   return yield* notNow(
     "What you asked in the chat could not be read, so the agents would not know the goal.",
-    "Press Run again in a moment.",
+    `Wait a moment, then ${press}.`,
   );
 });
 
 /** A work whose drawing can run now, and that drawing. With `seen`, only the one the person saw. */
-export const workToRun = Effect.fnUntraced(function* (workId: string, seen?: number) {
+export const workToRun = Effect.fnUntraced(function* (workId: string, press: Press, seen?: number) {
   const work = yield* (yield* Store).work(workId);
   if (work.archived) {
     return yield* notNow("This work is in the archive.", "Unarchive it first.");
@@ -96,10 +99,10 @@ export const workToRun = Effect.fnUntraced(function* (workId: string, seen?: num
   if (seen !== undefined && work.version !== seen) {
     return yield* notNow(
       "This drawing has changed since you looked at it.",
-      "Look at it again, then press Run.",
+      `Look at it again, then ${press}.`,
     );
   }
-  return { work, workflow: yield* workflowToRun(work) };
+  return { work, workflow: yield* workflowToRun(work, press) };
 });
 
 /** Only one run of a work can go on at a time, with its new path. */
@@ -111,7 +114,7 @@ export const refuseOpenRun = Effect.fnUntraced(function* (
   if (open.some(({ path }) => path === "second")) {
     return yield* notNow(
       "The new path of this work is still open.",
-      "Wait for its end, or end it. Then press “Run it again”.",
+      "Wait until that path is finished, or end it.",
     );
   }
   const [first] = open;
@@ -127,10 +130,11 @@ export const refuseOpenRun = Effect.fnUntraced(function* (
 export const beginRun = Effect.fnUntraced(function* (
   work: WorkRecord,
   about: Omit<RunPlan, "runId" | "projectId" | "projectFolder" | "note">,
+  press: Press,
 ) {
   const { workId, projectId } = work;
   yield* refuseUnseen(workId);
-  const projectFolder = yield* checkProject(projectId);
+  const projectFolder = yield* checkProject(projectId, press);
   yield* checkModels(about);
   const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const plan = { ...about, runId, projectId, projectFolder, note: null, ...writtenIn(work) };
@@ -153,8 +157,9 @@ const start = Effect.fnUntraced(function* (
   isAgain: boolean,
 ) {
   const following = yield* Following;
+  const press = isAgain ? "press “Run it again”" : "press Run";
   const one = Effect.gen(function* () {
-    const { work, workflow } = yield* workToRun(workId, seen);
+    const { work, workflow } = yield* workToRun(workId, press, seen);
     const runs = yield* (yield* Store).runsOf(workId);
     const same = runs.find(
       ({ endedAt, path, plan }) =>
@@ -173,8 +178,8 @@ const start = Effect.fnUntraced(function* (
       return yield* notNow("This work has run already.", "Press “Run it again” for another run.");
     }
     // Before the answer of the chat: a message that comes in between then finds it at work.
-    const goal = yield* goalToRun(work);
-    return yield* beginRun(work, { ...(yield* fromChat(work, workflow)), goal });
+    const goal = yield* goalToRun(work, press);
+    return yield* beginRun(work, { ...(yield* fromChat(work, workflow, press)), goal }, press);
   });
   return yield* following.oneByOne(workId)(one);
 });

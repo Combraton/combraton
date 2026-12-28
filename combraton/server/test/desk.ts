@@ -43,10 +43,11 @@ export const inWords = Effect.fnUntraced(function* (desk: Desk, words: string) {
   yield* drawn(desk);
 });
 
-/** Presses Run. */
+/** Presses Run, or "Run it again" where a run is there already. */
 export const run = Effect.fnUntraced(function* (desk: Desk) {
-  const { version: seen } = yield* drawn(desk);
-  return (yield* desk.server.startRun({ workId: desk.workId, seen })).runId;
+  const { version: seen, runs } = yield* drawn(desk);
+  const start = runs.length > 0 ? desk.server.runAgain : desk.server.startRun;
+  return (yield* start({ workId: desk.workId, seen })).runId;
 });
 
 interface End {

@@ -9,7 +9,7 @@ import {
   givesUp,
 } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders, saidIn } from "@combraton/runner";
+import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
@@ -35,9 +35,9 @@ import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
 import { readLog } from "./read-log.ts";
 import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
-import { endedRounds, eventsOf } from "./run-past.ts";
+import { eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
-import { reusedSteps, takenEvents } from "./from-first-path.ts";
+import { saidBeforeIn, takenFrom } from "./from-first-path.ts";
 import { isLast } from "./take-in.ts";
 import { readEnd } from "./unread-end.ts";
 import { progressOf } from "./view.ts";
@@ -121,7 +121,15 @@ export const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Pi
     return yield* notNow("This step is still at work.", "Wait for its end, or stop it first.");
   }
   if (kind === "redo") {
-    if (!run.plan.reused.some(({ stepId }) => stepId === step.id)) return;
+    const taken = run.plan.reused.find(({ stepId }) => stepId === step.id);
+    // Sent back by a loop, it was done here too.
+    if (taken === undefined || !progress.steps.get(step.id)?.reused) return;
+    if (run.plan.begunFrom !== undefined && !taken.inChat) {
+      return yield* notNow(
+        "This run took this step over from an older one, so it cannot be done again here.",
+        "Open that run and press “Start from a step” there, or choose “Branch from here”.",
+      );
+    }
     return yield* notNow(
       "This step is your own chat, so it cannot be done again here.",
       "Choose “Branch from here” to try what follows in another way.",
@@ -208,21 +216,6 @@ const readFirst = Effect.fnUntraced(function* (runId: string, stepId: string) {
   return first;
 });
 
-/**
- * What was said before the second path left the first one. A step that is done again hears all that was
- * said to itself, also later: nothing that the person asked of it may get lost.
- */
-const saidBeforeIn = ({ run, folder, events }: First, { stepId, kind }: Input, until: number) => {
-  const input = { ...run.plan, folder };
-  const before = saidIn(
-    input,
-    events.filter(({ number }) => number < until),
-  );
-  return saidIn(input, events).filter(
-    ({ to }, at) => at < before.length || (kind === "redo" && to.includes(stepId)),
-  );
-};
-
 /** From here on a step can write into the folder. */
 const isStart = ({ event }: NumberedRunEvent) =>
   event.type === "stepStarting" || event.type === "stepStarted" || event.type === "agentRestarted";
@@ -265,21 +258,22 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
   const { workId } = yield* store.run(input.runId);
   const start = Effect.gen(function* () {
     const { first, files, kept, saidBefore } = yield* placeIn(input);
-    const { run, step, progress, events } = first;
+    const { run, step, events } = first;
+    // It is the new path of this run, and not itself a run from a step of an older one.
+    const { begunFrom: _begunFrom, ...planned } = run.plan;
     const workflow = yield* workflowFor(first, input);
     const note = yield* noteFor(workflow, step, input);
     const given = yield* givenFor(run, events, step, input);
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
     const plan: RunPlan = {
-      ...run.plan,
+      ...planned,
       runId,
       workflow,
       saidBefore,
       note,
-      reused: reusedSteps(run, progress, events, kept),
       continueChats: chatsToCopy(first, { workflow, kept, kind: input.kind, given }),
       ...(given === undefined ? {} : { given }),
-      taken: { files, events: takenEvents(events, endedRounds(run, events), kept) },
+      ...takenFrom(first, { files, kept }),
     };
     const { stepId, kind } = input;
     const branchedFrom = { runId: run.runId, stepId, kind, note: input.note.trim() };
