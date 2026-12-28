@@ -8,6 +8,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   CombratonRpcGroup,
+  EnvironmentHttpApi,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
   ORCHESTRATION_PROTOCOL_VERSION,
   RpcScopeAuthorization,
@@ -23,12 +24,14 @@ import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { HttpRouter, HttpServer } from "effect/http";
+import { Etag, HttpPlatform, HttpRouter, HttpServer } from "effect/http";
+import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { RpcServer } from "effect/rpc";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the route needs a real server to open a socket on
 import * as NodeHttp from "node:http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as AuthHttp from "../auth/http.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -63,7 +66,7 @@ const decodeFrame = Schema.decodeUnknownSync(Schema.fromJsonString(Frame));
 const layerSignIn = Layer.merge(EnvironmentAuth.layer, AnalyticsService.layer).pipe(
   Layer.provide(ManagedPolicy.layerTest()),
   Layer.provideMerge(SqlitePersistence.layerMemory),
-  Layer.provide(ServerSecretStore.layer),
+  Layer.provideMerge(ServerSecretStore.layer),
   Layer.provide(ServerEnvironment.layerIdentity),
   Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "combraton-rpc-" })),
   Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
@@ -101,16 +104,27 @@ const route = makeWsRoute((connection) =>
   ),
 );
 
+// The calls over HTTP with which a device is paired.
+class SignInApi extends HttpApi.make("environment").add(EnvironmentHttpApi.groups.auth) {}
+const signInRoutes = HttpApiBuilder.layer(SignInApi).pipe(
+  Layer.provide(AuthHttp.layer),
+  Layer.provide(AuthHttp.layerAuthenticatedAuth),
+  Layer.provide(HttpPlatform.layer),
+  Layer.provide(Etag.layerWeak),
+  Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+);
+
 type Server = Effect.Success<typeof startServer>;
-/** Who opens a socket: a person who paired, or a program with a key of `auth session issue`. */
-type By = "person" | "key";
+/** Who opens a socket: a person who paired, a program with a key of `auth session issue`, or this token. */
+type By = "person" | "key" | { readonly token: string };
 
 const startServer = Layer.build(
-  HttpRouter.serve(route, { disableListenLog: true }).pipe(
+  HttpRouter.serve(Layer.merge(route, signInRoutes), { disableListenLog: true }).pipe(
     Layer.provideMerge(NodeHttpServer.layer(NodeHttp.createServer, { host: "127.0.0.1", port: 0 })),
     Layer.provideMerge(layerOurs),
     Layer.provideMerge(layerProjects),
     Layer.provideMerge(layerSignIn),
+    Layer.provide(NodeCrypto.layer),
   ),
 );
 
@@ -120,6 +134,7 @@ const signIn = Effect.fnUntraced(function* (
   scopes: ReadonlyArray<AuthEnvironmentScope>,
   by: By,
 ) {
+  if (typeof by === "object") return by.token;
   const auth = Context.get(server, EnvironmentAuth.EnvironmentAuth);
   if (by === "key") return (yield* auth.issueSession({ scopes })).token;
   const { credential } = yield* auth.createPairingLink({ scopes });

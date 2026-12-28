@@ -18,6 +18,9 @@ import { isOurChat } from "./stepChats.ts";
  */
 export const callers = {
   answer: "person",
+  // Both can go past a check that failed, and their note reaches the agents as the person's words.
+  continueRun: "person",
+  branchFrom: "person",
   merge: "person",
   keepBranch: "person",
   openPullRequest: "person",
@@ -40,14 +43,12 @@ export const callers = {
   startRun: "anyone",
   takeBackPermission: "anyone",
   stopStep: "anyone",
-  continueRun: "anyone",
   endRun: "anyone",
   stepDetails: "anyone",
   chatRounds: "anyone",
   chatGoal: "anyone",
   runLog: "anyone",
   branchPlaces: "anyone",
-  branchFrom: "anyone",
   compare: "anyone",
   toMerge: "anyone",
   receipt: "anyone",

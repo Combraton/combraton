@@ -9,6 +9,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as NetService from "@combraton-base/shared/Net";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -119,6 +120,18 @@ it.live("looks past the shell of an agent, at every parent", () =>
     yield* refuseInside(process.pid);
     yield* refuseInside((yield* another).pid ?? 0);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.live("gives no key when nobody can say which program started it", () =>
+  Effect.gen(function* () {
+    const { why } = yield* Effect.flip(refuseInside(process.pid));
+    expect(why).toBe("unknown");
+  }).pipe(
+    Effect.provide(NodeServices.layer),
+    // A Windows without the program that lists the others.
+    Effect.provideService(HostProcess.Platform, "win32"),
+    Effect.provideService(HostProcess.Environment, { SystemRoot: "/nowhere" }),
+  ),
 );
 
 it.live.each(["one-time-token", "desktop-bootstrap", "administrative-bootstrap", "cloud-connect"])(

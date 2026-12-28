@@ -1,6 +1,13 @@
 // A key that `auth session issue` makes is a program's: any shell of an agent could make one. With it a
 // program starts work and reads, and what only the person decides is refused.
-import { AuthOrchestrationOperateScope, CommandId, ProjectId } from "@combraton-base/contracts";
+import {
+  AuthAccessTokenType,
+  AuthEnvironmentBootstrapTokenType,
+  AuthOrchestrationOperateScope,
+  AuthTokenExchangeGrantType,
+  CommandId,
+  ProjectId,
+} from "@combraton-base/contracts";
 import { RunFolders } from "@combraton/runner";
 import { FakeDrawingRuns } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -8,7 +15,9 @@ import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServer } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ProjectService from "../project/ProjectService.ts";
@@ -23,8 +32,10 @@ const workflow = {
   steps: [{ kind: "check", id: "tests", name: "Tests", command: "npm test", after: [] }],
   loops: [],
 };
+const valueIn = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
+  Schema.decodeUnknownEffect(Schema.Struct(fields));
 const valueOf = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
-  Schema.decodeUnknownEffect(Schema.Struct({ value: Schema.Struct(fields) }));
+  valueIn({ value: Schema.Struct(fields) });
 const REFUSED =
   "Only a person can do this, and this key belongs to a program. Press this in the app.";
 
@@ -90,19 +101,35 @@ it.live("a key of `auth session issue` does the work of a run and cannot merge i
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
-it.live("a key that pairs a device with itself stays a program's", () =>
+it.live.each([
+  { subject: "cli-issued-session", whose: "a program's", answer: "Only a person can do this" },
+  { subject: "one-time-token", whose: "a person's", answer: "This run is no longer here" },
+])("a device that a session of $subject pairs over HTTP is $whose", ({ subject, answer }) =>
   Effect.gen(function* () {
-    const { context } = yield* connect([AuthOrchestrationOperateScope], "key");
+    const { context } = yield* connect([AuthOrchestrationOperateScope]);
+    const { address } = Context.get(context, HttpServer.HttpServer);
+    const origin = HttpServer.formatAddress(address);
     const auth = Context.get(context, EnvironmentAuth.EnvironmentAuth);
-    const subjectAfter = Effect.fnUntraced(function* (askedBy: string) {
-      const { credential } = yield* auth.issuePairingCredential({}, undefined, askedBy);
-      const device = { deviceType: "desktop" } as const;
-      yield* auth.exchangeBootstrapCredentialForAccessToken(credential, undefined, device);
-      const sessions = yield* auth.listSessions();
-      return sessions.map(({ subject }) => subject);
+    const asks = yield* auth.issueSession({ subject });
+    const post = (path: string) =>
+      HttpClientRequest.post(`${origin}${path}`).pipe(HttpClientRequest.bearerToken(asks.token));
+    const send = (request: HttpClientRequest.HttpClientRequest) =>
+      Effect.flatMap(HttpClient.execute(request), ({ json }) => json);
+    const wish = HttpClientRequest.bodyJsonUnsafe(post("/api/auth/pairing-token"), {});
+    const link = yield* send(wish);
+    const { credential } = yield* valueIn({ credential: Schema.String })(link);
+    const exchange = HttpClientRequest.bodyUrlParams(post("/oauth/token"), {
+      grant_type: AuthTokenExchangeGrantType,
+      subject_token: credential,
+      subject_token_type: AuthEnvironmentBootstrapTokenType,
+      requested_token_type: AuthAccessTokenType,
     });
-    expect(yield* subjectAfter("cli-issued-session")).toContain("cli-issued-pairing");
-    expect(yield* subjectAfter("cli-issued-pairing")).not.toContain("one-time-token");
-    expect(yield* subjectAfter("desktop-bootstrap")).toContain("one-time-token");
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    const paired = yield* send(exchange);
+    const { access_token: token } = yield* valueIn({ access_token: Schema.String })(paired);
+    const device = yield* openPage({ token }, context);
+    const answered = yield* device.call("merge", { runId: "none", seen: "none" });
+    expect(answered).toMatchObject({
+      cause: [{ error: { message: expect.stringContaining(answer) } }],
+    });
+  }).pipe(Effect.scoped, Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))),
 );

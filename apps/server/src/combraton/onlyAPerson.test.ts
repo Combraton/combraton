@@ -10,8 +10,10 @@ import {
   AuthOrchestrationReadScope,
 } from "@combraton-base/contracts";
 import { calls } from "@combraton/drawing/views";
+import { CombratonServer } from "@combraton/server";
 import { TelegramCalls } from "@combraton/telegram";
 import { expect, it } from "@effect/vitest";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -94,6 +96,25 @@ it.effect("Telegram has no way to them, and none to a merge", () =>
   }).pipe(Effect.provide(layerTelegramCalls.pipe(Layer.provide(layerNoServer)))),
 );
 
+it.live(
+  "an allowed Telegram account is the person: its answer and its Continue reach the server",
+  () =>
+    Effect.gen(function* () {
+      const { context } = yield* connect([AuthOrchestrationReadScope]);
+      const server = Layer.succeed(CombratonServer, Context.get(context, CombratonServer));
+      const calls = layerTelegramCalls.pipe(Layer.provide(server));
+      const telegram = yield* Effect.provide(TelegramCalls, calls);
+      const run = { runId: "none" };
+      const goOn = telegram.continueRun({ ...run, redo: false, note: "" });
+      const answer = { kind: "choose", index: 0 } as const;
+      const answered = telegram.answer({ ...run, requestId: "none", answer });
+      // The server itself looks for the run. A program's key does not come this far.
+      for (const call of [goOn, answered]) {
+        expect((yield* Effect.flip(call)).message).toBe("This run is no longer here.");
+      }
+    }).pipe(Effect.scoped),
+);
+
 it.live.each([
   ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
   ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],
@@ -117,8 +138,10 @@ it("the list names every call of ours, and these are for a person", () => {
   expect(forAPerson.toSorted()).toEqual([
     "allowTelegramAccount",
     "answer",
+    "branchFrom",
     "changeMemory",
     "connectTelegram",
+    "continueRun",
     "decideMemory",
     "keepBranch",
     "merge",
@@ -130,6 +153,8 @@ it("the list names every call of ours, and these are for a person", () => {
 
 it.live.each([
   ["answer", '{"runId":"r","requestId":"q","answer":{"kind":"choose","index":0}}'],
+  ["continueRun", '{"runId":"r","redo":false,"note":"Go on."}'],
+  ["branchFrom", '{"runId":"r","stepId":"s","kind":"branch","note":"Go on.","by":null}'],
   ["merge", '{"runId":"r","seen":"s"}'],
   ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
   ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],

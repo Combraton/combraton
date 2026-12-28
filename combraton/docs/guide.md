@@ -360,8 +360,8 @@ receipt go through Telegram's servers.
 
 ## What only you decide
 
-Some buttons are only for a person: the answer to a question, **Merge**, **Keep as a branch**, **Open a pull
-request**, removing the folder of an old run, saving, confirming, changing or dropping a note, and connecting
+Some buttons are only for a person: the answer to a question, letting a paused run go on
+(**Continue**, **Redo with a note**), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, saving, confirming, changing or dropping a note, and connecting
 Telegram or allowing an account there. The app knows a person by how the window or the phone was connected.
 
 - A key that `combraton auth session issue` makes is for scripts. It can do the rest, but not these. The answer is
