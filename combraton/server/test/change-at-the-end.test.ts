@@ -4,6 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
 import { answers, asks, paused, permission, proved, reviewed, started } from "./examples.ts";
@@ -192,14 +193,26 @@ it.live("keeps the receipt and the end of a merged run when all its events come 
 it.live("begins a second path with whole files, also when the run goes on in that moment", () =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;
+    const seen = [...reviewed, paused("youStopped", "tests")];
+    // The server reads what comes after these only when the test lets it.
+    const isHeard = Deferred.makeUnsafe<void>();
+    const { events } = place.runs;
+    Object.assign(place.runs, {
+      events: (id: string) =>
+        events(id).pipe(
+          Stream.tap(({ number }) =>
+            number > seen.length ? Deferred.await(isHeard) : Effect.void,
+          ),
+        ),
+    });
     const files = { folder: "/runs/1", ref: "before the tests" };
     yield* place.whileOpen(
       Effect.fnUntraced(function* (server) {
         const { workId, runId } = yield* startWork(server);
-        yield* pushAll(place, runId, [...reviewed, paused("youStopped", "tests")]);
+        yield* pushAll(place, runId, seen);
         yield* watchUntil(server, workId, runStateIs("paused"));
         const { save } = place.folders;
-        let isFirst = true;
+        let saves = 0;
         const taken = Deferred.makeUnsafe<unknown>();
         const goesOn: readonly RunEvent[] = [
           { type: "continued", stepId: "tests", redo: false, note: "" },
@@ -218,9 +231,12 @@ it.live("begins a second path with whole files, also when the run goes on in tha
             Effect.andThen(Deferred.succeed(taken, from), Effect.never),
           save: (folder: string) =>
             Effect.suspend(() => {
-              const now = isFirst ? goesOn : [];
-              isFirst = false;
-              return Effect.andThen(pushAll(place, runId, now), save(folder));
+              saves += 1;
+              const first = pushAll(place, runId, goesOn);
+              return Effect.andThen(
+                saves === 1 ? first : Deferred.succeed(isHeard, undefined),
+                save(folder),
+              );
             }),
         });
         const from = { runId, stepId: "review", kind: "branch", note: "", by: null } as const;

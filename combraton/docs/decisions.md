@@ -133,6 +133,7 @@ Until now a run kept the drawing that it began with, and "finished" was the last
 - **Only new problems keep a drawing out.** The answers of the person were filled into it before the run and can hold what a drawing may not. They could not change anything at all if that counted.
 - **Going on after the end is the same run**, with its folder, its log and its receipt, which is made anew at the next end. For the engine it is a new part with its own key, because an engine never opens again what came to its end. The code that the engine replays did not change, so runs of 0.1.0 go on as before.
 - **What was allowed for a run ends with it.** Who goes on days later is asked once more.
+- **A run that others left behind does not go on**: one with a newer run beside it, or whose other path is in the person's folder. Agents would be paid for work that nobody sees or that can never be merged.
 - **After "End the run" nothing goes on.** The person gave it up, and its agents were stopped wherever they were.
 
 ## 28 December 2026: what nobody checked, and what came out
