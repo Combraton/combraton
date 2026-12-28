@@ -3,7 +3,14 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
 import { plainChatWork } from "./plain-chat.ts";
-import { chatToShow, openRequests, plainDrawing, shownRun, withEdits } from "./reading.ts";
+import {
+  chatToShow,
+  openRequests,
+  plainDrawing,
+  shownRun,
+  stepsOfNow,
+  withEdits,
+} from "./reading.ts";
 
 const example = (name: string): WorkView => {
   const work = works.get(name);
@@ -49,6 +56,29 @@ describe("openRequests", () => {
     expect(openRequests(example("permission"))).toBe(1);
     expect(openRequests(example("agent-question"))).toBe(1);
     expect(openRequests(example("running"))).toBe(0);
+  });
+});
+
+describe("stepsOfNow", () => {
+  const idsOf = (run: RunView) => {
+    const { asks, works, ended } = stepsOfNow(run);
+    return [asks, works, ended].map((steps) => steps.map(({ stepId }) => stepId));
+  };
+
+  it("says who asks, in the order in which they asked, and who works beside them", () => {
+    const run = shownRun(example("permission"), null);
+    const [request] = run?.requests ?? [];
+    if (!run || !request) throw new Error("Nothing is asked.");
+    const asking = withSteps(run, {
+      read: { state: "needsYou" },
+      build: { state: "needsYou" },
+      tests: { state: "working" },
+    });
+    const requests = [request, { ...request, requestId: "later", stepId: "read" }];
+    const [asks, works, ended] = idsOf({ ...asking, requests });
+    expect(asks).toEqual([request.stepId, "read"]);
+    expect(works).toEqual(["tests"]);
+    expect(ended).toContain("plan");
   });
 });
 

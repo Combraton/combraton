@@ -42,14 +42,32 @@ export const openRequests = (work: WorkView): number =>
 const latest = (steps: readonly StepView[], time: "startedAt" | "endedAt") =>
   steps.toSorted((a, b) => (a[time] ?? "").localeCompare(b[time] ?? "")).at(-1);
 
-// The chats to go to in one run, the first that is there: whose agent asks, works, or ended last.
-function chatsOfRun({ steps }: RunView) {
-  const begun = steps.filter(({ chatId, startedAt }) => chatId !== null && startedAt !== null);
-  const at = (state: StepView["state"]) => begun.filter((step) => step.state === state);
+/**
+ * Who asks the person, who works and who ended, for every place that leads there. Those that ask
+ * stand in the order in which they asked, the others as in the drawing.
+ */
+export function stepsOfNow({ steps, requests }: Pick<RunView, "steps" | "requests">) {
+  const inTurn = new Map(
+    requests.map(({ stepId }, index) => [stepId, index] as const).toReversed(),
+  );
+  const turnOf = ({ stepId }: StepView) => inTurn.get(stepId) ?? requests.length;
+  const isAsking = ({ state }: StepView) => state === "needsYou";
   return {
-    asks: at("needsYou")[0]?.chatId,
-    works: latest(at("working"), "startedAt")?.chatId,
-    ended: latest(begun, "endedAt")?.chatId,
+    asks: steps.filter(isAsking).toSorted((one, other) => turnOf(one) - turnOf(other)),
+    works: steps.filter(({ state }) => state === "working"),
+    ended: steps.filter((step) => step.state !== "working" && !isAsking(step)),
+  };
+}
+
+// The chats to go to in one run, the first that is there: whose agent asks, works, or ended last.
+function chatsOfRun(run: RunView) {
+  const { asks, works, ended } = stepsOfNow(run);
+  const begun = (steps: readonly StepView[]) =>
+    steps.filter(({ chatId, startedAt }) => chatId !== null && startedAt !== null);
+  return {
+    asks: begun(asks)[0]?.chatId,
+    works: latest(begun(works), "startedAt")?.chatId,
+    ended: latest(begun(ended), "endedAt")?.chatId,
   };
 }
 
