@@ -87,8 +87,9 @@ export const openPullRequest = Effect.fn("openPullRequest")(function* (input: In
     );
   }
   yield* refuseText("description", input.body);
-  const result: PullRequestResult = yield* (yield* Following).oneByOne(workId)(
-    Effect.flatMap(store.run(input.runId), (run) => openNow(run, { ...input, title })),
-  );
+  const result: PullRequestResult = yield* (yield* Following).oneByOne(
+    workId,
+    input.runId,
+  )(Effect.flatMap(store.run(input.runId), (run) => openNow(run, { ...input, title })));
   return result;
 });

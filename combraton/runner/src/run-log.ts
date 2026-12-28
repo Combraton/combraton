@@ -16,12 +16,22 @@ export class RunLog extends Context.Service<
   RunLog,
   {
     readonly read: (runId: string) => Effect.Effect<readonly NumberedRunEvent[], RunnerError>;
-    /** Saves events together, or none of them. `false` means that the run is over already. */
+    /** Saves events together, or none of them. `false` means that they may not follow any more. */
     readonly append: (
       runId: string,
       events: readonly RunEvent[],
     ) => Effect.Effect<boolean, RunnerError>;
-    /** All events from the start, then each new one, until the last. */
+    /**
+     * Reads the events and saves what `decide` makes of them, with nothing in between. `false` means
+     * that nothing was saved: it gave no event, or none may follow any more.
+     */
+    readonly decide: (
+      runId: string,
+      decide: (
+        events: readonly NumberedRunEvent[],
+      ) => Effect.Effect<readonly RunEvent[], RunnerError>,
+    ) => Effect.Effect<boolean, RunnerError>;
+    /** All events from the start, then each new one, until the newest is an end. */
     readonly follow: (runId: string) => Stream.Stream<NumberedRunEvent, RunnerError>;
   }
 >()("@combraton/runner/run-log/RunLog") {}
@@ -34,7 +44,20 @@ const Row = Schema.Struct({
 const readRows = Schema.decodeUnknownEffect(Schema.Array(Row));
 const writeEvent = Schema.encodeEffect(Schema.fromJsonString(RunEvent));
 
-const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
+const isEnd = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
+
+/** Whether the newest event is an end. One that the person went on after was not the last. */
+export const isAtEnd = (events: readonly NumberedRunEvent[]): boolean =>
+  events.slice(-1).some(isEnd);
+
+/** Whether these may be saved after that one: nothing after an end, but "wentOn" after "finished". */
+export const mayFollow = (
+  last: NumberedRunEvent | undefined,
+  events: readonly RunEvent[],
+): boolean =>
+  last === undefined ||
+  !isEnd(last) ||
+  (last.event.type === "finished" && events[0]?.type === "wentOn");
 
 const cannot = (message: string) => (cause: unknown) =>
   new RunnerError({ why: "failed", message, cause });
@@ -59,7 +82,7 @@ const append = Effect.fnUntraced(
     WHERE run_id = ${runId} ORDER BY number DESC LIMIT 1
   `;
     const last = (yield* readRows(newest))[0];
-    if (last !== undefined && isLast(last)) return false;
+    if (!mayFollow(last, events)) return false;
     if (events.length === 0) return true;
     const at = DateTime.formatIso(yield* DateTime.now);
     const texts = yield* Effect.forEach(events, (event) => writeEvent(event));
@@ -88,8 +111,9 @@ const follow = Effect.fnUntraced(function* (changed: PubSub.PubSub<string>, runI
   );
   return Stream.fromEffect(next).pipe(
     Stream.concat(later),
+    // Whole looks, because an end in the middle of one was not the last.
+    Stream.takeUntil(isAtEnd),
     Stream.flattenIterable,
-    Stream.takeUntil(isLast),
   );
 });
 
@@ -108,6 +132,12 @@ export const layerRunLog = Layer.effect(
       append: Effect.fnUntraced(function* (runId, events) {
         const saved = yield* here(append(runId, events));
         yield* PubSub.publish(changed, runId);
+        return saved;
+      }, oneByOne),
+      decide: Effect.fnUntraced(function* (runId, decide) {
+        const events = yield* decide(yield* here(readAfter(runId, 0)));
+        const saved = events.length > 0 && (yield* here(append(runId, events)));
+        if (saved) yield* PubSub.publish(changed, runId);
         return saved;
       }, oneByOne),
       follow: (runId) => Stream.unwrap(follow(changed, runId)).pipe(Stream.provideContext(context)),

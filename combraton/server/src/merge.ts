@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { Chats } from "./chats.ts";
 import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
+import { untilRead } from "./going-on.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
@@ -18,6 +19,7 @@ import type { RunRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 import { runView } from "./view.ts";
 
 /** A path that may still change its files by itself has nothing to take yet. */
@@ -57,12 +59,9 @@ export const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
   }
 });
 
-/** A path that can go into the person's folder, looked at now. */
-const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
+/** Only one of two paths can go into the person's folder. Refuses this one when it is the other. */
+export const refuseOtherMerged = Effect.fnUntraced(function* (run: RunRecord) {
   const other = otherPathOf(run, yield* (yield* Store).runsOf(run.workId));
-  if (run.mergedAt !== null) {
-    return yield* notNow("This path is in your folder already.", "Look at your files there.");
-  }
   if (other !== undefined && other.mergedAt !== null) {
     return yield* notNow(
       `${capital(thePath[other.path])} is in your folder already, so this one cannot go there too.`,
@@ -70,6 +69,15 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
     );
   }
   if (other?.seen.merging) return yield* mayBeMerged(other.path);
+});
+
+/** A path that can go into the person's folder, looked at now. */
+const mergeable = Effect.fnUntraced(function* (saved: RunRecord) {
+  const run = yield* readEnd(saved);
+  if (run.mergedAt !== null) {
+    return yield* notNow("This path is in your folder already.", "Look at your files there.");
+  }
+  yield* refuseOtherMerged(run);
   if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
     return yield* notNow(
@@ -132,6 +140,7 @@ const unmark = Effect.fnUntraced(
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
   const { workId, folder, seen } = run;
+  yield* untilRead(workId, runId);
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
     yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
@@ -200,7 +209,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (toMergeOf(path).state !== input.seen) return { result: "notSeen" } as const;
     return yield* live.whileMerging(run)(bringOver(path, folder));
   });
-  const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
+  const result: MergeResult = yield* (yield* Following).oneByOne(workId, input.runId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click
   // tries it again, and until then `continueRun` refuses.
   if (result.result === "merged") {

@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
 import { shortFolder } from "./permissions-view.ts";
+import { planLineOf } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { notesNow, notesOf } from "./step-notes.ts";
@@ -154,6 +155,9 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
       return pausedOf(event);
     case "continued":
       return { type: "continued", stepId: event.stepId, redo: event.redo, note: event.note };
+    case "planChanged":
+    case "wentOn":
+      return planLineOf(place.run, [...place.before, { number: 0, at: place.at, event }]);
     case "ended":
       return { type: "ended" };
     default:

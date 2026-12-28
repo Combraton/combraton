@@ -13,6 +13,7 @@ import {
   closeRequests,
   permissionAnswered,
 } from "./happen-asks.ts";
+import { planChanged } from "./plan-changes.ts";
 import {
   change,
   countFromStart,
@@ -191,6 +192,13 @@ function warn(progress: Progress, stepId: string, sentence: string) {
   change(progress, stepId, { warning: before ? `${before} ${sentence}` : sentence });
 }
 
+function agentRestarted(progress: Progress, event: EventOf<"agentRestarted">) {
+  const { stepId, chatId, worksWith } = event;
+  change(progress, stepId, { chatId });
+  noteWorksWith(progress, stepId, worksWith);
+  warn(progress, stepId, "The agent stopped halfway and was started again.");
+}
+
 /** Takes in one more event. */
 export function happen(progress: Progress, { at, event }: NumberedRunEvent): void {
   switch (event.type) {
@@ -223,9 +231,7 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
     case "sentBack":
       return sentBack(progress, event);
     case "agentRestarted":
-      change(progress, event.stepId, { chatId: event.chatId });
-      noteWorksWith(progress, event.stepId, event.worksWith);
-      return warn(progress, event.stepId, "The agent stopped halfway and was started again.");
+      return agentRestarted(progress, event);
     case "changesUndone": {
       const what = `What it changed was undone: ${fileNames(event.files)}.`;
       return warn(progress, event.stepId, `It may only read. ${what}`);
@@ -234,6 +240,9 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return paused(progress, event, at);
     case "continued":
       return continued(progress, event);
+    case "planChanged":
+    case "wentOn":
+      return planChanged(progress, event);
     case "finished":
       return close(progress, "done", at);
     case "ended":

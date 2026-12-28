@@ -1,12 +1,14 @@
 // What the person wrote for a run, worked out each time that somebody is told of it. No copy is kept,
 // because they can take a word back in many places, also long after the run.
 import type { Said, WordsOfRun } from "@combraton/memory";
-import { type NumberedRunEvent, readHistory, RunLog } from "@combraton/runner";
+import { type NumberedRunEvent, readHistory } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
 import { Chats, type SaidInChat } from "./chats.ts";
+import { notNow } from "./errors.ts";
 import { wholeQuote } from "./persons-words.ts";
+import { readLog } from "./read-log.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -89,9 +91,12 @@ const readWork = Effect.fnUntraced(function* (workId: string) {
   const store = yield* Store;
   const chats = yield* Chats;
   const { written } = yield* store.work(workId);
-  const log = yield* RunLog;
-  const runs = yield* Effect.forEach(yield* store.runsOf(workId), (run) =>
-    Effect.map(log.read(run.runId), (events) => ({ run, events })),
+  const saved = yield* store.runsOf(workId);
+  // What the person said there may be in a log that nobody can read, so nothing here is sure.
+  if (saved.some(({ seen }) => seen.endedUnread))
+    return yield* notNow("The log of a run is missing.");
+  const runs = yield* Effect.forEach(saved, (run) =>
+    Effect.map(readLog(run.runId), (events) => ({ run, events })),
   );
   const known = runs.flatMap(({ events }) => chatsIn(events));
   const chatIds = new Set([...(yield* store.chatsOf(workId)), ...known]);

@@ -6,6 +6,7 @@ import { Chats } from "./chats.ts";
 import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
+import { untilRead } from "./going-on.ts";
 import { refuseAtWork, refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
@@ -14,6 +15,7 @@ import type { RunRecord, WorkRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
 import { chatsIn } from "./run-past.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 
 const MOST_LETTERS = 60_000;
 
@@ -71,7 +73,8 @@ const ofChats = Effect.fnUntraced(function* (
 export const nameOfAll = (parts: readonly unknown[]): string => JSON.stringify(parts);
 
 /** Everything about the branch of a path as it is now. */
-export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord) {
+export const lookAtBranch = Effect.fn("lookAtBranch")(function* (saved: RunRecord) {
+  const run = yield* readEnd(saved);
   const folder = yield* restingFolder(run);
   const projectFolder = yield* projectFolderOf(run.plan.projectId);
   const look = yield* lookAndKeep(run, folder);
@@ -119,7 +122,9 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
 
 /** What "Keep as a branch" would make now. */
 export const toBranch = Effect.fn("toBranch")(function* ({ runId }: { readonly runId: string }) {
-  return (yield* lookAtBranch(yield* (yield* Store).run(runId))).view;
+  const store = yield* Store;
+  yield* untilRead((yield* store.run(runId)).workId, runId);
+  return (yield* lookAtBranch(yield* store.run(runId))).view;
 });
 
 /** Refuses words that are missing, or more than git and a service take. */
@@ -155,6 +160,6 @@ export const keepBranch = Effect.fn("keepBranch")(function* (input: {
       .pipe(Effect.catchTags({ RunnerError: fromRunner }));
     return kept.result === "kept" ? ({ result: "kept", branch } as const) : kept;
   });
-  const result: BranchResult = yield* (yield* Following).oneByOne(workId)(one);
+  const result: BranchResult = yield* (yield* Following).oneByOne(workId, input.runId)(one);
   return result;
 });

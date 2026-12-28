@@ -4,25 +4,8 @@ import * as NodeFS from "node:fs";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  CommandEnvironment,
-  DrawingRuns,
-  layerDrawingRuns,
-  layerNoMemory,
-  layerRunWork,
-  type NumberedRunEvent,
-  RunEngine,
-  type RunEvent,
-  RunInput,
-  RunWork,
-  type StartStep,
-} from "@combraton/runner";
-import {
-  layerFakeRunFolders,
-  layerFakeStepRunner,
-  layerRunLogInMemory,
-  makeShared,
-} from "@combraton/runner/testing";
+import { DrawingRuns, RunEngine, RunWork } from "@combraton/runner";
+import { makeShared } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
@@ -32,66 +15,10 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Path from "effect/Path";
-import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import * as Stream from "effect/Stream";
 
-import { layerFromPath } from "../persistence/Sqlite.ts";
-import { DRAWING_VERSION, layerDrawingEngine } from "./drawingWorkflow.ts";
-
-const readInput = Schema.decodeUnknownEffect(Schema.fromJsonString(RunInput));
-
-/** A run as version 1 saved it. It must always be readable, so never change this text. */
-const savedByVersion1 = `{"runId":"run-1","projectId":"project-1","projectFolder":"/a project é","folder":"/runs/run-1","goal":"Tidy the list","workflow":{"format":"combraton.workflow/1","name":"Build and ask","summary":"Builds and asks","useWhen":"","blanks":[],"steps":[{"id":"build","name":"Build","after":[],"kind":"agent","agent":"claude","model":"claude-haiku-5-5","brief":"Build it","gives":"The list","files":"changes"},{"id":"ask","name":"Ask","after":["build"],"kind":"question","question":"Good?","answers":[{"say":"Yes","then":"continue"},{"say":"No","then":"end"}]}],"loops":[]},"reused":[],"note":{"stepIds":["build"],"text":"Mind the owl"},"continueChats":[]}`;
-
-const makeApp = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const parent = yield* fs.makeTempDirectoryScoped({ prefix: "an engine é " });
-  const folder = path.join(parent, "a run");
-  yield* fs.makeDirectory(folder);
-  const saved = new Map<string, readonly NumberedRunEvent[]>();
-  const started: StartStep[] = [];
-  const release = Deferred.makeUnsafe<void>();
-  // The chats outlive the engine here, as they do in the app.
-  const chats = yield* Layer.build(
-    layerFakeStepRunner((step) => {
-      started.push(step);
-      return Effect.as(Deferred.await(release), { result: "Built it" });
-    }),
-  );
-  const layer = layerDrawingRuns.pipe(
-    Layer.provide(layerDrawingEngine),
-    Layer.provide(layerRunWork),
-    Layer.provide([
-      Layer.succeedContext(chats),
-      layerRunLogInMemory(saved),
-      layerFakeRunFolders,
-      layerNoMemory,
-      Layer.succeed(CommandEnvironment, { current: Effect.succeed({}) }),
-      layerFromPath(path.join(parent, "runs.sqlite")),
-    ]),
-    Layer.provide(NodeCrypto.layer),
-    Layer.fresh,
-  );
-  const input = { ...(yield* readInput(savedByVersion1)), folder };
-  const events = () => (saved.get(input.runId) ?? []).map(({ event }) => event);
-  const until = Effect.fnUntraced(function* (type: RunEvent["type"]) {
-    const runs = yield* DrawingRuns;
-    yield* runs.events(input.runId).pipe(
-      Stream.takeUntil(({ event }) => event.type === type),
-      Stream.runDrain,
-    );
-  });
-  const engineWith = (work: Layer.Layer<RunWork>) =>
-    layerDrawingEngine.pipe(
-      Layer.provide([work, layerFromPath(":memory:")]),
-      Layer.provide(NodeCrypto.layer),
-      Layer.fresh,
-    );
-  return { input, layer, engineWith, events, until, started, release };
-});
+import { DRAWING_VERSION } from "./drawingWorkflow.ts";
+import { makeApp, readInput, savedByVersion1 } from "./drawingWorkflowTestkit.ts";
 
 describe("a drawing in the engine", () => {
   it.live("goes on after a restart with the agent that works and with an open question", () =>

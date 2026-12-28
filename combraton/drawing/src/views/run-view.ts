@@ -254,5 +254,9 @@ export const RunView = Schema.Struct({
   folderRemoved: Schema.optionalKey(Schema.Boolean),
   /** The goal that it was given, where that is another one than the goal of the work now. */
   goal: Schema.optionalKey(Schema.String),
+  /** The number of the drawing of now, which a change of it has to name. Missing in an older view. */
+  plan: Schema.optionalKey(Schema.Int),
+  /** The steps that have begun, so nobody can change them any more. */
+  begun: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type RunView = typeof RunView.Type;

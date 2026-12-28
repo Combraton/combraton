@@ -7,6 +7,7 @@ import { Live } from "./live.ts";
 import { type Look, lookAt } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
 import { notProved, type Past } from "./not-proved.ts";
+import { planLines } from "./plan-changes.ts";
 import { proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import {
@@ -20,6 +21,7 @@ import {
 import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
+import { nobodyKnows } from "./words.ts";
 
 const costOf = (rounds: readonly EndedRound[]) => {
   const known = rounds.flatMap(({ end }) => (end.cost === null ? [] : [end.cost]));
@@ -69,7 +71,8 @@ export function receiptOf(
     asked: run.plan.goal,
     done: steps
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
-      .map(({ step, view: { line } }) => ({ name: step.name, line })),
+      .map(({ step, view: { line } }) => ({ name: step.name, line }))
+      .concat(planLines(run, events)),
     proved: steps.flatMap(({ step, view: { proved, line, warning } }) =>
       step.kind === "check" && proved
         ? [
@@ -81,7 +84,8 @@ export function receiptOf(
           ]
         : [],
     ),
-    notProved: notProved(past, older),
+    // Without its log, the steps say nothing true.
+    notProved: run.seen.endedUnread ? [nobodyKnows] : notProved(past, older),
     ...allowedIn(view),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
@@ -143,11 +147,14 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
 const keep = Effect.fn("keep")(function* (
   found: Pick<Look, "run" | "events">,
   receipt: Receipt | null,
+  isFirst = false,
 ) {
   const { runId, workId, seen } = found.run;
   yield* (yield* Store).changeRun(runId, (run) => {
     // It may have gone on since somebody looked.
     if (run.mergedAt !== null || run.eventsSeen !== found.run.eventsSeen) return run;
+    // Whoever kept one meanwhile has looked later.
+    if (isFirst && run.receipt !== null) return run;
     const changed = { ...run, receipt, seen: { ...run.seen, now: seen.now } };
     return { ...changed, view: runView(changed, found.events) };
   });
@@ -185,7 +192,7 @@ export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, f
 export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
   const { receipt: made, ...found } = yield* makeReceipt(yield* (yield* Store).run(runId));
   yield* keepNotes(runId, found.events);
-  yield* keep(found, made);
+  yield* keep(found, made, true);
   return made;
 });
 

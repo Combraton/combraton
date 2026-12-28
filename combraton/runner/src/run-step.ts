@@ -7,33 +7,23 @@ import * as Random from "effect/Random";
 import { stoppedEnd } from "./answer.ts";
 import { keyOf, type Shared } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
-import { RunnerError } from "./errors.ts";
+import type { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
 import { newTexts, notesLeftOut } from "./given.ts";
-import { readHistory, type RunHistory, type StepHistory } from "./history.ts";
-import type { RunEvent } from "./run-events.ts";
+import { readHistory, type StepHistory } from "./history.ts";
 import { RunLog } from "./run-log.ts";
-import type { RunInput } from "./runs.ts";
 import { withWords } from "./said.ts";
+import { type Found, NotAnyMore, saveDecided } from "./save-move.ts";
 import { type PersonSaid, type StepEnd, StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
-export const pauseFor = (
-  stepId: string,
-  error: RunnerError,
-): Extract<RunEvent, { type: "paused" }> => ({
-  type: "paused",
-  stepId,
-  why: troubleOf(error),
-  text: error.message,
-});
+export const pauseFor = (stepId: string, error: RunnerError) =>
+  ({ type: "paused", stepId, why: troubleOf(error), text: error.message }) as const;
 
 /** An agent's step in the run it belongs to. */
-interface Place {
-  readonly input: RunInput;
-  readonly history: RunHistory;
+interface Place extends Found {
   readonly step: AgentStep | ReviewStep;
   /** The files before the step. */
   readonly filesBefore: FilePoint;
@@ -67,12 +57,12 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const about = { stepId: step.id, round };
+  const starting = { type: "stepStarting", ...about, again, filesBefore, chatId } as const;
+  // The second agent goes on with a round that has begun, so a changed drawing is nothing to it.
   const announced =
     isAnnounced(place, how) ||
-    (yield* log.append(runId, [{ type: "stepStarting", ...about, again, filesBefore, chatId }]));
-  if (!announced) {
-    return yield* new RunnerError({ why: "notNow", message: "This run is over." });
-  }
+    (yield* again ? log.append(runId, [starting]) : saveDecided(place, starting));
+  if (!announced) return yield* new NotAnyMore();
   const handle = yield* runner.startStep({
     key: keyOf(runId, step.id, round, again),
     projectId,
@@ -97,10 +87,13 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   return handle;
 });
 
-const newChatIfGone = <A, R>(goOn: Effect.Effect<A, RunnerError, R>, inNew: typeof goOn) =>
+const newChatIfGone = <A, R>(
+  goOn: Effect.Effect<A, RunnerError | NotAnyMore, R>,
+  inNew: typeof goOn,
+) =>
   Effect.catchIf(
     goOn,
-    ({ why }) => why === "notFound",
+    (error) => error._tag === "RunnerError" && error.why === "notFound",
     () => inNew,
   );
 
@@ -175,13 +168,13 @@ const briefAfterCrash = Effect.fnUntraced(function* (
   earlier: readonly PersonSaid[],
 ) {
   if (earlier.length === 0) return brief;
-  const { input, step } = place;
+  const { begin, input, step } = place;
   const events = yield* (yield* RunLog).read(input.runId);
   // Why the round began can be read only from what was before it.
   const start = events.findLastIndex(
     ({ event }) => event.type === "stepStarted" && event.stepId === step.id,
   );
-  const history = readHistory(input, events.slice(0, start));
+  const history = readHistory(begin, events.slice(0, start));
   const said = earlier.reduce((all, words) => withWords(all, words, [step.id]), history.said);
   const key = keyOf(input.runId, step.id, round, true);
   return yield* makeBrief({ ...place, history: { ...history, said } }, round, key);

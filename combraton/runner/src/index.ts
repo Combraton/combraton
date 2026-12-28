@@ -1,7 +1,7 @@
 export * from "./answer.ts";
 export { agentsLeftAtWork, keyOf } from "./at-work.ts";
 export { START_POINT } from "./brief.ts";
-export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
+export { layerDrawingRuns } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
 export { givenParts, notesLeftOut } from "./given.ts";
@@ -11,7 +11,9 @@ export { CommandEnvironment, MOST_OUTPUT } from "./run-check.ts";
 export { type OneByOne, oneByOne } from "./one-by-one.ts";
 export { asOneLine, NOT_ONE_LINE, notKnown } from "./one-line.ts";
 export { allowedForRun, isSameCommand, looksTheSame } from "./permissions.ts";
+export { hasBegun, withPlan } from "./plan.ts";
 export * from "./run-drawing.ts";
+export { RunEngine } from "./run-engine.ts";
 export * from "./run-events.ts";
 export { layerRunLog, RunLog } from "./run-log.ts";
 export { answerAt } from "./said.ts";
