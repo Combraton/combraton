@@ -1,4 +1,5 @@
 // What the end of a run says about the person's own folder, above the drawing.
+import { noFileChanged } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
 import { thePath } from "../receipt/words.ts";
@@ -22,7 +23,7 @@ export function folderSentence(
   if (run.mergedAt !== null) return "Merged into your folder.";
   if (run.state !== "done") return null;
   if (files === undefined) return null;
-  if (files.length === 0) return "Finished. No file was changed.";
+  if (files.length === 0) return `Finished. ${noFileChanged}`;
   // After the other path went there, this one never can.
   const taken = runs.find((one) => one.mergedAt !== null);
   if (!taken) return run.folderRemoved ? folderGone : notInFolder;

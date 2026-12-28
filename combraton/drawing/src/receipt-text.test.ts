@@ -44,6 +44,10 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
       milliseconds: 5_000,
     });
     expect(text).toContain("Done\nNothing.\n");
+    // What an agent made elsewhere is not known here, so this speaks of one folder.
+    expect(receiptText({ ...receipt, files: [] })).toContain(
+      "- No file was changed in this project's folder.\n",
+    );
     expect(text).toContain("Proved\nNothing. No command checked the result.\n");
     expect(text).toContain("Not proved\nNo command checked this work.\n");
     expect(text).toContain("Decisions\nNone.\n");

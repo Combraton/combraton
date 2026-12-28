@@ -31,6 +31,8 @@ export type Move =
       readonly verdict?: "approved" | "sendBack";
       readonly mustChange?: string;
       readonly notes?: readonly Note[];
+      readonly notChecked?: readonly string[];
+      readonly made?: readonly { readonly path: string; readonly what: string }[];
     };
 
 /**
@@ -100,9 +102,9 @@ function runCommand(command: string, folder: string) {
 }
 
 async function handIn(move: Extract<Move, { do: "handIn" }>, voice: Voice, server: McpServer) {
-  const { result, verdict, mustChange = "", notes = [] } = move;
+  const { result, verdict, mustChange = "", notes = [], notChecked = [], made = [] } = move;
   const review = verdict === undefined ? {} : { verdict, mustChange };
-  const input = { json: JSON.stringify({ result, notes, ...review }) };
+  const input = { json: JSON.stringify({ result, notes, notChecked, made, ...review }) };
   const name = "combraton_submit_output";
   const answered = voice.tool(name, input);
   answered(await callTool(server, name, input));
