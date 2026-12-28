@@ -5,11 +5,20 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { followRun } from "../src/follow-run.ts";
+import { closedInBetween, wentOn, withoutLog } from "./closed-in-between.ts";
 import { runRecord, workflow, workRecord } from "./examples.ts";
 import { firstRun, givenUp, onServer, pushWithFiles, untilRunIs } from "./more-runs.ts";
 import { change, more, takeChanges, withLint } from "./plans.ts";
 import { lastStart } from "./second-path.ts";
-import { goal, makeTestPlace, projectId, setup, startWork, watchUntil } from "./testkit.ts";
+import {
+  goal,
+  makeTestPlace,
+  projectId,
+  runStateIs,
+  setup,
+  startWork,
+  watchUntil,
+} from "./testkit.ts";
 
 /** The small drawing with a blank in its first step, and one in the command. */
 const withBlanks: Workflow = {
@@ -58,6 +67,31 @@ describe("the drawing of a work whose run was changed", () => {
       );
       const now = yield* place.whileOpen((server) => watchUntil(server, workId, () => true));
       expect(now).toMatchObject({ version: 2, workflow: more });
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("stays when a newer run is there by the time the change is read", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const { workId, runId } = yield* closedInBetween(place, true);
+      yield* place.runner.push(runId, wentOn);
+      const putBack = withoutLog(place, runId);
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          yield* watchUntil(server, workId, runStateIs("paused"));
+          yield* server.endRun({ runId });
+          yield* server.runAgain({ workId, seen: 1 });
+          putBack();
+          // Asking for the files of the old one reads its log.
+          yield* Effect.exit(server.toBranch({ runId }));
+          const old = (yield* server.showRun({ runId })).runs[0];
+          expect(old?.workflow).toEqual(more);
+          expect(yield* watchUntil(server, workId, () => true)).toMatchObject({
+            version: 1,
+            workflow,
+          });
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

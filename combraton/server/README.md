@@ -50,7 +50,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   without the person's words. When they changed it by hand, nobody can tell which of their older words still hold, so none is quoted.
 - **The drawing of the work goes along with the one of its run** (`follow-run.ts`), or "Run it again" would take an older one than the
   person sees. It keeps its blanks where nobody changed a step, and gets a new number, so a page that still shows the old one
-  cannot start it. When the person has drawn something else for the next run meanwhile, that one stays.
+  cannot start it. When the person has drawn something else for the next run meanwhile, or a newer run is there, it stays.
 - **A change that is saved holds**, also when the run cannot start after it. The answer then says so, and to press Continue.
 - **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
   runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes

@@ -56,6 +56,10 @@ export const sourceIdOf = ({
 export const numberedRuns = (runs: readonly RunRecord[]) =>
   runs.filter(({ path }) => path === "first").map((run, place) => ({ run, number: place + 1 }));
 
+/** Whether this is a path of the newest run of its work. `runs` are all of that work. */
+export const isOfNewest = (run: RunRecord, runs: readonly RunRecord[]) =>
+  runs.findLast(({ path }) => path === "first")?.runId === (run.branchedFrom?.runId ?? run.runId);
+
 /** The other path of the same piece of work. One that was ended before it had a folder is none. */
 export const otherPathOf = (run: RunRecord, runs: readonly RunRecord[]) =>
   runs.find(

@@ -6,6 +6,7 @@ import { Chats } from "./chats.ts";
 import { countWhileAsking } from "./files-while-asking.ts";
 import { followRun } from "./follow-run.ts";
 import { Live } from "./live.ts";
+import { isOfNewest } from "./new-run.ts";
 import { isPlanEvent, takePlan } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
@@ -75,9 +76,10 @@ export const drawAnew = Effect.fnUntraced(function* (
   { event, at }: NumberedRunEvent,
 ) {
   if (!isPlanEvent(event)) return;
-  yield* (yield* Store).changeWork(run.workId, (work) =>
-    Effect.succeed(followRun(work, run, event, at)),
-  );
+  const store = yield* Store;
+  // The log of an older run can be read late. The person has begun another one from this drawing then.
+  if (!isOfNewest(run, yield* store.runsOf(run.workId))) return;
+  yield* store.changeWork(run.workId, (work) => Effect.succeed(followRun(work, run, event, at)));
 });
 
 /** Saves what a run is after the newest of its events, and tells the pages. */

@@ -9,6 +9,7 @@ import { fromRunner, mayBeMerged, notNow, runItAgain } from "./errors.ts";
 import { refuseOtherMerged } from "./family.ts";
 import { Following } from "./following.ts";
 import { checkModels } from "./models.ts";
+import { isOfNewest } from "./new-run.ts";
 import { planOf } from "./plan-changes.ts";
 import { inputOf, type RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
@@ -17,10 +18,7 @@ import { Store } from "./store.ts";
 
 /** Refuses a run that others have left behind: what it does now could never be merged, or be seen. */
 const refuseLeftBehind = Effect.fnUntraced(function* (run: RunRecord) {
-  const newest = (yield* (yield* Store).runsOf(run.workId)).findLast(
-    ({ path }) => path === "first",
-  );
-  if (newest?.runId !== (run.branchedFrom?.runId ?? run.runId)) {
+  if (!isOfNewest(run, yield* (yield* Store).runsOf(run.workId))) {
     return yield* notNow(
       "There is a newer run of this work.",
       "Change that one, or press “Start from a step” to go on from this one in a new run.",
