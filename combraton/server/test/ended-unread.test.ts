@@ -57,8 +57,7 @@ describe("a run that is ended while its log cannot be read", () => {
       withoutLog(place, work.runId, answer);
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
-          const { runs } = yield* endUnread(server, work);
-          // From now on nobody waits for that log again.
+          yield* watchUntil(server, work.workId, runStateIs("paused"));
           const { read } = place.log;
           const asked: string[] = [];
           Object.assign(place.log, {
@@ -68,6 +67,7 @@ describe("a run that is ended while its log cannot be read", () => {
                 read(id),
               ),
           });
+          const { runs } = yield* endUnread(server, work);
           expect(runs[0]).toMatchObject({
             now: "You ended this run. Its log cannot be read, so nobody knows how far it came.",
             pause: null,
@@ -78,7 +78,8 @@ describe("a run that is ended while its log cannot be read", () => {
           yield* server.archiveWork({ workId: work.workId, archived: false });
           const next = yield* server.startRun({ workId: work.workId, seen: 1 });
           expect(next.runId).not.toBe(work.runId);
-          expect(asked).not.toContain(work.runId);
+          // Asked once, for the end. The person never waits for it again.
+          expect(asked.filter((id) => id === work.runId)).toHaveLength(1);
         }),
       );
     }).pipe(Effect.scoped),
