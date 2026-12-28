@@ -220,9 +220,14 @@ it.live("goes on with the other runs when one cannot be launched", () =>
 );
 
 it.live.each([
-  { name: "at its pause", unseen: [] },
-  { name: "at work that the server had not heard of", unseen: [started("tests")] },
-])("gives a second path to a run that was ended after a trouble, $name", ({ unseen }) =>
+  { name: "ended at its pause", unseen: [], isEnded: true },
+  { name: "ended at work not heard of", unseen: [started("tests")], isEnded: true },
+  {
+    name: "still at a pause not heard of",
+    unseen: [paused("youStopped", "tests")],
+    isEnded: false,
+  },
+])("gives a second path to a run after a trouble, $name", ({ unseen, isEnded }) =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;
     const { workId, runId } = yield* place.whileOpen(
@@ -242,7 +247,7 @@ it.live.each([
       Effect.fnUntraced(function* (server) {
         yield* watchUntil(server, workId, ({ runs }) => runs[0]?.pause?.text === lost.message);
         yield* pushAll(place, runId, unseen);
-        yield* server.endRun({ runId });
+        if (isEnded) yield* server.endRun({ runId });
         Object.assign(place.runs, { start });
         const from = { runId, stepId: "review", kind: "branch", note: "", by: null } as const;
         const second = yield* server.branchFrom(from);

@@ -30,12 +30,50 @@ const asksInLint: RunEvent = { ...permission, stepId: "lint", chatId: "chat-lint
 const savedRun = ({ database }: TestPlace) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    const rows = yield* sql`SELECT receipt_json, ended_at, events_seen FROM runs`;
+    const rows = yield* sql`SELECT receipt_json, ended_at, events_seen, trouble_json FROM runs`;
     return rows[0];
   }).pipe(Effect.provide(layerDatabase(database), { local: true }));
 
 const untilEnded = (place: TestPlace) =>
   Effect.repeat(savedRun(place), { until: (run) => run?.ended_at != null }).pipe(Effect.orDie);
+
+describe("the receipt of a run that is over", () => {
+  it.live("is made without anybody asking for it", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { runId } = yield* startWork(server);
+          yield* pushAll(place, runId, [...toTheLast, end]);
+          yield* Effect.repeat(savedRun(place), { until: (run) => run?.receipt_json != null });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("is no trouble of the run when it cannot be made", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const isAsked = yield* Deferred.make<void>();
+      const breaksOff = Effect.andThen(
+        Deferred.succeed(isAsked, undefined),
+        Effect.die(new Error("a bug")),
+      );
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId, runId } = yield* startWork(server);
+          yield* pushAll(place, runId, reviewed);
+          yield* watchUntil(server, workId, ({ runs }) => runs[0]?.steps[1]?.state === "done");
+          Object.assign(place.folders, { changes: () => breaksOff });
+          yield* pushAll(place, runId, [end]);
+          yield* Deferred.await(isAsked);
+          const later = yield* Effect.replicateEffect(savedRun(place), 20);
+          expect(later.at(-1)).toMatchObject({ trouble_json: null, receipt_json: null });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+});
 
 /** What nobody may do with a run that goes on, and what the person must see and can do. */
 const isOpen = Effect.fnUntraced(function* (place: TestPlace, server: Handlers, runId: string) {
