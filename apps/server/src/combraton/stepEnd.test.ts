@@ -1,5 +1,9 @@
 // What the person reads when an agent ends in trouble.
-import { ProviderDriverKind, ProviderSessionId } from "@combraton-base/contracts";
+import {
+  type OrchestrationV2Run,
+  ProviderDriverKind,
+  ProviderSessionId,
+} from "@combraton-base/contracts";
 import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import { ProviderAdapterEventStreamError } from "@combraton-base/provider-core/server/ProviderAdapter";
 import { describe, expect, it } from "@effect/vitest";
@@ -7,6 +11,7 @@ import { CodexAppServerProcessExitedError } from "effect-codex-app-server/errors
 import { AcpProcessExitedError, AcpRequestError } from "effect-acp/errors";
 import * as Effect from "effect/Effect";
 
+import { answerSchema, kindOf } from "./stepEnd.ts";
 import { doStep, step, withTurns } from "./stepRunnerTestkit.ts";
 
 const streamClosed = new ProviderAdapterEventStreamError({
@@ -15,6 +20,46 @@ const streamClosed = new ProviderAdapterEventStreamError({
 });
 const signIn = new AcpRequestError({ code: -32000, errorMessage: "auth" });
 const noAccess = new AcpProcessExitedError({ code: 1, stderr: "EPERM: operation not permitted" });
+
+describe("what an agent is asked to hand back", () => {
+  it("has a normal field for what it did not check", () => {
+    for (const kind of ["agent", "review"] as const) {
+      const schema = answerSchema(kind);
+      expect(schema.required).toContain("notChecked");
+      expect(JSON.stringify(schema)).toContain("What you could not look at or check");
+    }
+  });
+
+  // Whether a step was a review is read from the schema that it was given.
+  it("names a verdict only for a review", () => {
+    const kindIn = (kind: "agent" | "review") =>
+      kindOf({ outputSchema: answerSchema(kind) } as OrchestrationV2Run);
+    expect([kindIn("agent"), kindIn("review")]).toEqual(["agent", "review"]);
+  });
+
+  it.live("comes back as the end of the step", () =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) =>
+          handBack(chatId, {
+            result: "Looked at two files",
+            notes: [],
+            notChecked: ["The queue was not reachable"],
+            verdict: "approved",
+            mustChange: "",
+          }).pipe(Effect.as({ said: "Fine." })),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder, { kind: "review", files: "reads" }));
+        expect(end).toMatchObject({
+          outcome: "done",
+          verdict: "approved",
+          notChecked: ["The queue was not reachable"],
+        });
+      }),
+    ),
+  );
+});
 
 describe("trouble", () => {
   // The words are what each agent really says.

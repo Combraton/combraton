@@ -36,6 +36,8 @@ export const StepView = Schema.Struct({
   doing: Schema.optionalKey(Schema.String),
   /** How many files it changed in this round, once it ended or asks something. Missing: none, or not known. */
   changedFiles: Schema.optionalKey(Schema.Int),
+  /** What its agent did not look at or check, in its own words. Missing: nothing, or nobody asked it. */
+  notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type StepView = typeof StepView.Type;
 

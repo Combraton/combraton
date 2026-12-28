@@ -220,10 +220,11 @@ const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
     `# What to hand back`,
     `Hand on: ${step.gives}`,
     `"result" is the one line on your card: what came out, in at most 12 plain words.`,
+    `"notChecked" is what you could not look at or check yourself, one plain sentence each. The person reads it as it stands, so it is empty only when you looked at all that your step is about.`,
   ];
   if (step.kind === "review") {
     texts.push(
-      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
+      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it. That you could not look at something is no reason alone to send work back: name it in "notChecked".`,
     );
   }
   return texts.join("\n");

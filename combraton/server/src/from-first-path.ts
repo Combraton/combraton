@@ -1,6 +1,12 @@
 // What a second path is told of the steps that it takes over from the first one.
 import type { Step } from "@combraton/drawing";
-import { answerAt, type NumberedRunEvent, type ReusedStep, type RunEvent } from "@combraton/runner";
+import {
+  answerAt,
+  besideResult,
+  type NumberedRunEvent,
+  type ReusedStep,
+  type RunEvent,
+} from "@combraton/runner";
 
 import type { Progress } from "./progress.ts";
 import type { RunPlan } from "./records.ts";
@@ -32,8 +38,8 @@ const resultOf = (step: Step, events: readonly NumberedRunEvent[]) => {
   }
   const end = lastOf(events, "stepEnded", step.id)?.end;
   if (end === undefined) return { result: "", said: "" };
-  const change = end.mustChange === null ? "" : `Wants changed: ${end.mustChange}`;
-  return { result: end.result, said: lines(change, end.said === end.result ? "" : end.said) };
+  const said = lines(besideResult(end), end.said === end.result ? "" : end.said);
+  return { result: end.result, said };
 };
 
 /** The results that a second path hands on. A step that the first one took from a chat stays so. */

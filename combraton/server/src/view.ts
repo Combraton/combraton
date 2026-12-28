@@ -9,7 +9,7 @@ import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
-import { nowSentence, waitingLine, workingLine } from "./words.ts";
+import { approvedLine, nowSentence, waitingLine, workingLine } from "./words.ts";
 
 /** What of a saved run its view is made from. */
 export type RunFacts = Pick<
@@ -33,6 +33,13 @@ const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["acti
   return stepId === null ? ["continue", "end"] : ["continue", "redo", "end"];
 };
 
+const lastEndOf = (events: readonly NumberedRunEvent[], stepId: string) =>
+  events
+    .flatMap(({ number, event }) =>
+      event.type === "stepEnded" && event.stepId === stepId ? [{ number, end: event.end }] : [],
+    )
+    .at(-1);
+
 // A review is an opinion, so its card says whether a command checked what it looked at.
 function finishReviews(
   { approved, steps }: Progress,
@@ -42,12 +49,18 @@ function finishReviews(
   for (const [stepId, result] of approved) {
     const step = steps.get(stepId);
     if (step?.state !== "done") continue;
-    const end = events.findLast(
-      ({ event }) => event.type === "stepEnded" && event.stepId === stepId,
-    );
-    const isProved = last !== null && isAfter(last, changedBefore(end?.number ?? 0));
-    const words = /^approved/i.test(result) ? result : `Approved: ${result}`;
-    steps.set(stepId, { ...step, line: isProved ? words : "Approved, no command checked it" });
+    const { number = 0, end } = lastEndOf(events, stepId) ?? {};
+    const isProved = last !== null && isAfter(last, changedBefore(number));
+    steps.set(stepId, { ...step, line: approvedLine(result, { ...end, isProved }) });
+  }
+}
+
+// What an agent left open stands on its card until its step is done anew.
+function noteNotChecked({ steps }: Progress, events: readonly NumberedRunEvent[]) {
+  for (const [stepId, step] of steps) {
+    const { notChecked = [] } = lastEndOf(events, stepId)?.end ?? {};
+    const isOver = step.state === "done" || step.state === "failed";
+    if (isOver && notChecked.length > 0) steps.set(stepId, { ...step, notChecked });
   }
 }
 
@@ -146,7 +159,9 @@ export function progressOf(
     noteAsking(progress, event.number);
   }
   const proof = proofOf(run, events, [...progress.steps.values()]);
-  finishReviews(progress, withTaken(run, events), proof);
+  const all = withTaken(run, events);
+  finishReviews(progress, all, proof);
+  noteNotChecked(progress, all);
   finishChecks(progress, proof);
   warnAboutChats(progress, run, events);
   return { progress, proof };

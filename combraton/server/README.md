@@ -136,6 +136,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   bring it either.
 - **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
   that were stopped, failed or never ran.
+- **What an agent did not check stands first in that list**, in its own words. The line of a review that approved is made by
+  `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
+  result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
 - **What a merge would do to the person's own files stands in that list too** (`merge-risks.ts`): lines that they had not
   committed and that go away, and that their folder has moved on. It is asked anew each time until the merge, and then kept.
   When nobody can tell within five seconds, the list says so.

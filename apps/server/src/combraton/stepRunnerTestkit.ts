@@ -37,7 +37,7 @@ import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
 /** Hands a result back, as the app's tool for agents does. */
-export type HandBack = (chatId: ThreadId, value: unknown) => Effect.Effect<void>;
+export type HandBack = (chatId: ThreadId, value: object) => Effect.Effect<void>;
 
 const writeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -112,7 +112,8 @@ export const layerStepRunnerOn = <R>(
         const { submitRunOutput } = yield* Deferred.await(threads);
         handed += 1;
         const commandId = CommandId.make(`hand-back:${handed}`);
-        const json = yield* writeJson(value);
+        // The app asks every agent for this list, so an agent hands it in too.
+        const json = yield* writeJson({ notChecked: [], ...value });
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
