@@ -50,7 +50,10 @@ const claude = provider("claudeAgent", "claudeAgent", {
   "claude-opus-5-5": [ofClaude],
 });
 const codex = provider("codex", "codex", { "gpt-6-luna": [ofCodex], "gpt-old": [] });
-const gemini = provider("gemini", "gemini", { "gemini-4-neon": [ofGemini], "gemini-4-argon": [] });
+const gemini = provider("antigravity", "antigravity", {
+  "gemini-4-neon": [ofGemini],
+  "gemini-4-argon": [],
+});
 
 const settingsOf = Schema.decodeSync(Schema.fromJsonString(ServerSettings));
 const none = settingsOf("{}");

@@ -1,0 +1,161 @@
+// How hard an agent thinks in a step: from the drawing to the words that each provider really gets.
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { type StartStep, StepRunner } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
+import {
+  type ModelSelection,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@combraton-base/contracts";
+import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Stream from "effect/Stream";
+
+import { makeClaudeQueryOptions } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
+import { buildCodexTurnStartParams } from "../orchestration-v2/Adapters/CodexAdapter.ts";
+import {
+  BUNDLED_CLAUDE_MODEL_CATALOG,
+  resolveClaudeModelsForVersion,
+} from "../provider/ClaudeModelCatalog.ts";
+import { asMiniMax } from "./agentsMiniMax.ts";
+import { ownMiniMax } from "./agentsMiniMaxTestkit.ts";
+import { madeUpAdapter } from "./agentTestkit.ts";
+import { layerStepRunnerOn, makeRunFolder, readyProvider, step } from "./stepRunnerTestkit.ts";
+
+const model = (
+  slug: string,
+  isCustom: boolean,
+  efforts?: string,
+): ServerProvider["models"][number] => ({
+  slug,
+  name: slug,
+  isCustom,
+  capabilities:
+    efforts === undefined
+      ? null
+      : {
+          optionDescriptors: [
+            {
+              id: "reasoningEffort",
+              label: "Reasoning",
+              type: "select",
+              options: efforts.split(" ").map((id) => ({ id, label: id })),
+            },
+          ],
+        },
+});
+const providers = {
+  claude: readyProvider(
+    "claudeAgent",
+    "claudeAgent",
+    resolveClaudeModelsForVersion(BUNDLED_CLAUDE_MODEL_CATALOG, "2.1.354"),
+  ),
+  // Set up before there were levels: its models say nothing about them.
+  minimax: asMiniMax(
+    readyProvider("minimax", "claudeAgent", [
+      model("MiniMax-M4[1m]", true),
+      model("MiniMax-M3.1-Flash", true),
+    ]),
+    ownMiniMax().environment,
+  ),
+  codex: readyProvider("codex", "codex", [model("gpt-6-luna", false, "low medium high")]),
+};
+type Agent = keyof typeof providers;
+
+/** What the program of an agent is opened with for a step. */
+const openedWith = (agent: Agent, how: Pick<StartStep, "model" | "effort">) =>
+  Effect.gen(function* () {
+    const { instanceId, driver } = providers[agent];
+    const opened = yield* Deferred.make<ModelSelection>();
+    const adapter = {
+      ...madeUpAdapter(() => Effect.never),
+      instanceId: ProviderInstanceId.make(instanceId),
+      driver,
+      openSession: ({ modelSelection }: { readonly modelSelection: ModelSelection }) =>
+        Effect.andThen(Deferred.succeed(opened, modelSelection), Effect.never),
+    };
+    return yield* Effect.gen(function* () {
+      const folder = yield* makeRunFolder;
+      yield* (yield* StepRunner).startStep(step(folder, { agent, ...how })).pipe(Effect.forkScoped);
+      return yield* Deferred.await(opened);
+    }).pipe(Effect.provide(layerStepRunnerOn([providers[agent]], () => Effect.succeed([adapter]))));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+/** The command line that the program `claude` is started with. */
+const commandLine = (modelSelection: ModelSelection) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a command line é " });
+    const [program, said] = [`${folder}/claude`, `${folder}/said.txt`];
+    yield* fs.writeFileString(program, `#!/bin/sh\nprintf '%s ' "$@" > "${said}"\n`);
+    yield* fs.chmod(program, 0o755);
+    const options = makeClaudeQueryOptions({
+      modelSelection,
+      nativeThreadId: "11111111-1111-4111-8111-111111111111",
+      resume: false,
+      cwd: folder,
+      environment: { PATH: "/usr/bin:/bin", HOME: folder },
+    });
+    const messages = query({
+      prompt: "Hello",
+      options: { ...options, pathToClaudeCodeExecutable: program },
+    });
+    // It says nothing and ends, which is an error for who listens.
+    yield* Stream.fromAsyncIterable(messages, () => "ended").pipe(Stream.runDrain, Effect.ignore);
+    const line = yield* fs.readFileString(said);
+    return /--effort=\S+/.exec(line)?.[0] ?? (line.includes("--model") ? "no effort" : line);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+describe.skipIf(onWindows)("the command line of Claude Code", () => {
+  it.live.each<[Agent, Pick<StartStep, "model" | "effort">, string]>([
+    ["claude", { model: "claude-opus-5-6", effort: "high" }, "--effort=high"],
+    ["claude", { model: "claude-haiku-5-5" }, "--effort=medium"],
+    ["minimax", { model: "MiniMax-M4[1m]", effort: "high" }, "--effort=high"],
+    ["minimax", { model: "MiniMax-M4[1m]" }, "no effort"],
+  ])("for %s with %j", ([agent, how, expected]) =>
+    Effect.gen(function* () {
+      const selection = yield* openedWith(agent, how);
+      expect(selection.model).toBe(how.model);
+      expect(yield* commandLine(selection)).toBe(expected);
+    }),
+  );
+});
+
+describe("the message that starts a turn of Codex", () => {
+  it.live.each([
+    ["high", '"effort":"high"', '"reasoning_effort":"high"'],
+    [undefined, undefined, undefined],
+  ])("with the effort %s", ([effort, ofTurn, ofMode]) =>
+    Effect.gen(function* () {
+      const how = { model: "gpt-6-luna", ...(effort === undefined ? {} : { effort }) };
+      const params = yield* buildCodexTurnStartParams({
+        nativeThreadId: "a-thread",
+        codexInput: [{ type: "text", text: "Build it" }],
+        runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: null },
+        modelSelection: yield* openedWith("codex", how),
+      });
+      const sent = JSON.stringify(params);
+      expect(sent).toContain('"model":"gpt-6-luna"');
+      expect(/"effort":"\w+"/.exec(sent)?.[0]).toBe(ofTurn);
+      expect(/"reasoning_effort":"\w+"/.exec(sent)?.[0]).toBe(ofMode);
+    }),
+  );
+});
+
+describe("the levels of MiniMax", () => {
+  it("are there for M4 also when it was set up long ago, and for no other model", () => {
+    const levels = providers.minimax.models.map(({ slug, capabilities }) => [
+      slug,
+      capabilities?.optionDescriptors?.flatMap((option) =>
+        option.type === "select" ? option.options.map(({ id }) => id) : [],
+      ),
+    ]);
+    expect(levels).toEqual([
+      ["MiniMax-M4[1m]", ["low", "medium", "high", "xhigh", "max"]],
+      ["MiniMax-M3.1-Flash", undefined],
+    ]);
+  });
+});
