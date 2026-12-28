@@ -219,6 +219,7 @@ to the remote and opens a pull request. The app does both (`RunBranches`), becau
 
 - **Only a click of the person starts them.** They are calls of the page and of nothing else: no tool of an agent, no step, no
   message in Telegram. `apps/server/src/combraton/onlyAPerson.test.ts` fails when other code names them. Keep it so.
+  What else only a person may call, and what a program on the same computer can still do, is in `combraton/docs/decisions.md`.
 - **Each has a call before it that says what would happen** (`toBranch`, `toPullRequest`), with a name for exactly that, `seen`. The
   second call looks again, and answers `notSeen` when anything is another one: a file, the last commit, the remote, the
   account, a commit that goes along, a warning.

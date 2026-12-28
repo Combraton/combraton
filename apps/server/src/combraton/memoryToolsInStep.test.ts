@@ -4,7 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { codex, inChat, makeTools, ownChat } from "./memoryToolsTestkit.ts";
+import { codex, inChat, makeTools, copiedChat, ownChat } from "./memoryToolsTestkit.ts";
 
 const claude = inChat("project-1", "claudeAgent");
 const first = { workId: "work-1", runId: "run-1", stepId: "build", round: 2 };
@@ -157,10 +157,12 @@ it.live("an agent that draws looks notes up, but only a step and the person's ch
       places: new Map([[step, at(false)]]),
       withPerson: new Set([talkedIn]),
     });
-    expect(yield* call("memory_note", rule, drawing)).toEqual({
-      saved:
-        "Not saved: an agent that draws keeps no notes, because the steps of the drawing do that.",
-    });
+    for (const chat of [drawing, copiedChat("project-1", "claudeAgent")]) {
+      expect(yield* call("memory_note", rule, chat)).toEqual({
+        saved:
+          "Not saved: an agent that draws keeps no notes, because the steps of the drawing do that.",
+      });
+    }
     expect(yield* memory.list({ project })).toEqual([]);
 
     yield* call("memory_note", rule, step);

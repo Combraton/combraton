@@ -765,18 +765,22 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
     }),
   );
 
-  it.effect("records an agent's answer to a live question as the agent's, not the user's", () =>
+  it.effect.each([
+    { chat: "thread:live-question-agent-answer", answers: "recorded" },
+    { chat: "drawing:live-question-agent-answer", answers: "refused" },
+    { chat: "drawing-copy:live-question-agent-answer", answers: "refused" },
+  ])("an agent's answer to a live question in $chat is $answers", ({ chat, answers }) =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;
       const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const threadId = ThreadId.make("thread:live-question-agent-answer");
-      const sessionId = ProviderSessionId.make("session:live-question-agent-answer");
-      const requestId = RuntimeRequestId.make("request:live-question-agent-answer");
-      const nodeId = NodeId.make("node:live-question-agent-answer");
+      const threadId = ThreadId.make(chat);
+      const sessionId = ProviderSessionId.make(`session:${chat}`);
+      const requestId = RuntimeRequestId.make(`request:${chat}`);
+      const nodeId = NodeId.make(`node:${chat}`);
       const now = yield* DateTime.now;
       yield* orchestrator.dispatch({
         type: "thread.create",
-        commandId: CommandId.make("create:live-question-agent-answer"),
+        commandId: CommandId.make(`create:${chat}`),
         threadId,
         projectId,
         title: "Live question",
@@ -791,7 +795,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const event = { threadId, occurredAt: now };
       yield* projections.apply({
         ...event,
-        id: EventId.make("live-question-agent-answer:session"),
+        id: EventId.make(`${chat}:session`),
         type: "provider-session.attached",
         payload: {
           id: sessionId,
@@ -808,7 +812,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       });
       yield* projections.apply({
         ...event,
-        id: EventId.make("live-question-agent-answer:request"),
+        id: EventId.make(`${chat}:request`),
         type: "runtime-request.updated",
         payload: {
           id: requestId,
@@ -824,10 +828,10 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       });
       yield* projections.apply({
         ...event,
-        id: EventId.make("live-question-agent-answer:item"),
+        id: EventId.make(`${chat}:item`),
         type: "turn-item.updated",
         payload: {
-          id: TurnItemId.make("item:live-question-agent-answer"),
+          id: TurnItemId.make(`item:${chat}`),
           threadId,
           runId: null,
           nodeId,
@@ -864,6 +868,13 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         requestId,
         answers: { colour: "Green" },
       });
+      // Not in the chat of a step: its question goes to the person.
+      if (answers === "refused") {
+        assert.include(JSON.stringify(answered.content), "Only the person answers");
+        const { messages } = yield* projections.getThreadProjection(threadId);
+        assert.isFalse(messages.some((message) => message.role === "user"));
+        return;
+      }
       assert.equal(answered.isError, false, JSON.stringify(answered.content));
 
       const reply = (yield* projections.getThreadProjection(threadId)).messages.find(
