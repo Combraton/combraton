@@ -7,7 +7,7 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
-import { firstTyped, noRun, SetupFields, setupOf } from "./setup-fields.tsx";
+import { firstTyped, SetupFields, setupOf } from "./setup-fields.tsx";
 
 function SetupForm({
   project,
@@ -72,12 +72,11 @@ export function SetupQuestion({
         page Templates.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
-      {project === null ? null : project.problem ? (
-        <p className="text-sm">{noRun[project.problem]}</p>
+      {project === null ? (
+        <Button onClick={onClose}>Close</Button>
       ) : (
         <SetupForm project={project} onDone={onDone} onClose={onClose} />
       )}
-      {project === null || project.problem ? <Button onClick={onClose}>Close</Button> : null}
     </Dialog>
   );
 }

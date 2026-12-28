@@ -8,6 +8,7 @@ import { Button } from "../parts/button.tsx";
 import { keepClear } from "../parts/keep-clear.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { FolderNote } from "../setup/folder-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { TakesPlace } from "./takes-place.tsx";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
@@ -259,6 +260,8 @@ export function StartPanel({
       className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
+      {/* What Send was refused for stands at the end, and is mostly the same. */}
+      {start.problem === null ? <FolderNote projectId={projectId} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
