@@ -47,7 +47,7 @@ const optionIdOf = (provider: ServerProvider, option: Select | undefined): strin
   option?.id ?? optionIds.get(provider.driver);
 
 /** The effort that a choice of a model names, if it does. */
-export function effortIn(provider: ServerProvider, { model, options = [] }: ModelSelection) {
+function effortIn(provider: ServerProvider, { model, options = [] }: ModelSelection) {
   const id = optionIdOf(provider, optionOf(provider.models.find(({ slug }) => slug === model)));
   const value = options.find((one) => one.id === id)?.value;
   return typeof value === "string" ? value : undefined;
