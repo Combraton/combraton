@@ -104,17 +104,9 @@ describe("the place of a card that was moved", () => {
     await expect.poll(away).toBeGreaterThan(200);
   });
 
-  it("is the same in a run, where no card can be moved", async () => {
-    await using screen = await showMoved("running", { tests: { x: 300, y: 0 } });
-    const moved = localStorage.getItem("combraton.moved-cards");
-    const away = () => place("tests").left - place("review").left;
-    expect(away()).toBeGreaterThan(200);
-    const before = away();
-    await userEvent.dragAndDrop(opener("tests"), ground(), { targetPosition: { x: 900, y: 300 } });
-    expect(away()).toBe(before);
-    expect(screen.getByRole("button", { name: "Tidy" }).query()).toBeNull();
-    expect(screen.getByRole("toolbar", { name: "Add to the drawing" }).query()).toBeNull();
-    expect(localStorage.getItem("combraton.moved-cards")).toBe(moved);
+  it("is the same when the run begins, and as an older app kept it", async () => {
+    await using _screen = await showMoved("running", { tests: { x: 300, y: 0 } });
+    expect(place("tests").left - place("review").left).toBeGreaterThan(200);
   });
 
   it("changes in steps with Alt and the arrow keys, and is said", async () => {

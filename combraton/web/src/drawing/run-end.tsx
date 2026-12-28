@@ -1,7 +1,7 @@
 // The end of a run, in the bar under the drawing: whether its changes are in the folder, and the way there.
 import { showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Bar, barLine, barTitle } from "../bars/bar.tsx";
 import { Spent } from "../bars/run-bar.tsx";
@@ -40,17 +40,17 @@ function Words({
   );
 }
 
-/** What a drawing that has reached its end says below, with the receipt and the merge in reach. */
-export function RunEnd({
-  work,
-  run,
-  path,
-}: {
+interface RunEndProps {
   readonly work: WorkView;
   readonly run: RunView;
   /** The name of the path, where the drawing shows two. */
   readonly path?: string | undefined;
-}) {
+  /** What was said about the last thing done to the drawing. */
+  readonly said: ReactNode;
+}
+
+/** What a drawing that has reached its end says below, with the receipt and the merge in reach. */
+export function RunEnd({ work, run, path, said }: RunEndProps) {
   const { openWork } = useHost();
   const { value: receipt, problem, again } = useReceipt(run);
   const [result, setResult] = useState<Merged | null>(null);
@@ -72,7 +72,12 @@ export function RunEnd({
   return (
     // The note says itself what the merge did.
     <Bar
-      above={above}
+      above={
+        <>
+          {above}
+          {said}
+        </>
+      }
       path={path}
       words={<Words run={run} sentence={sentence} isSaid={result !== null} />}
     >
