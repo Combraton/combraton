@@ -9,7 +9,8 @@ import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
-import { nowSentence, waitingLine, workingLine } from "./words.ts";
+import { pathsHidden } from "./told-paths.ts";
+import { approvedLine, nowSentence, waitingLine, workingLine } from "./words.ts";
 
 /** What of a saved run its view is made from. */
 export type RunFacts = Pick<
@@ -33,6 +34,13 @@ const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["acti
   return stepId === null ? ["continue", "end"] : ["continue", "redo", "end"];
 };
 
+const lastEndOf = (events: readonly NumberedRunEvent[], stepId: string) =>
+  events
+    .flatMap(({ number, at, event }) =>
+      event.type === "stepEnded" && event.stepId === stepId ? [{ number, at, end: event.end }] : [],
+    )
+    .at(-1);
+
 // A review is an opinion, so its card says whether a command checked what it looked at.
 function finishReviews(
   { approved, steps }: Progress,
@@ -42,13 +50,37 @@ function finishReviews(
   for (const [stepId, result] of approved) {
     const step = steps.get(stepId);
     if (step?.state !== "done") continue;
-    const end = events.findLast(
-      ({ event }) => event.type === "stepEnded" && event.stepId === stepId,
-    );
-    const isProved = last !== null && isAfter(last, changedBefore(end?.number ?? 0));
-    const words = /^approved/i.test(result) ? result : `Approved: ${result}`;
-    steps.set(stepId, { ...step, line: isProved ? words : "Approved, no command checked it" });
+    const { number = 0, end } = lastEndOf(events, stepId) ?? {};
+    const isProved = last !== null && isAfter(last, changedBefore(number));
+    steps.set(stepId, { ...step, line: approvedLine(result, { ...end, isProved }) });
   }
+}
+
+// What an agent left open stands on its card until its step is done anew.
+function noteNotChecked({ steps }: Progress, events: readonly NumberedRunEvent[]) {
+  for (const [stepId, step] of steps) {
+    const { at, end } = lastEndOf(events, stepId) ?? {};
+    const notChecked = end?.notChecked ?? [];
+    const isOver = step.state === "done" || step.state === "failed";
+    // A round that broke off has no end of its own, and the points of the one before are old.
+    const isThisEnd = at === (step.endedAt ?? step.endedOnFirstPath);
+    if (isOver && isThisEnd && notChecked.length > 0) steps.set(stepId, { ...step, notChecked });
+  }
+}
+
+// These lines go on to Telegram and into a pull request, and no told path may. The result has them.
+function hideToldPaths(progress: Progress, events: readonly NumberedRunEvent[]) {
+  const hide = pathsHidden(events);
+  if (hide === null) return;
+  for (const [stepId, step] of progress.steps) {
+    const { line, notChecked } = step;
+    const open = notChecked && { notChecked: notChecked.map(hide) };
+    progress.steps.set(stepId, { ...step, line: hide(line), ...open });
+  }
+  const { pause } = progress;
+  if (!pause) return;
+  const sides = pause.sides?.map((side) => ({ ...side, text: hide(side.text) }));
+  progress.pause = { ...pause, text: hide(pause.text), ...(sides && { sides }) };
 }
 
 const notGreen = {
@@ -146,7 +178,9 @@ export function progressOf(
     noteAsking(progress, event.number);
   }
   const proof = proofOf(run, events, [...progress.steps.values()]);
-  finishReviews(progress, withTaken(run, events), proof);
+  const all = withTaken(run, events);
+  finishReviews(progress, all, proof);
+  noteNotChecked(progress, all);
   finishChecks(progress, proof);
   warnAboutChats(progress, run, events);
   return { progress, proof };
@@ -159,6 +193,7 @@ const branchedFromOf = ({ branchedFrom, plan }: RunFacts): RunView["branchedFrom
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
   const { progress, proof } = progressOf(run, events);
+  hideToldPaths(progress, withTaken(run, events));
   // A run that the runner never had, or lost, is ended by the server.
   if (run.endedAt !== null && progress.state === "running") {
     happen(progress, { number: 0, at: run.endedAt, event: { type: "ended" } });

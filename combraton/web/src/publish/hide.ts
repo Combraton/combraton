@@ -1,5 +1,5 @@
 // Words that others will read, on a branch or in a pull request, tell nothing of this computer.
-import { cleanerOf, hidden, holdsKey } from "@combraton/drawing";
+import { cleanerOf, hidden, holdsKey, withoutLocalPaths } from "@combraton/drawing";
 import type { ToBranch } from "@combraton/drawing/views";
 
 /** The folders of this computer and the names of chats, as the server knows them. */
@@ -28,19 +28,6 @@ const anyOf = (texts: readonly string[], before: string, after: string, flags: s
 // The name ends here, so that a folder does not match in the middle of a longer name.
 const folderEnds = String.raw`(?:(?=[/\\])[^\s"'\u0060<>)\]]*|(?![\w-]))`;
 
-// Where files lie on a computer. A path in a project, such as `/api/parcels`, is none of these.
-const top =
-  "Users|home|Volumes|private|tmp|var|opt|mnt|media|root|etc|usr|srv|Library|System|Applications|cygdrive";
-// After a space a path goes on only when what follows holds a separator again.
-const rest = String.raw`[^\s"'\u0060<>)\]]*(?: [^\s"'\u0060<>)\]/\\]*[/\\][^\s"'\u0060<>)\]]*)*`;
-const localPaths = [
-  new RegExp(String.raw`\bfile:/{1,3}${rest}`, "gi"),
-  new RegExp(String.raw`(?<![\w.:~/-])/(?:${top})(?![\w-])${rest}`, "g"),
-  new RegExp(String.raw`(?<![\w/])~[\w.-]*[/\\]${rest}`, "g"),
-  new RegExp(String.raw`(?<!\w)[A-Za-z]:[/\\]${rest}`, "g"),
-  new RegExp(String.raw`(?<!\\)\\\\[\w.-]+\\${rest}`, "g"),
-];
-
 const withoutPaths = (text: string, folders: readonly string[]) => {
   const known = anyOf(
     folders.filter((folder) => folder.length > 1).flatMap(writtenAs),
@@ -49,7 +36,7 @@ const withoutPaths = (text: string, folders: readonly string[]) => {
     "gi",
   );
   const short = known === null ? text : text.replace(known, hidden);
-  return localPaths.reduce((so, pattern) => so.replace(pattern, hidden), short);
+  return withoutLocalPaths(short);
 };
 
 // Whole words only, so that a chat called "test" does not take "latest" apart.

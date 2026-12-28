@@ -1,6 +1,12 @@
 // What a second path is told of the steps that it takes over from the first one.
 import type { Step } from "@combraton/drawing";
-import { answerAt, type NumberedRunEvent, type ReusedStep, type RunEvent } from "@combraton/runner";
+import {
+  answerAt,
+  besideResult,
+  type NumberedRunEvent,
+  type ReusedStep,
+  type RunEvent,
+} from "@combraton/runner";
 
 import type { Progress } from "./progress.ts";
 import type { RunPlan } from "./records.ts";
@@ -32,8 +38,8 @@ const resultOf = (step: Step, events: readonly NumberedRunEvent[]) => {
   }
   const end = lastOf(events, "stepEnded", step.id)?.end;
   if (end === undefined) return { result: "", said: "" };
-  const change = end.mustChange === null ? "" : `Wants changed: ${end.mustChange}`;
-  return { result: end.result, said: lines(change, end.said === end.result ? "" : end.said) };
+  const said = lines(besideResult(end), end.said === end.result ? "" : end.said);
+  return { result: end.result, said };
 };
 
 /** The results that a second path hands on. A step that the first one took from a chat stays so. */
@@ -65,16 +71,16 @@ const shortened = (event: RunEvent): RunEvent => {
 
 /**
  * How the kept steps ended on the first path: the last end of each, and every round that changed
- * files. They get numbers below 1, so that they come before all that happens on the second path.
+ * files or made some outside. They get numbers below 1, so that they come before all that happens on the second path.
  */
 export function takenEvents(
   events: readonly NumberedRunEvent[],
   rounds: readonly EndedRound[],
   kept: readonly string[],
 ): readonly NumberedRunEvent[] {
-  const changes = new Set(
-    rounds.filter((round) => changedBy(round).length > 0).map(({ number }) => number),
-  );
+  const isKept = (round: EndedRound) =>
+    changedBy(round).length > 0 || (round.end.made ?? []).length > 0;
+  const changes = new Set(rounds.filter(isKept).map(({ number }) => number));
   const last = events.at(-1)?.number ?? 0;
   const ends = ["stepStarted", "stepEnded", "checkEnded", "answered"];
   const isLast = ({ number, event }: NumberedRunEvent) =>

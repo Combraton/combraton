@@ -9,7 +9,7 @@ import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
-import { Receipt } from "./receipt.ts";
+import { Receipt, RunResult } from "./receipt.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
@@ -186,6 +186,8 @@ export const calls = {
   /** `seen` is the `state` that the person saw. Anything else is never merged. */
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
+  /** What came out of a run, also of an old one. Each call looks anew at the files outside its folder. */
+  runResult: read({ runId: text }, RunResult),
 
   /** What a branch with the changes of a path would hold. Only a person asks for one: no agent can. */
   toBranch: read({ runId: text }, ToBranch),

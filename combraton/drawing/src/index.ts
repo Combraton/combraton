@@ -7,6 +7,7 @@ export { checkLine } from "./check-line.ts";
 export * from "./fix.ts";
 export { modelName, type NamedModels } from "./model-name.ts";
 export { effortName } from "./effort-name.ts";
+export { withoutLocalPaths } from "./local-paths.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
 export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
