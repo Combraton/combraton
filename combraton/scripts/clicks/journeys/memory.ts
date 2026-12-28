@@ -6,7 +6,7 @@ import { expect } from "playwright/test";
 
 import type { Move } from "../agents/play.ts";
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
+import { card, letAgentDraw, panel, newChat, press, runFirst, see } from "../on-screen.ts";
 import { buildOwl, draw } from "../plays.ts";
 import { WITH_OWL } from "../project.ts";
 
@@ -44,7 +44,7 @@ journey(
     await expect(note).not.toContainText("Not confirmed");
     await expect(note).not.toContainText("May be out of date");
 
-    await press(page, "New chat");
+    await newChat(page);
     await letAgentDraw(page);
     await press(page, "Run");
     await see(page, "“Run the tests” passed.");

@@ -3741,6 +3741,8 @@ export default function ChatView(props: ChatViewProps) {
     environmentId,
     projectId: activeProject?.id ?? null,
     chatId: isServerThread ? threadId : null,
+    draftId,
+    isWithoutProject: activeProjectIsScratch,
     offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
     ownWorkspace: envMode === "worktree",
   });

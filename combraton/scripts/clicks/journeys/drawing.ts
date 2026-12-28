@@ -1,7 +1,16 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, drawFromTemplate, GOAL, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import {
+  card,
+  drawFromTemplate,
+  GOAL,
+  letAgentDraw,
+  newChat,
+  press,
+  runFirst,
+  see,
+} from "../on-screen.ts";
 import { approve, buildOwl, draw } from "../plays.ts";
 import { PROOF } from "../project.ts";
 
@@ -67,7 +76,7 @@ journey(
     await expect(card(page, "Add the bird. Claude Code.")).toBeVisible();
 
     // The next chat begins anew.
-    await press(page, "New chat");
+    await newChat(page);
     await press(page, "Workflow");
     await see(start, /^Write your goal below\./);
     await template.click();

@@ -22,7 +22,7 @@ import * as Stream from "effect/Stream";
 import { Chats } from "./chats.ts";
 import { countWhileAsking } from "./files-while-asking.ts";
 import { Live } from "./live.ts";
-import { projectFolderOf, savedSetup } from "./project-setup.ts";
+import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
 import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
@@ -98,10 +98,14 @@ const giveUp = Effect.fnUntraced(function* (known: Known, runId: string, refusal
 
 /** Makes the run's own folder. The command that prepares it runs here, and only here. */
 const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRecord) {
+  // Asked here too, because the folder can be another place by now than at the press on Run.
+  const projectFolder = yield* folderToRunIn(plan.projectId, "try again").pipe(
+    Effect.mapError(({ message, nextAction }) => ({ message: `${message} ${nextAction}` })),
+  );
   const setup = yield* savedSetup(plan.projectId);
   const { folder } = yield* (yield* RunFolders).create({
     runId,
-    projectFolder: yield* projectFolderOf(plan.projectId),
+    projectFolder,
     copyFiles: setup?.copyFiles ?? [],
     prepareCommand: setup?.prepareCommand ?? null,
     from: plan.taken?.files ?? null,

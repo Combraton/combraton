@@ -115,7 +115,7 @@ function DrawingWithPanel(
           {...props}
           starting={start.starting}
           onRun={begin}
-          above={<Above {...props} draft={draft} problem={start.problem} />}
+          above={<Above {...props} draft={draft} problem={start.problem} onProblem={start.tell} />}
         />
       </main>
       {onClose === null ? null : (
@@ -174,15 +174,13 @@ function Above({
   onPlace,
   draft,
   problem,
-}: Pick<WorkScreenProps, "work" | "place" | "onPlace" | "problem"> & { readonly draft: boolean }) {
+  onProblem,
+}: ComponentProps<typeof EditBar> &
+  Pick<WorkScreenProps, "problem"> & { readonly draft: boolean }) {
   return (
     <>
       {problem === null ? null : <ProblemNote problem={problem} />}
-      {draft ? (
-        <EditBar work={work} place={place} onPlace={onPlace} />
-      ) : (
-        <LeftUnsaved work={work} />
-      )}
+      {draft ? <EditBar {...{ work, place, onPlace, onProblem }} /> : <LeftUnsaved work={work} />}
     </>
   );
 }

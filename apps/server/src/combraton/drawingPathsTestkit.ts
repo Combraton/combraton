@@ -167,6 +167,7 @@ const openerOf =
       }),
       Effect.scoped,
     );
+const placeOf = () => Effect.succeed({ name: "~/code/birds", kind: "own" } as const);
 
 /** A project, and an app that can be opened again and again on the same data. */
 export const makePlace = Effect.fn("makePlace")(function* (
@@ -195,7 +196,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   });
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
-    Layer.succeed(Projects, { folderOf }),
+    Layer.succeed(Projects, { folderOf, placeOf }),
     Layer.succeed(ReadyAgents, {
       list: Effect.succeed([]),
       offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
