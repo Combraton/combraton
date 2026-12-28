@@ -1,5 +1,6 @@
 // The person can change the drawing while a move is at work. Then nothing that the move decided is
-// saved any more, and the next move decides anew. The log looks and saves in one go.
+// saved any more, and the next move decides anew. The log looks and saves in one go, and it takes
+// nothing after an end.
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -32,10 +33,7 @@ const saveIf = (
 ) =>
   Effect.flatMap(RunLog, (log) =>
     log.decide(begin.runId, (all) =>
-      Effect.sync(() => {
-        const now = readHistory(begin, all);
-        return isRight(now) && !now.over ? events : [];
-      }),
+      Effect.sync(() => (isRight(readHistory(begin, all)) ? events : [])),
     ),
   );
 

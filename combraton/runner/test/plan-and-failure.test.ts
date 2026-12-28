@@ -111,7 +111,9 @@ describe("a step that fails while the drawing changes", () => {
           const { moves, layer } = yield* lostEnd(asksFirst);
           const saved = yield* threeMoves(moves).pipe(Effect.provide(layer));
           expect(saved.slice(-3)).toEqual(["stepStarted t", "planChanged", "paused t"]);
-          expect((yield* moves.files).get("count.txt")).toBe("ran\n");
+          // One line for each time that it ran. A shell of Windows ends its lines in another way.
+          const lines = (yield* moves.files).get("count.txt")?.trim().split(/\s+/);
+          expect(lines).toEqual(["ran"]);
         }),
       ),
     );

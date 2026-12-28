@@ -215,6 +215,41 @@ describe("a drawing that changes after a move has looked", () => {
     ),
   );
 
+  live("does not stop the agents of the new part when the old one was just over", () =>
+    provided(
+      Effect.gen(function* () {
+        const stopped: string[] = [];
+        const moves = yield* makeMoves([agent("a")], {}, (runner) => ({
+          ...runner,
+          stopStep: (step) => Effect.sync(() => void stopped.push(step.key)),
+        }));
+        moves.save(...did("a"), { type: "finished" });
+        const wentOn = changed("wentOn", moves.input, [agent("a"), agent("b", ["a"])]);
+        yield* Effect.gen(function* () {
+          const work = yield* workWith(moves, [wentOn, did("b")[0]!]);
+          expect(yield* work.move(moves.input)).toBe("over");
+        }).pipe(Effect.provide(moves.layer));
+        expect(types(moves.events()).at(-1)).toBe("stepStarted b");
+        expect(stopped).toEqual([]);
+      }),
+    ),
+  );
+
+  live("saves nothing that a move decided once the run was given up", () =>
+    provided(
+      Effect.gen(function* () {
+        const moves = yield* makeMoves([agent("a")]);
+        moves.save(...did("a"));
+        yield* Effect.gen(function* () {
+          const work = yield* workWith(moves, [{ type: "ended" }]);
+          yield* work.move(moves.input);
+          expect(yield* work.move(moves.input)).toBe("over");
+        }).pipe(Effect.provide(moves.layer));
+        expect(types(moves.events())).toEqual(["stepStarted a", "stepEnded a", "ended"]);
+      }),
+    ),
+  );
+
   live("does not make a review send work back by the old drawing", () =>
     provided(
       Effect.gen(function* () {
