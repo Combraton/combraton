@@ -110,6 +110,22 @@ does it and saves new events. So a move that was cut off can be made again.
   stop, nobody stops it after the restart: it ends its turn in the folder of the run, and nothing of it is saved.
 - "stepStarting" is saved before each start of an agent. When nothing follows it, the app stopped at that moment: the
   move is made again with the same key, so the same agent goes on, and no file is put back under it.
+- **What has begun can never be changed, what has not begun can.** `changePlan` gives a run a whole new drawing, also while it
+  waits, is paused or has finished. `hasBegun` in `src/plan.ts` is the one place that says what has begun: a step whose start
+  was announced once, or that was taken over. It stays begun when the work goes back to it, and when its agent could not start.
+  Such a step, its place and the loops from it stay as they are.
+- A change names the drawing that the person looked at, by its number (`plan` in the history). It is refused with one sentence,
+  and nothing is saved, when the drawing is another one by now, when a step that has begun would change, when the checker finds
+  something new that must be mended, and after "ended". What the drawing of now has wrong already does not count.
+- **A move saves what it decided only when the drawing is still the one it looked at** (`src/save-move.ts`). The log looks and
+  saves in one go. Else nothing is saved or started, and the next move decides anew. How a step ended or failed is no decision:
+  once the step has begun, that is always saved. So nothing runs twice by itself because somebody changed the drawing.
+- Older events are read with the drawing that held then. Reading them with the drawing of now gives the same, because what has
+  begun is the same in both.
+- **Only "wentOn" may follow "finished"**, and nothing follows "ended". The run goes on in the same folder with a new drawing or
+  the same one. What the person had allowed for the run ended with it. An engine never opens again what came to its end, so
+  each part of a run is a new one there (`part` in `RunInput`). A part that is not the newest does nothing any more.
+- What the person says with a change counts like everything they say: each agent that starts after it is told.
 - A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
 - **A command can be allowed for the whole run.** The same command in the same folder, sign by sign, is then not asked again
   in any step and round. One that comes with a reason when the other had none is not the same, but the words of a reason are not compared. The app says yes, and saves "allowedByItself" before it does. `src/permissions.ts` reads what is
@@ -158,13 +174,15 @@ above, can change at any time: it is read anew with each move.
   only agents said.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run.
-- `src/drawing-runs.ts`: the orders of the person, and `RunEngine`.
+- `src/drawing-runs.ts`: the orders of the person. `src/change-plan.ts`: the one that changes the drawing or goes on after the end.
+- `src/run-engine.ts`: `RunEngine`, and how a part of a run starts in it.
+- `src/plan.ts`: what has begun, and the run with another drawing.
 - `src/run-drawing.ts`: the small loop inside the engine.
-- `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command, with `src/one-line.ts`
-  for Windows.
+- `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-own-step.ts` a check or a question,
+  `src/run-check.ts` the command itself, with `src/one-line.ts` for Windows. `src/save-move.ts` saves what a move did.
 - `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
 - `src/at-work.ts`: who is at work now, how the person stops it, and what all runs share. `src/one-by-one.ts` is a row for each run.
-- `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
+- `src/history.ts`: reads where a run is from its events, with `src/step-history.ts` for one step. `src/next-move.ts` decides what comes next.
 - `src/brief.ts`: what an agent is told. `src/hand-offs.ts`: what the steps before it hand on. `src/given.ts`: the same part by part,
   for the page, and what the person changed of it (`given` in `RunInput`). `src/answer.ts`: what it hands back.
 - `src/run-log.ts`: saves and follows the events.

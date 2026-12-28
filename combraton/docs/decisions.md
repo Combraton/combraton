@@ -121,3 +121,16 @@ The design draws both. Some of what it shows, the app does not know.
 - **One call for a project, no watching.** The rows that the page has anyway say when to ask again. It also asks when the person comes back to the window, because no row says that a file of a run was changed. A merge now counts as a change of the row, so the card says it at once.
 - **The name of the project above a chat leads to its page.** It opened a new chat before. That is still one press away in the sidebar, on the key O and in the command window. A chat without a project keeps it as it was.
 - **The way out of a drawing is one press of "-" too many.** Only the key or the button, pressed anew. With the wheel, a pinch or a key held down, people would leave by mistake.
+
+## 28 December 2026: the drawing of a run can change while it runs
+
+Until now a run kept the drawing that it began with, and "finished" was the last word.
+
+- **What has begun can never be changed, what has not begun can.** An agent has worked by a step that has begun, others have read its result, and the receipt speaks of it. To change it would make the record say what never happened. This holds from the moment that the start is announced, also when the agent then could not start. The price: the agent of such a step cannot be switched there, only on a second path.
+- **A change is a saved event with the whole new drawing**, the words of the person and who proposed it. No older event is touched. The whole drawing and not the difference, because a difference needs code that understands it for as long as the run exists.
+- **The person changes the drawing that they looked at.** A change names it by its number, and is refused when another one came first. Two changes are never put together by guessing.
+- **What a move decided counts only while that drawing holds.** A move reads, decides and then works, and that can take minutes. So the log checks at the moment of saving. How a step ended or failed is saved in any case. Else a command would run a second time by itself, only because the person changed something else.
+- **Only new problems keep a drawing out.** The answers of the person were filled into it before the run and can hold what a drawing may not. They could not change anything at all if that counted.
+- **Going on after the end is the same run**, with its folder, its log and its receipt, which is made anew at the next end. For the engine it is a new part with its own key, because an engine never opens again what came to its end. The code that the engine replays did not change, so runs of 0.1.0 go on as before.
+- **What was allowed for a run ends with it.** Who goes on days later is asked once more.
+- **After "End the run" nothing goes on.** The person gave it up, and its agents were stopped wherever they were.
