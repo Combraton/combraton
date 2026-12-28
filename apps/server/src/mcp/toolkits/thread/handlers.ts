@@ -17,6 +17,7 @@ import * as Schema from "effect/Schema";
 import { modelSelectionCommandType } from "@combraton-base/shared/model";
 import { topOfPinnedRunOrderKey } from "@combraton-base/shared/pinOrderKey";
 
+import { isOurChat } from "../../../combraton/stepChats.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import {
@@ -375,6 +376,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           threadId: input.threadId,
           requestId,
         });
+        // As in combraton/onlyAPerson.ts: the question of a step goes to the person.
+        if (isOurChat(projection.thread.id)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "Only the person answers the question of a step. They answer it in the app.",
+          });
+        }
         const questionIds = new Set(item.questions.map((question) => question.id));
         const result = yield* threads
           .dispatch({

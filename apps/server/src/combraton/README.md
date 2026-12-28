@@ -119,4 +119,13 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   refuses `git switch` to that branch there.
 - A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
   the branch, `git status` shows the files of that commit as changed.
-- `onlyAPerson.test.ts` holds the rule that no agent, no step and no message can start any of this.
+- `onlyAPerson.test.ts` holds the rule that no tool of an agent, no step and no message starts any of this.
+
+## Only a person
+
+`onlyAPerson.ts` is the one list of who may make each of our calls. `RpcAuthorization` asks it on every call of the
+socket. **A new call needs a line there.** `isOfAPerson` in `auth/EnvironmentAuth.ts` says which sessions are a
+person's. `noKeyInside.ts` stops the commands that give out a key when this server is one of their parents.
+
+This stops the plain ways, it is no wall: every program that runs as the same user can read the server's files and
+sign a session itself, or leave its parents and ask again.

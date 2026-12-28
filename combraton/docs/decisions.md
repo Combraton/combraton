@@ -86,7 +86,7 @@ Every run keeps its folder, and with a big project that fills a disk. The app cl
 
 The design has both buttons on the receipt. They write into the person's repository, and the second is the first thing of ours that sends work off this computer.
 
-- **Only a person can start them, after a question that says what goes where.** They are calls of the page. No tool of an agent, no step of a drawing and no message in Telegram has a way to them, and a test reads our code for it. An agent that wants a pull request can say so in its answer.
+- **Only a person can start them, after a question that says what goes where.** They are calls of the page. No tool of an agent, no step of a drawing and no message in Telegram has a way to them, and a test reads our code for it. How far that holds is under 28 December. An agent that wants a pull request can say so in its answer.
 - **The branch holds what the run changed, and not what the person had not committed.** A run starts from their files as they are, so its files hold such lines too. We take them out where git can. Where it cannot, the question names the file, and the pull request waits for a tick, because those lines would leave the computer. When a part of the run fits nowhere without them, nothing is made: a branch that silently lacks a part would be worse.
 - **It is one commit on the commit that the run started from**, by the person's own name in git. The points of the run are no history that somebody wants to read. No hook of the project runs for it, because the person did not commit in their folder.
 - **A branch is found again by what is in it.** So a second click makes none twice, and we store nothing that could be wrong after the person renames or deletes it.
@@ -121,3 +121,15 @@ The design draws both. Some of what it shows, the app does not know.
 - **One call for a project, no watching.** The rows that the page has anyway say when to ask again. It also asks when the person comes back to the window, because no row says that a file of a run was changed. A merge now counts as a change of the row, so the card says it at once.
 - **The name of the project above a chat leads to its page.** It opened a new chat before. That is still one press away in the sidebar, on the key O and in the command window. A chat without a project keeps it as it was.
 - **The way out of a drawing is one press of "-" too many.** Only the key or the button, pressed anew. With the wheel, a pinch or a key held down, people would leave by mistake.
+
+## 28 December 2026: only a person decides, and how far that holds
+
+A shell of an agent could run `combraton auth session issue`, and with that key it could merge its own run. A test did it on a real server.
+
+- **It stops the plain ways, it is no wall.** Agents run as the same user of the computer as the server. A program that wants to can read the server's own files, with the database and the secret that signs sessions, or start itself again outside of its parents, and then ask for a key like a person. No text of ours may promise more.
+- **One list says who may make each call:** `apps/server/src/combraton/onlyAPerson.ts`. The server looks there on every call of its socket, the only way to our calls. A new call must be put there by hand, else the types and a test fail.
+- **A person is known by how the session began:** with a pairing link, the link of the server's start, the desktop app, Connect, or the token of a development server. All others are programs, also those that nobody thought of. So nobody who is signed in today has to do it again, and old sessions need no new field.
+- **A key of `auth session issue` keeps its other rights**, because scripts use them. It can start work and stop it. A device that it pairs over HTTP is a program too, and `--subject` takes no name that stands for a person.
+- **The answer of a question has a second door**, the box in the chat of the step. The list holds for it too, and the tool with which agents answer questions in other chats refuses the chats of steps.
+- **The three commands look at the parents of their process**, up to the server that runs on this data folder. A name in the environment would be gone with one `env -u`. A terminal beside the server is not below it, so a person there gets a key. The terminal inside the app is below it and gets none: a program with the right to use terminals can type into it. The person has Settings, Sharing & access. When the parents cannot be read, there is no key.
+- **Commands of checks and the terminal inside the app never had `COMBRATON_HOME`. Agents keep it.** Without it, `combraton workflow` in the chat of an app with another data folder would work on `~/.combraton`, which belongs to another app. Knowing the folder is no longer enough for a key.

@@ -5,13 +5,18 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
-import { AuthOrchestrationReadScope } from "@combraton-base/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
+} from "@combraton-base/contracts";
+import { calls } from "@combraton/drawing/views";
 import { TelegramCalls } from "@combraton/telegram";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { layerNoServer } from "./noAgentsTestkit.ts";
+import { callers, refusalOf } from "./onlyAPerson.ts";
 import { connect } from "./projectTestSocket.ts";
 import { layerTelegramCalls } from "./telegram.ts";
 
@@ -39,6 +44,7 @@ it("no other code of the server names the two calls, or what they are made with"
   // list goes to the page only: the tools of agents are made one by one, each with its own name.
   expect(filesWith(/\bkeepBranch\b/).toSorted()).toEqual([
     "apps/server/src/combraton/branchKeep.ts",
+    "apps/server/src/combraton/onlyAPerson.ts",
     "apps/server/src/combraton/runBranches.ts",
     "combraton/drawing/src/views/calls.ts",
     "combraton/server/src/handlers.ts",
@@ -102,3 +108,72 @@ it.live.each([
     expect(JSON.stringify(answer)).toContain("missing required scope: orchestration:operate");
   }).pipe(Effect.scoped),
 );
+
+it("the list names every call of ours, and these are for a person", () => {
+  expect(Object.keys(callers).toSorted()).toEqual(Object.keys(calls).toSorted());
+  const forAPerson = Object.entries(callers).flatMap(([name, who]) =>
+    who === "person" ? [name] : [],
+  );
+  expect(forAPerson.toSorted()).toEqual([
+    "allowTelegramAccount",
+    "answer",
+    "changeMemory",
+    "connectTelegram",
+    "decideMemory",
+    "keepBranch",
+    "merge",
+    "openPullRequest",
+    "removeOldFolder",
+    "saveMemory",
+  ]);
+});
+
+it.live.each([
+  ["answer", '{"runId":"r","requestId":"q","answer":{"kind":"choose","index":0}}'],
+  ["merge", '{"runId":"r","seen":"s"}'],
+  ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
+  ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],
+  ["removeOldFolder", '{"runId":"r","seen":"s"}'],
+  ["saveMemory", '{"projectId":"p","kind":"decision","text":"t","files":[],"chatId":null}'],
+  ["decideMemory", '{"memoryIds":["m"],"keep":true}'],
+  ["changeMemory", '{"projectId":"p","memoryId":"m","text":"t","files":[]}'],
+  ["connectTelegram", '{"botKey":"none"}'],
+  ["allowTelegramAccount", '{"accountId":"1","allowed":true}'],
+])("a key of `auth session issue` cannot call %s", ([name, payload]) =>
+  Effect.gen(function* () {
+    const wire = yield* connect([AuthOrchestrationReadScope, AuthOrchestrationOperateScope], "key");
+    yield* wire.send(
+      `{"_tag":"Request","id":"1","tag":"combraton.${name}","payload":${payload},"headers":[]}`,
+    );
+    let answer = yield* wire.next;
+    while (answer._tag !== "Exit") answer = yield* wire.next;
+    expect(JSON.stringify(answer)).toContain("Only a person can do this");
+  }).pipe(Effect.scoped),
+);
+
+it.each(["runtime-request.respond", "thread.user-input.dismiss"])(
+  "the command %s of a chat is a person's in the chat of a step, and in no other chat",
+  (type) => {
+    const command = (threadId: string) => ({ type, threadId, commandId: "c", requestId: "q" });
+    const method = "orchestration.dispatchCommand";
+    expect(refusalOf(method, command("drawing:1"), "cli-issued-session")).not.toBeNull();
+    expect(refusalOf(method, command("drawing:1"), "one-time-token")).toBeNull();
+    expect(refusalOf(method, command("thread-1"), "cli-issued-session")).toBeNull();
+  },
+);
+
+it("everybody who signs in as a person passes, and nobody else does", () => {
+  const passes = (subject: string | undefined) =>
+    refusalOf("combraton.merge", { runId: "r", seen: "s" }, subject) === null;
+  const people = [
+    "one-time-token",
+    "administrative-bootstrap",
+    "desktop-bootstrap",
+    "cloud-connect",
+    "reusable-dev-token",
+    "reusable-dev-token-child",
+  ];
+  for (const subject of people) expect(passes(subject), subject).toBe(true);
+  const programs = ["cli-issued-session", "cli-issued-pairing", "cli", "mcp-client", "", undefined];
+  for (const subject of programs) expect(passes(subject), subject).toBe(false);
+});

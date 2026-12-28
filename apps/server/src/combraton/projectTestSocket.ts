@@ -101,24 +101,49 @@ const route = makeWsRoute((connection) =>
   ),
 );
 
-/** Starts the server and signs in with these rights. `send` and `next` are the two ends of the wire. */
-export const connect = Effect.fnUntraced(function* (scopes: ReadonlyArray<AuthEnvironmentScope>) {
-  const context = yield* Layer.build(
-    HttpRouter.serve(route, { disableListenLog: true }).pipe(
-      Layer.provideMerge(
-        NodeHttpServer.layer(NodeHttp.createServer, { host: "127.0.0.1", port: 0 }),
-      ),
-      Layer.provideMerge(layerOurs),
-      Layer.provideMerge(layerProjects),
-      Layer.provideMerge(layerSignIn),
-    ),
+type Server = Effect.Success<typeof startServer>;
+/** Who opens a socket: a person who paired, or a program with a key of `auth session issue`. */
+type By = "person" | "key";
+
+const startServer = Layer.build(
+  HttpRouter.serve(route, { disableListenLog: true }).pipe(
+    Layer.provideMerge(NodeHttpServer.layer(NodeHttp.createServer, { host: "127.0.0.1", port: 0 })),
+    Layer.provideMerge(layerOurs),
+    Layer.provideMerge(layerProjects),
+    Layer.provideMerge(layerSignIn),
+  ),
+);
+
+/** Signs in as the app does it for each of the two, and gives what proves it. */
+const signIn = Effect.fnUntraced(function* (
+  server: Server,
+  scopes: ReadonlyArray<AuthEnvironmentScope>,
+  by: By,
+) {
+  const auth = Context.get(server, EnvironmentAuth.EnvironmentAuth);
+  if (by === "key") return (yield* auth.issueSession({ scopes })).token;
+  const { credential } = yield* auth.createPairingLink({ scopes });
+  const device = { deviceType: "desktop" } as const;
+  const paired = yield* auth.exchangeBootstrapCredentialForAccessToken(
+    credential,
+    undefined,
+    device,
   );
-  const auth = Context.get(context, EnvironmentAuth.EnvironmentAuth);
-  const session = yield* auth.issueSession({ scopes });
+  return paired.access_token;
+});
+
+/** Opens a socket with these rights. `send` and `next` are its two ends. Without a server it starts one. */
+export const connect = Effect.fnUntraced(function* (
+  scopes: ReadonlyArray<AuthEnvironmentScope>,
+  by: By = "person",
+  running?: Server,
+) {
+  const context = running ?? (yield* startServer);
+  const token = yield* signIn(context, scopes, by);
   const { address } = Context.get(context, HttpServer.HttpServer);
   const origin = HttpServer.formatAddress(address).replace(/^http/, "ws");
   const url = `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`;
-  const headers = { authorization: `Bearer ${session.token}` };
+  const headers = { authorization: `Bearer ${token}` };
   const socket = yield* Effect.acquireRelease(
     Effect.sync(() => new WebSocket(url, { headers })),
     (open) => Effect.sync(() => open.terminate()),
@@ -137,8 +162,9 @@ export const connect = Effect.fnUntraced(function* (scopes: ReadonlyArray<AuthEn
 });
 
 /** A page that watches one work and makes other calls on the same socket. */
-export const openPage = Effect.fnUntraced(function* () {
-  const wire = yield* connect([AuthOrchestrationReadScope, AuthOrchestrationOperateScope]);
+export const openPage = Effect.fnUntraced(function* (by: By = "person", running?: Server) {
+  const scopes = [AuthOrchestrationReadScope, AuthOrchestrationOperateScope];
+  const wire = yield* connect(scopes, by, running);
   let lastId = 0;
   let work: WorkView | null = null;
 
