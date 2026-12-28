@@ -58,6 +58,16 @@ describe("a run that is ended while its log cannot be read", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const { runs } = yield* endUnread(server, work);
+          // From now on nobody waits for that log again.
+          const { read } = place.log;
+          const asked: string[] = [];
+          Object.assign(place.log, {
+            read: (id: string) =>
+              Effect.andThen(
+                Effect.sync(() => asked.push(id)),
+                read(id),
+              ),
+          });
           expect(runs[0]).toMatchObject({
             now: "You ended this run. Its log cannot be read, so nobody knows how far it came.",
             pause: null,
@@ -68,8 +78,23 @@ describe("a run that is ended while its log cannot be read", () => {
           yield* server.archiveWork({ workId: work.workId, archived: false });
           const next = yield* server.startRun({ workId: work.workId, seen: 1 });
           expect(next.runId).not.toBe(work.runId);
+          expect(asked).not.toContain(work.runId);
         }),
       );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("waits first while its log is only slow, and then the runner ends it", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const work = yield* closedInBetween(place, true);
+      yield* place.runner.push(work.runId, wentOn);
+      const { read } = place.log;
+      const slowly = Effect.replicateEffect(isUnread(place), 20);
+      Object.assign(place.log, { read: (id: string) => Effect.andThen(slowly, read(id)) });
+      yield* place.whileOpen((server) => server.endRun({ runId: work.runId }));
+      // Its saved end was one that it had gone on after.
+      expect((yield* place.runner.orders).at(-1)).toEqual({ order: "endRun", input: work.runId });
     }).pipe(Effect.scoped),
   );
 

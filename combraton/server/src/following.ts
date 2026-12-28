@@ -194,7 +194,9 @@ const make = Effect.gen(function* () {
       const eventsSeen = known.get(runId)?.length ?? 0;
       yield* remake(known, runId, (run) => ({ ...run, trouble: null, eventsSeen }));
     }
-    yield* FiberMap.run(fibers, runId, here(carry(known, runId)), { onlyIfMissing });
+    // It is in the map before it begins, or two launches at the same moment would both begin.
+    const how = { onlyIfMissing, startImmediately: false };
+    yield* FiberMap.run(fibers, runId, here(carry(known, runId)), how);
   }, here);
   const carryOn = Effect.fn("Following.carryOn")(function* (runId: string) {
     const { trouble } = yield* store.run(runId);

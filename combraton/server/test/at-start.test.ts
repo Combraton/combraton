@@ -1,12 +1,22 @@
 // The app starts with several runs, one of them hangs, and the person can be faster than the start.
+import { layerEmpty } from "@combraton/memory";
+import { DrawingRuns, RunFolders, RunLog } from "@combraton/runner";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 
 import { launchAll, launchFound } from "../src/at-start.ts";
+import { Following, layerFollowing } from "../src/following.ts";
+import { layerLive } from "../src/live.ts";
+import { Projects } from "../src/projects.ts";
 import type { RunRecord } from "../src/records.ts";
 import { layerStore, Store } from "../src/store.ts";
+import { layerChats } from "./fake-chats.ts";
+import { layerReadyOf } from "./fake-ready.ts";
 import { layerDatabase, makeTestPlace, startWork, type TestPlace } from "./testkit.ts";
 
 /** Uses the saved runs of a place in which no server is open. */
@@ -43,6 +53,41 @@ const isLaunched = Effect.fnUntraced(function* (
   return yield* inStore(place, launch);
 }, Effect.scoped);
 
+/** The store, in which each look at a run waits first for what `wait` gives. */
+const layerSlowStore = (wait: () => Effect.Effect<void>) =>
+  Layer.effect(
+    Store,
+    Effect.map(Store, (store) =>
+      Store.of({
+        ...store,
+        run: (runId) => Effect.andThen(Effect.suspend(wait), store.run(runId)),
+      }),
+    ),
+  );
+
+/** What follows runs, without the rest of the server, over that store. */
+const followingOver = (place: TestPlace, wait: () => Effect.Effect<void>) => {
+  const outside = Layer.mergeAll(
+    Layer.succeed(DrawingRuns, place.runs),
+    Layer.succeed(RunFolders, place.folders),
+    Layer.succeed(RunLog, place.log),
+    Layer.succeed(Projects, { folderOf: () => Effect.succeed(place.project) }),
+    layerReadyOf(place.agents),
+    layerChats(place.agents, place.chats, place.asText),
+    layerEmpty,
+    NodeServices.layer,
+  );
+  return Layer.build(
+    layerFollowing.pipe(
+      Layer.provide(layerSlowStore(wait)),
+      Layer.provide(layerLive),
+      Layer.provide(layerStore),
+      Layer.provide(outside),
+      Layer.provide(layerDatabase(place.database)),
+    ),
+  ).pipe(Effect.map(Context.get(Following)));
+};
+
 const asItWas = (run: RunRecord) => run;
 
 describe("a start of the app", () => {
@@ -78,35 +123,47 @@ describe("a start of the app", () => {
     }),
   );
 
-  it.live("does not stop what the first click has begun", () =>
+  // Each looks at the run twice before it launches it, and the start of the app begins. So both have
+  // seen that nobody follows the run before one of them goes on.
+  it.live.each([
+    { name: "the click", heldAt: [2] },
+    { name: "the start of the app", heldAt: [1, 3] },
+  ])("starts a run once when $name comes first and the other right behind", ({ heldAt }) =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
-      const { workId, runId } = yield* place.whileOpen((server) => startWork(server));
-      const isStarting = yield* Deferred.make<void>();
-      const seen = { starts: 0, stopped: 0 };
-      Object.assign(place.runs, {
-        start: () =>
-          Effect.sync(() => {
-            seen.starts += 1;
-          }).pipe(
-            Effect.andThen(Deferred.succeed(isStarting, undefined)),
-            Effect.andThen(Effect.never),
-            Effect.onInterrupt(() =>
-              Effect.sync(() => {
-                seen.stopped += 1;
-              }),
-            ),
-          ),
+      const { runId } = yield* place.whileOpen((server) => startWork(server));
+      const isStarted = yield* Deferred.make<void>();
+      const held = yield* Effect.forEach(heldAt, () => Deferred.make<void>());
+      const seen = { starts: 0, stopped: 0, looks: 0 };
+      const begin = Effect.suspend(() => {
+        seen.starts += 1;
+        return Effect.andThen(Deferred.succeed(isStarted, undefined), Effect.never);
+      }).pipe(Effect.onInterrupt(() => Effect.sync(() => (seen.stopped += 1))));
+      Object.assign(place.runs, { start: () => begin });
+      const { carryOn } = yield* followingOver(place, () => {
+        seen.looks += 1;
+        const own = held[heldAt.indexOf(seen.looks)];
+        return own === undefined ? Effect.void : Deferred.await(own);
       });
-      yield* place.whileOpen(
-        Effect.fnUntraced(function* (server) {
-          const clicks = Array.from({ length: 5 }, () => server.startRun({ workId, seen: 1 }));
-          expect(yield* Effect.all(clicks, { concurrency: "unbounded" })).toContainEqual({ runId });
-          yield* Deferred.await(isStarting);
-          yield* Effect.replicateEffect(server.startRun({ workId, seen: 1 }), 10);
-          expect(seen).toEqual({ starts: 1, stopped: 0 });
-        }),
+      const until = (looks: number) =>
+        Effect.repeat(Effect.yieldNow, { until: () => seen.looks >= looks });
+      yield* until(heldAt[0]!);
+      const click = yield* carryOn(runId).pipe(Effect.forkChild);
+      yield* until(heldAt.at(-1)!);
+      // Where the click is not held, it has launched the run by now.
+      if (heldAt.length === 1) yield* Deferred.await(isStarted);
+      yield* Deferred.succeed(held[0]!, undefined);
+      yield* Deferred.await(isStarted);
+      yield* Effect.forEach(held, (one) => Deferred.succeed(one, undefined));
+      yield* Fiber.join(click);
+      yield* Effect.replicateEffect(
+        inStore(
+          place,
+          Effect.flatMap(Store, ({ runs }) => runs),
+        ),
+        10,
       );
+      expect(seen).toMatchObject({ starts: 1, stopped: 0 });
     }).pipe(Effect.scoped),
   );
 });
