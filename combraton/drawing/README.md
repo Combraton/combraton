@@ -93,6 +93,7 @@ with the same patterns, for a text that agents work from, such as the goal of a 
   differ from the checker's. The example in it is checked by a test.
 - `src/read-text.ts`: finds a drawing in a text.
 - `src/receipt-text.ts`: the words of a receipt.
+- `src/local-paths.ts`: takes the paths of a computer out of words that leave it, for a pull request and for Telegram.
 - `src/check-line.ts`: the one line that says how a check ended, for the server and the page.
 - `src/offered-answer.ts`: how an answer that an agent offers is shown, and whether it suggests it.
 - `src/own-words.ts`: the one place that says which ready answer a person's words are, and what other words do.

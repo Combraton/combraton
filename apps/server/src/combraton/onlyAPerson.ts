@@ -52,6 +52,7 @@ export const callers = {
   compare: "anyone",
   toMerge: "anyone",
   receipt: "anyone",
+  runResult: "anyone",
   toBranch: "anyone",
   toPullRequest: "anyone",
   listOldFolders: "anyone",

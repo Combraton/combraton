@@ -99,7 +99,9 @@ The person said to the step "read": Put kingfisher at the front of the list.
 What this work changed is only what \`git diff refs/combraton/start -- .\` shows, and the new files that \`git ls-tree -r --name-only refs/combraton/start\` does not list. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`refs/combraton/start\`: git then takes it for a file and shows the person's work as if it were new.
 A file that is there but looks deleted in that comparison was never added to git. Compare it with \`git diff 'refs/combraton/start:./<name>' './<name>'\`, and write a ' in its name as '\\''.
 
-Work only in this folder. Leave your changes in the files and do not commit them.`);
+Work in this folder. Leave your changes in the files and do not commit them.
+
+Make or change something outside of this folder only when you are asked for exactly that, and name each such file in "made".`);
   });
 
   it("reaches the review after its own step and where it judges, and the step itself once", () => {

@@ -134,3 +134,13 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **The three commands look at the parents of their process**, up to the server that runs on this data folder. A name in the environment would be gone with one `env -u`. A terminal beside the server is not below it, so a person there gets a key. The terminal inside the app is below it and gets none: a program with the right to use terminals can type into it. The person has Settings, Sharing & access. When the parents cannot be read, there is no key.
 - **Commands of checks and the terminal inside the app never had `COMBRATON_HOME`. Agents keep it.** Without it, `combraton workflow` in the chat of an app with another data folder would work on `~/.combraton`, which belongs to another app. Knowing the folder is no longer enough for a key.
 - **Only the server of the asked data folder counts.** A program below one app can still get a key for another app of the same person that runs on another folder, because that server is not above it.
+
+## 28 December 2026: what nobody checked, and what came out
+
+- **An approval says when not everything was checked, before anything else.** Each agent hands in what it could not look at. Nothing is guessed from its other words, so a run from before says what it said then.
+- **It moves nothing.** A review that approves with something open still approves. To send work back for what nobody can look at would go round until the limit.
+- **The result of a run has a call of its own, `runResult`.** In the receipt, the last answer and paths of this computer would go to Telegram and into a pull request with the next change of either.
+- **The result is what the agent says that stands last along the arrows**, also when it only read: a step stands last for its answer. Before, one that changed files always won, and a summary at the end was lost. That still decides between agents that ran beside each other.
+- **The app looks at a file outside, and touches nothing.** Whether it is there, its size and its time are read when somebody asks. A path to another computer is not even asked for, because Windows signs in there with the person's name.
+- **What an agent said goes to Telegram without paths of this computer**, by the same patterns as a pull request. A question and a permission keep theirs: nobody can answer without them.
+- **`@combraton/server` depends on `@combraton-base/shared`** for the home folder and for telling such a path. It is no new package: the tests of the server had it before.

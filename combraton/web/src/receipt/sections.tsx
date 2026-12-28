@@ -6,6 +6,7 @@ import {
   droppedLine,
   howOften,
   inFolder,
+  noFileChanged,
   timeLine,
 } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
@@ -78,7 +79,7 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
         ))}
       </ul>
       {receipt.files.length === 0 ? (
-        <p className="text-muted-foreground">No file changed.</p>
+        <p className="text-muted-foreground">{noFileChanged}</p>
       ) : (
         <details>
           <summary className="cursor-pointer text-muted-foreground">

@@ -20,6 +20,7 @@ import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
 import { runLog } from "./run-log.ts";
+import { runResult } from "./run-result.ts";
 import { answer, continueRun, endRun, startRun, stopStep, takeBackPermission } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
@@ -73,6 +74,7 @@ type Needs = Effect.Services<
     | typeof removeOldFolder
     | typeof removeTemplate
     | typeof runLog
+    | typeof runResult
     | typeof saveDrawingRules
     | typeof saveMemory
     | typeof saveProjectSetup
@@ -148,6 +150,7 @@ export const makeHandlers = Effect.gen(function* () {
     toMerge: flow(toMerge, here),
     merge: flow(merge, toItsEnd),
     receipt: flow(receipt, here),
+    runResult: flow(runResult, here),
     toBranch: flow(toBranch, here),
     keepBranch: flow(keepBranch, toItsEnd),
     toPullRequest: flow(toPullRequest, here),
