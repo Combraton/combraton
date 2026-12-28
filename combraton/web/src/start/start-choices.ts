@@ -128,10 +128,12 @@ export function afterMaking(now: Choice, sent: Choice): Choice {
   return { ...now, picked, typed, safe, sending: false };
 }
 
-/** Forgets what was chosen and typed above the message box of a chat that is gone. */
+/**
+ * Forgets what was chosen and typed above the message box of a chat that is gone. Answers that it left
+ * in another project still wait there.
+ */
 export function forgetStart(boxKey: string): void {
   choices.delete(boxKey);
-  waiting = waiting.filter((one) => one.boxKey !== boxKey);
   tell();
 }
 

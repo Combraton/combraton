@@ -14,7 +14,7 @@ const elsewhere = (message: string, nextAction = openAnother): Refusal => ({
 });
 
 /** The places that are no project whatever git says, or where "git init" would be the wrong advice. */
-function wrongPlace({ name, kind, holds }: FolderPlace): Refusal | null {
+function wrongPlace({ name, kind, holds = [] }: FolderPlace, then: string): Refusal | null {
   if (kind === "aboveProjects") {
     return elsewhere(
       `${name} is a place for many things and not one project, so a run cannot work in it.`,
@@ -31,9 +31,17 @@ function wrongPlace({ name, kind, holds }: FolderPlace): Refusal | null {
       `${name} is where git keeps its own files and not your project, so a run cannot work in it.`,
     );
   }
-  if (holds === undefined) return null;
+  const [first, second] = holds;
+  if (first === undefined) return null;
+  if (second === undefined) {
+    // Only the person knows which of both is the project.
+    return elsewhere(
+      `“${first}” in ${name} is a git repository, and the folder itself is not, so a run cannot get a folder of its own.`,
+      `If “${first}” is your project, open it. If all of ${name} is, run “git init” there and commit your files, then ${then}.`,
+    );
+  }
   return elsewhere(
-    `${name} is not a git repository, but “${holds}” in it is. So it is not one project, and a run cannot work in it.`,
+    `${name} is not a git repository, but “${first}” in it is. So it is not one project, and a run cannot work in it.`,
   );
 }
 
@@ -52,7 +60,7 @@ export function whyNoRun(
     );
   }
   if (state === "ready" && repository === undefined) return null;
-  const wrong = wrongPlace(place);
+  const wrong = wrongPlace(place, then);
   if (wrong) return wrong;
   // Where nobody could look at all that is in it, both can be true.
   const begin = (where: string, there = "") =>

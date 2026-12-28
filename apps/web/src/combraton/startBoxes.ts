@@ -156,7 +156,9 @@ export function takeChoiceAlong(draftId: DraftId) {
     const [from, to] = [boxKeyOf(was), boxKeyOf(now)];
     const { [from]: box, [to]: there } = useBoxes.getState();
     if (from === to || box?.kind !== "workflow") return;
-    if (offerStart(from, to) || there) changeBox(to, { kind: "workflow" });
+    // Words that stay behind keep their choice, or Send there would give them to one agent.
+    const stays = offerStart(from, to) || there !== undefined || hasWords(from);
+    if (stays) changeBox(to, { kind: "workflow" });
     else moveBox(from, to);
   };
 }
