@@ -1,4 +1,4 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { CallError, WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import { DraftActions } from "../bars/draft-actions.tsx";
@@ -34,13 +34,14 @@ interface DraftBarProps {
   readonly work: WorkView;
   readonly openId: string | null;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
+  readonly onProblem: (problem: CallError | null) => void;
 }
 
 /**
  * The strip over a draft: what the checker says, how to mend it, and how to change the drawing in
  * words. Below that what is still open. An open step panel has its own notices.
  */
-export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
+export function DraftBar({ work, openId, onPlace, onProblem }: DraftBarProps) {
   const edits = useDrawingEdits(work);
   const bar = useFirstProblemFocused();
   const { drawing, store } = edits;
@@ -62,9 +63,7 @@ export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
           <DraftRules {...{ work, edits, drawing, problems, alone }} />
           {broken.length === 1 ? <ProblemList {...list} /> : null}
           <ChangeInWords
-            work={work}
-            drawing={drawing}
-            store={store}
+            {...{ work, drawing, store, onProblem }}
             held={whyNotAsk(edits, drawing)}
           />
         </div>

@@ -28,7 +28,9 @@ function html(name: string, screen: (work: WorkView) => ReactNode): string {
 }
 
 const bar = (name: string) =>
-  html(name, (work) => <EditBar work={work} place={plainDrawing} onPlace={none} />);
+  html(name, (work) => (
+    <EditBar work={work} place={plainDrawing} onPlace={none} onProblem={none} />
+  ));
 const panel = (name: string, stepId: string) =>
   html(name, (work) => <StepEditor work={work} stepId={stepId} onPlace={none} onClose={none} />);
 // The drawing without the page around it.

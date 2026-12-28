@@ -49,6 +49,29 @@ it("at a change of the drawing in words", async () => {
   await offersAnotherFolder(opened);
 });
 
+it("only once in a low window, where Run and a change were both refused", async () => {
+  const { opened, host } = pressed();
+  const calls = () => ({ startRun: inHomeFolder, askForChange: inHomeFolder });
+  const { show } = liveExample("draft", calls, { host });
+  await using screen = await show({}, 1152, 544);
+  const run = screen.getByRole("button", { name: "Run", exact: true });
+  const notes = () => page.getByRole("alert").elements();
+  const change = screen.getByRole("textbox", { name: "What should be different?" });
+  await run.click();
+  await expect.poll(notes).toHaveLength(1);
+  const [atRun] = notes();
+  await change.fill("Add a test");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => atRun!.isConnected).toBe(false);
+  await expect.poll(notes).toHaveLength(1);
+  await expect.element(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect.element(change).toHaveValue("Add a test");
+  await run.click();
+  await expect.poll(() => document.querySelector("form [role=alert]")).toBeNull();
+  expect(notes()).toHaveLength(1);
+  await offersAnotherFolder(opened);
+});
+
 it("when an agent is to draw again", async () => {
   const { opened, host } = pressed();
   const { show } = liveExample("could-not-draw", () => ({ askForChange: inHomeFolder }), { host });
