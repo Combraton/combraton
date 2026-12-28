@@ -1,6 +1,7 @@
 // The bar under a run that has not reached its end: who works, what it took, Stop and Answer.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
@@ -10,7 +11,7 @@ import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
 import { openRequests } from "../work/reading.ts";
 import { Bar, barLine, barTitle } from "./bar.tsx";
-import { firstLine, spentWords, workingWords } from "./run-words.ts";
+import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.ts";
 
 // What can be stopped: what works, and what waits for an answer.
 const atWork = (run: RunView) =>
@@ -40,11 +41,40 @@ function StopButton({ run, words }: { readonly run: RunView; readonly words: str
   );
 }
 
-/** How long the agents worked and what it cost, and who still works. The clock runs with them. */
+/** How long the agents worked and what it cost. The clock runs with them. */
 export function Spent({ run }: { readonly run: RunView }) {
   const now = useNow(run.steps.some(({ state }) => state === "working"));
-  const words = [workingWords(run), spentWords(run, now)].filter((one) => one !== null);
-  return words.length === 0 ? null : <p className={barLine}>{words.join(" ")}</p>;
+  const words = spentWords(run, now);
+  return words === null ? null : <p className={barLine}>{words}</p>;
+}
+
+// The words of a line, and its links. Each belongs to its step: when another step takes its place the
+// keyboard falls back to the bar, so that the next Enter does not open what nobody chose.
+function Line({
+  line: { words, spoken, links },
+  onOpen,
+}: {
+  readonly line: RunLine;
+  readonly onOpen: (stepId: string) => void;
+}) {
+  return (
+    <>
+      {spoken === undefined ? null : <span className="sr-only">{spoken} </span>}
+      {words === "" ? null : <span aria-hidden={spoken !== undefined}>{words} </span>}
+      {links.map(({ stepId, words: name }, index) => (
+        <Fragment key={stepId}>
+          {index === 0 ? null : index === links.length - 1 ? " and " : ", "}
+          <button
+            type="button"
+            onClick={() => onOpen(stepId)}
+            className="cursor-pointer rounded-sm text-start underline decoration-line-loud underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {name}
+          </button>
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 interface RunBarProps {
@@ -53,21 +83,30 @@ interface RunBarProps {
   /** The name of the path, where the drawing shows two. */
   readonly path?: string | undefined;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
+  /** Opens a step of this run, as a click on its card does. */
+  readonly onOpen: (stepId: string) => void;
+  /** What was said about the last thing done to the drawing. */
+  readonly said: ReactNode;
 }
 
-/** What happens now, in one line for the eye and in the run's own sentence for a screen reader. */
+/** What happens now, with the way to the steps it is about, and what can be done. */
 export function RunBar(props: RunBarProps) {
-  const { run, path } = props;
-  const first = firstLine(run);
+  const { run, path, onOpen, said } = props;
+  const still = stillWorking(run);
   return (
     <Bar
       path={path}
+      above={said}
       words={
         <>
           <p className={barTitle}>
-            <span aria-hidden={first !== run.now && run.pause === null}>{first}</span>
-            {first === run.now || run.pause ? null : <span className="sr-only">{run.now}</span>}
+            <Line line={firstLine(run)} onOpen={onOpen} />
           </p>
+          {still ? (
+            <p className={barLine}>
+              <Line line={still} onOpen={onOpen} />
+            </p>
+          ) : null}
           <Spent run={run} />
         </>
       }

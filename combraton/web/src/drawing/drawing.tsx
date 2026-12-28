@@ -117,16 +117,18 @@ function OnePathOrBoth(props: DrawingProps) {
 }
 
 function Drawn(props: DrawingProps & Shown) {
-  const { work, place, onPlace, plainChat, paths, workflow } = props;
+  const { work, place, onPlace, plainChat, paths, run, workflow, values } = props;
   const canChange = plainChat === null && work.runs.length === 0 && work.state === "draft";
+  const canMove = canChange || (plainChat === null && run !== null);
   const hand = useRef<CanvasHand>(null);
   const { drawing, store, past } = useDrawingEdits(work);
-  const { say, ...said } = useSaid({ past, store });
+  const { say, ...said } = useSaid({ past, store, about: props.run?.path });
   const { grow, problem: notAdded } = useGrow();
   const agents = useHost().agents.map(({ agent }) => agent);
   const own = useCanvasEdits({
     workId: work.workId,
     drawing: canChange ? drawing : null,
+    shown: { workflow, values },
     store,
     openId: place.page === "drawing" ? place.stepId : null,
     onOpen: (stepId) => onPlace({ runId: place.runId, stepId }),
@@ -149,7 +151,7 @@ function Drawn(props: DrawingProps & Shown) {
       {(covered) => (
         <Steps
           {...props}
-          {...{ covered, edits, canChange, hand }}
+          {...{ covered, edits, canChange, canMove, hand }}
           canAdd={canChange || chat !== null}
         />
       )}
@@ -181,6 +183,7 @@ interface Changing {
   readonly covered: Covered;
   readonly edits: CanvasEdits;
   readonly canChange: boolean;
+  readonly canMove: boolean;
   readonly canAdd: boolean;
   readonly hand: RefObject<CanvasHand | null>;
 }
@@ -189,6 +192,7 @@ function Steps({
   covered,
   edits,
   canChange,
+  canMove,
   canAdd,
   hand,
   ...props
@@ -205,6 +209,8 @@ function Steps({
   return (
     <>
       <Canvas
+        // A new path has other cards, with places of their own.
+        key={run?.path === "second" ? "second" : "first"}
         workId={work.workId}
         workflow={workflow}
         run={run}
@@ -216,6 +222,7 @@ function Steps({
         onMax={canChange ? setMax : null}
         edits={edits}
         canChange={canChange}
+        canMove={canMove}
         canAdd={canAdd}
         hand={hand}
       />
