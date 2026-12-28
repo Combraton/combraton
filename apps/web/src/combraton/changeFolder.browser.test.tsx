@@ -18,6 +18,7 @@ import { ENVIRONMENT_ID, PROJECT_ID, threadWithHistory } from "../../test/fakeEn
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { getClientSettings } from "../hooks/useSettings";
 import { readProjects } from "../state/entities";
+import { forgetBox } from "./startBoxes";
 import { firstQuestion, usual } from "./startBoxesExample";
 import { places } from "./unsavedPlaces";
 import { addressOf, wholeApp } from "./wholeAppExample";
@@ -123,6 +124,31 @@ it.each(both)("waits where the folder lacks the template, with “$words”", as
   await expect.element(way("Draw it for me")).toBeChecked();
   expect(places()).not.toEqual([]);
   await goTo("render");
+  await expect.element(firstQuestion()).toHaveValue("Answer of the first");
+  await firstQuestion().fill("");
+  await expect.poll(places).toEqual([]);
+});
+
+it("keeps the answers that wait when the chat that left them is deleted in the other folder", async () => {
+  await using _ = await newChats("deleted", false);
+  await write("A status page");
+  await workflow();
+  await answer("Answer of the first");
+  await goTo("garden");
+  await expect.element(way("Draw it for me")).toBeChecked();
+  const moved = useComposerDraftStore
+    .getState()
+    .getDraftSession(DraftId.make(`draft-deleted-${PROJECT_ID}`))!;
+  expect(moved.projectId).toBe(garden);
+  forgetBox(moved);
+  await button("New chat").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("option", { name: /render/ })
+    .click();
+  await isIn("render");
+  await workflow();
+  await way(usual).click({ force: true });
   await expect.element(firstQuestion()).toHaveValue("Answer of the first");
   await firstQuestion().fill("");
   await expect.poll(places).toEqual([]);

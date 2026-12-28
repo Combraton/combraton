@@ -2,12 +2,15 @@
 import { oneLine, receiptText } from "@combraton/drawing";
 import type { NoteView, Receipt, RunView } from "@combraton/drawing/views";
 
+import { doneBy } from "./done-by.ts";
 import { branchWords, isOver, pathNames } from "./words.ts";
 
 /** A line of what was done, with where its result came from when it did not run here. */
 export interface DoneLine {
   readonly name: string;
   readonly line: string;
+  /** The agent, with the model and the effort that it got. `null` when it is not sure. */
+  readonly by: string | null;
   readonly takenFrom: "your chat" | "the first path" | null;
 }
 
@@ -27,7 +30,12 @@ export function doneLines(receipt: Receipt, run: RunView): readonly DoneLine[] {
   const from = run.path === "first" ? "your chat" : "the first path";
   return receipt.done
     .filter(({ name }) => !isQuestion(run, name))
-    .map(({ name, line }) => ({ name, line, takenFrom: reused.has(name) ? from : null }));
+    .map(({ name, line }) => ({
+      name,
+      line,
+      by: doneBy(run, name),
+      takenFrom: reused.has(name) ? from : null,
+    }));
 }
 
 /** What the person's note for the second path is called, among their answers. */
@@ -102,10 +110,10 @@ export function textToCopy(
   // How the run stands and how the path started hold names, answers, notes and errors from outside.
   const top = oneLine(headline(run, paths));
   const branch = run.branchedFrom ? [oneLine(branchWords(run.branchedFrom, run.workflow))] : [];
-  const done = doneLines(receipt, run).map(({ name, line, takenFrom }) => ({
-    name,
-    line: takenFrom === null ? line : `${line} (${takenWords[takenFrom].copied})`,
-  }));
+  const done = doneLines(receipt, run).map(({ name, line, by, takenFrom }) => {
+    const more = [by, takenFrom && takenWords[takenFrom].copied].filter((word) => word !== null);
+    return { name, line: more.length === 0 ? line : `${line} (${more.join(", ")})` };
+  });
   const decisions = [...answerNotes(receipt, run), ...decidedNotes(receipt.decisions, decided)];
   const droppedHere = receipt.decisions.filter(({ memoryId }) => decided.get(memoryId) === false);
   const notesDropped = (receipt.notesDropped ?? 0) + droppedHere.length;

@@ -1,5 +1,6 @@
 // What happens in a run. The events are saved, and the screen and the receipt are made from them.
-import { OfferedAnswer, RequestAnswer, Trouble } from "@combraton/drawing/views";
+import { AgentId, Workflow } from "@combraton/drawing";
+import { OfferedAnswer, RequestAnswer, Trouble, WorksWith } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
 import { FilePoint } from "./folders.ts";
@@ -19,6 +20,18 @@ export const CommandFiles = Schema.Struct({
   added: SomeFiles,
 });
 export type CommandFiles = typeof CommandFiles.Type;
+
+/** Who made a new drawing of a run. It holds only after the person said yes to it. */
+export const ProposedBy = Schema.Union([Schema.Literal("person"), AgentId]);
+export type ProposedBy = typeof ProposedBy.Type;
+
+const newPlan = {
+  /** The whole drawing, with its blanks filled. */
+  workflow: Workflow,
+  /** What the person said with it, for every agent that starts after it. It can be empty. */
+  words: Schema.String,
+  proposedBy: ProposedBy,
+};
 
 const inStep = { stepId: Schema.String, round: Schema.Int };
 const stepOrNull = Schema.NullOr(Schema.String);
@@ -44,6 +57,8 @@ export const RunEvent = Schema.Union([
     brief: Schema.NullOr(Schema.String),
     /** To put the files back or start a second path here. `null` for a question. */
     filesBefore: Schema.NullOr(FilePoint),
+    /** Missing when nobody could say it, and in runs from before this field. */
+    worksWith: Schema.optionalKey(WorksWith),
   }),
   /**
    * `savePoint` is where the chat stood then, so that a second path can go on in a copy of it. It is
@@ -146,6 +161,7 @@ export const RunEvent = Schema.Union([
     ...inStep,
     chatId: Schema.String,
     brief: Schema.optionalKey(Schema.String),
+    worksWith: Schema.optionalKey(WorksWith),
   }),
   /** A step that only reads had changed these files, and they were put back. */
   Schema.Struct({
@@ -166,8 +182,12 @@ export const RunEvent = Schema.Union([
     redo: Schema.Boolean,
     note: Schema.String,
   }),
-  /** The drawing reached its end. Nothing follows. */
+  /** The person changed what had not begun yet. From here on this drawing holds. */
+  Schema.Struct({ type: Schema.Literal("planChanged"), ...newPlan }),
+  /** The drawing reached its end. Only "wentOn" may follow. */
   Schema.Struct({ type: Schema.Literal("finished") }),
+  /** The person went on after the end, in the same folder. From here on this drawing holds. */
+  Schema.Struct({ type: Schema.Literal("wentOn"), ...newPlan }),
   /** The person gave the run up. Nothing follows. */
   Schema.Struct({ type: Schema.Literal("ended") }),
 ]);

@@ -17,6 +17,7 @@ import {
   type NumberedRunEvent,
   type RunEvent,
   RunFolders,
+  RunLog,
   type RunInput,
   type StartStep,
   StepRunner,
@@ -39,6 +40,7 @@ export const put = (folder: string, name: string, text: string) =>
 /** What a test can change in the fake runner. */
 export type Runner = Context.Service.Shape<typeof StepRunner>;
 type Folders = Context.Service.Shape<typeof RunFolders>;
+type Log = Context.Service.Shape<typeof RunLog>;
 
 const layerCommands = Layer.succeed(CommandEnvironment, {
   current: Effect.succeed(commandEnvironment),
@@ -64,6 +66,7 @@ export const makeRun = Effect.fnUntraced(function* (
   loops: readonly Loop[] = [],
   change: (runner: Runner) => Runner = (runner) => runner,
   changeFolders: (folders: Folders) => Folders = (folders) => folders,
+  changeLog: (log: Log) => Log = (log) => log,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a run é " });
@@ -74,7 +77,9 @@ export const makeRun = Effect.fnUntraced(function* (
     Layer.provide(layerRunEngineInMemory),
     Layer.provide(layerRunWork),
     Layer.provide([
-      layerRunLogInMemory(saved),
+      Layer.effect(RunLog, Effect.map(RunLog, changeLog)).pipe(
+        Layer.provide(layerRunLogInMemory(saved)),
+      ),
       Layer.effect(StepRunner, Effect.map(StepRunner, change)).pipe(
         Layer.provide(layerFakeStepRunner(obey)),
       ),

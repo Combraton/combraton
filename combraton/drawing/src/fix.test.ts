@@ -122,6 +122,16 @@ describe("fixProblem", () => {
     expect(problem && fixProblem(lost, problem)).toBeNull();
   });
 
+  it("takes out an effort that the model does not offer, and an effort goes with a wrong model", () => {
+    const chosen = changeStep(good, "review", { model: "gpt-6-luna", effort: "max" });
+    const wrong = { level: "look", stepId: "review", text: "Not offered." } as const;
+    expect(fixProblem(chosen, { ...wrong, rule: 20 })).toEqual(
+      changeStep(good, "review", { model: "gpt-6-luna" }),
+    );
+    expect(fixProblem(chosen, { ...wrong, rule: 19 })).toEqual(good);
+    expect(fixProblem(good, { ...wrong, rule: 20 })).toBeNull();
+  });
+
   it("does nothing for a problem that the drawing does not have", () => {
     const problem: Problem = { rule: 7, level: "mustFix", stepId: "review", text: "No limit." };
     expect(fixProblem(good, problem)).toBeNull();

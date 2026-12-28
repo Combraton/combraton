@@ -16,6 +16,8 @@ export type Stops = Map<string, Deferred.Deferred<void>>;
 /** What the moves of all runs and the answers of the person share. */
 export interface Shared {
   readonly stops: Stops;
+  /** The agents that this process waits for, by `placeOf`. They can be stopped without the log. */
+  readonly agents: Map<string, StepHandle>;
   /**
    * By run: one answer of the person after the other, until each has reached its agent and is saved.
    * An agent that asks for a command waits for it too, because that answer may allow it.
@@ -33,6 +35,7 @@ export interface Shared {
 /** Nothing is at work and nothing is decided yet. */
 export const makeShared = Effect.map(Effect.scope, (background): Shared => ({
   stops: new Map(),
+  agents: new Map(),
   answers: oneByOne(),
   decisions: oneByOne(),
   background,

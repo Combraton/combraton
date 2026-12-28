@@ -125,7 +125,7 @@ describe("a change in words", () => {
           yield* watchUntil(server, workId, isDrawn);
           place.agents.goneModel = "claude-old";
           const refused = yield* Effect.flip(server.askForChange({ workId, words: "Shorter" }));
-          expect(refused.message).toBe("claude-old is not offered any more.");
+          expect(refused.message).toBe("Claude Old is not offered any more.");
           expect(refused.nextAction).toBe("Ask again, and the usual model draws.");
           expect(place.agents.asked.map(({ model }) => model)).toEqual(["claude-old"]);
           yield* askFor(server, workId, "Shorter");

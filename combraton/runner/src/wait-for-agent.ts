@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { emptyEnd } from "./answer.ts";
-import type { Shared } from "./at-work.ts";
+import { placeOf, type Shared } from "./at-work.ts";
 import type { RunnerError } from "./errors.ts";
 import { readHistory } from "./history.ts";
 import { allowByItself } from "./permissions.ts";
@@ -88,8 +88,9 @@ const giveUp = (handle: StepHandle) =>
 
 /** Waits for an agent and shows meanwhile what it asks. An error of the runner is an end too. */
 export const waitForAgent = Effect.fn("waitForAgent")(function* (place: Place, handle: StepHandle) {
-  const { input, step } = place;
+  const { input, step, shared } = place;
   const { runId } = input;
+  const name = placeOf(runId, step.id);
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const asking = yield* runner.requests(handle).pipe(
@@ -97,9 +98,14 @@ export const waitForAgent = Effect.fn("waitForAgent")(function* (place: Place, h
     Effect.catch((error) => Effect.logWarning("What an agent asks could not be read", error)),
     Effect.forkChild,
   );
+  shared.agents.set(name, handle);
   const end: StepEnd = yield* runner
     .waitForStep(handle)
-    .pipe(Effect.catch(giveUp(handle)), Effect.ensuring(Fiber.interrupt(asking)));
+    .pipe(
+      Effect.catch(giveUp(handle)),
+      Effect.ensuring(Effect.sync(() => shared.agents.delete(name))),
+      Effect.ensuring(Fiber.interrupt(asking)),
+    );
   const { openRequests } = readHistory(input, yield* log.read(runId));
   const left = [...openRequests].filter(([, request]) => request.stepId === step.id);
   yield* log.append(

@@ -27,6 +27,8 @@ import {
 } from "./errors.ts";
 import { fits, readyOne } from "./given-answer.ts";
 import { Following } from "./following.ts";
+import { untilRead } from "./going-on.ts";
+import { askToEnd } from "./unread-end.ts";
 import { fromChat } from "./from-chat.ts";
 import { goalNow } from "./goal-now.ts";
 import { goalOf } from "./goal.ts";
@@ -230,15 +232,28 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
     yield* (yield* DrawingRuns).continueRun(input).pipe(Effect.catch(fromRunner));
   });
   const { workId } = yield* (yield* Store).run(input.runId);
-  yield* following.oneByOne(workId)(goOn);
+  yield* following.evenUnread(workId)(goOn);
   return {};
+});
+
+/** Ends a run that stands in trouble because its log could not be read. */
+const endUnread = Effect.fnUntraced(function* (runId: string) {
+  const following = yield* Following;
+  const how = yield* askToEnd(runId);
+  // The log is there again, and has the end too.
+  if (how === "over") return yield* following.launch(runId);
+  yield* following.end(runId, how === "unread");
 });
 
 /** Gives a run up. Its receipt stays, and its folder until the person removes it. Ending it twice is fine. */
 export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId: string }) {
   const store = yield* Store;
   const following = yield* Following;
+  const { workId } = yield* store.run(runId);
   const end = Effect.gen(function* () {
+    const { seen, trouble } = yield* store.run(runId);
+    if (seen.goingOn && trouble !== null) return yield* endUnread(runId);
+    yield* untilRead(workId, runId);
     const run = yield* store.run(runId);
     if (run.endedAt !== null) return;
     // Before its folder is ready, the runner has never heard of a run.
@@ -260,6 +275,6 @@ export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId
       );
     yield* following.end(runId);
   });
-  yield* following.oneByOne((yield* store.run(runId)).workId)(end);
+  yield* following.evenUnread(workId)(end);
   return {};
 });

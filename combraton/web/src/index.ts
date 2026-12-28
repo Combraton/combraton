@@ -12,7 +12,6 @@ export {
 export {
   type ChatProblem,
   type ChatShow,
-  type Editors,
   type Host,
   HostContext,
   type LineCommentsProps,
@@ -26,6 +25,7 @@ export {
   useHost,
   type WorkPlace,
 } from "./host.ts";
+export type { Editors } from "./editors.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
 export { ranWords } from "./log/event-words.ts";
 export {

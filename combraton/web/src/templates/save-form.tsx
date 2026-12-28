@@ -52,6 +52,16 @@ function Naming({
   );
 }
 
+// An older app would call a file with efforts broken, so the server leaves them out.
+function NotShared({ workflow }: { readonly workflow: Workflow }) {
+  if (!workflow.steps.some((step) => "agent" in step && step.effort !== undefined)) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      The efforts that you chose are not shared. In the file, each step has the usual one.
+    </p>
+  );
+}
+
 /** Name it, say when to use it, and save it for yourself or for the project. */
 export function SaveForm({
   projectId,
@@ -86,6 +96,7 @@ export function SaveForm({
         />
         Share it with the project, as a file in the project's folder
       </label>
+      {share ? <NotShared workflow={workflow} /> : null}
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div>
         <Button

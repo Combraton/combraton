@@ -123,6 +123,16 @@ const locks = oneByOne();
 const inTurn = (folder: string, templateId: string) =>
   locks(isShared(templateId) ? `${folder} ${templateId}`.toLowerCase() : templateId);
 
+// An older app takes a file with a field that it does not know for broken.
+const withoutEfforts = (workflow: Workflow): Workflow => ({
+  ...workflow,
+  steps: workflow.steps.map((step) => {
+    if (!("agent" in step)) return step;
+    const { effort: _ours, ...rest } = step;
+    return rest;
+  }),
+});
+
 /** Writes a drawing that was checked, but not over one that the person has not seen. */
 const put = Effect.fnUntraced(function* (
   { projectId, share, replaces, seen }: CallInput<"saveTemplate">,
@@ -145,7 +155,7 @@ const put = Effect.fnUntraced(function* (
   }
   if (share) {
     const inPlace = old?.from === "project" ? old.templateId : null;
-    const template = yield* writeSharedTemplate(folder, workflow, inPlace);
+    const template = yield* writeSharedTemplate(folder, withoutEfforts(workflow), inPlace);
     // From now on it is shared. A second one, only for the person, would soon be different.
     if (old?.from === "yours") yield* removeOwn(old.templateId);
     return template;

@@ -22,7 +22,8 @@ interface Start {
   readonly files: FilePoint | null;
 }
 
-const startsIn = (events: readonly NumberedRunEvent[]): readonly Start[] =>
+/** Every start in these events, but not that of a second agent: its files are those of the first. */
+export const startsIn = (events: readonly NumberedRunEvent[]): readonly Start[] =>
   events.flatMap(({ number, event }) => {
     const isStart = event.type === "stepStarted" || (event.type === "stepStarting" && !event.again);
     return isStart ? [{ number, stepId: event.stepId, files: event.filesBefore }] : [];

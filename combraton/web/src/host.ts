@@ -1,9 +1,10 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
 import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
-import type { OpenWhere, StartFrom, StepDetails } from "@combraton/drawing/views";
+import type { StartFrom, StepDetails, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { Editors } from "./editors.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -140,32 +141,28 @@ export interface Keys {
   readonly openSettings: () => void;
 }
 
-/** The programs of this computer that can show a file. An answer is rejected with a `CallError`. */
-export interface Editors {
-  /** At least one. The one that shows folders, such as the Finder, only points at a file. */
-  readonly ready: readonly { readonly id: string; readonly name: string }[];
-  /** The one that the person chose last, anywhere in the app. */
-  readonly chosen: string;
-  readonly choose: (id: string) => void;
-  /** Shows a file at a line, in the chosen program or in this one. `path` is as `runFiles` gives it. */
-  readonly open: (file: {
-    readonly where: OpenWhere;
-    readonly path: string;
-    readonly line: number | null;
-    readonly program?: string;
-  }) => Promise<void>;
-  /** The whole folder of a run or of a project. */
-  readonly openFolder: (folder: {
-    readonly where: OpenWhere;
-    readonly program?: string;
-  }) => Promise<void>;
-}
-
 /** The app around our screens, for the project or work that is open. */
 export interface Host {
   readonly agents: readonly ReadyAgent[];
-  /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
+  /**
+   * The name of the model that an agent uses in a project when nobody picks one, if it is known. With
+   * "fast" and "Ultracode" behind it when the person's default has them on.
+   */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
+  /**
+   * The model behind a choice, where `null` is the usual one, and how hard it thinks when nobody picks
+   * that, if it is known. `null` while the agent is not known.
+   */
+  readonly usualEffort: (
+    projectId: string,
+    agent: AgentId,
+    model: string | null,
+  ) => { readonly model: string; readonly effort: string | null } | null;
+  /** What an agent would really get for a step now, or `null` when nobody knows. */
+  readonly worksWith: (
+    projectId: string,
+    step: { readonly agent: AgentId; readonly model?: string; readonly effort?: string },
+  ) => WorksWith | null;
   readonly projectName: (projectId: string) => string;
   /** Whether the server has said which projects it has, and this one is not among them. */
   readonly isProjectGone: (projectId: string) => boolean;

@@ -120,6 +120,8 @@ export interface McpClientSession {
   readonly access: AuthMcpClientAccess;
   /** Another Combraton environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
+  /** Whether a program let it in, and not a person. What is made over such a link is a program's too. */
+  readonly byProgram: boolean;
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
 }
@@ -684,6 +686,8 @@ export class EnvironmentAuth extends Context.Service<
       readonly label: string;
       readonly access: AuthMcpClientAccess;
       readonly peerLink: boolean;
+      /** Whether a program let it in, by its own code or its own yes. */
+      readonly byProgram?: boolean;
       readonly client: AuthClientMetadata;
       /**
        * `otherSessionRevocationCount` read before the sign-in was approved. The session is
@@ -699,15 +703,15 @@ export class EnvironmentAuth extends Context.Service<
       ServerAuthInvalidCredentialError | ServerAuthInternalError
     >;
     /**
-     * Spends a code covering all granted scopes and returns the level it approves. A level-bound
-     * code must name `access`. Rejects desktop grants and leaves refused codes unspent.
+     * Spends a code covering all granted scopes and returns the level it approves, and whether a program
+     * made it. A level-bound code must name `access`. Rejects desktop grants, leaves refused codes unspent.
      */
     readonly consumeMcpApprovalCode: (
       code: string,
       access: AuthMcpClientAccess,
       peerLink?: boolean,
     ) => Effect.Effect<
-      AuthMcpClientAccess,
+      { readonly access: AuthMcpClientAccess; readonly byProgram: boolean },
       ServerAuthMcpApprovalCodeError | ServerAuthInternalError
     >;
   }
@@ -1741,6 +1745,7 @@ export const make = Effect.gen(function* () {
               ? (session.runtimeModeCeiling ?? "approval-required")
               : "read-only",
             peerLink: session.peerLink === true,
+            byProgram: session.byProgram === true,
           } satisfies McpClientSession;
           if (session.peerLink !== true || session.expiresAt === undefined) return client;
           return {
@@ -1780,6 +1785,7 @@ export const make = Effect.gen(function* () {
         ttl: MCP_CLIENT_SESSION_TTL,
         ...(input.access === "read-only" ? {} : { runtimeModeCeiling: input.access }),
         peerLink: input.peerLink,
+        byProgram: input.byProgram === true,
         client: { ...input.client, label: input.label, deviceType: "bot" },
       })
       .pipe(
@@ -1817,7 +1823,10 @@ export const make = Effect.gen(function* () {
       Effect.flatMap((grant) =>
         grant.method !== "one-time-token" && grant.method !== "reusable-dev-token"
           ? Effect.fail(new ServerAuthMcpApprovalCodeError({ reason: "not_a_pairing_code" }))
-          : Effect.succeed(mcpApprovalLevel(grant.subject) ?? access),
+          : Effect.succeed({
+              access: mcpApprovalLevel(grant.subject) ?? access,
+              byProgram: !isCodeOfAPerson(grant.subject),
+            }),
       ),
       Effect.withSpan("EnvironmentAuth.consumeMcpApprovalCode"),
     );
@@ -1876,6 +1885,10 @@ const mcpApprovalLevel = (subject: string): AuthMcpClientAccess | undefined => {
     : undefined;
   return isMcpClientAccess(level) ? level : undefined;
 };
+
+/** Whether a person made this code. One that is only for a link is given to nobody else. */
+const isCodeOfAPerson = (subject: string): boolean =>
+  isOfAPerson(subject) || subject.startsWith(PEER_LINK_PAIRING_SUBJECT_PREFIX);
 
 /** Subjects of sessions and links a pairing link created, keyed by how the client paired. */
 const LINK_PAIRED_SUBJECTS = { link: "one-time-token", connect: CLOUD_CONNECT_SUBJECT } as const;

@@ -238,7 +238,8 @@ it("shows nothing of what only the runner needs", () => {
     filesBefore: { folder: "/runs/1", ref: "abc" },
     chatId: null,
   } as const;
-  expect(viewOf([starting])).toEqual(viewOf([]));
+  // But from now on nobody can change this step.
+  expect(viewOf([starting])).toEqual({ ...viewOf([]), begun: ["build"] });
 });
 
 it("names everybody who works at the same time", () => {

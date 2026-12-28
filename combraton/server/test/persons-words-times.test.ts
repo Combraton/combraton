@@ -201,10 +201,26 @@ const claudeBuilds = (drawing: Workflow): Workflow => ({
     step.id === "build" && "agent" in step ? { ...step, agent: "claude" } : step,
   ),
 });
+it.live("a change of only the effort takes nothing back", () =>
+  withDesk(
+    Effect.fnUntraced(function* (at) {
+      yield* change(at, (drawing) => ({
+        ...drawing,
+        steps: drawing.steps.map((step) =>
+          step.id === "build" && "agent" in step ? { ...step, effort: "high" } : step,
+        ),
+      }));
+      yield* end(at, yield* run(at), { quote });
+      expect(yield* told(at)).toEqual([quote]);
+    }),
+  ),
+);
+
 it.live.each<[string, string, (drawing: Workflow) => Workflow]>([
   ["the order of the steps", "Always review before the tests run.", arrows],
   ["an agent, after words that name its maker", "Never the one from OpenAI.", claudeBuilds],
   ["an agent, after words about a model", "Use the cheap model for all.", claudeBuilds],
+  ["an agent, after words about an effort", "Use a low effort for all.", claudeBuilds],
   ["an agent, after words that name one", "CODEX writes all code, never the other.", claudeBuilds],
 ])("a change by hand can take back what was written: %s", ([, first, how]) =>
   withDesk(

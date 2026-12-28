@@ -33,13 +33,13 @@ import type * as ProjectService from "../project/ProjectService.ts";
 import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
 import type * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type * as ServerSettings from "../serverSettings.ts";
-import { modelFor } from "./stepAgents.ts";
+import { modelFor, startedStep } from "./stepAgents.ts";
 import type { Answers } from "./stepAnswers.ts";
 import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerQuestion } from "./stepQuestion.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
-import { answerSchema, endBeforeWork, endOfTurn, kindOf } from "./stepEnd.ts";
+import { answerSchema, endBeforeWork, endOfTurn, kindOf, otherModelOf } from "./stepEnd.ts";
 import { personSaidIn } from "./stepWords.ts";
 
 const COPY = "copy/";
@@ -60,7 +60,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
   if (chatId !== undefined) {
     const chat = yield* chatOf(chatId);
     const known = (yield* turnsOf(chatId)).some((turn) => turn.userMessageId === names.messageId);
-    if (known) return { key: step.key, chatId };
+    if (known) return yield* startedStep(step.key, chatId, names.messageId);
     const modelSelection = yield* modelFor({ ...step, projectId });
     yield* keepStart(step.key, step.folder);
     yield* (yield* ThreadManagement.ThreadManagementService)
@@ -75,7 +75,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
         outputSchema,
       })
       .pipe(Effect.mapError(cannot("The agent could not be asked to go on.")));
-    return { key: step.key, chatId };
+    return yield* startedStep(step.key, chatId, names.messageId);
   }
   const modelSelection = yield* modelFor({ ...step, projectId });
   yield* keepStart(step.key, step.folder);
@@ -95,7 +95,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
       initialMessage: { ...message, outputSchema },
     })
     .pipe(Effect.mapError(cannot("The agent could not be started.")));
-  return { key: step.key, chatId: launched.threadId };
+  return yield* startedStep(step.key, launched.threadId, names.messageId);
 });
 
 /** The turn that a key started in its chat, or `undefined`. */
@@ -181,7 +181,8 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   }
   const changedFiles = yield* changedIn(step, first.ordinal, last.ordinal);
   const words = yield* wordsOfPerson(first, last);
-  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles, ...words };
+  const other = yield* otherModelOf(last);
+  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles, ...words, ...other };
 });
 
 const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, stopped: Stopped) {

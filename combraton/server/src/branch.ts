@@ -15,7 +15,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { branchPoint, isPassed } from "./branch-point.ts";
+import { branchPoint, isPassed, startsIn } from "./branch-point.ts";
 import { chatsToCopy } from "./chats-to-copy.ts";
 import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
@@ -24,10 +24,13 @@ import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
+import { readLog } from "./read-log.ts";
 import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { reusedSteps, takenEvents } from "./from-first-path.ts";
+import { isLast } from "./take-in.ts";
+import { readEnd } from "./unread-end.ts";
 import { progressOf } from "./view.ts";
 
 type Input = CallInput<"branchFrom">;
@@ -126,7 +129,7 @@ export const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Pi
   return yield* notNow("Nothing comes after this step.", "Choose “Redo this step”.");
 });
 
-/** The drawing of the second path: the same one, unless another agent does the step again. */
+/** The drawing of the second path: the same one, unless the step is done again otherwise. */
 const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kind }: Input) {
   const { workflow } = run.plan;
   if (by === null) return workflow;
@@ -136,8 +139,14 @@ const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kin
       "Choose the step of an agent, then “Redo this step”.",
     );
   }
-  const { model: _before, ...same } = step;
-  const changed = { ...same, agent: by.agent, ...(by.model === null ? {} : { model: by.model }) };
+  const { model: _model, effort: _effort, ...same } = step;
+  const { agent, model, effort } = by;
+  const changed = {
+    ...same,
+    agent,
+    ...(model === null ? {} : { model }),
+    ...(effort === undefined ? {} : { effort }),
+  };
   const steps = workflow.steps.map((one) => (one.id === step.id ? changed : one));
   const checked = checkWorkflow({ ...workflow, steps }, "person");
   const problem = checked.problems.find(({ level }) => level === "mustFix");
@@ -175,7 +184,7 @@ const noteFor = Effect.fnUntraced(function* (workflow: Workflow, step: Step, inp
 const WAIT = Schedule.spaced("100 millis");
 
 const readFirst = Effect.fnUntraced(function* (runId: string, stepId: string) {
-  const run = yield* (yield* Store).run(runId);
+  const run = yield* readEnd(yield* (yield* Store).run(runId));
   const folder = yield* checkRun(run);
   const events = yield* eventsOf(run);
   const { progress } = progressOf(run, events);
@@ -200,6 +209,10 @@ const saidBeforeIn = ({ run, folder, events }: First, { stepId, kind }: Input, u
   );
 };
 
+/** From here on a step can write into the folder. */
+const isStart = ({ event }: NumberedRunEvent) =>
+  event.type === "stepStarting" || event.type === "stepStarted" || event.type === "agentRestarted";
+
 /**
  * The files at the place where the second path begins. When no step has started since, they are
  * saved now, and it is made sure that none started meanwhile.
@@ -215,10 +228,15 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     const isMoving = first.run.endedAt === null && first.run.view?.state === "running";
     if (isMoving) return null;
     const saved = yield* (yield* RunFolders).save(first.folder).pipe(Effect.catch(fromRunner));
-    const { run } = yield* read;
-    return run.eventsSeen === first.run.eventsSeen
-      ? { first, files: saved, kept, saidBefore }
-      : null;
+    // The log and not the saved run, which hears of a start a moment later. After an end nothing
+    // starts, and the saved run does not hear of one at all when it was ended in a trouble.
+    const now = yield* readLog(input.runId).pipe(Effect.catchTags({ RunnerError: fromRunner }));
+    const isOver = now.slice(-1).some(isLast);
+    const unseen = now.slice(first.run.eventsSeen);
+    if (unseen.some(isStart) && !isOver) return null;
+    const next = startsIn(unseen).find((start) => start.files !== null);
+    // What a step did that the server never heard of is not in the files from before its start.
+    return { first, files: next?.files ?? saved, kept, saidBefore };
   });
   const found = yield* look.pipe(
     Effect.repeat({ while: (place) => place === null, times: 50, schedule: WAIT }),

@@ -1,5 +1,12 @@
 // What the person reads about a place that was changed here and somewhere else.
-import { agentNames, type Loop, type Step, type Workflow } from "@combraton/drawing";
+import {
+  type AgentId,
+  agentNames,
+  effortName,
+  type Loop,
+  type Step,
+  type Workflow,
+} from "@combraton/drawing";
 
 import type { Drawing } from "./bring-together.ts";
 import type { Clash } from "./clash.ts";
@@ -13,6 +20,9 @@ interface ClashWords {
   readonly take: string;
 }
 
+/** What a person reads for a model of an agent. */
+type NameOfModel = (agent: AgentId, model: string) => string;
+
 // Where the name of a step stands in each sentence.
 const ofStep: Readonly<Record<string, (name: string) => string>> = {
   name: (name) => `The name of “${name}”`,
@@ -23,6 +33,7 @@ const ofStep: Readonly<Record<string, (name: string) => string>> = {
   answers: (name) => `The answers to “${name}”`,
   agent: (name) => `Who does “${name}”`,
   model: (name) => `The model of “${name}”`,
+  effort: (name) => `The effort of “${name}”`,
   files: (name) => `Whether “${name}” may change files`,
   after: (name) => `What “${name}” comes after`,
   kind: (name) => `What kind of step “${name}” is`,
@@ -46,7 +57,12 @@ const mainText = (step: Step) =>
   step.kind === "check" ? step.command : step.kind === "question" ? step.question : step.brief;
 
 // One field of their step, as words.
-function fieldText(theirs: Workflow, stepId: string, field: string): string | null {
+function fieldText(
+  theirs: Workflow,
+  stepId: string,
+  field: string,
+  nameOfModel: NameOfModel = (_agent, model) => model,
+): string | null {
   const step = stepOf(theirs, stepId);
   if (!step) return null;
   if (field === "kind") return mainText(step);
@@ -60,8 +76,13 @@ function fieldText(theirs: Workflow, stepId: string, field: string): string | nu
   if ("files" in step && field === "files") {
     return step.files === "changes" ? "It may change files" : "It only reads files";
   }
+  if ("agent" in step && field === "model") {
+    return step.model === undefined ? "The usual one" : nameOfModel(step.agent, step.model);
+  }
+  if ("agent" in step && field === "effort") {
+    return step.effort === undefined ? "The usual one" : effortName(step.effort);
+  }
   const value = new Map<string, unknown>(Object.entries(step)).get(field);
-  if (field === "model") return typeof value === "string" ? value : "The usual one";
   return typeof value === "string" ? value : null;
 }
 
@@ -86,7 +107,12 @@ export function loopGoneWords({ from, backTo }: Loop, { workflow }: Drawing): st
 }
 
 /** The words for one clash between what the person has and what the server has. */
-export function clashWords(clash: Clash, mine: Drawing, theirs: Drawing): ClashWords {
+export function clashWords(
+  clash: Clash,
+  mine: Drawing,
+  theirs: Drawing,
+  nameOfModel: NameOfModel,
+): ClashWords {
   const changed = (what: string, text: string | null) => ({
     what: `${what} was changed elsewhere too.`,
     theirs: text,
@@ -116,7 +142,7 @@ export function clashWords(clash: Clash, mine: Drawing, theirs: Drawing): ClashW
   }
   if (clash.of === "step") {
     const what = ofStep[clash.field]?.(name) ?? `Something in “${name}”`;
-    return changed(what, fieldText(theirs.workflow, clash.stepId, clash.field));
+    return changed(what, fieldText(theirs.workflow, clash.stepId, clash.field, nameOfModel));
   }
   if (clash.by === "theirs") {
     const what = `This step was removed elsewhere: “${name}”.`;

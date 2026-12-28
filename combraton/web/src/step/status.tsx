@@ -7,6 +7,7 @@ import { twoRuns } from "../drawing/path-cards.ts";
 import { sharedSteps } from "../drawing/two-paths.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
+import { useModelName, workerName } from "../parts/model-name.ts";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
 import { CopyReport } from "./copy-report.tsx";
 import { Facts, Remarks, Result } from "./facts.tsx";
@@ -32,9 +33,14 @@ export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOf
   const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
   const checked = isShared ? null : checkedLook(step, view, run);
   const state = checked ?? ranLook(step, view, takenFrom(work, run, view));
+  const nameOf = useModelName();
+  const worked =
+    view.worksWith && step && "agent" in step
+      ? workerName({ agent: step.agent, ...view.worksWith }, nameOf)
+      : who;
   return (
     <>
-      <Facts view={view} who={who} state={state} />
+      <Facts view={view} who={worked} state={state} />
       {/* Why an agent's step failed is said in the red box, and only there. */}
       {who !== null && isToldAsFailure(view) ? null : <Result view={view} />}
     </>

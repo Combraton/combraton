@@ -30,7 +30,7 @@ question the answer counts, and the question is kept apart as the agent's. The m
 
 What waits in the queue of a chat counts in the same way, so an agent may not touch what the person wrote there: no tool changes,
 moves or removes it, or puts another message in front of it. `waitingWords.ts` says which messages a command touches, and the
-one place where all commands of tools pass asks it.
+one place where all commands of tools pass asks it. In our chats the tool for the queue changes nothing at all.
 
 ## A command that an agent asks about
 
@@ -125,7 +125,8 @@ request would go, `pushAddresses.ts` which commits of the person each address la
 
 `onlyAPerson.ts` is the one list of who may make each of our calls. `RpcAuthorization` asks it on every call of the
 socket. **A new call needs a line there.** `isOfAPerson` in `auth/EnvironmentAuth.ts` says which sessions are a
-person's. `noKeyInside.ts` stops the commands that give out a key when this server is one of their parents.
+person's. What a program made, and everything made from it, never is: a code and a link carry who made them, and
+`linkOfAProgram.test.ts` goes that way over two steps. `noKeyInside.ts` stops the commands that give out a key when this server is one of their parents.
 
 In our chats (`isOurChat`) a program may send only the few commands that stand in that file. A new kind of chat needs its
 name in `stepChats.ts`, beside `namesOf`, and a new call that writes into a chat needs a line in `callsIntoAChat`.

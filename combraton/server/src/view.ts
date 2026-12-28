@@ -4,13 +4,14 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
+import { planOf } from "./plan-changes.ts";
 import { newProgress, noteAsking, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
 import { pathsHidden } from "./told-paths.ts";
-import { approvedLine, nowSentence, waitingLine, workingLine } from "./words.ts";
+import { approvedLine, nobodyKnows, nowSentence, waitingLine, workingLine } from "./words.ts";
 
 /** What of a saved run its view is made from. */
 export type RunFacts = Pick<
@@ -212,7 +213,9 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     state: stateOf(progress),
     now: isPreparing
       ? "Getting a separate folder ready for this run."
-      : nowSentence(progress, proof),
+      : run.seen.endedUnread
+        ? `You ended this run. ${nobodyKnows}`
+        : nowSentence(progress, proof),
     steps: stepsOf(progress, run.seen),
     loops: loopsOf(progress),
     requests: requestsOf(progress, run.folder),
@@ -222,5 +225,6 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     startedAt: run.startedAt,
     endedAt: progress.endedAt,
     mergedAt: run.mergedAt,
+    ...planOf(run, events),
   };
 }

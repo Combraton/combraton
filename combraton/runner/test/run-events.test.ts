@@ -8,6 +8,7 @@ import {
   RunnerError,
   type StepEnd,
 } from "../src/index.ts";
+import { runOf } from "./drawings.ts";
 
 const inStep = { stepId: "build", round: 1 };
 const asked = { requestId: "request-1", stepId: "build" };
@@ -46,6 +47,8 @@ const events: readonly RunEvent[] = [
   { type: "checkEnded", ...inStep, command: "npm test", exitCode: 1, output: "1 failed" },
   { type: "asked", ...asked },
   { type: "answered", ...asked, answer: { kind: "choose", index: 0 } },
+  { type: "planChanged", workflow: runOf([]).workflow, words: "Skip it", proposedBy: "person" },
+  { type: "wentOn", workflow: runOf([]).workflow, words: "", proposedBy: "claude" },
   { type: "permissionAsked", ...asked, chatId: "chat-1", title: "Run a command", detail: "ls" },
   {
     type: "permissionAsked",

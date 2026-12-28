@@ -36,7 +36,7 @@ import {
   layer,
   type Programs,
   Projects,
-  ReadyAgents,
+  type ReadyAgents,
   type RunBranches,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -53,7 +53,7 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf, layerNoWayOut } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNoneReady, layerNoWayOut } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
 
@@ -199,14 +199,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf, placeOf }),
-    Layer.succeed(ReadyAgents, {
-      list: Effect.succeed([]),
-      offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
-      modelsOf: Effect.fn("ReadyAgents.modelsOf")(() =>
-        Effect.succeed({ models: [], isWhole: false }),
-      ),
-      isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
-    }),
+    layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
     layerNoWayOut,

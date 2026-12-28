@@ -63,6 +63,45 @@ describe("End", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("does not wait for a folder that does not answer, and makes the receipt later", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId, runId } = yield* startLost(place, server);
+          const { changes } = place.folders;
+          const file = { path: "src/login.ts", how: "changed", patch: null } as const;
+          const isAsked = yield* Deferred.make<void>();
+          const answers = yield* Deferred.make<void>();
+          let asked = 0;
+          Object.assign(place.folders, {
+            changes: (folder: string) =>
+              Effect.suspend(() => {
+                asked += 1;
+                if (asked > 1) {
+                  return Effect.map(changes(folder), (all) => ({ ...all, files: [file] }));
+                }
+                return Deferred.succeed(isAsked, undefined).pipe(
+                  Effect.andThen(Deferred.await(answers)),
+                  Effect.andThen(changes(folder)),
+                );
+              }),
+          });
+          yield* server.endRun({ runId });
+          yield* server.archiveWork({ workId, archived: true });
+          yield* server.archiveWork({ workId, archived: false });
+          yield* Deferred.await(isAsked);
+          // Who needs it now makes it, and the late one with less in it does not take its place.
+          expect((yield* server.toMerge({ runId })).files).toEqual([file]);
+          expect((yield* server.receipt({ runId })).files).toEqual([file.path]);
+          yield* Deferred.succeed(answers, undefined);
+          yield* Effect.replicateEffect(server.toMerge({ runId }), 10);
+          expect((yield* server.receipt({ runId })).files).toEqual([file.path]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.live("holds back only the same work when an agent is slow to stop", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

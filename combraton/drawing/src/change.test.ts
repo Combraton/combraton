@@ -97,8 +97,26 @@ describe("describeChange", () => {
       after: changeStep(good, "review", { agent: "gemini" }),
     },
     {
-      says: "Claude Code now uses the model opus for “Build it”.",
-      after: changeStep(good, "build", { model: "opus" }),
+      says: "“Build it” now has the model Claude Sonnet 5.6.",
+      after: changeStep(good, "build", { model: "claude-sonnet-5-6" }),
+    },
+    {
+      says: "“Build it” now has the effort Extra High.",
+      after: changeStep(good, "build", { effort: "xhigh" }),
+    },
+    {
+      says: "“Build it” now has the model Claude Sonnet 5.6 and the effort High.",
+      after: changeStep(good, "build", { model: "claude-sonnet-5-6", effort: "high" }),
+    },
+    {
+      says: "“Build it” now has its usual effort.",
+      before: changeStep(good, "build", { effort: "high" }),
+      after: good,
+    },
+    {
+      says: "“Build it” now has its usual model.",
+      before: changeStep(good, "build", { model: "claude-sonnet-5-6", effort: "high" }),
+      after: good,
     },
     {
       says: "Claude Code now gets a different task in “Build it”.",

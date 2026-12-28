@@ -4,6 +4,7 @@ import { useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook, fieldName } from "../parts/field.tsx";
+import { EffortSelect } from "../parts/effort-select.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import type { Changes } from "./store-state.ts";
@@ -28,9 +29,12 @@ function AgentChoice({ step, change }: { readonly step: Worked; readonly change:
           aria-pressed={agent === step.agent}
           className="ps-2.5 aria-pressed:border-primary/60 aria-pressed:bg-primary/10"
           onClick={() => {
-            // A model belongs to its agent.
+            // A model belongs to its agent, and an effort to its model.
             if (agent === step.agent) return;
-            change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
+            change(`agent ${agent}`, ({ model: _, effort: _of, ...now }) => ({
+              ...now,
+              agent,
+            }));
           }}
         >
           <StepMark agent={agent} kind={step.kind} />
@@ -49,7 +53,25 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
         agent={step.agent}
         model={step.model ?? null}
         onChange={(model) =>
-          change(`model ${model}`, ({ model: _, ...now }) => (model ? { ...now, model } : now))
+          change(`model ${model}`, ({ model: _, effort: _of, ...now }) =>
+            model ? { ...now, model } : now,
+          )
+        }
+        className={fieldLook}
+      />
+    </Field>
+  );
+}
+
+function EffortField({ step, change }: { readonly step: Worked; readonly change: Change }) {
+  return (
+    <Field label="Effort">
+      <EffortSelect
+        agent={step.agent}
+        model={step.model ?? null}
+        effort={step.effort ?? null}
+        onChange={(effort) =>
+          change(`effort ${effort}`, ({ effort: _, ...now }) => (effort ? { ...now, effort } : now))
         }
         className={fieldLook}
       />
@@ -59,7 +81,9 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
 
 function FilesField({ step, change }: { readonly step: Worked; readonly change: Change }) {
   if (step.kind === "review") {
-    return <p className="text-xs text-muted-foreground">A review only reads files.</p>;
+    return (
+      <p className="text-xs text-muted-foreground sm:col-span-2">A review only reads files.</p>
+    );
   }
   return (
     <Field label="Files">
@@ -102,8 +126,10 @@ export function AgentFields({ step, store }: { readonly step: Worked; readonly s
           className={fieldLook}
         />
       </Field>
+      {/* The whole row, or a closed field cuts off which version the usual model is. */}
+      <ModelField step={step} change={change} />
       <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
-        <ModelField step={step} change={change} />
+        <EffortField step={step} change={change} />
         <FilesField step={step} change={change} />
       </div>
     </>

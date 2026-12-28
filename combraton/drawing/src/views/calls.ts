@@ -164,7 +164,8 @@ export const calls = {
     Schema.Struct({ places: Schema.Array(BranchPlace) }),
   ),
   /**
-   * `by` is who does the step of a "redo" this time, `null` the same agent and model as before.
+   * `by` is who does the step of a "redo" this time, `null` the same agent, model and effort as before.
+   * Without `effort` the model takes its usual one.
    * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
    */
   branchFrom: operate(
@@ -173,7 +174,9 @@ export const calls = {
       stepId: text,
       kind: BranchKind,
       note: text,
-      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+      by: Schema.NullOr(
+        Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
+      ),
       changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),
@@ -188,10 +191,7 @@ export const calls = {
   runResult: read({ runId: text }, RunResult),
   /** Which files a run changed until now, by name. Ask again when `filesNews` of the run is another. */
   runFiles: read({ runId: text }, RunFiles),
-  /**
-   * What changed in one of them: by the whole run, or by one step alone. `round` is `null` for the
-   * last one in which the step changed it.
-   */
+  /** What the whole run or one step changed in one of them. Without `round` it is the step's last one. */
   runFileLines: read(
     { runId: text, path: text, stepId: textOrNull, round: Schema.NullOr(Schema.Int) },
     RunFileLines,

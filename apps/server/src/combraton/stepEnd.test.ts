@@ -26,6 +26,28 @@ const streamClosed = new ProviderAdapterEventStreamError({
 const signIn = new AcpRequestError({ code: -32000, errorMessage: "auth" });
 const noAccess = new AcpProcessExitedError({ code: 1, stderr: "EPERM: operation not permitted" });
 
+describe("the model that an agent worked with", () => {
+  it.live.each<[string, string | undefined, string | undefined]>([
+    ["is another one, and its program says so", "gpt-5.9", "gpt-5.9"],
+    ["is the one that was asked for", "gpt-6-luna", undefined],
+    ["is the same in other words", "GPT-6-Luna[1m]", undefined],
+    ["is not told", undefined, undefined],
+  ])("at the end of a step: %s", ([, reported, expected]) =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) =>
+          handBack(chatId, { result: "Did it", notes: [] }).pipe(
+            Effect.as({ said: "Fine.", ...(reported && { model: reported }) }),
+          ),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder, { model: "gpt-6-luna" }));
+        expect([end.outcome, end.workedWith]).toEqual(["done", expected]);
+      }),
+    ),
+  );
+});
+
 describe("what an agent is asked to hand back", () => {
   it("has normal fields for what it did not check and for files outside", () => {
     for (const kind of ["agent", "review"] as const) {
