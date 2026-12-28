@@ -1551,6 +1551,10 @@ export const ServerSettings = Schema.Struct({
   defaultModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
+  /** What each set-up agent starts with, where the person chose it. The default above says which agent a new thread begins with. */
+  defaultModelSelectionByAgent: Schema.Record(ProviderInstanceId, ModelSelection).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
   fallbackModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2353,6 +2357,10 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Record(ProjectId, Schema.NullOr(Schema.Boolean)),
   ),
   defaultModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  /** Each entry replaces the one of its agent; `null` removes it. */
+  defaultModelSelectionByAgent: Schema.optionalKey(
+    Schema.Record(ProviderInstanceId, Schema.NullOr(ModelSelection)),
+  ),
   defaultRuntimeMode: Schema.optionalKey(RuntimeMode),
   fallbackModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   /** Replaces each project's override set; null removes it. Omitted providerInstances retains its stored value. */

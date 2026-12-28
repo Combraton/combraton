@@ -3,6 +3,7 @@ import { resolveProjectSettings } from "@combraton-base/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@combraton-base/shared/usageLimits";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
+import { defaultOfNewChat } from "../combraton/newChatDefault";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { readProject } from "../state/entities";
 import { readEnvironment, readEnvironmentProviders } from "../state/environments";
@@ -17,8 +18,14 @@ export function seedDraftModelSelection(draftId: DraftId, projectRef: ScopedProj
   const settings = readEnvironment(projectRef.environmentId)?.serverConfig?.settings;
   const providers = readEnvironmentProviders(projectRef.environmentId) ?? [];
   const defaultSelection = settings
-    ? resolveProjectSettings(settings, projectRef.projectId, project ?? undefined).settings
-        .defaultModelSelection
+    ? (resolveProjectSettings(settings, projectRef.projectId, project ?? undefined).settings
+        .defaultModelSelection ??
+      defaultOfNewChat(
+        providers,
+        settings,
+        projectRef.projectId,
+        useComposerDraftStore.getState().stickyActiveProvider,
+      ))
     : (project?.defaultModelSelection ?? null);
   const resolution = resolveNewThreadModelSelection({
     defaultSelection:

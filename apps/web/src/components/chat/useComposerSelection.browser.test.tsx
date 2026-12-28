@@ -207,3 +207,69 @@ it("keeps a started thread's hidden model when its checked row is picked again",
     expect(call).not.toMatchObject({ input: { modelSelection: { model: "gpt-6-astra" } } });
   }
 });
+
+it.each([
+  ["takes the default of the agent in a new chat", false, "low"],
+  ["keeps the last choice in a chat that has started", true, "xhigh"],
+])("%s", async (_, started, effort) => {
+  const { setModelSelection } = setup();
+  setModelSelection.mockResolvedValue(AsyncResult.success(undefined));
+  const codex = ProviderInstanceId.make("codex");
+  const luna = (value: string) =>
+    createModelSelection(codex, "gpt-6-luna", [{ id: "reasoningEffort", value }]);
+  const thread = {
+    environmentId,
+    id: ThreadId.make(`thread-agent-default-${effort}`),
+    modelSelection: createModelSelection(codex, "gpt-6-astra"),
+    latestRun: null,
+    itemCount: started ? 2 : 0,
+    runtime: null,
+  } as EnvironmentThreadShell;
+  const efforts = ["low", "xhigh"].map((id) => ({ id, label: id }));
+  const effortOption = {
+    id: "reasoningEffort",
+    label: "Reasoning",
+    type: "select" as const,
+    options: efforts,
+  };
+  const codexProviders: ReadonlyArray<ServerProvider> = [
+    {
+      ...providers[0]!,
+      instanceId: codex,
+      driver: ProviderDriverKind.make("codex"),
+      models: [
+        {
+          slug: "gpt-6-luna",
+          name: "Luna",
+          isCustom: false,
+          capabilities: { optionDescriptors: [effortOption] },
+        },
+      ],
+    },
+  ];
+  const settings: UnifiedSettings = {
+    ...DEFAULT_UNIFIED_SETTINGS,
+    defaultModelSelectionByAgent: { [codex]: luna("low") },
+  };
+  useComposerDraftStore.setState({
+    stickyOptionsByModelByProvider: { [codex]: { "gpt-6-luna": luna("xhigh").options ?? [] } },
+  });
+  appAtomRegistry.set(shellAtom(thread.id), thread);
+  await using _screen = await render(
+    <AppAtomRegistryProvider>
+      <Picker
+        thread={thread}
+        runtime={null}
+        model="gpt-6-luna"
+        settings={settings}
+        providers={codexProviders}
+      />
+    </AppAtomRegistryProvider>,
+  );
+  await page.getByRole("button", { name: "Pick the model" }).click();
+
+  const draft = useComposerDraftStore
+    .getState()
+    .getComposerDraft(scopeThreadRef(environmentId, thread.id));
+  expect(draft?.modelSelectionByProvider[codex]).toEqual(luna(effort));
+});

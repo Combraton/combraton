@@ -26,17 +26,39 @@ function usualIn({ driver, models }: ServerProvider): string | undefined {
 }
 
 /**
- * The model that an agent uses when nobody picks one: the one of the project, or the usual one of the
- * agent. The server works with it and the page names it, so both ask here.
+ * The person's own default for one set-up agent, or `null`. A model that they hid or that the agent no
+ * longer has does not count. Their own models cannot be hidden.
+ */
+export function defaultOfAgent(
+  { instanceId, models, modelsIncomplete }: ServerProvider,
+  settings: Pick<ServerSettings, "defaultModelSelectionByAgent" | "providerModelPreferences">,
+): ModelSelection | null {
+  const chosen = settings.defaultModelSelectionByAgent[instanceId];
+  if (chosen?.instanceId !== instanceId) return null;
+  const listed = models.find(({ slug }) => slug === chosen.model);
+  // Some agents name their models only while they run.
+  if (listed === undefined && models.length > 0 && modelsIncomplete !== true) return null;
+  const hidden = settings.providerModelPreferences?.[instanceId]?.hiddenModels ?? [];
+  return hidden.includes(chosen.model) && listed?.isCustom !== true ? null : chosen;
+}
+
+/**
+ * The model that an agent uses when nobody picks one: the default of the project, then the person's
+ * default for this agent, then their default for everything, each only when it is of this agent, and
+ * then the usual one of the agent. The server works with it and the page names it, so both ask here.
  */
 export function usualModel(
   provider: ServerProvider,
   settings: ServerSettings,
-  projectId: ProjectId,
+  projectId: ProjectId | null,
   project: LegacyProjectSettingsFields | null,
 ): ModelSelection | null {
-  const { defaultModelSelection } = resolveProjectSettings(settings, projectId, project).settings;
-  if (defaultModelSelection?.instanceId === provider.instanceId) return defaultModelSelection;
+  const { settings: here, sources } = resolveProjectSettings(settings, projectId, project);
+  const general = here.defaultModelSelection;
+  const ofThis = general?.instanceId === provider.instanceId ? general : null;
+  if (ofThis !== null && sources.defaultModelSelection === "project") return ofThis;
+  const chosen = defaultOfAgent(provider, settings) ?? ofThis;
+  if (chosen !== null) return chosen;
   const model = usualIn(provider);
   return model === undefined ? null : { instanceId: provider.instanceId, model };
 }
