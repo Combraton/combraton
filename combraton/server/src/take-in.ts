@@ -4,8 +4,9 @@ import * as Effect from "effect/Effect";
 
 import { Chats } from "./chats.ts";
 import { countWhileAsking } from "./files-while-asking.ts";
+import { followRun } from "./follow-run.ts";
 import { Live } from "./live.ts";
-import { takePlan } from "./plan-changes.ts";
+import { isPlanEvent, takePlan } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { keepNotes } from "./step-notes.ts";
@@ -68,6 +69,17 @@ const tellWhileAsking = Effect.fnUntraced(
 export const isLast = ({ event }: NumberedRunEvent) =>
   event.type === "finished" || event.type === "ended";
 
+/** Gives the work of a run the drawing that this event gave the run. `run` is the one before it. */
+export const drawAnew = Effect.fnUntraced(function* (
+  run: RunRecord,
+  { event, at }: NumberedRunEvent,
+) {
+  if (!isPlanEvent(event)) return;
+  yield* (yield* Store).changeWork(run.workId, (work) =>
+    Effect.succeed(followRun(work, run, event, at)),
+  );
+});
+
 /** Saves what a run is after the newest of its events, and tells the pages. */
 const saveNewest = Effect.fnUntraced(function* (
   known: Known,
@@ -78,6 +90,8 @@ const saveNewest = Effect.fnUntraced(function* (
   if (event.event.type === "stepEnded") yield* keepNotes(runId, known.get(runId) ?? []);
   const endedAt = isLast(event) ? event.at : null;
   const run = yield* (yield* Store).run(runId);
+  // Before the run is saved, or a stop of the app in between would leave the work behind for good.
+  yield* drawAnew(run, event);
   const seen = yield* whatIsSeen(run, event).pipe(
     Effect.catchTags({
       RunnerError: ({ message, cause }) =>

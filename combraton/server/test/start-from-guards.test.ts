@@ -205,8 +205,12 @@ describe("a run whose log was not read", () => {
       yield* place.runner.push(runId, wentOn);
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
-          const refused = yield* Effect.flip(server.startFromStep(fromTests(runId)));
-          expect(refused.message).toContain("This work is running already");
+          const start = (seen: number) =>
+            Effect.flip(server.startFromStep({ ...fromTests(runId), seen }));
+          // The page still shows the drawing from before the run went on, and then the new one.
+          expect((yield* start(1)).message).toContain("This drawing has changed");
+          yield* watchUntil(server, workId, ({ version }) => version === 2);
+          expect((yield* start(2)).message).toContain("This work is running already");
           yield* place.runner.push(runId, end);
           yield* watchUntil(server, workId, ({ state }) => state === "done");
           expect((yield* server.listRuns({ workId })).runs).toHaveLength(1);

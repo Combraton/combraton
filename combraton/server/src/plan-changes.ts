@@ -17,7 +17,8 @@ import { inputOf, type RunRecord } from "./records.ts";
 /** The event that gave a run another drawing. */
 export type PlanEvent = Extract<RunEvent, { readonly type: "planChanged" | "wentOn" }>;
 
-const isPlanEvent = (event: RunEvent): event is PlanEvent =>
+/** Whether an event gave a run another drawing. */
+export const isPlanEvent = (event: RunEvent): event is PlanEvent =>
   event.type === "planChanged" || event.type === "wentOn";
 
 /** The run with the drawing of an event that brought one. After "wentOn" it is open again. */

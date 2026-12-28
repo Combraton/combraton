@@ -48,6 +48,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `plan-changes.ts` puts the new one there, with the event that brought it. A second path begins with that one too. `begunWith` in
   what was seen is the first drawing, for the lines in the log. The log and the receipt name each change, and the receipt
   without the person's words. When they changed it by hand, nobody can tell which of their older words still hold, so none is quoted.
+- **The drawing of the work goes along with the one of its run** (`follow-run.ts`), or "Run it again" would take an older one than the
+  person sees. It keeps its blanks where nobody changed a step, and gets a new number, so a page that still shows the old one
+  cannot start it. When the person has drawn something else for the next run meanwhile, that one stays.
+- **A change that is saved holds**, also when the run cannot start after it. The answer then says so, and to press Continue.
 - **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
   runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes
   when its whole log is read (`going-on.ts`), also after a stop of the app. Until then nobody knows whether a saved end still holds.
@@ -176,6 +180,24 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   When nobody can tell within five seconds, the list says so.
 - A check that a second path took over is `reused` and never `proved`: it did not run on these files.
 
+## The runs of a piece of work
+
+- `listRuns` gives them all, and `showRun` one of them with its other path, as `WorkView` has the newest. A run is never changed
+  into another one: "Run it again", and a start from a step, each make a new run with a folder of its own.
+- **`startRun` is only the first run.** Each later one is `runAgain` or `startFromStep`, so that no agent can start it and no late
+  second click either. All of them go through `start-run.ts`, one after the other for each piece of work.
+- **Before another run, the page can ask what it would be** (`toRunAgain`, `startPlaces`): the goal, the number of the drawing,
+  whether the changes of the last run are in the project, and which files outside it are still there.
+- **A start from a step is a new run, not a second path** (`start-from-step.ts`). It takes the place in the log, the results and the
+  saved files the way a second path does (`branch-point.ts`), and names the older run in `begunFrom`. It runs the drawing of now, so it is
+  refused when a step that it would keep is another one there. Without files saved at that place it is refused too, and says why.
+- **A step that was taken over counts for less**: no command of it is proof for this run, and it cannot be done again there, only
+  in the run that did it.
+- **Runs that share steps are one family** (`family.ts`). Only one of them can go into the person's folder, because the others hold the
+  same changes. What one of them took over knows the notes and the words of the run that did it, up to that place.
+- `copyWork` makes a new draft from the drawing of the work with its blanks and answers, never from the filled one of a run. Its
+  commands are read by the person anew.
+
 ## Two paths
 
 - **"Branch from here" and "Redo this step" are one function**, `branchFrom`. The first keeps the step, the second runs it again.
@@ -202,7 +224,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a
   chat could not be copied. A chat whose place at the end of the step is not known is not copied, because it may hold more.
 - Nothing goes on from a question whose answer ended the run. It can only be asked again.
-- There are at most two paths, and only one of them can be merged. So after a merge no second path begins.
+- There are at most two paths in a run, and only one of them can be merged. So after a merge no second path begins.
 - **A chat as the first step** (`from-chat.ts`): it counts as done, the run starts with the files as they are now, and an agent
   that goes on there works in a copy. The chat itself is never written into.
 - **The goal of a drawing of a chat is what the person wrote there** (`chat-goal.ts`), when they typed none. A long chat keeps
@@ -271,6 +293,10 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
   one that writes a template from words. Their copies of the project stay on the disk.
+- **When the server is killed hard or crashes, nothing stops its agents**, because each has a process group of its own. One that
+  reads its input, or writes to the server, ends by itself then. A command that it had started can go on in the folder of
+  the run, beside the agent that begins the step anew after the next start. An orderly end of the app stops every agent, but
+  no command that has left the group of its agent.
 - `describeTemplate` draws a template from words only. It cannot change one that is there.
 - It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
   drawing without a question.
@@ -281,6 +307,10 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
   `src/merge.ts`: the calls. `src/branch-places.ts`: from which steps a new path can start, and what each would keep.
   `src/keep-branch.ts` and `src/pull-request.ts`: the calls about a git branch, over `RunBranches` in `src/run-branches.ts`. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
+- `src/run-list.ts`: all runs of a piece of work. `src/copy-work.ts`: a copy with a new goal. `src/start-run.ts`: the first
+  run and each later one, `src/to-run-again.ts`: what the next one would be. `src/start-from-step.ts` with
+  `src/start-places.ts`: a new run from a step of an older one, and what it would take over. `src/family.ts`: which runs share steps.
+  `src/new-run.ts`: what every new run needs. `src/follow-run.ts`: the drawing of a work goes along with the one of its run.
 - `src/old-folders.ts`: the list of folders that old runs left, with `src/folder-size.ts`. `src/remove-folder.ts`: removes one.
 - `src/look.ts`: a run and its files as they are at this moment, or as they were kept. `src/chats.ts`: what the app has to tell about a chat.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with

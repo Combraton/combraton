@@ -1,13 +1,6 @@
 // Starts a run of a drawing, the first one and every one after it.
-import {
-  checkWorkflow,
-  doneFirst,
-  fillBlanks,
-  problemsWithValues,
-  type Workflow,
-} from "@combraton/drawing";
+import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
 import { CallError, type CallInput } from "@combraton/drawing/views";
-import type { ReusedStep } from "@combraton/runner";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -19,7 +12,7 @@ import { goalNow } from "./goal-now.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
-import { newRun } from "./new-run.ts";
+import { asInRun, newRun } from "./new-run.ts";
 import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunPlan, RunRecord, WorkRecord } from "./records.ts";
 import { refuseUnseen } from "./still-at-work.ts";
@@ -54,24 +47,6 @@ const checkProject = Effect.fnUntraced(function* (projectId: string, press: Pres
   }
   return folder;
 });
-
-/**
- * This drawing as a run of `plan` has it. The card of a chat stands in front there, with the agent of
- * the chat.
- */
-export const asInRun = (
-  plan: Pick<RunPlan, "workflow" | "reused" | "taken">,
-  drawn: Workflow,
-): Workflow => {
-  // An older version did not say which one is the chat. There a run took over nothing else.
-  const isChat = ({ inChat = plan.taken === undefined }: ReusedStep) => inChat;
-  const chat = plan.reused.find(isChat);
-  if (chat === undefined) return drawn;
-  const { stepId } = chat;
-  const card = plan.workflow.steps.find(({ id }) => id === stepId);
-  const { steps, ...same } = doneFirst(drawn, stepId);
-  return { ...same, steps: steps.map((step) => (step.id === stepId ? (card ?? step) : step)) };
-};
 
 // What a run keeps of how its drawing came to be.
 const writtenIn = ({ written, startedFromChat }: WorkRecord) => ({

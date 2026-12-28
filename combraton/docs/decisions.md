@@ -169,3 +169,18 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **MiniMax and DeepSeek have the levels that their own pages name**, with the page and the day in `agentsMiniMax.ts`. The app cannot ask them.
 - **An older app loses the effort.** The effort is a new field of a step. An app from before it opens the drawing and runs it with the usual effort, but drops the field, and the next save there writes the drawing without it. A file for others leaves it out from the start, because an older app refuses such a file as a whole. Making old apps refuse our own drawings too would be the greater harm.
 - **The default of an agent counts for steps, and for a new chat only when there is no general default.** In a chat a person never picks an agent alone, they always pick a model, so there is nothing to put a default in. When they pick the model of that default, its effort comes along.
+
+## 29 December 2026: every run can be opened, and there are three ways to a new one
+
+A piece of work showed only its newest run. The older ones were saved, and nobody could reach them.
+
+- **A run never turns into another one.** Running it again and starting from a step both make a new run, with its own folder, log and receipt. The old one stays as it was.
+- **The drawing of the work changes with its run.** Else the person changes a step in the run, presses "Run it again", and an older drawing runs than the one on their screen. It gets a new number with that, so a page from before the change cannot start it. A step that nobody changed keeps its blanks. If the person has drawn something else for the next run meanwhile, that draft stays, and it is also what the page shows for the next run.
+- **A start from a step is a new run and not a second path**, because a run has at most two paths and the person compares those. It uses the same code to find the place in the log and the files that were saved there. When there are none, as in a run from before they were saved, the start is refused. We never take the files of another moment for them.
+- **It runs the drawing of now.** So the steps that it would keep must be the same in both drawings. Otherwise their results would stand under a text that no agent ever had.
+- **Results that were taken over prove nothing in the new run.** A check that passed there passed on other files. The same rule holds for a second path.
+- **Of all runs that share steps, one can go into the person's folder.** They hold the same changes, and the second merge would bring them once more. The choice is the person's until then.
+- **Only a person can do all this.** `startRun` stays open for programs and is the first run only, so a script can still start work, but not repeat it without end.
+- **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
+- **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
+- **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.

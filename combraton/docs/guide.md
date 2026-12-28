@@ -104,15 +104,15 @@ the copy lacks what lies beside them there.
 A card shows who does the step, its name and one line. **Proof** is a command that checks the work. **You** is
 a question to you.
 
-| The card says               | What it means                                                    | Colour |
-| --------------------------- | ---------------------------------------------------------------- | ------ |
-| nothing                     | The step has not started                                         | Grey   |
-| Stops for you, Needs you    | A question will wait for you there, or waits for you now         | Yellow |
-| Working                     | An agent or a command is at work                                 | Blue   |
-| Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed           | Red    |
-| Stopped, Finished, Answered | It was stopped, it is done, or you answered                      | Grey   |
-| Taken over, From ...        | The result comes from your chat or the first path, not run again | Grey   |
-| Passed                      | A command passed on the files that are there now                 | Green  |
+| The card says               | What it means                                                 | Colour |
+| --------------------------- | ------------------------------------------------------------- | ------ |
+| nothing                     | The step has not started                                      | Grey   |
+| Stops for you, Needs you    | A question will wait for you there, or waits for you now      | Yellow |
+| Working                     | An agent or a command is at work                              | Blue   |
+| Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed        | Red    |
+| Stopped, Finished, Answered | It was stopped, it is done, or you answered                   | Grey   |
+| Taken over, From ...        | From your chat, the first path or an older run, not run again | Grey   |
+| Passed                      | A command passed on the files that are there now              | Green  |
 
 Green means only that. A review is an opinion, so an approval is never green. If files change after a command
 passed, the green goes away. A command that changes existing files itself never turns green. New files that a

@@ -100,7 +100,7 @@ export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly run
   yield* untilRead(workId, runId);
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
-    yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+    yield* (yield* Following).oneByOne(workId, runId)(unmark(runId, folder));
     yield* (yield* Live).refresh(workId);
   }
   return toMergeOf(yield* mergeable(yield* (yield* Store).run(runId)));

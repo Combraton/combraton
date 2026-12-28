@@ -9,10 +9,10 @@ import { chatsToCopy } from "./chats-to-copy.ts";
 import { notFound, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { saidBeforeIn, takenFrom } from "./from-first-path.ts";
-import { numberedRuns } from "./new-run.ts";
+import { asInRun, numberedRuns } from "./new-run.ts";
 import { stepOf } from "./progress.ts";
 import { goalFrom, placeAt, readSource } from "./start-places.ts";
-import { asInRun, beginRun, workToRun } from "./start-run.ts";
+import { beginRun, workToRun } from "./start-run.ts";
 import { Store } from "./store.ts";
 
 const press = "press “Start from a step”";
