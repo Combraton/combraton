@@ -9,9 +9,11 @@ import {
   ProviderInstanceId,
   type ServerProvider,
 } from "@combraton-base/contracts";
+import { usualEffortOf } from "@combraton-base/shared/stepModel";
 import { usualModel } from "@combraton-base/shared/usualModel";
 import { describe, expect, it } from "@effect/vitest";
 
+import { makeClaudeQueryOptions } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import {
   BUNDLED_CLAUDE_MODEL_CATALOG,
   formatClaudeVersionUpgradeMessage,
@@ -80,6 +82,22 @@ describe("the list of models", () => {
   });
 });
 
+describe("the usual effort of each model of Claude", () => {
+  it("is what Claude Code is started with when nobody chose one", () => {
+    const { instanceId, models } = claudeOf("2.1.354");
+    expect(models.length).toBeGreaterThan(10);
+    for (const { slug: model } of models) {
+      const { effort } = makeClaudeQueryOptions({
+        modelSelection: { instanceId, model },
+        nativeThreadId: "11111111-1111-4111-8111-111111111111",
+        resume: false,
+        cwd: "/",
+      });
+      expect([model, usualEffortOf(claudeOf("2.1.354"), model)]).toEqual([model, effort ?? null]);
+    }
+  });
+});
+
 describe("Claude Opus 5.6 and Claude Sonnet 5.6", () => {
   it("can think at five levels, medium is the usual one, and there is no fast mode", () => {
     const models = resolveClaudeModelsForVersion(BUNDLED_CLAUDE_MODEL_CATALOG, "2.1.354");
@@ -112,10 +130,22 @@ describe("Claude Opus 5.6 and Claude Sonnet 5.6", () => {
     expect(usualIn("2.1.354")?.model).toBe("claude-opus-5-6");
     expect(claudeOf("2.1.353").models.map(({ slug }) => slug)).not.toContain("claude-opus-5-6");
     expect(usualIn("2.1.353")?.model).toBe("claude-opus-5-5");
-    expect(usualIn("2.1.200")?.model).toBe("claude-fable-5");
     expect(formatClaudeVersionUpgradeMessage(BUNDLED_CLAUDE_MODEL_CATALOG, "2.1.353")).toBe(
       "Claude Code v2.1.353 is too old for Claude Opus 5.6. Upgrade to v2.1.354 or newer to access it.",
     );
+  });
+
+  it("leave an older Claude Code with the newest Opus that it knows, never with a dearer family", () => {
+    for (const [version, model] of [
+      ["2.1.283", "claude-opus-5-5"],
+      ["2.1.279", "claude-opus-5"],
+      ["2.1.250", "claude-opus-5"],
+      ["2.1.200", "claude-opus-4-8"],
+    ] as const) {
+      expect([version, usualIn(version)?.model]).toEqual([version, model]);
+      // A new chat takes the first one of the list.
+      expect([version, claudeOf(version).models[0]?.slug]).toEqual([version, model]);
+    }
   });
 
   it("do not take the place of what the person chose before", () => {

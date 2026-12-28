@@ -1,10 +1,11 @@
-import type {
-  ModelSelection,
-  ProjectId,
-  ProviderOptionDescriptor,
-  ServerProvider,
-  ServerProviderModel,
-  ServerSettings,
+import {
+  ANTIGRAVITY_DEFAULT_MODEL,
+  type ModelSelection,
+  type ProjectId,
+  type ProviderOptionDescriptor,
+  type ServerProvider,
+  type ServerProviderModel,
+  type ServerSettings,
 } from "@combraton-base/contracts";
 
 import type { LegacyProjectSettingsFields } from "./projectSettings.ts";
@@ -52,6 +53,19 @@ export function effortIn(provider: ServerProvider, { model, options = [] }: Mode
   return typeof value === "string" ? value : undefined;
 }
 
+// The levels of Claude Code. The app sends no other word to it.
+const ofClaude = new Set(["low", "medium", "high", "xhigh", "max"]);
+
+/** Whether the agent gets this level. One that is known not to be offered is never sent. */
+function isSent(provider: ServerProvider, model: string, effort: string): boolean {
+  const listed = provider.models.find(({ slug }) => slug === model);
+  const option = optionOf(listed);
+  if (option !== undefined) return levelsOf(option).some(({ id }) => id === effort);
+  if (provider.driver !== "claudeAgent") return optionIds.has(provider.driver);
+  // Our own list says of each Claude model what it can do. Only other models are not known.
+  return (listed === undefined || listed.isCustom) && ofClaude.has(effort);
+}
+
 // A level that the model does not offer is left out: Codex would take it, and the step would fail.
 function withEffort(
   provider: ServerProvider,
@@ -61,8 +75,7 @@ function withEffort(
   if (effort === undefined) return choice;
   const option = optionOf(provider.models.find(({ slug }) => slug === choice.model));
   const id = optionIdOf(provider, option);
-  const isOffered = option === undefined || levelsOf(option).some((level) => level.id === effort);
-  if (id === undefined || !isOffered) return choice;
+  if (id === undefined || !isSent(provider, choice.model, effort)) return choice;
   const others = (choice.options ?? []).filter((one) => one.id !== id);
   return { ...choice, options: [...others, { id, value: effort }] };
 }
@@ -85,8 +98,39 @@ export function modelOfStep(
   return withEffort(provider, { instanceId: provider.instanceId, model }, effort ?? theirs);
 }
 
-/** How hard a model thinks when nobody says it, as its provider tells, or `null`. */
+// At Claude it is a switch that not every model has, at Codex one of the speeds that it lists.
+function isFast({ models }: ServerProvider, { model, options = [] }: ModelSelection): boolean {
+  const known = models.find(({ slug }) => slug === model)?.capabilities?.optionDescriptors ?? [];
+  return options.some(({ id, value }) => {
+    if (id === "serviceTier") return value === "fast" || value === "priority";
+    return id === "fastMode" && value === true && known.some((option) => option.id === id);
+  });
+}
+
+/**
+ * What an agent really gets of a choice: the model, and the effort and "fast" only when they are sent.
+ * The page names nothing else. No model is named while Antigravity chooses it itself.
+ */
+export function worksWithOf(
+  provider: ServerProvider,
+  choice: ModelSelection,
+): { readonly model?: string; readonly effort?: string; readonly fast?: true } {
+  const { model } = choice;
+  const effort = effortIn(provider, choice);
+  return {
+    ...(model === ANTIGRAVITY_DEFAULT_MODEL ? {} : { model }),
+    ...(effort !== undefined && isSent(provider, model, effort) ? { effort } : {}),
+    ...(isFast(provider, choice) ? { fast: true } : {}),
+  };
+}
+
+/**
+ * How hard a model thinks when nobody says it, or `null` when nobody knows. For Claude and Codex the app
+ * then sends the level that is marked in their list, and Gemini tells the one that it has set.
+ */
 export function usualEffortOf(provider: ServerProvider, model: string): string | null {
   const option = optionOf(provider.models.find(({ slug }) => slug === model));
-  return option?.currentValue ?? option?.options.find(({ isDefault }) => isDefault)?.id ?? null;
+  if (option === undefined) return null;
+  const usual = option.currentValue ?? option.options.find(({ isDefault }) => isDefault)?.id;
+  return levelsOf(option).find(({ id }) => id === usual)?.id ?? null;
 }

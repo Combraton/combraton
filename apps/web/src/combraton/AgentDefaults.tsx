@@ -93,7 +93,7 @@ export function AgentDefaults() {
     <SettingsSection
       id="agent-defaults"
       title="Default for each agent"
-      description="For a step of a drawing that names no model, and for a new chat in which you choose this agent."
+      description="For each step of a drawing that names no model. A new chat starts with your default model, and without one with the default here of the agent that you used last."
     >
       {entries.map((entry) => (
         <AgentDefaultRow key={entry.instanceId} {...{ entry, entries, providers }} />

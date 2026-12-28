@@ -29,6 +29,9 @@ export const whoDid = ({ agent, model, effort }: AgentStep | ReviewStep): Who =>
 const isSame = (one: Who, other: Who | null) =>
   one.agent === other?.agent && one.model === other.model;
 
+// Two models can have the same words, so a choice is known by its agent and its id.
+const keyOf = ({ agent, model }: Who) => `${agent} ${model ?? ""}`;
+
 // Every agent that is ready, with its usual model and each other one.
 function useChoices(value: Who | null) {
   const { agents, usualModel } = useHost();
@@ -99,18 +102,18 @@ export function WhoField({
       </label>
       <select
         id={id}
-        value={isSame(now, before) ? "" : (options.find((one) => isSame(one, now))?.words ?? "")}
+        value={isSame(now, before) ? "" : keyOf(now)}
         onChange={(event) => {
-          const chosen = options.find((one) => one.words === event.target.value);
+          const chosen = options.find((one) => keyOf(one) === event.target.value);
           if (chosen) choose({ agent: chosen.agent, model: chosen.model });
           else onChange(null);
         }}
         className={pathField}
       >
         <option value="">The same as before</option>
-        {options.map(({ words }) => (
-          <option key={words} value={words}>
-            {words}
+        {options.map((one) => (
+          <option key={keyOf(one)} value={keyOf(one)}>
+            {one.words}
           </option>
         ))}
       </select>

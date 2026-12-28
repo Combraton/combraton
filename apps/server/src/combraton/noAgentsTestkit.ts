@@ -46,6 +46,7 @@ export const layerNoAgents = Layer.mergeAll(
       Effect.succeed({ models: [], isWhole: false }),
     ),
     isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
+    worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
   }),
   layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),

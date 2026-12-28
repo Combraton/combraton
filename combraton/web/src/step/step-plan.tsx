@@ -1,7 +1,8 @@
 import type { AgentStep, ReviewStep, Step, Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
 
+import { ProjectContext, useHost } from "../host.ts";
 import { CommandBox } from "../parts/command-box.tsx";
 import { useModelName, workerName } from "../parts/model-name.ts";
 import { commandSentence } from "../drawing/cards.ts";
@@ -25,11 +26,16 @@ export function Part({
 
 const textLook = "text-sm leading-5 whitespace-pre-wrap";
 
+// What the drawing asks for and what the agent would get can differ, and only the second one is said.
 function WhoDoes({ step }: { readonly step: AgentStep | ReviewStep }) {
   const nameOf = useModelName();
+  const { worksWith } = useHost();
+  const projectId = use(ProjectContext);
+  const { agent, model } = step;
+  const gets = projectId === null ? null : worksWith(projectId, step);
   return (
     <p className="text-xs text-muted-foreground">
-      {workerName(step, nameOf)}.{" "}
+      {workerName({ agent, ...(gets ?? { model: model ?? null }) }, nameOf)}.{" "}
       {step.files === "reads" ? "It only reads files." : "It may change files."}
     </p>
   );

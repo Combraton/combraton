@@ -17,6 +17,7 @@ const reviewed = (change: { readonly model?: string; readonly effort?: string })
 /** What the page is told about a drawing, and what its run starts with. */
 const made = Effect.fnUntraced(function* (drawing: Workflow) {
   const place = yield* makeTestPlace;
+  place.agents.vagueModel = "without-known-levels";
   return yield* place.whileOpen(
     Effect.fnUntraced(function* (server) {
       yield* server.saveProjectSetup({ projectId, setup });
@@ -46,10 +47,35 @@ describe("the effort of a step", () => {
     }),
   );
 
+  it.live.each<[string, { readonly model?: string; readonly effort: string }, string]>([
+    ["of the usual model", { effort: "max" }, "Claude Haiku 5.5 does not offer that one"],
+    [
+      "where nobody knows the levels",
+      { model: "without-known-levels", effort: "high" },
+      "Claude Code does not say which efforts without-known-levels has",
+    ],
+    [
+      "where the program chooses the model itself",
+      { model: "chosen-by-itself", effort: "high" },
+      "Claude Code does not say which efforts its usual model has",
+    ],
+  ])("is a hint when it is not sent: %s", ([, chosen, why]) =>
+    Effect.gen(function* () {
+      const { work } = yield* made(reviewed(chosen));
+      const level = chosen.effort === "max" ? "Max" : "High";
+      expect(work.problems.map(({ rule, text }) => [rule, text])).toEqual([
+        [
+          20,
+          `“Review the change” has the effort “${level}”, and ${why}. It works with its usual effort.`,
+        ],
+      ]);
+    }),
+  );
+
   it.live.each<[string, { readonly model?: string; readonly effort?: string }]>([
     ["that the model offers", { model: "claude-haiku-5-5", effort: "high" }],
-    ["of a model whose levels nobody knows", { model: "without-known-levels", effort: "max" }],
-    ["of the usual model", { effort: "max" }],
+    ["of the usual model, when that one offers it", { effort: "high" }],
+    ["of a model that nobody lists, and that gets it", { model: "their-own-model", effort: "max" }],
     ["that nobody chose", { model: "claude-haiku-5-5" }],
   ])("%s is no problem", ([, chosen]) =>
     Effect.gen(function* () {

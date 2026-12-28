@@ -8,6 +8,7 @@ import {
   ProviderInstanceId,
   type ServerProvider,
 } from "@combraton-base/contracts";
+import { effortsOf, usualEffortOf } from "@combraton-base/shared/stepModel";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -57,16 +58,24 @@ const providers = {
   minimax: asMiniMax(
     readyProvider("minimax", "claudeAgent", [
       model("MiniMax-M4[1m]", true),
-      model("MiniMax-M3.1-Flash", true),
+      model("MiniMax-M4-Highspeed", true),
+      model("MiniMax-M3.1-Flash[1m]", true),
+      model("DeepSeek-Flash", true),
+      model("MiniMax-M3", true),
     ]),
     ownMiniMax().environment,
   ),
   codex: readyProvider("codex", "codex", [model("gpt-6-luna", false, "low medium high")]),
+  // No session has told yet which levels it has.
+  gemini: readyProvider("antigravity", "antigravity", [model("gemini-4-neon", false)]),
 };
 type Agent = keyof typeof providers;
 
-/** What the program of an agent is opened with for a step. */
+/** What the program of an agent is opened with for a step, and what the runner says about it. */
 const openedWith = (agent: Agent, how: Pick<StartStep, "model" | "effort">) =>
+  Effect.map(startedWith(agent, how), ({ opened }) => opened);
+
+const startedWith = (agent: Agent, how: Pick<StartStep, "model" | "effort">) =>
   Effect.gen(function* () {
     const { instanceId, driver } = providers[agent];
     const opened = yield* Deferred.make<ModelSelection>();
@@ -79,8 +88,8 @@ const openedWith = (agent: Agent, how: Pick<StartStep, "model" | "effort">) =>
     };
     return yield* Effect.gen(function* () {
       const folder = yield* makeRunFolder;
-      yield* (yield* StepRunner).startStep(step(folder, { agent, ...how })).pipe(Effect.forkScoped);
-      return yield* Deferred.await(opened);
+      const { worksWith } = yield* (yield* StepRunner).startStep(step(folder, { agent, ...how }));
+      return { opened: yield* Deferred.await(opened), worksWith };
     }).pipe(Effect.provide(layerStepRunnerOn([providers[agent]], () => Effect.succeed([adapter]))));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
@@ -145,17 +154,42 @@ describe("the message that starts a turn of Codex", () => {
   );
 });
 
+describe("what a started step says that it works with", () => {
+  it.live.each<[Agent, Pick<StartStep, "model" | "effort">, object]>([
+    ["claude", { effort: "high" }, { model: "claude-opus-5-6", effort: "high" }],
+    ["claude", {}, { model: "claude-opus-5-6" }],
+    ["codex", { model: "gpt-6-luna", effort: "max" }, { model: "gpt-6-luna" }],
+    ["codex", { model: "gpt-6-luna", effort: "low" }, { model: "gpt-6-luna", effort: "low" }],
+    ["gemini", { model: "gemini-4-neon", effort: "high" }, { model: "gemini-4-neon" }],
+    // Its program chooses the model itself, so nobody can name it.
+    ["gemini", { effort: "high" }, {}],
+  ])("is what was sent: %s with %j", ([agent, how, expected]) =>
+    Effect.gen(function* () {
+      expect((yield* startedWith(agent, how)).worksWith).toEqual(expected);
+    }),
+  );
+});
+
 describe("the levels of MiniMax", () => {
-  it("are there for M4 also when it was set up long ago, and for no other model", () => {
-    const levels = providers.minimax.models.map(({ slug, capabilities }) => [
-      slug,
-      capabilities?.optionDescriptors?.flatMap((option) =>
-        option.type === "select" ? option.options.map(({ id }) => id) : [],
-      ),
+  it("are there also when it was set up long ago, and only where somebody says them", () => {
+    const five = ["low", "medium", "high", "xhigh", "max"];
+    const levels = providers.minimax.models.map((one) => [
+      one.slug,
+      effortsOf(one)?.map(({ effort }) => effort),
     ]);
     expect(levels).toEqual([
-      ["MiniMax-M4[1m]", ["low", "medium", "high", "xhigh", "max"]],
-      ["MiniMax-M3.1-Flash", undefined],
+      ["MiniMax-M4[1m]", five],
+      ["MiniMax-M4-Highspeed", five],
+      ["MiniMax-M3.1-Flash[1m]", five],
+      ["DeepSeek-Flash", ["low", "high", "max"]],
+      ["MiniMax-M3", undefined],
     ]);
+  });
+
+  it("have no usual one that the app could name, because it sends none then", () => {
+    const usual = providers.minimax.models.map(({ slug }) =>
+      usualEffortOf(providers.minimax, slug),
+    );
+    expect(new Set(usual)).toEqual(new Set([null]));
   });
 });

@@ -36,3 +36,12 @@ export const modelName = (model: string, listed: NamedModels = []): string => {
   const name = listed.find((one) => one.model === model)?.name;
   return name && name !== model ? name : nameFromId(model);
 };
+
+/** The same in a list to choose from, with the id behind it when another model there has this name too. */
+export const modelNameAmong = (model: string, listed: NamedModels): string => {
+  const name = modelName(model, listed);
+  const isTwice = listed.some(
+    (one) => one.model !== model && modelName(one.model, listed) === name,
+  );
+  return isTwice ? `${name} (${model})` : name;
+};

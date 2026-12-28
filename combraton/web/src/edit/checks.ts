@@ -27,7 +27,7 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
 }
 
 /**
- * The models of other agents that were found in a drawing, and the efforts that a model does not offer,
+ * The models of other agents that were found in a drawing, and the efforts that no agent would get,
  * as long as their steps still have them.
  * Only the server can find these.
  */
@@ -37,8 +37,8 @@ export function wrongModels(
 ): readonly Problem[] {
   const chosenIn = (workflow: Workflow | null, stepId: string | null) => {
     const step = workflow?.steps.find(({ id }) => id === stepId);
-    if (!step || !("agent" in step) || !step.model) return null;
-    return { model: `${step.agent} ${step.model}`, effort: step.effort };
+    if (!step || !("agent" in step)) return null;
+    return { model: `${step.agent} ${step.model ?? ""}`, effort: step.effort };
   };
   return found.problems.filter(({ rule, stepId }) => {
     if (rule !== 19 && rule !== 20) return false;

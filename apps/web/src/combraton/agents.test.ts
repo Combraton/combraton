@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { miniMaxFolderBeside } from "../components/settings/MiniMaxKey";
-import { agentIn, readyAgentsIn, usualEffortIn, usualModelIn } from "./agents";
+import { agentIn, readyAgentsIn, usualEffortIn, usualModelIn, worksWithIn } from "./agents";
 
 const provider = (
   instanceId: string,
@@ -133,6 +133,27 @@ describe("how hard an agent thinks", () => {
     expect(usual(null, "high")).toEqual({ model: "claude-opus-5-6", effort: "high" });
     expect(usual("claude-opus-5-6", "high")).toMatchObject({ effort: "high" });
     expect(usual("claude-old", "high")).toEqual({ model: "claude-old", effort: null });
+  });
+
+  it("is named without a level that is not sent, and with fast when their default is", () => {
+    const options = [
+      { id: "effort", value: "max" },
+      { id: "fastMode", value: true },
+    ];
+    const own = { instanceId: claude.instanceId, model: "claude-opus-5-6", options };
+    const project = { id: ProjectId.make("project-1"), defaultModelSelection: own };
+    const [first] = claude.models;
+    const quick = { id: "fastMode", label: "Fast", type: "boolean" } as const;
+    const optionDescriptors = [...(first?.capabilities?.optionDescriptors ?? []), quick];
+    const models = claude.models.map((one) =>
+      one === first ? { ...one, capabilities: { optionDescriptors } } : one,
+    );
+    const ask = [[{ ...claude, models }], DEFAULT_SERVER_SETTINGS, project] as const;
+    expect(worksWithIn(...ask, { agent: "claude" })).toEqual({
+      model: "claude-opus-5-6",
+      fast: true,
+    });
+    expect(usualModelIn(...ask, "claude")).toBe("Claude Opus 5.6, fast");
   });
 
   it("is not known while the agent is not set up", () => {

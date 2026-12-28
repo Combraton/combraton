@@ -91,7 +91,7 @@ function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly 
     said.push(say(60, `${agentNames[step.agent]} now ${does} instead of ${agentNames[old.agent]}`));
   } else {
     const uses = newModel(old, step);
-    if (uses !== null) said.push(say(35, `${agentNames[step.agent]} now uses ${uses} for ${name}`));
+    if (uses !== null) said.push(say(35, `${name} now has ${uses}`));
   }
   if (old.brief.trim() !== step.brief.trim()) {
     said.push(say(40, `${agentNames[step.agent]} now gets a different task in ${name}`));

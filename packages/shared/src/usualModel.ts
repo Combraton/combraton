@@ -9,6 +9,13 @@ import {
 
 import { type LegacyProjectSettingsFields, resolveProjectSettings } from "./projectSettings.ts";
 
+// The list has the newest of each family first. Fable costs more than the others, so nobody gets it
+// without having chosen it.
+const usualForOldClaude = (models: ServerProvider["models"]): string | undefined =>
+  ["claude-opus-", "claude-sonnet-", ""]
+    .flatMap((family) => models.filter(({ slug }) => slug.startsWith(family)))
+    .find(({ slug }) => !slug.includes("fable"))?.slug;
+
 // An older program of the agent does not know the newest model yet, and a step with it would fail. So the
 // one that we know as usual counts only when it is in the list, or when there is no list.
 function usualIn({ driver, models }: ServerProvider): string | undefined {
@@ -21,7 +28,7 @@ function usualIn({ driver, models }: ServerProvider): string | undefined {
   return (
     models.find(({ isDefault }) => isDefault === true)?.slug ??
     (isThere ? known : undefined) ??
-    models[0]?.slug
+    (driver === "claudeAgent" ? usualForOldClaude(models) : models[0]?.slug)
   );
 }
 

@@ -2,7 +2,7 @@ import type { Step, Workflow } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useState } from "react";
 
-import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
+import { type ChatProblem, ProjectContext, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
 import { PathWord } from "../drawing/path-word.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
@@ -34,6 +34,7 @@ import { Asks, Report, StepAbout, type StepOfRun, Stop } from "./status.tsx";
 import { StepPlan } from "./step-plan.tsx";
 
 interface BodyProps {
+  readonly projectId: string;
   readonly run: RunView | null;
   readonly view: StepView | undefined;
   readonly step: Step;
@@ -117,7 +118,9 @@ function Body(props: BodyProps) {
   if (chatId !== null) return <ChatOf {...props} chatId={chatId} who={who} />;
   return (
     <div className={bodyLook}>
-      <StepPlan step={step} workflow={props.workflow} values={props.values} />
+      <ProjectContext value={props.projectId}>
+        <StepPlan step={step} workflow={props.workflow} values={props.values} />
+      </ProjectContext>
     </div>
   );
 }
@@ -224,6 +227,7 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
           {...body}
           {...{ step, workflow }}
           who={agentOf(step, plainChat)}
+          projectId={work.projectId}
           values={work.values}
         />
       ) : null}

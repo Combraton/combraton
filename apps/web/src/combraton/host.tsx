@@ -23,13 +23,7 @@ import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
-import {
-  driverOfAgent,
-  useReadyAgents,
-  useUsualEffort,
-  useUsualModel,
-  useVersions,
-} from "./agents";
+import { driverOfAgent, useReadyAgents, useUsual, useVersions } from "./agents";
 import { ProjectChatsOf, useIsProjectGone, useProjectFolder } from "./allProjects";
 import { callsFor } from "./calls";
 import { LeaveGuard } from "./LeaveGuard";
@@ -127,8 +121,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const projectWays = useProjectWays(environmentId);
   const versions = useVersions(environmentId);
   const changeGoal = useChangeGoal(environmentId);
-  const usualModel = useUsualModel(environmentId);
-  const usualEffort = useUsualEffort(environmentId);
+  const usual = useUsual(environmentId);
   const projectName = useProjectName(environmentId);
   const projectFolder = useProjectFolder(environmentId);
   const isProjectGone = useIsProjectGone(environmentId);
@@ -137,8 +130,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   return {
     ...keys,
     agents,
-    usualModel,
-    usualEffort,
+    ...usual,
     projectName,
     projectFolder,
     isProjectGone,

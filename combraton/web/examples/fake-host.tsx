@@ -37,12 +37,24 @@ const changes: Pick<Host, "Patch" | "LineComments"> = {
   LineComments: FakeLineComments,
 };
 
+const efforts = [
+  { effort: "low", name: "Low" },
+  { effort: "medium", name: "Medium" },
+  { effort: "high", name: "High" },
+];
+
+const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
+
 const ofProject: Pick<
   Host,
-  "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel" | "usualEffort"
+  "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel" | "usualEffort" | "worksWith"
 > = {
+  worksWith: (_projectId, { agent, model = usual[agent], effort }) => {
+    if (model === null) return null;
+    const isOffered = agent === "claude" && efforts.some((level) => level.effort === effort);
+    return { model, ...(effort !== undefined && isOffered ? { effort } : {}) };
+  },
   usualEffort: (_projectId, agent, model) => {
-    const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
     const id = model ?? usual[agent];
     return id === null ? null : { model: id, effort: agent === "claude" ? "medium" : null };
   },
@@ -69,12 +81,6 @@ const waysOut = (go: (address: string) => void) => ({
   openFolder: () => go(addressOf("projects")),
   leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
 });
-
-const efforts = [
-  { effort: "low", name: "Low" },
-  { effort: "medium", name: "Medium" },
-  { effort: "high", name: "High" },
-];
 
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {

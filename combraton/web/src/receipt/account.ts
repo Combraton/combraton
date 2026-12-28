@@ -9,7 +9,7 @@ import { branchWords, isOver, pathNames } from "./words.ts";
 export interface DoneLine {
   readonly name: string;
   readonly line: string;
-  /** The agent, with the model and the effort that the drawing names. `null` when it is not sure. */
+  /** The agent, with the model and the effort that it got. `null` when it is not sure. */
   readonly by: string | null;
   readonly takenFrom: "your chat" | "the first path" | null;
 }

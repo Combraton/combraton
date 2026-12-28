@@ -1,6 +1,5 @@
 // A whole server of ours on a real database file, with the runner and the folders made up.
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
-import type { AgentId } from "@combraton/drawing";
 import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
 import {
@@ -50,7 +49,7 @@ import {
 import { sameFiles, workflow } from "./examples.ts";
 import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
 import { layerChats } from "./fake-chats.ts";
-import { layerReadyOf } from "./fake-ready.ts";
+import { type FakeReady, layerReadyOf } from "./fake-ready.ts";
 import { makeAsked } from "./note-asked.ts";
 
 /** The project of all tests. */
@@ -99,12 +98,9 @@ const makePlace = Effect.gen(function* () {
 });
 
 /** The agents of a test. It can change them at any time. */
-export interface TestAgents {
+export interface TestAgents extends FakeReady {
   answer: FakeAgent; // What an agent does that is asked for a drawing.
   doing: (chatId: string) => Stream.Stream<string | null>; // What it does now in its chat.
-  ready: readonly AgentId[];
-  goneModel?: string; // It was in the list of its agent, and is not any more.
-  mixedUpModel?: string; // It belongs to Codex.
   readonly asked: StartStep[]; // The first one first.
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;

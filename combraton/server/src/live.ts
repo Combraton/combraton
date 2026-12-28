@@ -18,7 +18,7 @@ import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import { Chats } from "./chats.ts";
 import { makeDoing } from "./doing.ts";
 import { notFound } from "./errors.ts";
-import { modelHints, stepsToDo } from "./models.ts";
+import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
@@ -79,9 +79,7 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
 });
 
 const viewOf = (work: WorkRecord, runs: readonly RunRecord[], goal: string | null) =>
-  Effect.map(modelHints(stepsToDo(work)), (hints) =>
-    workView({ ...work, goal: goal ?? "" }, runs, hints),
-  );
+  Effect.map(modelHints(work), (hints) => workView({ ...work, goal: goal ?? "" }, runs, hints));
 
 /** The goal to show: of the run that goes on, or else what the next run would get. */
 const goalToShow = Effect.fnUntraced(function* (

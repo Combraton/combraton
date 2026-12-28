@@ -51,36 +51,32 @@ export const stepsToDo = ({
 }: Pick<WorkRecord, "workflow" | "startedFromStep">): readonly Step[] =>
   workflow?.steps.filter(({ id }) => id !== startedFromStep) ?? [];
 
-/**
- * Each step with an effort that its model does not offer, as a hint: it runs with the usual one. Nothing
- * is said while the levels of the model are not known, or when the step takes the usual model.
- */
-const effortHints = Effect.fn("effortHints")(function* (steps: readonly Step[]) {
-  const { modelsOf } = yield* ReadyAgents;
-  const hints = yield* Effect.forEach(steps, (step) =>
-    "agent" in step && step.model !== undefined && step.effort !== undefined
-      ? Effect.map(modelsOf(step.agent), ({ models }): readonly Problem[] => {
-          const { model, effort } = step;
-          const levels = models.find((one) => one.model === model)?.efforts;
-          if (!levels || levels.some((level) => level.effort === effort)) return [];
-          const name = modelName(model ?? "", models);
-          const text = `“${step.name}” has the effort “${effortName(effort ?? "")}”, and ${name} does not offer that one. It works with its usual effort.`;
-          return [{ rule: 20, level: "look", stepId: step.id, text }];
-        })
-      : Effect.succeed([]),
-  );
-  return hints.flat();
+// The hint of a step whose effort its agent would not get, also when the step takes the usual model.
+const effortHint = Effect.fnUntraced(function* (projectId: string, step: Step) {
+  if (!("agent" in step) || step.effort === undefined) return [];
+  const { agent, model, effort } = step;
+  const { modelsOf, worksWith } = yield* ReadyAgents;
+  const now = yield* worksWith({ projectId, agent, model, effort });
+  if (now === null || now.effort === effort) return [];
+  const { models } = yield* modelsOf(agent);
+  const name = now.model === undefined ? "its usual model" : modelName(now.model, models);
+  const why = models.find((one) => one.model === now.model)?.efforts
+    ? `${name} does not offer that one`
+    : `${agentNames[agent]} does not say which efforts ${name} has`;
+  const text = `“${step.name}” has the effort “${effortName(effort)}”, and ${why}. It works with its usual effort.`;
+  return [{ rule: 20, level: "look", stepId: step.id, text } satisfies Problem];
 });
 
 /**
- * The same as a hint for the page, with the efforts that a model does not offer. It does not switch Run
+ * The same as a hint for the page, with the efforts that no agent would get. It does not switch Run
  * off: a page can be older than the lists of models, and pressing Run looks at them again.
  */
-export const modelHints = Effect.fn("modelHints")(function* (steps: readonly Step[]) {
+export const modelHints = Effect.fn("modelHints")(function* (work: WorkRecord) {
+  const steps = stepsToDo(work);
   const wrong = yield* modelProblems(steps);
   return [
     ...wrong.map((one): Problem => ({ ...one, level: "look", text: `${one.text} ${CHOOSE}` })),
-    ...(yield* effortHints(steps)),
+    ...(yield* Effect.forEach(steps, (step) => effortHint(work.projectId, step))).flat(),
   ];
 });
 

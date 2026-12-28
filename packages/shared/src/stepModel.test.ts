@@ -9,7 +9,7 @@ import {
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { effortsOf, modelOfStep, usualEffortOf } from "./stepModel.ts";
+import { effortsOf, modelOfStep, usualEffortOf, worksWithOf } from "./stepModel.ts";
 
 // As the lists of the providers have them: the name of the option differs, and not every value is a level.
 const option = (id: string, levels: string, more = {}): ProviderOptionDescriptor => ({
@@ -66,6 +66,45 @@ const start = (
   how: { readonly model?: string; readonly effort?: string },
   settings = none,
 ) => modelOfStep(agent, settings, ProjectId.make("project-1"), null, how);
+
+describe("what the page may say that a step works with", () => {
+  const fast = settingsOf(
+    `{"defaultModelSelection":{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":[{"id":"effort","value":"max"},{"id":"fastMode","value":true}]}}`,
+  );
+  const says = (...how: Parameters<typeof start>) => {
+    const choice = start(...how);
+    return choice && worksWithOf(how[0], choice);
+  };
+  const quick: ProviderOptionDescriptor = { id: "fastMode", label: "Fast", type: "boolean" };
+  const claudeFast = provider("claudeAgent", "claudeAgent", {
+    "claude-opus-5-5": [ofClaude, quick],
+  });
+
+  it("is the level that is sent, and none that is left out", () => {
+    expect(says(codex, { model: "gpt-6-luna", effort: "low" })).toEqual({
+      model: "gpt-6-luna",
+      effort: "low",
+    });
+    expect(says(codex, { model: "gpt-6-luna", effort: "max" })).toEqual({ model: "gpt-6-luna" });
+    expect(says(gemini, { model: "gemini-4-argon", effort: "high" })).toEqual({
+      model: "gemini-4-argon",
+    });
+    // The person's own default has a level that this model does not offer any more.
+    expect(says(claude, {}, fast)).toEqual({ model: "claude-opus-5-5" });
+  });
+
+  it("is fast when their default is, where the model can be", () => {
+    expect(says(claudeFast, {}, fast)).toEqual({ model: "claude-opus-5-5", fast: true });
+    expect(says(claudeFast, { model: "claude-opus-5-5" }, fast)).toEqual({
+      model: "claude-opus-5-5",
+    });
+  });
+
+  it("is no model while Antigravity chooses it", () => {
+    const choice = { instanceId: gemini.instanceId, model: "antigravity-default" };
+    expect(worksWithOf(gemini, choice)).toEqual({});
+  });
+});
 
 describe("the levels that a model offers", () => {
   it("are those of its provider, without the values that are no level", () => {
