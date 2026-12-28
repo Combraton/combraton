@@ -1,6 +1,8 @@
 import { FolderIcon, FolderPlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { roomOverMessage } from "./start-head.tsx";
+
 /** A project to choose, with the folder that it lies in. */
 export interface FolderToChoose {
   readonly key: string;
@@ -46,7 +48,7 @@ export function ChooseFolder({
   return (
     <section
       aria-label="New workflow"
-      className="flex max-h-[60vh] flex-col gap-1.5 rounded-t-2xl border border-b-0 border-(--box-edge,var(--border)) bg-card p-3.5 pb-1.5 text-card-foreground"
+      className={`flex flex-col gap-1.5 rounded-t-2xl border border-b-0 border-(--box-edge,var(--border)) bg-card p-3.5 pb-1.5 text-card-foreground ${roomOverMessage}`}
     >
       <p className="text-[0.8125rem]">
         <b className="font-semibold">Which folder is it for?</b>{" "}

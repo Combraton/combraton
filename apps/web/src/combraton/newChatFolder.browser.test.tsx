@@ -141,6 +141,35 @@ describe("the folder of a new chat", () => {
   });
 });
 
+describe("a high box over the message box", () => {
+  const extraProjects = [
+    { id: scratch, title: "scratch" },
+    ...Array.from({ length: 12 }, (_, at) => ({
+      id: ProjectId.make(`project-${at}`),
+      title: `folder ${at}`,
+    })),
+  ];
+  const lowest = (one: Element) => one.getBoundingClientRect().bottom;
+
+  it.each(
+    [900, 740, 700, 600, 544, 480].flatMap((height) => [
+      { height, box: "the folders", projectId: scratch, line: "No project" },
+      { height, box: "the note of the home folder", projectId: PROJECT_ID, line: /^\/workspace/ },
+    ]),
+  )("leaves the folder in sight at $height, with $box", async ({ height, projectId, line }) => {
+    using chat = newChatIn(projectId);
+    using _answer = answerRpc("combraton.getProject", () => Effect.promise(inHome));
+    await using _ = await wholeApp(chat.address, { ...given, extraProjects, width: 1440, height });
+    await button("Workflow").click();
+    await expect.element(button("Open another folder")).toBeVisible();
+    const bar = lowest(document.querySelector("main header")!);
+    const shown = page.getByRole("main").getByText(line).last().element().getBoundingClientRect();
+    expect(shown.top).toBeGreaterThanOrEqual(bar);
+    const send = button("Draw the workflow").element();
+    expect(lowest(send)).toBeLessThanOrEqual(height);
+  });
+});
+
 describe("Workflow in a chat without a project", () => {
   it.each([{ words: "" }, { words: "A page with the weather" }])(
     "asks for a folder, and goes on there with the words “$words”",
