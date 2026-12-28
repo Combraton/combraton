@@ -54,6 +54,39 @@ export interface FilesSince {
   readonly added: readonly string[];
 }
 
+/** One moment of the files of a run. A `state` is the name that another answer gave them. */
+export type Moment = "start" | "now" | FilePoint | { readonly state: string };
+
+/** Two moments in the folder of a run. */
+export interface Between {
+  readonly folder: string;
+  readonly from: Moment;
+  readonly to: Moment;
+}
+
+/** How one file differs between two moments. Its lines are not in here, only how many there are. */
+export interface FileDifference {
+  readonly path: string;
+  /** The path that it had before, when it was only moved. */
+  readonly movedFrom?: string;
+  readonly how: "added" | "changed" | "removed" | "renamed";
+  /** `null` when nobody can count the lines, as in a picture. */
+  readonly added: number | null;
+  readonly removed: number | null;
+}
+
+/** The lines of one file that differ between two moments. */
+export interface FileLines extends FileDifference {
+  /** `null` when there are no lines to show. Then `noLines` says why. */
+  readonly patch: string | null;
+  /** Of a file with the same text, only its name or mode is different, or it is empty. */
+  readonly noLines: "notText" | "tooLarge" | "sameText" | null;
+  /** Whether the patch is only the beginning of a very long one. */
+  readonly isCut: boolean;
+  readonly bytesBefore: number | null;
+  readonly bytesNow: number | null;
+}
+
 /** How a merge went. When it is not merged, nothing in the person's folder was touched. */
 export type FolderMerge =
   | {
@@ -106,6 +139,23 @@ export class RunFolders extends Context.Service<
       readonly folder: string;
       readonly from: FilePoint;
     }) => Effect.Effect<FilesSince, RunnerError>;
+    /** How the files differ between two moments, without their lines. An agent may be writing. */
+    readonly compare: (between: Between) => Effect.Effect<
+      {
+        /** The name of the files at the second moment. */
+        readonly state: string;
+        readonly files: readonly FileDifference[];
+      },
+      RunnerError
+    >;
+    /** The lines of one file, by its path at the second moment. `null` when it is not different. */
+    readonly linesOf: (
+      file: Between & { readonly path: string },
+    ) => Effect.Effect<FileLines | null, RunnerError>;
+    /** The patches of all files between two moments. A moved file is removed and added in them. */
+    readonly patchesBetween: (
+      between: Between,
+    ) => Effect.Effect<readonly FileChange[], RunnerError>;
     /** What a merge would do that no list of files shows, for a warning before it. */
     readonly mergeRisks: (merge: {
       readonly folder: string;

@@ -17,7 +17,8 @@ export interface Difference {
   readonly to: KeptFile | null;
 }
 
-const keptFile = (mode = "", content = "") => (mode === "000000" ? null : { mode, content });
+/** A file by its mode and content as git writes them, or `null` for one that is not there. */
+export const keptFile = (mode = "", content = "") => (mode === "000000" ? null : { mode, content });
 
 /** Whether two files have the same content and mode, or are both not there. */
 export const isSame = (one: KeptFile | null, other: KeptFile | null) =>
@@ -69,15 +70,20 @@ const patchCount = ({ from, to }: Difference) =>
 
 const isText = (patch: string) => !/\n(Binary files |GIT binary patch)/.test(patch);
 
-const readPatches = Effect.fnUntraced(function* (place: Place, from: string, to: string) {
-  const call = { cwd: place.top, cutAt: 32 * 1024 * 1024 };
+const readPatches = Effect.fnUntraced(function* (
+  place: Place,
+  from: string,
+  to: string,
+  env: NodeJS.ProcessEnv,
+) {
+  const call = { cwd: place.top, env, cutAt: 32 * 1024 * 1024 };
   // Git calls a file over a megabyte binary here: nobody reads such a patch.
   const settings = ["-c", "core.bigFileThreshold=1m", "-c", "core.quotePath=false"];
   const plain = ["--no-ext-diff", "--no-textconv", "--no-renames", "--no-color"];
   const prefixes = ["--src-prefix=a/", "--dst-prefix=b/"];
   const args = [...settings, "diff-tree", "-r", "-p", ...plain, ...prefixes, from, to];
   const { exitCode, stdout, stdoutTruncated } = yield* askGit({ ...call, args });
-  if (exitCode !== 0) yield* git({ cwd: place.top, args });
+  if (exitCode !== 0) yield* git({ cwd: place.top, env, args });
   // A line of a file always has a sign before it, so only a new patch begins like this. The `m` of a
   // pattern would also begin a line after a lone carriage return, which can stand in a file.
   const patches = stdout.split(/(?<=\n)(?=diff --git )/);
@@ -91,9 +97,10 @@ export const patchesOf = Effect.fn("combraton.folders.patchesOf")(function* (
   to: string,
   /** All files that differ between the two. */
   files: readonly Difference[],
+  env: NodeJS.ProcessEnv = {},
 ) {
   if (files.length === 0) return new Map<string, string | null>();
-  const patches = yield* readPatches(place, from, to);
+  const patches = yield* readPatches(place, from, to, env);
   let next = 0;
   return new Map(
     files.map((file) => {
@@ -111,9 +118,10 @@ export const changesBetween = Effect.fn("combraton.folders.changesBetween")(func
   from: string,
   to: string,
   counts: (file: Difference) => boolean,
+  env: NodeJS.ProcessEnv = {},
 ) {
-  const files = yield* differenceOf(place, from, to);
-  const patches = yield* patchesOf(place, from, to, files);
+  const files = yield* differenceOf(place, from, to, env);
+  const patches = yield* patchesOf(place, from, to, files, env);
   return files.filter(counts).map((file): FileChange => {
     const how = file.from === null ? "added" : file.to === null ? "removed" : "changed";
     return { path: seenFrom(place, file.path), how, patch: patches.get(file.path) ?? null };
