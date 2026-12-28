@@ -1,8 +1,13 @@
 // Moving the cards while a run works and after it. Nothing else of the drawing can be changed then.
 import type { RunView } from "@combraton/drawing/views";
+import { CallsContext, HostContext, plainDrawing } from "@combraton/web";
+import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { type PlainChat, PlainChatScreen } from "@combraton/web/plain-chat";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { render } from "../../test/render";
 import {
   card,
   ground,
@@ -234,4 +239,58 @@ it("after a drag the drawing stays, and the bar leads to a question out of sight
   expect(inSight()).not.toContain("window");
   await button("Waiting for your answer: how long to try.").click();
   await expect.poll(inSight).toContain("window");
+});
+
+const chat: PlainChat = {
+  chatId: "chat-1",
+  projectId: "fernpost",
+  title: "Show when each message was last tried",
+  agent: "codex",
+  state: "done",
+  createdAt: "2026-12-24T10:00:00.000Z",
+  turn: { startedAt: "2026-12-24T10:00:00.000Z", endedAt: "2026-12-24T10:00:38.000Z" },
+  files: 2,
+  answered: true,
+  inProject: true,
+  ownFolder: false,
+  begun: null,
+  lastWorkId: null,
+  ranAt: null,
+  askedAt: null,
+};
+
+describe("where no card can be moved", () => {
+  // Tries it with the hand and with the keys. The view may move, the cards among each other not.
+  async function staysPut(stepId: string) {
+    const usual = card(stepId).style.cssText;
+    expect(usual).not.toBe("");
+    await dragTo(stepId, 1010, 480);
+    opener(stepId).focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    await aMoment();
+    expect(card(stepId).style.cssText).toBe(usual);
+    expect(kept()).toEqual([]);
+    expect(button("Tidy").query()).toBeNull();
+  }
+
+  it("is the view of both paths", async () => {
+    await using _screen = await showDrawing("two-paths");
+    await expect.poll(() => card("second:tests")).not.toBeNull();
+    await staysPut("second:tests");
+  });
+
+  it("is the drawing of a normal chat", async () => {
+    localStorage.clear();
+    await page.viewport(1440, 900);
+    await using _screen = await render(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("edit")}>
+          <div className="flex h-[900px] w-[1152px] flex-col">
+            <PlainChatScreen chat={chat} place={plainDrawing} onPlace={() => {}} problem={null} />
+          </div>
+        </CallsContext>
+      </HostContext>,
+    );
+    await staysPut("chat");
+  });
 });
