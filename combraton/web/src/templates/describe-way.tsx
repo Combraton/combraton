@@ -6,6 +6,7 @@ import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { useModelName } from "../parts/model-name.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { useSend } from "../use-send.ts";
 import { useNewPlace, wayTexts } from "./kept.ts";
@@ -56,6 +57,7 @@ function WhoWrites({
   readonly gone: string | null;
   readonly onPick: (writer: Writer) => void;
 }) {
+  const nameOf = useModelName();
   return (
     <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-48">
       <Field label="Who writes it">
@@ -85,7 +87,7 @@ function WhoWrites({
       </Field>
       {gone === null ? null : (
         <p role="status" className="w-full text-sm text-muted-foreground">
-          {gone} is not offered any more, so the usual one writes the template.
+          {nameOf(agent, gone)} is not offered any more, so the usual one writes the template.
         </p>
       )}
     </div>

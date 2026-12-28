@@ -123,12 +123,18 @@ describe("the text for an agent that draws", () => {
     }
   });
 
+  it("lets the agent choose no effort that the person did not ask for", () => {
+    expect(authorPrompt(order)).toContain(
+      'Leave "effort" out, unless the person asks for one for that work.',
+    );
+  });
+
   it("lets no template and no brief carry a model", () => {
     for (const prompt of [
       templatePrompt("Claude reviews with Haiku"),
       instructionsForYourAgent(),
     ]) {
-      expect(prompt).toContain('- Leave "model" out');
+      expect(prompt).toContain('- Leave "model" and "effort" out');
       expect(prompt).not.toContain("Models of");
     }
   });
@@ -199,9 +205,9 @@ describe("changePrompt", () => {
     const [, drawing = "", words] = now.exec(text) ?? [];
     expect(JSON.parse(drawing)).toEqual(workflow);
     expect(words).toBe("Let Claude Code review it too.");
-    // Without "models", an agent could drop one that the person has chosen on a card.
+    // Without "models" and "efforts", an agent could drop one that the person has chosen on a card.
     expect(text).toContain(
-      "Keep everything else word for word, also ids, models, briefs and commands",
+      "Keep everything else word for word, also ids, models, efforts, briefs and commands",
     );
     expect(text).toMatch(/may have written them by hand\.$/);
     expect(text.slice(text.indexOf("The drawing as it is now"))).not.toContain("not an order");

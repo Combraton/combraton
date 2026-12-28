@@ -8,6 +8,7 @@ import {
   setUpAgentOf,
 } from "@combraton-base/contracts";
 import { resolveSelectableModel } from "@combraton-base/shared/model";
+import { effortsOf } from "@combraton-base/shared/stepModel";
 import * as Effect from "effect/Effect";
 
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -89,10 +90,11 @@ export const modelsOf = (agent: AgentId) =>
         models.filter(({ isCustom }) => isCustom === isOwn),
       );
       return {
-        models: [...(own ?? []), ...(others ?? [])].map(({ slug, name }) => ({
-          model: slug,
-          name: name === slug ? null : name,
-        })),
+        models: [...(own ?? []), ...(others ?? [])].map((model) => {
+          const { slug, name } = model;
+          const efforts = effortsOf(model);
+          return { model: slug, name: name === slug ? null : name, ...(efforts && { efforts }) };
+        }),
         isWhole: models.length > 0 && !modelsIncomplete,
       };
     },

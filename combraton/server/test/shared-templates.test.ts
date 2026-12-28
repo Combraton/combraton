@@ -237,6 +237,30 @@ describe("shared templates", () => {
     ),
   );
 
+  it.live("have no effort, as an older app would call the file broken", () =>
+    scoped(
+      Effect.gen(function* () {
+        const place = yield* makeTestPlace;
+        const fs = yield* FileSystem.FileSystem;
+        const steps = workflow.steps.map((step) =>
+          step.id === "build" ? { ...step, effort: "high" } : step,
+        );
+        const chosen: Workflow = { ...workflow, steps };
+        yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            yield* save(server, { workflow: chosen });
+            yield* save(server, { share: true, workflow: chosen });
+            const kept = (yield* added(server)).map((one) => one.workflow);
+            expect(kept).toHaveLength(2);
+            expect(kept).toEqual(expect.arrayContaining([chosen, workflow]));
+            const file = `${place.project}/${PLACE}/mend-the-login.json`;
+            expect(yield* fs.readFileString(file)).not.toContain("effort");
+          }),
+        );
+      }),
+    ),
+  );
+
   it.live("can be changed in place, and one's own can become a shared one", () =>
     scoped(
       Effect.gen(function* () {

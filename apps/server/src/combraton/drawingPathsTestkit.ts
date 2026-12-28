@@ -204,6 +204,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
         Effect.succeed({ models: [], isWhole: false }),
       ),
       isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
+      worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
     }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,

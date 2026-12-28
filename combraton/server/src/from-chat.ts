@@ -81,7 +81,7 @@ export const fromChat = Effect.fn("fromChat")(function* (
   yield* refuse(chatId, chat);
   if (chat.said === "") return without(chatId);
   const { agent } = chat;
-  const { model: _drawn, ...same } = card;
+  const { model: _model, effort: _effort, ...same } = card;
   const steps = workflow.steps.map((step) =>
     step === card && agent !== null && agent !== card.agent ? { ...same, agent } : step,
   );

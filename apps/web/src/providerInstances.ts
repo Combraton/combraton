@@ -1,3 +1,4 @@
+import { defaultOfAgent } from "@combraton-base/shared/usualModel";
 import { pipe } from "effect/Function";
 import {
   DEFAULT_MODEL_BY_PROVIDER,
@@ -292,6 +293,8 @@ export function resolveProjectDefaultProviderModelSelection(
       entries.filter((candidate) => candidate.driverKind === entries[0]?.driverKind),
       undefined,
     ) ?? resolveSelectableProviderInstanceEntry(entries, undefined);
+  const own = entry ? defaultOfAgent(entry.snapshot, settings) : null;
+  if (own !== null) return own;
   const model = entry ? getDefaultProviderInstanceModel(providers, entry.instanceId) : undefined;
   return entry && model ? { instanceId: entry.instanceId, model } : null;
 }

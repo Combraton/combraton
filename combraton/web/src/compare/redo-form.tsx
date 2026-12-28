@@ -12,7 +12,7 @@ import { useSend } from "../use-send.ts";
 import { Changes, NotAlong, TooLate } from "./changes-list.tsx";
 import { isAgents } from "./branch-lists.tsx";
 import { useChangesToSend, useStartPath } from "./start-path.ts";
-import { pathField, type Who, WhoField } from "./who-field.tsx";
+import { pathField, type Who, whoDid, WhoField } from "./who-field.tsx";
 
 /** The two ways of a new path, by the names on their buttons. */
 export const wayNames: Readonly<Record<BranchKind, string>> = {
@@ -159,7 +159,9 @@ export function NoteForm(props: FormProps) {
         <>
           <p>{whatHappens(kind)}</p>
           <Along {...props} changes={changes ?? []} />
-          {kind === "redo" && isAgents(step) ? <WhoField value={by} onChange={setBy} /> : null}
+          {kind === "redo" && isAgents(step) ? (
+            <WhoField before={whoDid(step)} value={by} onChange={setBy} />
+          ) : null}
         </>
       )}
       <NoteField value={note} readOnly={isTooLate} onChange={setNote} />

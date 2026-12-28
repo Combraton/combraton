@@ -1,6 +1,7 @@
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import type { UnifiedSettings } from "@combraton-base/contracts";
 import { createModelSelection, normalizeSelectionOptions } from "@combraton-base/shared/model";
+import { defaultOfAgent } from "@combraton-base/shared/usualModel";
 import { useMessages } from "gt-react";
 import type { Dispatch } from "react";
 import type { ComposerThreadTarget, DraftSessionState } from "../../composerDraftStore";
@@ -202,8 +203,17 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       if (options?.focusComposer !== false) scheduleComposerFocus();
       return;
     }
+    // A new chat takes the person's default for the agent. After its first message the last choice counts.
+    const ownDefault =
+      entry === undefined || threadHasStarted(activeThread)
+        ? null
+        : defaultOfAgent(entry, settings);
     const rememberedOptions =
-      useComposerDraftStore.getState().stickyOptionsByModelByProvider[instanceId]?.[resolvedModel];
+      ownDefault?.model === resolvedModel
+        ? ownDefault.options
+        : useComposerDraftStore.getState().stickyOptionsByModelByProvider[instanceId]?.[
+            resolvedModel
+          ];
     const threadSelection = activeThread.modelSelection;
     // This pick replaces the stored options, so the thread's own model carries them over.
     const pickOptions =

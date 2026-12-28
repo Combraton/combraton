@@ -57,7 +57,7 @@ it("takes the usual one, and says so, when the chosen model is not offered any m
   await expect
     .element(
       screen.getByText(
-        "claude-opus-5-6 is not offered any more, so the usual one writes the template.",
+        "Claude Opus 5.6 is not offered any more, so the usual one writes the template.",
       ),
     )
     .toBeVisible();
