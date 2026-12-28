@@ -48,7 +48,10 @@ interface Input {
 }
 
 /** The run in which a step was done. A second path took some over from the first one. */
-const whereDone = Effect.fnUntraced(function* ({ runId, stepId }: Input) {
+export const whereDone = Effect.fnUntraced(function* ({
+  runId,
+  stepId,
+}: Pick<Input, "runId" | "stepId">) {
   const store = yield* Store;
   const run = yield* store.run(runId);
   const isTaken = run.plan.reused.some((step) => step.stepId === stepId);

@@ -68,6 +68,14 @@ export const Written = Schema.Struct({
 });
 export type Written = typeof Written.Type;
 
+/** The chat in which the person asks about the whole workflow. It is no chat of a step. */
+export const WorkflowChat = Schema.Struct({
+  chatId: Schema.String,
+  /** Its own copy of the project. */
+  folder: Schema.String,
+});
+export type WorkflowChat = typeof WorkflowChat.Type;
+
 /** A piece of work as it is saved. What its runs do is not here. */
 export const WorkRecord = Schema.Struct({
   workId: Schema.String,
@@ -108,6 +116,8 @@ export const WorkRecord = Schema.Struct({
       }),
     ),
   ),
+  /** `null` before the first words there, as in all work from before there were such chats. */
+  workflowChat: Schema.NullOr(json(WorkflowChat)),
   archived: Schema.BooleanFromBit,
   createdAt: Schema.String,
   updatedAt: Schema.String,
@@ -127,6 +137,7 @@ export const WorkRecord = Schema.Struct({
     written: "written_json",
     changedByHand: "changed_by_hand",
     replaces: "replaces_json",
+    workflowChat: "workflow_chat_json",
     createdAt: "created_at",
     updatedAt: "updated_at",
   }),

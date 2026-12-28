@@ -4,10 +4,38 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { Chats } from "../src/index.ts";
+import { type ChatEntry, Chats, type NewWorkflowChat, WorkflowChats } from "../src/index.ts";
 import type { TestAgents, TestPlace } from "./testkit.ts";
 
 const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
+
+/** What a test sees and says of the chats about whole workflows. */
+export interface FakeTalk {
+  /** The chats that were begun, and what was written into them later, the first one first. */
+  readonly begun: NewWorkflowChat[];
+  readonly written: Parameters<WorkflowChats["Service"]["write"]>[0][];
+  /** What is in any chat, by its id. */
+  readonly entries: Map<string, readonly ChatEntry[]>;
+}
+
+/** No such chat yet. */
+export const makeTalk = (): FakeTalk => ({ begun: [], written: [], entries: new Map() });
+
+const layerWorkflowChats = ({ talk, chatNames }: TestAgents) =>
+  Layer.succeed(WorkflowChats, {
+    idOf: (key) => `workflow-chat:${key}`,
+    begin: (chat) =>
+      Effect.sync(() => {
+        talk.begun.push(chat);
+        chatNames.set(chat.chatId, chat.title);
+      }),
+    write: (message) => Effect.sync(() => void talk.written.push(message)),
+    entriesOf: (chatId) =>
+      Effect.suspend(() => {
+        const entries = talk.entries.get(chatId);
+        return entries ? Effect.succeed(entries) : Effect.fail(gone);
+      }),
+  });
 
 /** Answers from these sets, which a test changes while the server is open. */
 export const layerChats = (
@@ -16,7 +44,7 @@ export const layerChats = (
   asText: TestPlace["asText"],
 ) => {
   const { chatsAtWork, chatsWithPerson, chatNames, personSaid } = agents;
-  return Layer.succeed(Chats, {
+  const layerOfApp = Layer.succeed(Chats, {
     isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
     personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
     personSaid: (chatId) =>
@@ -34,4 +62,5 @@ export const layerChats = (
     cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
     doing: (chatId) => Stream.suspend(() => agents.doing(chatId)),
   });
+  return Layer.merge(layerOfApp, layerWorkflowChats(agents));
 };

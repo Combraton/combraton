@@ -25,7 +25,8 @@ const problemsOf = ({ workflow, drawingState, byAgent }: WorkRecord): readonly P
   return [{ rule: 0, level: "mustFix", stepId: null, text: `${message} ${nextAction}` }];
 };
 
-const drawingWords = ({ drawingState, byAgent, sentBack }: WorkRecord): string => {
+/** What is said of a drawing that has not run: who draws it, or why nobody could. */
+export const drawingWords = ({ drawingState, byAgent, sentBack }: WorkRecord): string => {
   if (drawingState === "draft" || byAgent === null) return "Not started yet.";
   const name = agentNames[byAgent.agent];
   if (drawingState === "drawing") {
@@ -100,6 +101,7 @@ export function workView(
     oldDraftStays: work.replaces?.stays ?? null,
     sentBack: work.sentBack,
     lastChange: work.lastChange,
+    ...(work.workflowChat && { workflowChatId: work.workflowChat.chatId }),
     runs: views,
   };
 }
@@ -183,6 +185,8 @@ export function workRow(
   const requests = view.runs.flatMap((one) => one.requests);
   const chats = [...chatOfDrawing(work), ...chatsOf(view)];
   const held = new Set([...kept, ...chats.map(({ chatId }) => chatId)]);
+  // It has its place at the drawing, so no list shows it.
+  if (view.workflowChatId !== undefined) held.add(view.workflowChatId);
   // The chat in which the work began is the person's own.
   if (work.startedFromChat !== null) held.delete(work.startedFromChat);
   return {

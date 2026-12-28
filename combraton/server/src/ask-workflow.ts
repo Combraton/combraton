@@ -1,0 +1,97 @@
+// The person asks about a whole workflow. What they write here is told to no step: it is no answer,
+// no permission and nothing to remember.
+import { agentNames } from "@combraton/drawing";
+import { CallError, type CallInput } from "@combraton/drawing/views";
+import * as Effect from "effect/Effect";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+
+import { Chats } from "./chats.ts";
+import { wordsForAgent } from "./draw.ts";
+import { fromRunner, notNow, wrongInput } from "./errors.ts";
+import { Live } from "./live.ts";
+import { nameOfModel } from "./models.ts";
+import { ReadyAgents } from "./ready-agents.ts";
+import type { WorkflowChat, WorkRecord } from "./records.ts";
+import { Store } from "./store.ts";
+import { type WhoAnswers, WorkflowChats } from "./workflow-chats.ts";
+import { copyFor, WorkflowCopies } from "./workflow-copies.ts";
+import { firstMessage } from "./workflow-prompt.ts";
+
+const cannotAnswer = (message: string, nextAction: string) =>
+  new CallError({ reason: "agentFailed", message, nextAction });
+
+/** The agent that the person chose, when it can work now. */
+const chosen = Effect.fnUntraced(function* (by: WhoAnswers) {
+  const { list, offers } = yield* ReadyAgents;
+  if (!(yield* list).includes(by.agent)) {
+    const message = `${agentNames[by.agent]} is not ready.`;
+    return yield* cannotAnswer(message, "Sign in to it in the settings, or choose another one.");
+  }
+  if (by.model !== null && !(yield* offers(by.agent, by.model))) {
+    const message = `${yield* nameOfModel(by.model)} is not offered any more.`;
+    return yield* cannotAnswer(message, "Choose another model.");
+  }
+  return by;
+});
+
+/** The agent that drew here with its model, or the first one that is ready. */
+const usualFor = Effect.fnUntraced(function* ({ byAgent }: WorkRecord) {
+  const { list, offers } = yield* ReadyAgents;
+  const ready = yield* list;
+  if (byAgent !== null && ready.includes(byAgent.agent)) {
+    const { agent, model } = byAgent;
+    const isOffered = model !== null && (yield* offers(agent, model));
+    return { agent, model: isOffered ? model : null };
+  }
+  const [agent] = ready;
+  if (agent !== undefined) return { agent, model: null };
+  return yield* cannotAnswer("No agent is ready to answer.", "Sign in to one in the settings.");
+});
+
+/** Begins the chat. Its id is saved before, so that a chat that is there is always known. */
+const begin = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  { words, folder, by }: { words: string; folder: string; by: WhoAnswers | null },
+) {
+  const { workId, projectId, title } = work;
+  const store = yield* Store;
+  const chats = yield* WorkflowChats;
+  const who = by ?? (yield* usualFor(work));
+  const chatId = chats.idOf(yield* (yield* SecureRandom.SecureRandom).uuidV4());
+  const text = firstMessage(work, yield* store.runsOf(workId), words);
+  const workflowChat: WorkflowChat = { chatId, folder };
+  yield* store.changeWork(workId, (now) => Effect.succeed({ ...now, workflowChat }));
+  yield* chats
+    .begin({ ...who, chatId, projectId, folder, title: `About: ${title}`, text })
+    .pipe(Effect.catch(fromRunner));
+  yield* (yield* Live).refresh(workId);
+  return chatId;
+});
+
+/** Writes the person's words into the chat about a workflow, and makes that chat when there is none. */
+export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<"askWorkflow">) {
+  const { workId } = input;
+  const words = yield* wordsForAgent(input.words);
+  if (words === "") return yield* wrongInput("Nothing is asked yet.", "Write your question first.");
+  const ask = Effect.gen(function* () {
+    const work = yield* (yield* Store).work(workId);
+    if (work.archived) {
+      return yield* notNow("This work is in the archive.", "Unarchive it first.");
+    }
+    const by = input.by === null ? null : yield* chosen(input.by);
+    const folder = yield* copyFor(work);
+    const chatId = work.workflowChat?.chatId;
+    const name =
+      chatId === undefined
+        ? null
+        : yield* (yield* Chats).nameOf(chatId).pipe(Effect.catch(fromRunner));
+    if (chatId === undefined || name === null) {
+      return { chatId: yield* begin(work, { words, folder, by }) };
+    }
+    const { write } = yield* WorkflowChats;
+    yield* write({ chatId, text: words, by }).pipe(Effect.catch(fromRunner));
+    return { chatId };
+  });
+  // Not in the row of the runs: a copy of a large project takes long, and an answer must not wait.
+  return yield* (yield* WorkflowCopies).oneByOne(workId)(ask);
+});

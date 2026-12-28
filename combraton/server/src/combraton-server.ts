@@ -7,6 +7,7 @@ import { layerFollowing } from "./following.ts";
 import { type Handlers, makeHandlers } from "./handlers.ts";
 import { layerLive } from "./live.ts";
 import { layerStore } from "./store.ts";
+import { layerWorkflowCopies } from "./workflow-copies.ts";
 
 /** Our whole server side: one function for every call of the page, apart from those about Telegram. */
 export class CombratonServer extends Context.Service<CombratonServer, Handlers>()(
@@ -19,6 +20,7 @@ export class CombratonServer extends Context.Service<CombratonServer, Handlers>(
  */
 export const layer = Layer.effect(CombratonServer, makeHandlers).pipe(
   Layer.provide(layerDrawings),
+  Layer.provide(layerWorkflowCopies),
   Layer.provide(layerFollowing),
   Layer.provide(layerLive),
   Layer.provide(layerStore),

@@ -71,6 +71,10 @@ const examples: Examples = {
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
+  askWorkflow: {
+    input: { workId: "work-1", words: "Is it done?", by: { agent: "codex", model: null } },
+    answer: { chatId: "workflow-chat:1" },
+  },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },

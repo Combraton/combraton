@@ -21,6 +21,8 @@ export class Store extends Context.Service<
     /** Whether a project has any work, archived or not, also when its row cannot be read. */
     readonly hasWork: (projectId: string) => Answer<boolean>;
     readonly work: (workId: string) => Answer<WorkRecord>;
+    /** The work that this chat is about as a whole. `null` for every other chat. */
+    readonly workAbout: (chatId: string) => Answer<WorkRecord | null>;
     /** Its drawing gets the number 1. */
     readonly addWork: (work: Omit<WorkRecord, "version">) => Answer<void>;
     /**
@@ -98,6 +100,12 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
   });
   return {
     work,
+    workAbout: Effect.fn("Store.workAbout")(function* (chatId: string) {
+      const [row] = yield* sql`
+        SELECT * FROM works WHERE json_extract(workflow_chat_json, '$.chatId') = ${chatId}
+      `;
+      return row === undefined ? null : yield* readWork(row);
+    }, Effect.catch(cannotRead)),
     works: sql`SELECT * FROM works ORDER BY created_at DESC, rowid DESC`.pipe(
       Effect.catch(cannotRead),
       Effect.flatMap((rows) => readEach(rows, readWork)),
