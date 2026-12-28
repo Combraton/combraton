@@ -7,6 +7,7 @@ import { Live } from "./live.ts";
 import { type Look, lookAt } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
 import { notProved, type Past } from "./not-proved.ts";
+import { planLines } from "./plan-changes.ts";
 import { proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import {
@@ -69,7 +70,8 @@ export function receiptOf(
     asked: run.plan.goal,
     done: steps
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
-      .map(({ step, view: { line } }) => ({ name: step.name, line })),
+      .map(({ step, view: { line } }) => ({ name: step.name, line }))
+      .concat(planLines(run, events)),
     proved: steps.flatMap(({ step, view: { proved, line, warning } }) =>
       step.kind === "check" && proved
         ? [

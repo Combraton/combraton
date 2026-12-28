@@ -44,6 +44,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
 - **After a start of the app** every open run goes on. The runner sends all events of a run again, and those that were taken
   in before (`events_seen`) are only read. Nothing is saved or sent twice.
+- **The saved run holds the drawing of now.** When the person changes it, or goes on after the end, `takePlan` in
+  `plan-changes.ts` puts the new one there, with the event that brought it. A second path begins with that one too. `begunWith` in
+  what was seen is the first drawing, for the lines in the log. The log and the receipt name each change, and the receipt
+  without the person's words. When they changed it by hand, nobody can tell which of their older words still hold, so none is quoted.
+- **Going on after the end** (`change-plan.ts`) is refused for a run that was merged, archived, given up or has no folder any more.
+  That it was asked is saved before the runner hears of it. So when the app stops in between, the next start finds out in the log
+  whether the run goes on. No call of the page reaches this yet.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
@@ -162,7 +169,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - When the person changed or removed the goal, the text of the step or an answer of theirs, or wrote a hand-off anew, no note of
   the work counts as their own words (`words-now.ts`): nobody can tell which words that took back. A hand-off of an agent or a
   check, or a note from memory, that is only left out takes none back.
-- The first path never changes. Its events, its folder and its receipt are only read.
+- Branching never changes the first path. Its events, its folder and its receipt are only read.
 - **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a
   chat could not be copied. A chat whose place at the end of the step is not known is not copied, because it may hold more.
@@ -256,7 +263,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/templates.ts`: the calls about templates. With `seen`, one that somebody else changed meanwhile is not saved over. `src/shared-templates.ts`: those that are files of the project.
 - `src/project-file.ts`: how a file of a project is read.
 - `src/rules.ts`: the project's own rules for every drawing.
-- `src/following.ts`: gets a run's folder ready, starts the run and follows it.
+- `src/following.ts`: gets a run's folder ready, starts the run and follows it. `src/take-in.ts`: what one event does to the saved run.
+- `src/change-plan.ts`: another drawing for a run, also after its end. `src/plan-changes.ts`: what such a change does to what is shown.
 - `src/files-while-asking.ts`: counts the files that a step changed when its agent asks the person. A step that ended has
   the number from its end.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events, `happen-asks.ts` those that ask the person,

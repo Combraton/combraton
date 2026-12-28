@@ -66,7 +66,7 @@ export type RunInput = typeof RunInput.Type;
 
 /** A new drawing for a run that is there already, in the place of the one it has. */
 export interface NewPlan {
-  /** The run as it was started, with the drawing that it had then. */
+  /** The run as it was started. With the drawing of now its events read the same, so both will do. */
   readonly input: RunInput;
   /** The whole new drawing, with its blanks filled. */
   readonly workflow: Workflow;

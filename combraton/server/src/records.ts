@@ -142,7 +142,10 @@ export const TakenOver = Schema.Struct({
 });
 export type TakenOver = typeof TakenOver.Type;
 
-/** What a run was started with. Its folder comes later, because making one can take minutes. */
+/**
+ * What the runner is told of a run, always with the drawing that holds now. Its folder comes later,
+ * because making one can take minutes.
+ */
 export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
   Struct.assign({
     taken: Schema.optionalKey(TakenOver),
@@ -151,6 +154,12 @@ export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
   }),
 );
 export type RunPlan = typeof RunPlan.Type;
+
+/** What the runner is given for a run in this folder. */
+export const inputOf = ({ plan }: { readonly plan: RunPlan }, folder: string): RunInput => {
+  const { taken: _taken, wroteBefore: _wrote, ...input } = plan;
+  return { ...input, folder };
+};
 
 /** Why the server itself had to stop a run, because the runner does not have it, or not any more. */
 export const ServerTrouble = Schema.Struct({
@@ -176,6 +185,10 @@ export const Seen = Schema.Struct({
   merged: Schema.NullOr(
     Schema.Struct({ files: Schema.Array(Schema.String), kept: Schema.NullOr(Schema.String) }),
   ),
+  /** The drawing that the run began with. Missing when it was never changed. */
+  begunWith: Schema.optionalKey(Workflow),
+  /** The person wants to go on after the end, and the event of it was not read yet. */
+  goingOn: Schema.optionalKey(Schema.Boolean),
 });
 export type Seen = typeof Seen.Type;
 

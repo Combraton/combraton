@@ -36,7 +36,10 @@ const briefOf = (workflow: Workflow, stepId: string) => {
  * person changed that since, the drawing wins: a new brief, or an agent that cannot go on in a copy
  * of the chat of another one.
  */
-export function withPlan(input: RunInput, workflow: Workflow): RunInput {
+export function withPlan<Input extends Pick<RunInput, "workflow" | "given" | "continueChats">>(
+  input: Input,
+  workflow: Workflow,
+): Input {
   const { given, workflow: before, continueChats } = input;
   const isSame = (of: typeof briefOf, stepId: string) =>
     of(before, stepId) === of(workflow, stepId);

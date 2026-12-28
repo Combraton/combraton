@@ -3,16 +3,11 @@ import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import type { AgentId } from "@combraton/drawing";
 import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
-import {
-  layer as layerMemory,
-  migrations as memoryMigrations,
-  ProjectMemory,
-} from "@combraton/memory";
+import { layer as layerMemory, migrations as memoryMigrations } from "@combraton/memory";
 import {
   DrawingRuns,
   type RunEvent,
   RunFolders,
-  StepMemory,
   type StartStep,
   StepRunner,
 } from "@combraton/runner";
@@ -38,9 +33,7 @@ import * as Stream from "effect/Stream";
 import type { Handlers } from "../src/index.ts";
 import {
   type ChatNow,
-  ChatSteps,
   CombratonServer,
-  layer,
   layerChatSteps,
   layerStepMemory,
   migrations,
@@ -52,6 +45,7 @@ import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branc
 import { layerChats } from "./fake-chats.ts";
 import { layerReadyOf } from "./fake-ready.ts";
 import { makeAsked } from "./note-asked.ts";
+import { type InServer, inServer, layerWithPlans } from "./plans.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -73,7 +67,7 @@ export const layerDatabase = (filename: string, known: Partial<typeof migrations
     }),
   ).pipe(Layer.provideMerge(NodeSqliteClient.layer({ filename, writerWorker: true })));
 
-const layerWithMemory = layer.pipe(
+const layerWithMemory = layerWithPlans.pipe(
   Layer.provideMerge(layerStepMemory),
   Layer.provideMerge(layerChatSteps),
   Layer.provideMerge(layerMemory),
@@ -130,7 +124,7 @@ export interface TestPlace {
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory | ChatSteps>>;
+  ) => Effect.Effect<A, E, Exclude<R, InServer>>;
 }
 
 const makeAgents = (): TestAgents => ({
@@ -214,7 +208,7 @@ export const makeTestPlace = Effect.gen(function* () {
             ),
           );
           return yield* work(Context.get(server, CombratonServer)).pipe(
-            Effect.provideContext(Context.pick(ProjectMemory, StepMemory, ChatSteps)(server)),
+            Effect.provideContext(inServer(server)),
           );
         }),
       ),

@@ -13,6 +13,7 @@ import {
   closeRequests,
   permissionAnswered,
 } from "./happen-asks.ts";
+import { planChanged } from "./plan-changes.ts";
 import {
   change,
   countFromStart,
@@ -231,6 +232,9 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return paused(progress, event, at);
     case "continued":
       return continued(progress, event);
+    case "planChanged":
+    case "wentOn":
+      return planChanged(progress, event);
     case "finished":
       return close(progress, "done", at);
     case "ended":
