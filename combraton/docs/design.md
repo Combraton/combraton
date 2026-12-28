@@ -366,7 +366,8 @@ asking me". It stands at the end of the page Templates. The answer that makes a 
   It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
 - **Keep as a branch** puts the difference into the project's git repository as a new branch with one commit.
   **Open a pull request** sends that branch away. Both only after a question that says what goes where, and
-  only from a click of the person. No agent, no step and no message from Telegram can start them.
+  only from a click of the person. No tool of an agent, no step and no message from Telegram starts them. This stops
+  the plain ways and is no wall: see "only a person decides" in `decisions.md`.
 
 ## Branch
 

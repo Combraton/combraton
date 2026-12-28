@@ -289,8 +289,9 @@ Both take what the run changed, and no tags. If a file also has lines of yours t
 take them apart, the question names the file, and a pull request waits until you tick that you have read it.
 When an agent copied something of yours in other words, the app cannot notice it, so read the changes. Commits
 are never signed here, and the question says so if your settings ask for it.
-These two buttons work only for you: no agent can press them, and neither can a message in Telegram. They do
+These two buttons are for you: no tool of an agent presses them, and neither does a message in Telegram. They do
 not stop an agent in a normal chat from using git or its own tools as you allow it there.
+[What only you decide](#what-only-you-decide) says how far this goes.
 
 ## Your projects
 
@@ -363,6 +364,30 @@ or your own answer.
 Someone you allow can continue, redo or end a run, and let an agent run a command on your computer. Very long
 commands and questions, and those of an agent without ready answers, you answer in the app. Questions, commands, results and a short
 receipt go through Telegram's servers.
+
+## What only you decide
+
+Some buttons are only for a person: the answer to a question or a permission of a run, letting a paused run go on
+(**Continue**, **Redo with a note**), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, changing a drawing, by hand or in words, the rules for
+drawings, saving, confirming, changing or dropping a note, and connecting Telegram or allowing an account there.
+In the chat of a step, writing, answering and giving the agent more rights are yours too. The app knows a person by
+how the window or the phone was connected.
+
+- **In a normal chat, one that belongs to no workflow, this does not hold.** A key can write there, answer
+  questions and say yes to permissions, and agents have a tool that answers questions of other chats.
+- A key that `combraton auth session issue` makes is for scripts. It can start work with a goal or a finished
+  drawing, start and end runs, and read. It cannot do what stands above, and it gets no code that links computers. The answer is
+  then: "Only a person can do this, and this key belongs to a program. Press this in the app."
+- `combraton pair`, `combraton auth pairing create` and `combraton auth session issue` give out nothing when the
+  running app started them itself, for an agent, for the command of a check or in the terminal inside the app.
+  Use a terminal outside of the app, or **Settings**, **Sharing & access**. In a container where the app is the first
+  program, a terminal in `tmux` or `screen` can count as inside too: use the settings there.
+- An app that was paired with a link from the settings or from `combraton pair` is taken for you, whoever used the link. So look at **Settings**,
+  **Sharing & access** from time to time. **Revoke** ends what you do not know.
+
+**This stops the plain ways. It is no wall.** Agents run as the same user of your computer as the app. A program that
+wants to can read the app's own files, with its database and the secret that signs keys, or start itself again so
+that the app is no longer above it. Let agents work only in projects you trust, and read what they ask for.
 
 ## Close, restart and archive
 
