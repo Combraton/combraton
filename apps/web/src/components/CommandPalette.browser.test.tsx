@@ -171,8 +171,14 @@ describe("CommandPalette open intents", () => {
     {
       await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
       openCommandPalette({ open: "new-thread-in" });
-      await expect.element(page.getByRole("option", { name: /server/ })).toBeVisible();
-      await page.getByRole("option", { name: "Open another folder" }).click();
+      const server = page.getByRole("option", { name: /server/ });
+      await expect.element(server).toBeVisible();
+      const other = page.getByRole("option", { name: "Open another folder" });
+      await expect.element(other).toBeVisible();
+      // With the keys, because this test has no styles and the row lies below a layer there.
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.element(other).toHaveAttribute("data-active");
+      await userEvent.keyboard("{Enter}");
       await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
     }
     setup();

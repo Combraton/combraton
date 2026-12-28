@@ -10,7 +10,7 @@ import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { FolderNote } from "../setup/folder-note.tsx";
 import { useAnswer } from "../use-answer.ts";
-import { roomOverMessage, roomWithoutMessage } from "./start-head.tsx";
+import { roomOverMessage } from "./start-head.tsx";
 import { TakesPlace } from "./takes-place.tsx";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
 import { useLowPanel } from "./use-low-panel.ts";
@@ -258,7 +258,7 @@ export function StartPanel({
       aria-label="New workflow"
       data-scrolls=""
       data-low={isLow ? "" : undefined}
-      className={`group/panel flex flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? `rounded-2xl shadow-raised ${roomWithoutMessage}` : `rounded-t-2xl border-b-0 pb-1.5 ${roomOverMessage}`}`}
+      className={`group/panel flex flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "max-h-[60vh] rounded-2xl shadow-raised" : `rounded-t-2xl border-b-0 pb-1.5 ${roomOverMessage}`}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
       {/* What Send was refused for stands at the end, and is mostly the same. */}

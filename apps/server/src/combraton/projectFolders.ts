@@ -37,7 +37,7 @@ const above = (path: Path.Path, folder: string): readonly string[] => {
 };
 
 /** What kind of place a folder is, by what lies there on this computer. */
-const kindOf = Effect.fnUntraced(function* (folder: string, home: string) {
+const kindOf = Effect.fnUntraced(function* (folder: string, home: string, isBelowTop: boolean) {
   const path = yield* Path.Path;
   const { baseDir } = yield* ServerConfig.ServerConfig;
   if (yield* isOneOf(folder, [scratchFolderRoot(baseDir, path)])) return "noProject";
@@ -45,8 +45,7 @@ const kindOf = Effect.fnUntraced(function* (folder: string, home: string) {
   const holding = ["Desktop", "Documents", "Downloads"].map((name) => path.join(home, name));
   const noProjects = [...foldersThatAreNoProject(home), ...holding, ...above(path, home)];
   if (yield* isOneOf(folder, noProjects)) return "aboveProjects";
-  const place = yield* findPlace(folder);
-  return "top" in place && place.prefix !== "" ? "inRepository" : "own";
+  return isBelowTop ? "inRepository" : "own";
 });
 
 /** As short as a person writes it: a folder below their own begins with `~`. */
@@ -62,9 +61,14 @@ export const makePlaceOf = Effect.gen(function* () {
   >();
   return Effect.fn("combraton.projectFolders.placeOf")(
     function* (folder: string) {
-      const kind = yield* kindOf(folder, home);
+      const place = yield* findPlace(folder);
+      const kind = yield* kindOf(folder, home, "top" in place && place.prefix !== "");
       const name = kind === "home" ? "~" : shortName(path, folder, home);
-      return { name, kind } satisfies FolderPlace;
+      const found: FolderPlace = { name, kind };
+      if (!("top" in place)) return found;
+      if (yield* isOneOf(place.top, [home])) return { ...found, repository: "~" };
+      const holdsHome = yield* isOneOf(place.top, above(path, home));
+      return holdsHome ? { ...found, repository: place.top } : found;
     },
     Effect.catch(projectsUnreadable),
     Effect.provide(context),

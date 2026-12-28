@@ -13,11 +13,7 @@ const small =
  * The numbers are the room that the bar, the head and the message box take.
  */
 export const roomOverMessage =
-  "max-h-[min(60vh,calc(100dvh-32rem))] [@media(min-height:34.01rem)_and_(max-height:46rem)]:max-h-[calc(100dvh-21rem)] [@media(max-height:34rem)]:max-h-[max(8rem,calc(100dvh-17rem))]";
-
-/** The same for a box that stands in the place of the message box. */
-export const roomWithoutMessage =
-  "max-h-[min(60vh,calc(100dvh-24rem))] [@media(max-height:46rem)]:max-h-[60vh]";
+  "max-h-[max(12rem,min(60vh,calc(100dvh-32rem)))] [@media(min-height:34.01rem)_and_(max-height:46rem)]:max-h-[max(12rem,calc(100dvh-21rem))] [@media(max-height:34rem)]:max-h-[max(12rem,calc(100dvh-17rem))]";
 
 /**
  * What stands over the message box of a new chat. With Workflow it is the sign, "Start a workflow" and

@@ -59,7 +59,7 @@ const openAnother = "Open the folder of your project instead.";
 
 /** Why no run can work in a folder, and what helps. `null` when one can. */
 const whyNoRun = (
-  { name, kind }: FolderPlace,
+  { name, kind, repository }: FolderPlace,
   state: "ready" | "notGit" | "noCommit",
   then: string,
 ): ProjectView["refusal"] | null => {
@@ -68,10 +68,17 @@ const whyNoRun = (
     const message = `${name} is your home folder and not one project, so a run cannot work in it.`;
     return { message, nextAction: openAnother, offer: "openFolder" };
   }
-  if (state === "ready") return null;
+  if (state === "ready" && repository === undefined) return null;
   if (kind === "aboveProjects") {
     const message = `${name} is a place for many things and not one project, so a run cannot work in it.`;
     return { message, nextAction: openAnother, offer: "openFolder" };
+  }
+  if (repository !== undefined) {
+    const message = `${name} has no git of its own, so a run would copy all of ${repository}, which is a git repository.`;
+    return {
+      message,
+      nextAction: `Run “git init” in ${name} and commit your files there, then ${then}.`,
+    };
   }
   if (state === "noCommit") {
     const message = `${name} has no commit yet, so a run has nothing to start from.`;

@@ -14,6 +14,11 @@ export interface FolderPlace {
    * project. "own" is any other.
    */
   readonly kind: "own" | "home" | "aboveProjects" | "inRepository" | "noProject";
+  /**
+   * The person's home folder, or one that holds it, when that is the git repository the folder
+   * belongs to. A run would copy all of it.
+   */
+  readonly repository?: string;
 }
 
 /** The projects of the app, as far as we need them. The app's server provides it. */

@@ -319,7 +319,13 @@ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
 const NEW_THREAD_IN_GROUP = "projects";
+/** The last row of that list, which stays in sight while the projects scroll. */
+const ADD_PROJECT_VALUE = "action:add-project";
 const latestProjectOpen = new Map<DraftId | null, symbol>();
+
+/** Whether this is the list in which a person picks the folder of a new chat. */
+const isNewThreadList = (view: CommandPaletteView | null | undefined) =>
+  view?.groups[0]?.value === NEW_THREAD_IN_GROUP;
 
 /** The submenu an open intent starts in; its groups resolve while rendering. */
 function openIntentView(
@@ -538,8 +544,11 @@ function OpenCommandPaletteDialog(props: {
   const [highlightedItemValue, setHighlightedItemValue] = useState<string | null>(null);
   const [interactedSearchQuery, setInteractedSearchQuery] = useState<string | null>(null);
   const resultListRef = useRef<LegendListRef | null>(null);
-  // A pushed view drops the typed highlight until the user moves it again.
-  const highlightClearedRef = useRef(viewStack.length > 0);
+  // A pushed view drops the typed highlight until the user moves it again. The list of a new chat
+  // keeps it, so that a person sees what Enter does.
+  const highlightClearedRef = useRef(
+    viewStack.length > 0 && !isNewThreadList(viewStack.at(-1)?.view),
+  );
   // Entering or leaving browse mode remounts the input; carry the caret across it.
   const remountSelectionRef = useRef<PendingInputSelection | null>(null);
   function clearTypedHighlight(): void {
@@ -1205,7 +1214,7 @@ function OpenCommandPaletteDialog(props: {
     browseNavigation.invalidate();
     setPendingBrowseItemValue(null);
     dispatchSearch({ type: "push", view });
-    highlightClearedRef.current = true;
+    highlightClearedRef.current = !isNewThreadList(view);
     setHighlightedItemValue(null);
   });
 
@@ -1947,7 +1956,7 @@ function OpenCommandPaletteDialog(props: {
 
   const addProjectAction: CommandPaletteActionItem = {
     kind: "action",
-    value: "action:add-project",
+    value: ADD_PROJECT_VALUE,
     searchTerms: [
       "add project",
       "folder",
@@ -2220,7 +2229,7 @@ function OpenCommandPaletteDialog(props: {
         ? addProjectEntryGroups()
         : currentView?.groups[0]?.value === "environments"
           ? addProjectEnvironmentGroups
-          : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
+          : isNewThreadList(currentView)
             ? [
                 {
                   value: NEW_THREAD_IN_GROUP,
@@ -3087,6 +3096,7 @@ function OpenCommandPaletteDialog(props: {
     displayedGroups = isBrowsing && !relativePathNeedsActiveProject ? browseGroups : [];
   }
   const resultRows = buildCommandPaletteRows(displayedGroups);
+  const pinnedLastValue = isNewThreadList(currentView) ? ADD_PROJECT_VALUE : null;
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
 
@@ -3725,7 +3735,11 @@ function OpenCommandPaletteDialog(props: {
           setInteractedSearchQuery(threadSearchQuery);
         }
         const rowIndex = resultRows.rowIndexByItemIndex[eventDetails.index];
-        if (eventDetails.reason === "keyboard" && rowIndex !== undefined) {
+        if (
+          eventDetails.reason === "keyboard" &&
+          rowIndex !== undefined &&
+          value !== pinnedLastValue
+        ) {
           scrollCommandPaletteRowIntoView(
             resultListRef.current,
             rowIndex,
@@ -3773,6 +3787,7 @@ function OpenCommandPaletteDialog(props: {
       <CommandPaletteThreadQueryContext value={threadSearchQuery}>
         <CommandPaletteVirtualizedResults
           rows={resultRows.rows}
+          pinnedLastValue={pinnedLastValue}
           listRef={resultListRef}
           highlightedItemValue={highlightedItemValue}
           pendingItemValue={pendingBrowseItemValue}

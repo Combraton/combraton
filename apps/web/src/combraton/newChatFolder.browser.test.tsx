@@ -76,7 +76,7 @@ describe("New chat", () => {
     await button("New chat").click();
     const options = list().getByRole("option");
     await expect.element(options.first()).toMatchTextContent(/render/);
-    await expect.element(options.first()).toHaveAttribute("data-highlighted");
+    await expect.element(options.first()).toHaveAttribute("data-active");
     await expect.element(list().getByText("/workspace/garden")).toBeVisible();
     await expect.element(list().getByText("Open another folder")).toBeVisible();
     await expect.element(list().getByText("Skip: chat without a project")).toBeVisible();
@@ -91,6 +91,28 @@ describe("New chat", () => {
     await button("New chat").click();
     await expect.element(list().getByText("Open another folder")).toBeVisible();
     expect(at(screen)).toBe(addressOf.chat("plain"));
+  });
+
+  it("keeps “Open another folder” in sight and in reach under many projects", async () => {
+    const extraProjects = Array.from({ length: 12 }, (_, at) => ({
+      id: ProjectId.make(`project-${at}`),
+      title: `folder ${at}`,
+    }));
+    await using _ = await wholeApp(addressOf.chat("plain"), { ...given, extraProjects });
+    await button("New chat").click();
+    const other = list().getByRole("option", { name: "Open another folder" });
+    await expect.element(other).toBeInViewport({ ratio: 1 });
+    const bar = list().getByText("Navigate", { exact: true }).element();
+    expect(other.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      bar.getBoundingClientRect().top,
+    );
+    // One step up from the first row is the last one.
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.element(other).toHaveAttribute("data-active");
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.element(other).not.toHaveAttribute("data-active");
+    await other.click();
+    await expect.element(list().getByText("Skip: chat without a project")).not.toBeInTheDocument();
   });
 
   it("starts a chat without a project with Skip", async () => {
@@ -158,14 +180,14 @@ describe("a high box over the message box", () => {
     ]),
   )("leaves the folder in sight at $height, with $box", async ({ height, projectId, line }) => {
     using chat = newChatIn(projectId);
-    using _answer = answerRpc("combraton.getProject", () => Effect.promise(inHome));
     await using _ = await wholeApp(chat.address, { ...given, extraProjects, width: 1440, height });
+    using _answer = answerRpc("combraton.getProject", () => Effect.promise(inHome));
     await button("Workflow").click();
     await expect.element(button("Open another folder")).toBeVisible();
     const bar = lowest(document.querySelector("main header")!);
     const shown = page.getByRole("main").getByText(line).last().element().getBoundingClientRect();
     expect(shown.top).toBeGreaterThanOrEqual(bar);
-    const send = button("Draw the workflow").element();
+    const send = page.getByText("Draw the workflow", { exact: true }).element();
     expect(lowest(send)).toBeLessThanOrEqual(height);
   });
 });
