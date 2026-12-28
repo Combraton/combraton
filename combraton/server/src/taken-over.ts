@@ -45,6 +45,7 @@ export function takeOver(progress: Progress, { reused, taken }: RunPlan): void {
       warning: null,
       cost: null,
       reused: true,
+      ...(view?.endedAt && { endedOnFirstPath: view.endedAt }),
     });
   }
 }

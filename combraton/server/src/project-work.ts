@@ -52,6 +52,8 @@ const provedIn = ({ workflow, steps }: RunView): ProjectWork["proved"] =>
     return step.kind === "check" && isProved ? [{ name: step.name, command: step.command }] : [];
   });
 
+const endOf = ({ endedAt, endedOnFirstPath }: StepView) => endedAt ?? endedOnFirstPath ?? "";
+
 /**
  * The agent whose words are the result: the one that stands last along the arrows, however many
  * reviews, checks and questions follow. Of some that ran beside each other, rather one that changed
@@ -72,7 +74,7 @@ export function resultOf({
   });
   const writers = last.filter(({ step }) => isWriter(step));
   const [found] = (writers.length > 0 ? writers : last).toSorted((one, other) =>
-    (other.view.endedAt ?? "").localeCompare(one.view.endedAt ?? ""),
+    endOf(other.view).localeCompare(endOf(one.view)),
   );
   return found?.view ?? null;
 }

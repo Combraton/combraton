@@ -4,8 +4,9 @@ import type { StepState } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { resultOf } from "../src/project-work.ts";
+import { takenEvents } from "../src/from-first-path.ts";
 import { runView, withoutAWord } from "../src/view.ts";
-import { runRecord, workflow } from "./examples.ts";
+import { checked, ended, numbered, runRecord, started, workflow } from "./examples.ts";
 
 const agent = (id: string, files: "changes" | "reads", after: readonly string[]): Step => ({
   kind: "agent",
@@ -99,6 +100,35 @@ describe("the result of a run is the answer of", () => {
 
   it("the one that ended last, of two readers beside each other", () => {
     expect(of([agent("one", "reads", []), agent("two", "reads", [])])).toBe("two");
+  });
+
+  it("the same one on a second path that took both over", () => {
+    const steps = [
+      agent("one", "reads", []),
+      agent("two", "reads", []),
+      check("tests", ["one", "two"]),
+    ];
+    const run = runRecord();
+    const plan = { ...run.plan, workflow: { ...workflow, steps, loops: [] } };
+    const events = numbered([
+      started("one"),
+      started("two"),
+      ended("one"),
+      ended("two"),
+      started("tests"),
+      checked(0, ""),
+    ]);
+    const kept = ["one", "two"];
+    const second = {
+      ...plan,
+      reused: kept.map((stepId) => ({ stepId, result: "", said: "", chatId: null })),
+      taken: { files: { folder: "/runs/1", ref: "a" }, events: takenEvents(events, [], kept) },
+    };
+    expect(resultOf(runView({ ...run, plan }, events))?.stepId).toBe("two");
+    const { steps: views, ...view } = runView({ ...run, path: "second", plan: second }, []);
+    expect(resultOf({ ...view, steps: views })).toMatchObject({ stepId: "two", reused: true });
+    // Nothing of it happened on this path.
+    expect(views[1]).toMatchObject({ startedAt: null, endedAt: null });
   });
 
   it("nobody, when no agent ended with something to say", () => {
