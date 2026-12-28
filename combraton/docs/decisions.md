@@ -129,4 +129,5 @@ The design draws both. Some of what it shows, the app does not know.
 - **The result of a run has a call of its own, `runResult`.** In the receipt, the last answer and paths of this computer would go to Telegram and into a pull request with the next change of either.
 - **The result is what the agent says that stands last along the arrows**, also when it only read: a step stands last for its answer. Before, one that changed files always won, and a summary at the end was lost. That still decides between agents that ran beside each other.
 - **The app looks at a file outside, and touches nothing.** Whether it is there, its size and its time are read when somebody asks. A path to another computer is not even asked for, because Windows signs in there with the person's name.
+- **What an agent said goes to Telegram without paths of this computer**, by the same patterns as a pull request. A question and a permission keep theirs: nobody can answer without them.
 - **`@combraton/server` depends on `@combraton-base/shared`** for the home folder and for telling such a path. It is no new package: the tests of the server had it before.

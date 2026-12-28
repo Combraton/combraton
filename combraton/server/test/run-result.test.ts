@@ -196,7 +196,7 @@ describe("what goes on to others", () => {
       {
         made,
         result: `Wrote ${secret}, /Users/ana/Desktop/plan.md and ~/notes/list.md`,
-        notChecked: [`Whether ${secret} opens`, "Whether /data/shop/plan for ana.md5 is right"],
+        notChecked: [`Whether ${secret} opens`, "Whether /data/shop/plan for ana.md_ is right"],
       },
       { result: `Read ${secret}` },
     ),
@@ -210,9 +210,8 @@ describe("what goes on to others", () => {
     expect(view.steps[0]?.line).toBe("Wrote plan for ana.md, plan.md and list.md");
     expect(receipt.done[1]?.line).toBe("Approved: Read plan for ana.md");
     expect(receipt.notProved[0]).toContain("Whether plan for ana.md opens.");
-    // Another file, whose name only begins like it.
-    expect(receipt.notProved[1]).toContain("/data/shop/plan for ana.md5");
-    const text = JSON.stringify([view, receipt]).replaceAll("plan for ana.md5", "");
+    expect(receipt.notProved[1]).toContain("Whether plan for ana.md_ is right.");
+    const text = JSON.stringify([view, receipt]);
     for (const words of [...paths, "/Users/ana", "~/", "Monday", "I read all of it"]) {
       expect(text).not.toContain(words);
     }

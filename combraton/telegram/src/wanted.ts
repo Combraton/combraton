@@ -6,6 +6,7 @@ import {
   goingOn,
   inFolder,
   showCommand,
+  withoutLocalPaths,
 } from "@combraton/drawing";
 import type { CallInput, OpenRequest, Pause, RunView, WorkView } from "@combraton/drawing/views";
 
@@ -91,7 +92,7 @@ function saidBefore(run: RunView, stepId: string): string {
   const before = run.workflow.steps.find(({ id }) => id === stepId)?.after ?? [];
   const lines = run.steps
     .filter((step) => before.includes(step.stepId) && step.line !== "")
-    .map((step) => `- ${nameOf(run, step.stepId)}: ${clip(step.line, 300)}`);
+    .map((step) => `- ${nameOf(run, step.stepId)}: ${clip(withoutLocalPaths(step.line), 300)}`);
   return lines.length === 0 ? "" : `\n\nBefore this:\n${lines.join("\n")}`;
 }
 
@@ -249,8 +250,10 @@ function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const place = pause.stepId === null ? "Paused." : `Paused at “${nameOf(run, pause.stepId)}”.`;
   const title = heading(work, run);
   // Each side is short here, so that a long one cannot push the other out of the message.
-  const sides = (pause.sides ?? []).map((one) => `\n\n${one.title}:\n${cut(one.text.trim(), 800)}`);
-  const said = `${place} ${pause.text.trim()}${sides.join("")}`;
+  const sides = (pause.sides ?? []).map(
+    (one) => `\n\n${one.title}:\n${cut(withoutLocalPaths(one.text.trim()), 800)}`,
+  );
+  const said = `${place} ${withoutLocalPaths(pause.text.trim())}${sides.join("")}`;
   const body = cut(said, longestText - title.words.length - 1);
   const ended: Choice = {
     decision: { call: "endRun", input: { runId } },

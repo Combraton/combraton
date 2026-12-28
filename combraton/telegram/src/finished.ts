@@ -1,5 +1,5 @@
 // The message at the end of a run.
-import { commandLimit, noFileChanged } from "@combraton/drawing";
+import { commandLimit, noFileChanged, withoutLocalPaths } from "@combraton/drawing";
 import type { Receipt, RunView, WorkView } from "@combraton/drawing/views";
 
 import { clip, cut, type Shown, write } from "./message.ts";
@@ -9,7 +9,7 @@ const mostLines = 6;
 
 function part(title: string, lines: readonly string[], empty: string): string {
   if (lines.length === 0) return `${title}\n${empty}`;
-  const shown = lines.slice(0, mostLines).map((line) => `- ${clip(line, 170)}`);
+  const shown = lines.slice(0, mostLines).map((line) => `- ${clip(withoutLocalPaths(line), 170)}`);
   const more = lines.length - shown.length;
   return [title, ...shown, ...(more > 0 ? [`- And ${more} more, in Combraton.`] : [])].join("\n");
 }
@@ -18,7 +18,10 @@ function part(title: string, lines: readonly string[], empty: string): string {
 export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt | null): Shown {
   const title = heading(work, run);
   if (receipt === null) {
-    return write([title, `\n${clip(run.now, 500)}\n\nOpen Combraton to read the receipt.`]);
+    return write([
+      title,
+      `\n${clip(withoutLocalPaths(run.now), 500)}\n\nOpen Combraton to read the receipt.`,
+    ]);
   }
   const limit = receipt.proved.length > 0 ? [commandLimit] : [];
   const unproved = [...receipt.notProved, ...limit];

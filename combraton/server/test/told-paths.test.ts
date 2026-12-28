@@ -19,7 +19,17 @@ describe("a told path in a text", () => {
     ["~/a/plan.md", "In /root/a/plan.md", "In plan.md"],
     ["C:\\Users\\ana\\plan.md", "In D:\\Users\\ana\\plan.md", "In plan.md"],
     ["/data/out/", "In /data/out/list.csv", "In out/list.csv"],
-    ["/data/plan", "In /data/planner and /data/plan-b", "In /data/planner and /data/plan-b"],
+    // Rather a name too short than a folder too much: nobody can tell where a name ends.
+    ["/data/plan", "In /data/planner and /data/plan-b", "In planner and plan-b"],
+    ["~/a/plan.md", "Read /Users/ana/a/plan.mdを作成", "Read plan.mdを作成"],
+    ["/Users/ana/a/plan.md", "Read _/Users/ana/a/plan.md_", "Read _plan.md_"],
+    ["/Users/ana/a/plan.md", "Read /users/ANA/A/Plan.md", "Read plan.md"],
+    ["/data//out/plan.md", "Read /data/out/plan.md, /data//out/plan.md", "Read plan.md, plan.md"],
+    ["file:///data/my%20plan.md", "Read /data/my plan.md", "Read my plan.md"],
+    ["file:///C:/data/plan.md", "Read C:/data/plan.md", "Read plan.md"],
+    ["/data/my plan.md", "Read file:///data/my%20plan.md", "Read my plan.md"],
+    ["/tmp/a", "Changed src/tmp/abc.ts", "Changed src/tmp/abc.ts"],
+    ["~/a/plan.md", "Changed lib/src/a/plan.md", "Changed lib/src/a/plan.md"],
     ["~/plan.md", "The file a/plan.md of the project", "The file a/plan.md of the project"],
   ])("%s in: %s", (path, text, now) => {
     expect(hiding([path])(text)).toBe(now);
