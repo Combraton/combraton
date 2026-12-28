@@ -105,7 +105,7 @@ describe("the second path", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const { runId } = yield* finish(place, server);
-          const by = { agent: "claude", model: "a model" } as const;
+          const by = { agent: "claude", model: "a model", effort: "high" } as const;
           const input = { runId, stepId: "build", kind: "redo", note: " Smaller. ", by } as const;
           const second = yield* server.branchFrom(input);
           const plan = yield* lastStart(place, second.runId);
@@ -115,7 +115,7 @@ describe("the second path", () => {
             reused: [],
             continueChats: [],
           });
-          expect(plan.workflow.steps[0]).toMatchObject({ agent: "claude", model: "a model" });
+          expect(plan.workflow.steps[0]).toMatchObject(by);
           expect(plan).not.toHaveProperty("taken");
         }),
       );

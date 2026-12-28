@@ -104,6 +104,14 @@ export const change = (progress: Progress, stepId: string, changed: Partial<Step
   if (step) progress.steps.set(stepId, { ...step, ...changed });
 };
 
+/** Keeps what the agent of a step was started with. When nobody knows it, what was before is forgotten. */
+export function noteWorksWith(progress: Progress, stepId: string, now?: StepView["worksWith"]) {
+  const step = progress.steps.get(stepId);
+  if (!step) return;
+  const { worksWith: _before, ...same } = step;
+  progress.steps.set(stepId, now === undefined ? same : { ...same, worksWith: now });
+}
+
 /** The step is done anew, so what it said and did before counts no more. */
 export function forgetVerdict(
   { approved, complaints, letThrough, changedFiles }: Progress,

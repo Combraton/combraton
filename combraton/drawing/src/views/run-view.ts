@@ -14,6 +14,17 @@ export const StepState = Schema.Literals([
 ]);
 export type StepState = typeof StepState.Type;
 
+/** What the agent of a step was really started with, which can be less than its drawing asks for. */
+export const WorksWith = Schema.Struct({
+  /** Missing while its program chooses the model itself. */
+  model: Schema.optionalKey(Schema.String),
+  /** How hard it thinks. Missing when nobody chose that, or when the model does not offer it. */
+  effort: Schema.optionalKey(Schema.String),
+  /** It answers faster, for a higher price. */
+  fast: Schema.optionalKey(Schema.Boolean),
+});
+export type WorksWith = typeof WorksWith.Type;
+
 /** What a card shows of its step. `line` is the one line in words, on a finished step its result. */
 export const StepView = Schema.Struct({
   stepId: Schema.String,
@@ -40,6 +51,8 @@ export const StepView = Schema.Struct({
   changedFiles: Schema.optionalKey(Schema.Int),
   /** What its agent did not look at or check, in its own words. Missing: nothing, or nobody asked it. */
   notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Missing before its agent has started, and on a run from before the app kept it. */
+  worksWith: Schema.optionalKey(WorksWith),
 });
 export type StepView = typeof StepView.Type;
 

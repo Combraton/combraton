@@ -76,10 +76,12 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
     files: step.files,
     ...(chatId === null ? {} : { chatId }),
   });
+  const { worksWith } = handle;
+  const started = { ...about, chatId: handle.chatId, brief, ...(worksWith && { worksWith }) };
   const isSaved = yield* log.append(runId, [
     again
-      ? { type: "agentRestarted", ...about, chatId: handle.chatId, brief }
-      : { type: "stepStarted", ...about, chatId: handle.chatId, brief, filesBefore },
+      ? { type: "agentRestarted", ...started }
+      : { type: "stepStarted", ...started, filesBefore },
   ]);
   if (!isSaved || (yield* Deferred.isDone(place.stopped))) yield* runner.stopStep(handle);
   return handle;

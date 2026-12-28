@@ -69,9 +69,10 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
       <ul className={points}>
-        {lines.map(({ name, line, takenFrom }) => (
+        {lines.map(({ name, line, by, takenFrom }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}
+            {by === null ? null : <span className="text-muted-foreground"> {by}.</span>}
             {takenFrom === null ? null : (
               <span className="text-muted-foreground"> {takenWords[takenFrom].shown}</span>
             )}

@@ -1,6 +1,6 @@
 // What happens in a run. The events are saved, and the screen and the receipt are made from them.
 import { AgentId, Workflow } from "@combraton/drawing";
-import { OfferedAnswer, RequestAnswer, Trouble } from "@combraton/drawing/views";
+import { OfferedAnswer, RequestAnswer, Trouble, WorksWith } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
 import { FilePoint } from "./folders.ts";
@@ -57,6 +57,8 @@ export const RunEvent = Schema.Union([
     brief: Schema.NullOr(Schema.String),
     /** To put the files back or start a second path here. `null` for a question. */
     filesBefore: Schema.NullOr(FilePoint),
+    /** Missing when nobody could say it, and in runs from before this field. */
+    worksWith: Schema.optionalKey(WorksWith),
   }),
   /**
    * `savePoint` is where the chat stood then, so that a second path can go on in a copy of it. It is
@@ -159,6 +161,7 @@ export const RunEvent = Schema.Union([
     ...inStep,
     chatId: Schema.String,
     brief: Schema.optionalKey(Schema.String),
+    worksWith: Schema.optionalKey(WorksWith),
   }),
   /** A step that only reads had changed these files, and they were put back. */
   Schema.Struct({
