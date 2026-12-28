@@ -62,7 +62,7 @@ describe("the rule about efforts, which only the server checks", () => {
   it("is there when it is not met, and only to look at", () => {
     const { must, look } = resultsOf([problem(20, "look")]);
     expect(must.map(({ number }) => number)).not.toContain(20);
-    expect(look.at(-1)?.sentence).toBe("The effort of a step is one that its model offers.");
+    expect(look.at(-1)?.sentence).toBe("The effort of a step is one that its agent gets.");
   });
 });
 

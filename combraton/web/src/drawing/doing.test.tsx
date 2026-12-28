@@ -75,7 +75,11 @@ describe("the same words", () => {
     const view = run.steps.find(({ state }) => state === "working");
     if (!view) throw new Error("No step works.");
     const step = run.workflow.steps.find(({ id }) => id === view.stepId);
-    const page = renderToStaticMarkup(<StepAbout {...{ work, run, view, step }} who="Codex" />);
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <StepAbout {...{ work, run, view, step }} who="Codex" />
+      </HostContext>,
+    );
     expect(page).toContain("Working");
     expect(page).toContain(doing);
   });
