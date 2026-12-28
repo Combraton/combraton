@@ -111,9 +111,16 @@ const makeRecords = (chats: Readonly<Record<string, string>>) => {
       return work ?? chats[chatId] ?? (yield* notFound);
     }),
     started: (key: string) => works.get(key)?.handle,
-    add: Effect.fnUntraced(function* (key: string, folder: string, chatId?: string) {
+    add: Effect.fnUntraced(function* (key: string, folder: string, how: Partial<StartStep> = {}) {
+      const { chatId, model, effort } = how;
+      // It gets whatever is asked for. Without a model, nobody knows what it works with.
+      const worksWith = model && { model, ...(effort && { effort }) };
       const work: Work = {
-        handle: { key, chatId: chatId ?? `chat-${works.size + 1}` },
+        handle: {
+          key,
+          chatId: chatId ?? `chat-${works.size + 1}`,
+          ...(worksWith && { worksWith }),
+        },
         folder,
         requests: yield* makeFakeRequests(key),
         stop: Deferred.makeUnsafe(),
@@ -173,7 +180,7 @@ const make = Effect.fnUntraced(function* (
       const known = records.started(step.key);
       if (known !== undefined) return known;
       if (step.chatId !== undefined) yield* records.byChat(step.chatId);
-      const work = yield* records.add(step.key, step.folder, step.chatId);
+      const work = yield* records.add(step.key, step.folder, step);
       yield* runAgent(agent, step, work.requests.chat).pipe(
         Effect.catchCause(() => Effect.succeed(crashed)),
         Effect.raceFirst(Deferred.await(work.stop).pipe(Effect.as(stopped))),

@@ -126,7 +126,7 @@ export const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Pi
   return yield* notNow("Nothing comes after this step.", "Choose “Redo this step”.");
 });
 
-/** The drawing of the second path: the same one, unless another agent does the step again. */
+/** The drawing of the second path: the same one, unless the step is done again otherwise. */
 const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kind }: Input) {
   const { workflow } = run.plan;
   if (by === null) return workflow;
@@ -136,8 +136,14 @@ const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kin
       "Choose the step of an agent, then “Redo this step”.",
     );
   }
-  const { model: _before, ...same } = step;
-  const changed = { ...same, agent: by.agent, ...(by.model === null ? {} : { model: by.model }) };
+  const { model: _model, effort: _effort, ...same } = step;
+  const { agent, model, effort } = by;
+  const changed = {
+    ...same,
+    agent,
+    ...(model === null ? {} : { model }),
+    ...(effort === undefined ? {} : { effort }),
+  };
   const steps = workflow.steps.map((one) => (one.id === step.id ? changed : one));
   const checked = checkWorkflow({ ...workflow, steps }, "person");
   const problem = checked.problems.find(({ level }) => level === "mustFix");

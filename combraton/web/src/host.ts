@@ -1,7 +1,7 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
 import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
-import type { StartFrom, StepDetails } from "@combraton/drawing/views";
+import type { StartFrom, StepDetails, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 import type { ProjectChat } from "./project/project-cards.ts";
@@ -143,8 +143,25 @@ export interface Keys {
 /** The app around our screens, for the project or work that is open. */
 export interface Host {
   readonly agents: readonly ReadyAgent[];
-  /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
+  /**
+   * The name of the model that an agent uses in a project when nobody picks one, if it is known. With
+   * "fast" behind it when the person's default is that too.
+   */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
+  /**
+   * The model behind a choice, where `null` is the usual one, and how hard it thinks when nobody picks
+   * that, if it is known. `null` while the agent is not known.
+   */
+  readonly usualEffort: (
+    projectId: string,
+    agent: AgentId,
+    model: string | null,
+  ) => { readonly model: string; readonly effort: string | null } | null;
+  /** What an agent would really get for a step now, or `null` when nobody knows. */
+  readonly worksWith: (
+    projectId: string,
+    step: { readonly agent: AgentId; readonly model?: string; readonly effort?: string },
+  ) => WorksWith | null;
   readonly projectName: (projectId: string) => string;
   /** Whether the server has said which projects it has, and this one is not among them. */
   readonly isProjectGone: (projectId: string) => boolean;

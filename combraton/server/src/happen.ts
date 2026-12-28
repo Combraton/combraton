@@ -18,6 +18,7 @@ import {
   countFromStart,
   forgetVerdict,
   goBack,
+  noteWorksWith,
   type Progress,
   stepOf,
 } from "./progress.ts";
@@ -42,6 +43,7 @@ function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: stri
     warning: isSame ? before.warning : null,
     reused: false,
   });
+  noteWorksWith(progress, stepId, event.worksWith);
   const isCheck = stepOf(progress, stepId)?.kind === "check";
   if (isCheck && (isSame || progress.cutOff.has(stepId))) {
     const again = "The app was stopped while this command ran, and it was started again.";
@@ -222,6 +224,7 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return sentBack(progress, event);
     case "agentRestarted":
       change(progress, event.stepId, { chatId: event.chatId });
+      noteWorksWith(progress, event.stepId, event.worksWith);
       return warn(progress, event.stepId, "The agent stopped halfway and was started again.");
     case "changesUndone": {
       const what = `What it changed was undone: ${fileNames(event.files)}.`;

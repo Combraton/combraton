@@ -186,7 +186,7 @@ describe("the text to copy", () => {
     const text = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: noChoice });
     expect(text.split("\n")[0]).toBe("New path. Finished. “Notification tests” passed.");
     expect(text).toContain("Your note: “No new table. Keep it on the parcel.”");
-    expect(text).toContain("(taken over from the first path)");
+    expect(text).toContain("(Claude Code, taken over from the first path)");
     expect(text).toContain("- Notification tests: 36 tests passed. (npm test -- notify)");
     expect(text).toContain("not confirmed)");
     expect(text).not.toContain("by you");

@@ -365,6 +365,14 @@ const SETTINGS_SEARCH_ITEMS = [
     environmentOnly: true,
   },
   {
+    id: "agent-defaults",
+    title: msg("Default for each agent"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+    searchTerms: [msg("model reasoning effort claude codex minimax gemini drawing step")],
+    environmentOnly: true,
+  },
+  {
     id: "default-permissions",
     title: msg("Permissions"),
     to: "/settings/threads",

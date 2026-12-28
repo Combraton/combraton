@@ -37,7 +37,27 @@ const changes: Pick<Host, "Patch" | "LineComments"> = {
   LineComments: FakeLineComments,
 };
 
-const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel"> = {
+const efforts = [
+  { effort: "low", name: "Low" },
+  { effort: "medium", name: "Medium" },
+  { effort: "high", name: "High" },
+];
+
+const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
+
+const ofProject: Pick<
+  Host,
+  "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel" | "usualEffort" | "worksWith"
+> = {
+  worksWith: (_projectId, { agent, model = usual[agent], effort }) => {
+    if (model === null) return null;
+    const isOffered = agent === "claude" && efforts.some((level) => level.effort === effort);
+    return { model, ...(effort !== undefined && isOffered ? { effort } : {}) };
+  },
+  usualEffort: (_projectId, agent, model) => {
+    const id = model ?? usual[agent];
+    return id === null ? null : { model: id, effort: agent === "claude" ? "medium" : null };
+  },
   usualModel: (_projectId, agent) =>
     ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
   isProjectGone: () => exampleOf(location.search) === "work-gone",
@@ -66,7 +86,7 @@ const waysOut = (go: (address: string) => void) => ({
 export function fakeHost(go: (address: string) => void): Host {
   return {
     agents: [
-      { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6" }] },
+      { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6", efforts }] },
       { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
     ],
     projectName: (id) => (id === projectId ? "Fernpost" : id),

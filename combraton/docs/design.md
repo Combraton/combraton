@@ -269,7 +269,17 @@ file, it is only worth a look: the drawing still runs, and "Fix" turns the line 
 
 The server checks one thing more, which the checker cannot know: a model belongs to the agent of its step. A
 drawing that an agent made goes back for it, and Run refuses it. The page shows it as a hint. In the code this
-is number 19.
+is number 19. Number 20 is only ever a hint: the effort of a step is one that its agent would not get. That is so
+when the model does not offer it, also when it is the usual model of a step that names none, and at Gemini while the
+app does not know the levels of a model. The step then runs with the usual effort.
+
+The page never names a model or an effort that is not really sent. Before a step starts, its plan says what the agent
+would get now. From its start on, the step and the receipt say what the agent got: that is saved with the start. A run
+from before the app saved it names only the agent. "fast" stands behind the effort when the person's default is that.
+
+The effort of a step is in the file only when a person chose it. A shared template leaves it out, because an older
+app refuses a file with a field that it does not know. In drawings and templates of the person's own, an older app
+leaves the effort out when it opens them, and the next save there loses it.
 
 ### Rules 14 to 17: easy to read
 
@@ -383,7 +393,7 @@ On the receipt, **Branch from a step** is the first of the two with a choice of 
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it was.
 A run has at most one second path, and only one of the two can be merged. When a step is redone, the person
-can choose another agent or model for it. A new agent gets the earlier results and your note as text. The
+can choose another agent, model or effort for it. A new agent gets the earlier results and your note as text. The
 conversation itself is copied only when the same agent continues, which in a plain chat is always so. If T3
 could not copy it and gave the agent a written history instead, the app says so.
 

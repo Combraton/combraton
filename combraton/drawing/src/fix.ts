@@ -17,7 +17,15 @@ function countProblems(workflow: Workflow): ReadonlyMap<string, number> {
 const withoutModel = (workflow: Workflow, stepId: string | null): Workflow | null => {
   const wrong = workflow.steps.find((step) => step.id === stepId);
   if (wrong === undefined || !("agent" in wrong) || wrong.model === undefined) return null;
-  const { model: _wrong, ...step } = wrong;
+  const { model: _wrong, effort: _ofIt, ...step } = wrong;
+  return replaceStep(workflow, wrong, step);
+};
+
+// Without an effort, the model of a step takes its usual one.
+const withoutEffort = (workflow: Workflow, stepId: string | null): Workflow | null => {
+  const wrong = workflow.steps.find((step) => step.id === stepId);
+  if (wrong === undefined || !("agent" in wrong) || wrong.effort === undefined) return null;
+  const { effort: _wrong, ...step } = wrong;
   return replaceStep(workflow, wrong, step);
 };
 
@@ -27,6 +35,7 @@ const withoutModel = (workflow: Workflow, stepId: string | null): Workflow | nul
  */
 export function fixProblem(workflow: Workflow, problem: Problem): Workflow | null {
   if (problem.rule === 19) return withoutModel(workflow, problem.stepId);
+  if (problem.rule === 20) return withoutEffort(workflow, problem.stepId);
   const place = `${problem.rule} ${problem.stepId}`;
   const now = countProblems(workflow);
   const mends = rules

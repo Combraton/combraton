@@ -36,6 +36,6 @@ describe("what the receipt says of decisions and of what was taken over", () => 
     expect(sections(firstReceipt, fromChat)).toContain("From your chat.");
     expect(sections(firstReceipt, fromChat)).not.toContain("first path");
     const copy = textToCopy(firstReceipt, { run: fromChat, paths: 1, decided: new Map() });
-    expect(copy).toContain("(from your chat)");
+    expect(copy).toContain("(Claude Code, from your chat)");
   });
 });

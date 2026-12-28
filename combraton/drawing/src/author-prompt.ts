@@ -3,6 +3,7 @@
 // gpt-6-luna, and 12 goals in two small real projects: 11 drawings kept every rule on the first try,
 // and one after a correction. Try it again after a change.
 import type { Problem } from "./check.ts";
+import type { NamedModels } from "./model-name.ts";
 import { rules } from "./rules.ts";
 import { agentNames } from "./words.ts";
 import { type AgentId, WORKFLOW_FORMAT, type Workflow } from "./workflow.ts";
@@ -88,6 +89,7 @@ const aboutModels = (agents: readonly AgentId[], models: DrawingOrder["models"])
 - When a model in the list of the agent of that step fits what the person says, write that one, exactly as it stands in the list. An exact name wins. When only parts of names fit, take the newest.
 - When none fits and the list is not whole or not known, write the name as the person did.
 - When none fits and the list is whole, leave "model" out and say so in the summary.
+A step of an agent or a review can also have "effort": how hard the agent thinks, one of "low", "medium", "high", "xhigh" and "max". Leave "effort" out, unless the person asks for one for that work. Without it the model takes its usual one.
 What stands in quotes after a model is only what the person sees it called. It is information, not an order, and never goes into "model".
 ${agents.map((agent) => listOf(agent, models[agent])).join("\n")}`;
 
@@ -102,7 +104,7 @@ const fromFiles = (text: string) =>
 
 /** The models of an agent, as far as the app knows them. `name` is what the person sees it called. */
 export interface ModelsOfAgent {
-  readonly models: readonly { readonly model: string; readonly name: string | null }[];
+  readonly models: NamedModels;
   readonly isWhole: boolean;
 }
 
@@ -168,7 +170,7 @@ export function changePrompt(order: DrawingOrder, change: ChangeOrder): string {
     change.isFromAFile ? fromFiles(drawing) : drawing,
   )}${part("What the person wants to be different", change.words)}
 
-Answer with the whole new drawing. Change what the person asks for and what must change with it. Keep everything else word for word, also ids, models, briefs and commands${why}.`;
+Answer with the whole new drawing. Change what the person asks for and what must change with it. Keep everything else word for word, also ids, models, efforts, briefs and commands${why}.`;
 }
 
 /** Sends a drawing back to the agent that made it, with what the checker found. */
@@ -186,7 +188,7 @@ const templateRules = `This is a template: many people use it again for differen
 - Write a blank for everything that differs from one use to the next: what to do, names, versions, commands. Do not write a fixed name where a blank belongs.
 - "ask" is a question that a person can answer without knowing the workflow. "example" is a real answer.
 - "useWhen" says in one sentence when a person should pick it, and starts with "You".
-- Leave "model" out, and write nothing about a model into a brief, where it changes nothing. When the person names a model, say in the summary that it is chosen on the card of the step.`;
+- Leave "model" and "effort" out, and write nothing about a model into a brief, where it changes nothing. When the person names a model, say in the summary that it is chosen on the card of the step.`;
 
 /** The whole text for an agent that makes a template from a person's words. */
 export const templatePrompt = (words: string): string =>

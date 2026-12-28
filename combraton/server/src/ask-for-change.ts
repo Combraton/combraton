@@ -6,6 +6,7 @@ import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
 import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
+import { nameOfModel } from "./models.ts";
 import { folderToRunIn } from "./project-setup.ts";
 import { ReadyAgents } from "./ready-agents.ts";
 import type { WorkRecord } from "./records.ts";
@@ -18,7 +19,7 @@ const refuseGone = Effect.fnUntraced(function* (workId: string, model: string) {
   );
   return yield* new CallError({
     reason: "agentFailed",
-    message: `${model} is not offered any more.`,
+    message: `${yield* nameOfModel(model)} is not offered any more.`,
     nextAction: "Ask again, and the usual model draws.",
   });
 });

@@ -1,6 +1,6 @@
 // The fixed set of calls behind which an agent runs, so that the part behind it can be replaced.
 import type { AgentId } from "@combraton/drawing";
-import { NoteKind, type OfferedAnswer, Trouble } from "@combraton/drawing/views";
+import { NoteKind, type OfferedAnswer, Trouble, type WorksWith } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -34,6 +34,8 @@ export interface StartStep {
 export interface StepHandle {
   readonly key: string;
   readonly chatId: string;
+  /** What its agent was started with, when that is known. */
+  readonly worksWith?: WorksWith;
 }
 
 /** Something an agent wants to be remembered. Memory turns it into an item of its own. */

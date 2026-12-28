@@ -192,7 +192,7 @@ describe("the panel of a step", () => {
 
   it("has a named field for everything an agent's step says", () => {
     const page = panel("edit", "build");
-    for (const label of ["Name", "Agent", "Model", "What it is told", "Files"]) {
+    for (const label of ["Name", "Agent", "Model", "Effort", "What it is told", "Files"]) {
       expect(page).toContain(`>${label}<`);
     }
     expect(page).toContain("Add a step after this one");

@@ -435,6 +435,7 @@ export function applyServerSettingsPatch(
     sourceControlHosts: sourceControlHostsPatch,
     usagePriceOverrides: usagePriceOverridesPatch,
     usageModelAliases: usageModelAliasesPatch,
+    defaultModelSelectionByAgent: agentDefaultsPatch,
     mcpServers: mcpServersPatch,
     removeProjectMcpServer,
     rememberCodexMcpToolApproval,
@@ -660,6 +661,14 @@ export function applyServerSettingsPatch(
       : {}),
     ...(patch.defaultModelSelection !== undefined
       ? { defaultModelSelection: patch.defaultModelSelection }
+      : {}),
+    ...(agentDefaultsPatch !== undefined
+      ? {
+          defaultModelSelectionByAgent: mergeSettingsEntries(
+            current.defaultModelSelectionByAgent,
+            agentDefaultsPatch,
+          ),
+        }
       : {}),
     ...(patch.fallbackModelSelection !== undefined
       ? { fallbackModelSelection: patch.fallbackModelSelection }

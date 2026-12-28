@@ -43,6 +43,7 @@ import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
 import { AboutCredit } from "../../combraton/AboutCredit";
+import { AgentDefaults } from "../../combraton/AgentDefaults";
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import {
@@ -2164,6 +2165,7 @@ export function ThreadsSettingsPanel() {
       </SettingsSection>
 
       <ProjectDefaultsSettings category="general" />
+      <AgentDefaults />
 
       {!isProjectScope ? (
         <SettingsSection id="snooze" title={gt`Snooze`}>

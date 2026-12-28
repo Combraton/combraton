@@ -23,6 +23,26 @@ const startAgent = Effect.fnUntraced(function* (
   return handle;
 });
 
+describe("what an agent works with", () => {
+  live("is saved with its start, and with a new start after a crash", () =>
+    provided(
+      Effect.gen(function* () {
+        const chosen = { model: "claude-opus-5-6", effort: "high" };
+        let starts = 0;
+        const crashesOnce: FakeAgent = () =>
+          ++starts === 1 ? Effect.die("crash") : Effect.succeed({ result: "Did it" });
+        const moves = yield* makeMoves([{ ...agent("a"), ...chosen }], { a: crashesOnce });
+        yield* Effect.flatMap(RunWork, ({ move }) => move(moves.input)).pipe(
+          Effect.provide(moves.layer),
+        );
+        const saved = (type: string) => moves.events().filter((event) => event.type === type);
+        expect(saved("stepStarted")).toMatchObject([{ worksWith: chosen }]);
+        expect(saved("agentRestarted")).toMatchObject([{ worksWith: chosen }]);
+      }),
+    ),
+  );
+});
+
 describe("a restart between the start of an agent and its event", () => {
   live("keeps the files from before the first look, so a reader's changes are undone", () =>
     provided(

@@ -1,5 +1,6 @@
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useModelName } from "../parts/model-name.ts";
 import { clashWords } from "./clash-words.ts";
 import type { DrawingStore, Edits } from "./drawing-store.ts";
 
@@ -8,11 +9,12 @@ type Shown = Edits & { readonly store: DrawingStore };
 // What both changed, one thing under the other, each with the other side's text and two answers.
 function ToDecide({ edits }: { readonly edits: Shown }) {
   const { store, mine, theirs, both } = edits;
+  const nameOf = useModelName();
   if (!mine || !theirs) return null;
   return (
     <div role="alert" className="flex flex-col gap-3 rounded-lg border border-warning p-3 text-sm">
       {both.map((clash) => {
-        const words = clashWords(clash, mine, theirs);
+        const words = clashWords(clash, mine, theirs, nameOf);
         return (
           <div key={JSON.stringify(clash)} className="flex flex-col gap-1.5">
             <p className="font-semibold wrap-anywhere">{words.what}</p>
