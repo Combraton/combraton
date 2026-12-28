@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { Chats } from "./chats.ts";
 import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
+import { untilRead } from "./going-on.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
@@ -137,6 +138,7 @@ const unmark = Effect.fnUntraced(
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
   const { workId, folder, seen } = run;
+  yield* untilRead(workId);
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
     yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));

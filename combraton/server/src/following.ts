@@ -1,11 +1,12 @@
 // Brings runs to the runner and follows what happens in them, also after the app was started again.
 import { type CallError, Trouble } from "@combraton/drawing/views";
 import type { ProjectMemory } from "@combraton/memory";
-import { DrawingRuns, type OneByOne, oneByOne, RunFolders, RunLog } from "@combraton/runner";
+import { DrawingRuns, type OneByOne, oneByOne, RunFolders, type RunLog } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -13,6 +14,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import type { Chats } from "./chats.ts";
+import { readAnew, setGoingOn, shownOf, untilRead } from "./going-on.ts";
 import type { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
@@ -41,9 +43,9 @@ export class Following extends Context.Service<
     /** Ends a run that the runner does not have, or not any more. */
     readonly end: (runId: string) => Effect.Effect<void, CallError>;
     /**
-     * Gives the order that changes the drawing of a run, then reads the log up to its newest event
-     * and follows the run anew. It may have come to its end meanwhile, and gone on after it. When the
-     * app stops in between, the next start finds that out.
+     * Gives the order that changes the drawing of a run, and follows the run anew from the start of
+     * its log. It may have come to its end meanwhile, and gone on after it. A mark says until then
+     * that nobody knows, also when the app stops in between.
      */
     readonly change: (
       runId: string,
@@ -51,8 +53,15 @@ export class Following extends Context.Service<
     ) => Effect.Effect<void, CallError>;
     /** Launches an open run that nobody carries. A paused one waits for the person's "Continue". */
     readonly carryOn: (runId: string) => Effect.Effect<void, CallError>;
-    /** One decision about a piece of work after the other, so that two clicks do not both count. */
-    readonly oneByOne: OneByOne;
+    /**
+     * One decision about a piece of work after the other, so that two clicks do not both count. None
+     * is made while the log of a changed run is not read: after a short time it is refused.
+     */
+    readonly oneByOne: (
+      workId: string,
+    ) => <A, E, R>(work: Effect.Effect<A, E, R>) => Effect.Effect<A, E | CallError, R>;
+    /** The same row for "Continue", which is the way out when that log could not be read. */
+    readonly evenUnread: OneByOne;
   }
 >()("@combraton/server/following") {}
 
@@ -69,9 +78,14 @@ interface Refusal {
 const giveUp = Effect.fnUntraced(function* (known: Known, runId: string, refusal: Refusal) {
   const { why, message, output = null, cause } = refusal;
   yield* Effect.logWarning("A run cannot go on", { runId, why, message, cause });
+  // Its log is not read, so nobody knows whether the end that was saved still holds. It is open then,
+  // so that the person can let it go on. That reads the log from the start.
+  const isUnread = (yield* (yield* Store).run(runId)).seen.goingOn === true;
+  if (isUnread) known.delete(runId);
   yield* remake(known, runId, (run) => {
     const otherwise = run.folder === null ? "prepareFailed" : "restarted";
-    return { ...run, trouble: { why: isTrouble(why) ? why : otherwise, text: message, output } };
+    const trouble = { why: isTrouble(why) ? why : otherwise, text: message, output };
+    return { ...run, trouble, endedAt: isUnread ? null : run.endedAt };
   });
 });
 
@@ -89,37 +103,6 @@ const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRe
   return folder;
 });
 
-const setGoingOn = Effect.fnUntraced(function* (runId: string, isGoingOn: boolean) {
-  yield* (yield* Store).changeRun(runId, ({ seen: { goingOn: _before, ...seen }, ...run }) => ({
-    ...run,
-    seen: isGoingOn ? { ...seen, goingOn: true } : seen,
-  }));
-});
-
-/** How many events of a run the pages have seen the result of. */
-const shownOf = ({ view, eventsSeen }: RunRecord) => (view === null ? 0 : eventsSeen);
-
-/**
- * Takes in what the log has of a run whose drawing was to change. Only this tells whether the runner
- * took the order, and whether the run went on after its end. Then it is open again.
- */
-const seeIfItWentOn = Effect.fnUntraced(function* (known: Known, run: RunRecord) {
-  const events = yield* (yield* RunLog).read(run.runId);
-  yield* Effect.forEach(events, takeIn(known, run.runId, shownOf(run)), { discard: true });
-  yield* setGoingOn(run.runId, false);
-});
-
-/**
- * The same after a start of the app, before the first call: else one could merge a run that goes on.
- * If it fails, the launch of the run tries it again.
- */
-const seeWhichWentOn = (known: Known, runs: readonly RunRecord[]) =>
-  Effect.forEach(
-    runs.filter(({ seen }) => seen.goingOn),
-    (run) => seeIfItWentOn(known, run).pipe(Effect.ignore({ log: true })),
-    { discard: true },
-  );
-
 const follow = Effect.fn("Following.follow")(function* (known: Known, run: RunRecord) {
   const runs = yield* DrawingRuns;
   yield* runs.events(run.runId).pipe(
@@ -134,12 +117,23 @@ const follow = Effect.fn("Following.follow")(function* (known: Known, run: RunRe
   known.delete(run.runId);
 });
 
+/** Makes the receipt of a run that is over. When it breaks off, it is made when somebody asks for it. */
+const makeReceipt = Effect.fnUntraced(
+  function* (runId: string) {
+    const { endedAt, receipt, mergedAt } = yield* (yield* Store).run(runId);
+    if (endedAt !== null && receipt === null && mergedAt === null) yield* keepReceipt(runId);
+  },
+  (work, runId) =>
+    Effect.catchCause(work, (cause) =>
+      Effect.logWarning("The receipt of a run could not be made", { runId }, cause),
+    ),
+);
+
 /** The whole way of a run, from wherever it is. */
 const carry = Effect.fn("Following.carry")(
   function* (known: Known, runId: string) {
     const store = yield* Store;
-    const before = yield* store.run(runId);
-    if (before.seen.goingOn) yield* seeIfItWentOn(known, before);
+    if ((yield* store.run(runId)).seen.goingOn) yield* readAnew(known, runId);
     const run = yield* store.run(runId);
     if (run.endedAt === null) {
       const folder = run.folder ?? (yield* prepare(run));
@@ -148,6 +142,8 @@ const carry = Effect.fn("Following.carry")(
     // Only now the page says that the folder is ready and the run goes on.
     if (run.eventsSeen === 0 || run.view === null) yield* remake(known, runId, (one) => one);
     yield* follow(known, run);
+    // Not on the way there: it reads the folder, and that must not hold up what the run is now.
+    yield* makeReceipt(runId);
   },
   (work, known, runId) =>
     work.pipe(
@@ -155,7 +151,9 @@ const carry = Effect.fn("Following.carry")(
       Effect.catchDefect((cause) =>
         giveUp(known, runId, { message: "Combraton lost sight of this run.", cause }),
       ),
-      Effect.catch((error) => Effect.logError("A run is not followed any more", { runId, error })),
+      Effect.catchCause((cause) =>
+        Effect.logError("A run is not followed any more", { runId }, cause),
+      ),
     ),
 );
 
@@ -182,6 +180,39 @@ const isToLaunch = ({ endedAt, view, trouble, folder, seen }: RunRecord): boolea
   return endedAt === null || view === null || seen.goingOn === true;
 };
 
+/** Goes on with the runs that were open when the app stopped. One that breaks keeps no other from it. */
+const launchAll = (
+  runs: readonly RunRecord[],
+  launch: (runId: string) => Effect.Effect<void, CallError>,
+) =>
+  Effect.forEach(
+    runs.filter(isToLaunch),
+    ({ runId }) =>
+      launch(runId).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logError("A run could not be launched", { runId }, cause),
+        ),
+      ),
+    { discard: true },
+  );
+
+/** `Following.change`, with what follows the runs now and what follows one anew. */
+const changeWith = (
+  fibers: FiberMap.FiberMap<string>,
+  launch: (runId: string) => Effect.Effect<void, CallError>,
+) =>
+  Effect.fn("Following.change")(function* (runId: string, order: Effect.Effect<void, CallError>) {
+    yield* setGoingOn(runId, true);
+    const answer = yield* Effect.exit(order);
+    // Whoever follows it stops at an end, and may have read one right before the order. The next one
+    // begins with the whole log.
+    yield* FiberMap.remove(fibers, runId);
+    yield* launch(runId);
+    // So that the page shows it at once. When it takes longer, the mark keeps other decisions back.
+    yield* untilRead((yield* (yield* Store).run(runId)).workId).pipe(Effect.ignore);
+    yield* answer;
+  }, Effect.uninterruptible);
+
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   const store = yield* Store;
@@ -200,22 +231,7 @@ const make = Effect.gen(function* () {
     const { trouble } = yield* store.run(runId);
     if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId);
   });
-  const change = Effect.fn("Following.change")(
-    function* (runId: string, order: Effect.Effect<void, CallError>) {
-      yield* setGoingOn(runId, true);
-      const answer = yield* Effect.exit(order);
-      // Whoever follows it stops at an end, and may have read one right before the order.
-      yield* FiberMap.remove(fibers, runId);
-      known.delete(runId);
-      // Before the next click counts, so that nobody merges a run that goes on. If it fails, the
-      // launch tries it again.
-      yield* seeIfItWentOn(known, yield* store.run(runId)).pipe(Effect.ignore({ log: true }));
-      yield* launch(runId);
-      yield* answer;
-    },
-    here,
-    Effect.uninterruptible,
-  );
+  const change = flow(changeWith(fibers, launch), here);
   const end = Effect.fn("Following.end")(function* (runId: string) {
     yield* FiberMap.remove(fibers, runId);
     const endedAt = DateTime.formatIso(yield* DateTime.now);
@@ -227,9 +243,17 @@ const make = Effect.gen(function* () {
   const all = yield* store.runs;
   // In the background, so that a run whose events cannot be read never holds up the start.
   yield* remakeCards(all).pipe(here, Effect.forkScoped);
-  yield* seeWhichWentOn(known, all).pipe(here);
-  yield* Effect.forEach(all.filter(isToLaunch), ({ runId }) => launch(runId), { discard: true });
-  return Following.of({ launch, change, carryOn, end, oneByOne: oneByOne() });
+  yield* launchAll(all, launch).pipe(Effect.forkScoped);
+  const inTurn = oneByOne();
+  return Following.of({
+    launch,
+    change,
+    carryOn,
+    end,
+    evenUnread: inTurn,
+    oneByOne: (workId) => (work) =>
+      inTurn(workId)(Effect.andThen(untilRead(workId).pipe(here), work)),
+  });
 });
 
 /** Goes on with every run that was open when the app stopped. */

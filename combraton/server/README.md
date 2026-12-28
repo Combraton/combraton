@@ -49,10 +49,11 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   what was seen is the first drawing, for the lines in the log. The log and the receipt name each change, and the receipt
   without the person's words. When they changed it by hand, nobody can tell which of their older words still hold, so none is quoted.
 - **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
-  runner has the order, and then the run goes on after that end. That a change was asked is saved before the runner hears of it.
-  After the order the log is read up to its newest event, before the next decision about this work, and the run is followed anew.
-  When the app stops in between, the next start reads the log before it takes the first call. So a saved end is one that nobody
-  has gone on after, and merge, archive, the folders and "End the run" may go by it.
+  runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes
+  when its whole log is read (`going-on.ts`), also after a stop of the app. Until then nobody knows whether a saved end still holds.
+  So merge, branch, archive, the folders, "Run", "End the run" and the next change wait a short time for it, and are refused then.
+  Other work is free, and the app opens without waiting for any run. When the log cannot be read, the run stands still, and
+  "Continue" reads it from the start.
 - **A change is refused** (`change-plan.ts`) for a run that was merged, archived, given up or has no folder any more, when there is
   a newer run, and when the other path is in the person's folder. `RunView` says the number of the drawing (`plan`) and which steps
   have begun (`begun`). No call of the page reaches this yet.

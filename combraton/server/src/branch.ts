@@ -28,6 +28,7 @@ import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { reusedSteps, takenEvents } from "./from-first-path.ts";
+import { isLast } from "./take-in.ts";
 import { progressOf } from "./view.ts";
 
 type Input = CallInput<"branchFrom">;
@@ -200,6 +201,10 @@ const saidBeforeIn = ({ run, folder, events }: First, { stepId, kind }: Input, u
   );
 };
 
+/** From here on a step can write into the folder. */
+const isStart = ({ event }: NumberedRunEvent) =>
+  event.type === "stepStarting" || event.type === "stepStarted" || event.type === "agentRestarted";
+
 /**
  * The files at the place where the second path begins. When no step has started since, they are
  * saved now, and it is made sure that none started meanwhile.
@@ -215,9 +220,12 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     const isMoving = first.run.endedAt === null && first.run.view?.state === "running";
     if (isMoving) return null;
     const saved = yield* (yield* RunFolders).save(first.folder).pipe(Effect.catch(fromRunner));
-    // The log and not the saved run, which hears of a start a moment later.
+    // The log and not the saved run, which hears of a start a moment later. After an end nothing
+    // starts, and the saved run does not hear of one at all when it was ended in a trouble.
     const now = yield* (yield* RunLog).read(input.runId).pipe(Effect.catch(fromRunner));
-    return now.length === first.run.eventsSeen ? { first, files: saved, kept, saidBefore } : null;
+    const isOver = now.slice(-1).some(isLast);
+    const hasStarted = now.slice(first.run.eventsSeen).some(isStart);
+    return hasStarted && !isOver ? null : { first, files: saved, kept, saidBefore };
   });
   const found = yield* look.pipe(
     Effect.repeat({ while: (place) => place === null, times: 50, schedule: WAIT }),

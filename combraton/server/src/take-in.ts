@@ -6,7 +6,6 @@ import { Chats } from "./chats.ts";
 import { countWhileAsking } from "./files-while-asking.ts";
 import { Live } from "./live.ts";
 import { takePlan } from "./plan-changes.ts";
-import { keepReceipt } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { keepNotes } from "./step-notes.ts";
@@ -65,7 +64,43 @@ const tellWhileAsking = Effect.fnUntraced(
   Effect.catch((error) => Effect.logWarning("A step that asks was not shown anew", error)),
 );
 
-const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
+/** Whether nothing more happens in a run after this, unless the person goes on. */
+export const isLast = ({ event }: NumberedRunEvent) =>
+  event.type === "finished" || event.type === "ended";
+
+/** Saves what a run is after the newest of its events, and tells the pages. */
+const saveNewest = Effect.fnUntraced(function* (
+  known: Known,
+  runId: string,
+  event: NumberedRunEvent,
+) {
+  // Before the pages hear of it, because the details of a step name its notes.
+  if (event.event.type === "stepEnded") yield* keepNotes(runId, known.get(runId) ?? []);
+  const endedAt = isLast(event) ? event.at : null;
+  const run = yield* (yield* Store).run(runId);
+  const seen = yield* whatIsSeen(run, event).pipe(
+    Effect.catchTags({
+      RunnerError: ({ message, cause }) =>
+        Effect.logWarning("Something about a run could not be seen", { message, cause }).pipe(
+          Effect.as(run.seen),
+        ),
+    }),
+  );
+  yield* remake(known, runId, (saved) => {
+    const run = takePlan(saved, event.event);
+    return {
+      ...run,
+      // What was merged is known for good. Of the rest, nobody has looked at the files since.
+      seen: {
+        ...run.seen,
+        chatAsText: seen.chatAsText,
+        now: run.mergedAt === null ? null : run.seen.now,
+      },
+      eventsSeen: event.number,
+      endedAt: run.endedAt ?? endedAt,
+    };
+  });
+});
 
 /**
  * Takes in one event. After a start of the app all of them come once more, and those that the pages
@@ -78,32 +113,9 @@ export const takeIn = (known: Known, runId: string, shown: number) =>
     const events = [...before, event];
     known.set(runId, events);
     if (event.number <= shown) return;
-    // Before the pages hear of it, because the details of a step name its notes.
-    if (event.event.type === "stepEnded") yield* keepNotes(runId, events);
-    const endedAt = isLast(event) ? event.at : null;
-    const run = yield* (yield* Store).run(runId);
-    const seen = yield* whatIsSeen(run, event).pipe(
-      Effect.catchTags({
-        RunnerError: ({ message, cause }) =>
-          Effect.logWarning("Something about a run could not be seen", { message, cause }).pipe(
-            Effect.as(run.seen),
-          ),
-      }),
+    yield* saveNewest(known, runId, event).pipe(
+      // What could not be saved is not known, or the next try would pass over it.
+      Effect.onError(() => Effect.sync(() => known.set(runId, before))),
     );
-    yield* remake(known, runId, (saved) => {
-      const run = takePlan(saved, event.event);
-      return {
-        ...run,
-        // What was merged is known for good. Of the rest, nobody has looked at the files since.
-        seen: {
-          ...run.seen,
-          chatAsText: seen.chatAsText,
-          now: run.mergedAt === null ? null : run.seen.now,
-        },
-        eventsSeen: event.number,
-        endedAt: run.endedAt ?? endedAt,
-      };
-    });
     yield* Effect.forkChild(tellWhileAsking(known, runId, events));
-    if (isLast(event)) yield* keepReceipt(runId);
   });

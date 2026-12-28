@@ -6,6 +6,7 @@ import { Chats } from "./chats.ts";
 import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
+import { untilRead } from "./going-on.ts";
 import { refuseAtWork, refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
@@ -119,7 +120,9 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
 
 /** What "Keep as a branch" would make now. */
 export const toBranch = Effect.fn("toBranch")(function* ({ runId }: { readonly runId: string }) {
-  return (yield* lookAtBranch(yield* (yield* Store).run(runId))).view;
+  const store = yield* Store;
+  yield* untilRead((yield* store.run(runId)).workId);
+  return (yield* lookAtBranch(yield* store.run(runId))).view;
 });
 
 /** Refuses words that are missing, or more than git and a service take. */

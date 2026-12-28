@@ -230,7 +230,7 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
     yield* (yield* DrawingRuns).continueRun(input).pipe(Effect.catch(fromRunner));
   });
   const { workId } = yield* (yield* Store).run(input.runId);
-  yield* following.oneByOne(workId)(goOn);
+  yield* following.evenUnread(workId)(goOn);
   return {};
 });
 

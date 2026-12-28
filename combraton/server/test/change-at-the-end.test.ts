@@ -93,7 +93,7 @@ describe("a run that ends while the change is on its way", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.live("is open before the first call when the app was closed in between", () =>
+  it.live("is open for the first call when the app was closed in between", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
       const { runId } = yield* place.whileOpen((server) => finish(place, server));
