@@ -26,6 +26,7 @@ import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
 import { ProjectChatsOf, useIsProjectGone, useProjectFolder } from "./allProjects";
 import { callsFor } from "./calls";
+import { useEditors } from "./editors";
 import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
@@ -126,6 +127,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const projectFolder = useProjectFolder(environmentId);
   const isProjectGone = useIsProjectGone(environmentId);
   const keys = useKeys(environmentId);
+  const editors = useEditors(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     ...keys,
@@ -142,6 +144,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
       }),
     openWork,
     homeFolder,
+    editors,
     ...projectWays,
     LeaveGuard,
     changeGoal,

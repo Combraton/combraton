@@ -12,6 +12,7 @@ export {
 export {
   type ChatProblem,
   type ChatShow,
+  type Editors,
   type Host,
   HostContext,
   type LineCommentsProps,

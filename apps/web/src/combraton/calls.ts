@@ -93,6 +93,12 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
   };
 }
 
+const aboutFiles = (server: EnvironmentId) => ({
+  runFiles: ask(server, "runFiles"),
+  runFileLines: ask(server, "runFileLines"),
+  openInProgram: ask(server, "openInProgram"),
+});
+
 const makeCalls = (server: EnvironmentId): Calls => ({
   watchAllWork: watch(server, "watchAllWork"),
   watchWork: watch(server, "watchWork"),
@@ -119,6 +125,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   merge: ask(server, "merge"),
   receipt: ask(server, "receipt"),
   runResult: ask(server, "runResult"),
+  ...aboutFiles(server),
   toBranch: ask(server, "toBranch"),
   keepBranch: ask(server, "keepBranch"),
   toPullRequest: ask(server, "toPullRequest"),
