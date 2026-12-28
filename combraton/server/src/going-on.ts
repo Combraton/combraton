@@ -1,4 +1,5 @@
 // A run whose drawing was to change is marked until its log is read: it may have gone on after its end.
+import { thePath } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -49,12 +50,12 @@ const LOOK_AGAIN = Schedule.spaced("50 millis");
 
 /**
  * Waits a short time until no run of a work is marked any more, and refuses then. Until its log is
- * read, a run can look finished while its agents work.
+ * read, a run can look finished while its agents work. With a `runId`, only that run counts.
  */
-export const untilRead = Effect.fn("untilRead")(function* (workId: string) {
+export const untilRead = Effect.fn("untilRead")(function* (workId: string, runId?: string) {
   const store = yield* Store;
   const unread = Effect.map(store.runsOf(workId), (runs) =>
-    runs.find(({ seen }) => seen.goingOn === true),
+    runs.find((run) => run.seen.goingOn && (runId ?? run.runId) === run.runId),
   );
   const found = yield* unread.pipe(
     // One in trouble stands still until the person presses "Continue" or "End the run".
@@ -66,7 +67,7 @@ export const untilRead = Effect.fn("untilRead")(function* (workId: string) {
   );
   if (found === undefined) return;
   return yield* notNow(
-    "Combraton has not read yet how far a run of this work is.",
-    "Try again in a moment. If the run stands still, press Continue there, or end it.",
+    `Combraton has not read yet how far ${thePath[found.path]} of this work is.`,
+    "Try again in a moment. If that path stands still, press Continue there, or end it.",
   );
 });

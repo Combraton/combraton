@@ -280,6 +280,8 @@ it.live("begins a second path with whole files, also when the run goes on in tha
         const from = { runId, stepId: "review", kind: "branch", note: "", by: null } as const;
         yield* server.branchFrom(from);
         expect(yield* Deferred.await(taken)).toEqual(files);
+        // It looked again until the server had read of the start.
+        expect(yield* Deferred.isDone(isHeard)).toBe(true);
       }),
     );
   }).pipe(Effect.scoped),

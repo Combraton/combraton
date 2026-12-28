@@ -123,7 +123,7 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (saved: RunRecor
 /** What "Keep as a branch" would make now. */
 export const toBranch = Effect.fn("toBranch")(function* ({ runId }: { readonly runId: string }) {
   const store = yield* Store;
-  yield* untilRead((yield* store.run(runId)).workId);
+  yield* untilRead((yield* store.run(runId)).workId, runId);
   return (yield* lookAtBranch(yield* store.run(runId))).view;
 });
 
@@ -160,6 +160,6 @@ export const keepBranch = Effect.fn("keepBranch")(function* (input: {
       .pipe(Effect.catchTags({ RunnerError: fromRunner }));
     return kept.result === "kept" ? ({ result: "kept", branch } as const) : kept;
   });
-  const result: BranchResult = yield* (yield* Following).oneByOne(workId)(one);
+  const result: BranchResult = yield* (yield* Following).oneByOne(workId, input.runId)(one);
   return result;
 });

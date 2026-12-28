@@ -119,7 +119,7 @@ describe("a run that is ended while its log cannot be read", () => {
           for (const call of calls) {
             const error = yield* Effect.flip(Effect.asVoid(call));
             expect(error.message).toBe(cannotRead);
-            expect(error.nextAction).toMatch(/^Its files are still in \/.+ by hand/);
+            expect(error.nextAction).toMatch(/^Its files are still in .+ by hand/);
           }
           putBack();
           Object.assign(place.runs, {

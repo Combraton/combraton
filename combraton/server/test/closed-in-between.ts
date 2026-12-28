@@ -15,8 +15,10 @@ export const end = { type: "finished" } as const;
 /** What everything answers that needs a log which cannot be read. */
 export const lost = new RunnerError({ why: "failed", message: "The log cannot be read." });
 
-const mark = (sql: SqlClient.SqlClient) =>
-  sql`UPDATE runs SET seen_json = json_set(seen_json, '$.goingOn', json('true'))`;
+/** Says of a run that its drawing was to change, and that nobody read what came of it. */
+export const mark = (sql: SqlClient.SqlClient, runId: string) =>
+  sql`UPDATE runs SET seen_json = json_set(seen_json, '$.goingOn', json('true'))
+    WHERE run_id = ${runId}`;
 
 /** A run that had its end, and an order to change it that the app did not see the answer of. */
 export const closedInBetween = Effect.fnUntraced(function* (place: TestPlace, isEndSeen: boolean) {
@@ -33,6 +35,6 @@ export const closedInBetween = Effect.fnUntraced(function* (place: TestPlace, is
     }),
   );
   if (!isEndSeen) yield* pushAll(place, work.runId, [end]);
-  yield* inDatabase(place, mark);
+  yield* inDatabase(place, (sql) => mark(sql, work.runId));
   return work;
 });

@@ -51,9 +51,11 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
   runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes
   when its whole log is read (`going-on.ts`), also after a stop of the app. Until then nobody knows whether a saved end still holds.
-  So merge, branch, archive, the folders, "Run", "End the run" and the next change wait a short time for it, and are refused then.
+  So calls about that work wait a short time for it, and are refused then. "End the run", merge, a branch and a pull request look
+  only at their own run. "Run", a second path, archive, the folders and the next change look at every run of the work.
   Other work is free, and the app opens without waiting for any run (`at-start.ts`). When the log cannot be read, the run stands
-  still. "Continue" reads it from the start, and "End the run" ends it here when the runner cannot (`unread-end.ts`).
+  still. "Continue" reads it from the start, and "End the run" ends it here when the runner cannot (`unread-end.ts`). The runner
+  then still stops the agents that it waits for.
 - **A run that was ended without its log** says that nobody knows how far it came. Its work can be archived or run again. Its files
   stay in its folder, and merge, branch and removing the folder are refused until the log can be read: these calls and each start
   of the app try it, and let the runner end it too.
@@ -63,7 +65,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
-- The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
+- The receipt is made when a run ends, and after "End the run" in the background, because the folder may not answer. Who needs
+  it before then makes it. The comparison and the list before a merge look at the folder again, and when it has
   changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
 - **An agent that draws looks notes up, but saves none**, also when it changes or repairs a drawing. Its note would belong to
   no run, so it could never have the person's words, and the steps would not write it again. When the person writes in that

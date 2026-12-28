@@ -1,10 +1,12 @@
 // The app was closed while the drawing of a run changed, and what the log says of it cannot be read.
+import type { FilePoint, NewRunFolder, RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { Handlers } from "../src/index.ts";
-import { paused, reviewed, started } from "./examples.ts";
+import { paused, reviewed } from "./examples.ts";
 import { inDatabase } from "./old-folders.ts";
 import { closedInBetween, end, lost, wentOn } from "./closed-in-between.ts";
 import { change, more } from "./plans.ts";
@@ -19,7 +21,7 @@ import {
   watchUntil,
 } from "./testkit.ts";
 
-const notRead = "Combraton has not read yet how far a run of this work is.";
+const notRead = "Combraton has not read yet how far the first path of this work is.";
 
 const isMarked = ({ database }: TestPlace) =>
   Effect.gen(function* () {
@@ -193,9 +195,19 @@ it.live("goes on with the other runs when one cannot be launched", () =>
   }).pipe(Effect.scoped),
 );
 
+const files: FilePoint = { folder: "/runs/run-1", ref: "before the tests" };
+const atWork: RunEvent = {
+  type: "stepStarted",
+  stepId: "tests",
+  round: 1,
+  chatId: null,
+  brief: null,
+  filesBefore: files,
+};
+
 it.live.each([
   { name: "ended at its pause", unseen: [], isEnded: true },
-  { name: "ended at work not heard of", unseen: [started("tests")], isEnded: true },
+  { name: "ended at work not heard of", unseen: [atWork], isEnded: true },
   {
     name: "still at a pause not heard of",
     unseen: [paused("youStopped", "tests")],
@@ -223,9 +235,19 @@ it.live.each([
         yield* pushAll(place, runId, unseen);
         if (isEnded) yield* server.endRun({ runId });
         Object.assign(place.runs, { start });
+        const { create } = place.folders;
+        const taken = yield* Deferred.make<unknown>();
+        Object.assign(place.folders, {
+          create: (how: NewRunFolder) =>
+            Effect.andThen(Deferred.succeed(taken, how.from), create(how)),
+        });
         const from = { runId, stepId: "review", kind: "branch", note: "", by: null } as const;
         const second = yield* server.branchFrom(from);
         expect(second.runId).not.toBe(runId);
+        // What the unknown step did to the files is not in them.
+        const filesTaken = yield* Deferred.await(taken);
+        if (unseen.includes(atWork)) expect(filesTaken).toEqual(files);
+        else expect(filesTaken).not.toEqual(files);
       }),
     );
   }).pipe(Effect.scoped),

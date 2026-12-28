@@ -140,7 +140,7 @@ const unmark = Effect.fnUntraced(
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
   const { workId, folder, seen } = run;
-  yield* untilRead(workId);
+  yield* untilRead(workId, runId);
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
     yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
@@ -209,7 +209,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (toMergeOf(path).state !== input.seen) return { result: "notSeen" } as const;
     return yield* live.whileMerging(run)(bringOver(path, folder));
   });
-  const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
+  const result: MergeResult = yield* (yield* Following).oneByOne(workId, input.runId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click
   // tries it again, and until then `continueRun` refuses.
   if (result.result === "merged") {

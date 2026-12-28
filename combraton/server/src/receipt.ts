@@ -147,11 +147,14 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
 const keep = Effect.fn("keep")(function* (
   found: Pick<Look, "run" | "events">,
   receipt: Receipt | null,
+  isFirst = false,
 ) {
   const { runId, workId, seen } = found.run;
   yield* (yield* Store).changeRun(runId, (run) => {
     // It may have gone on since somebody looked.
     if (run.mergedAt !== null || run.eventsSeen !== found.run.eventsSeen) return run;
+    // Whoever kept one meanwhile has looked later.
+    if (isFirst && run.receipt !== null) return run;
     const changed = { ...run, receipt, seen: { ...run.seen, now: seen.now } };
     return { ...changed, view: runView(changed, found.events) };
   });
@@ -189,7 +192,7 @@ export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, f
 export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
   const { receipt: made, ...found } = yield* makeReceipt(yield* (yield* Store).run(runId));
   yield* keepNotes(runId, found.events);
-  yield* keep(found, made);
+  yield* keep(found, made, true);
   return made;
 });
 

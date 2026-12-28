@@ -10,6 +10,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
@@ -56,10 +57,12 @@ export class Following extends Context.Service<
     readonly carryOn: (runId: string) => Effect.Effect<void, CallError>;
     /**
      * One decision about a piece of work after the other, so that two clicks do not both count. None
-     * is made while the log of a changed run is not read: after a short time it is refused.
+     * is made while the log of a changed run is not read: after a short time it is refused. With a
+     * `runId`, the decision needs only that run.
      */
     readonly oneByOne: (
       workId: string,
+      runId?: string,
     ) => <A, E, R>(work: Effect.Effect<A, E, R>) => Effect.Effect<A, E | CallError, R>;
     /** The same row for "Continue" and "End the run", the ways out when that log cannot be read. */
     readonly evenUnread: OneByOne;
@@ -178,9 +181,22 @@ const changeWith = (
 /** A run that the server ends itself. Of one whose log is not read, the pages have seen nothing. */
 const endedByServer = (run: RunRecord, endedAt: string, isUnread: boolean): RunRecord => {
   const { goingOn: _goingOn, ...seen } = run.seen;
-  const ended = { ...run, seen, trouble: null, endedAt };
+  // One from an earlier end says less. What a merge took stands for good.
+  const receipt = run.mergedAt === null ? null : run.receipt;
+  const ended = { ...run, seen, trouble: null, endedAt, receipt };
   return isUnread ? { ...ended, eventsSeen: 0, seen: { ...seen, endedUnread: true } } : ended;
 };
+
+/** `Following.end`, with what follows the runs now. The receipt is made in `background`. */
+const endWith = (fibers: FiberMap.FiberMap<string>, known: Known, background: Scope.Scope) =>
+  Effect.fn("Following.end")(function* (runId: string, isUnread = false) {
+    yield* FiberMap.remove(fibers, runId);
+    const endedAt = DateTime.formatIso(yield* DateTime.now);
+    yield* remake(known, runId, (run) => endedByServer(run, endedAt, isUnread));
+    known.delete(runId);
+    // Its folder may not answer. Who needs the receipt before makes it.
+    yield* Effect.forkIn(makeReceipt(runId), background);
+  });
 
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
@@ -203,13 +219,7 @@ const make = Effect.gen(function* () {
     if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId, true);
   });
   const change = flow(changeWith(fibers, launch), here);
-  const end = Effect.fn("Following.end")(function* (runId: string, isUnread = false) {
-    yield* FiberMap.remove(fibers, runId);
-    const endedAt = DateTime.formatIso(yield* DateTime.now);
-    yield* remake(known, runId, (run) => endedByServer(run, endedAt, isUnread));
-    yield* keepReceipt(runId);
-    known.delete(runId);
-  }, here);
+  const end = flow(endWith(fibers, known, yield* Effect.scope), here);
 
   const all = yield* store.runs;
   // In the background, so that a run whose events cannot be read never holds up the start.
@@ -228,8 +238,8 @@ const make = Effect.gen(function* () {
     carryOn,
     end,
     evenUnread: inTurn,
-    oneByOne: (workId) => (work) =>
-      inTurn(workId)(Effect.andThen(untilRead(workId).pipe(here), work)),
+    oneByOne: (workId, runId) => (work) =>
+      inTurn(workId)(Effect.andThen(untilRead(workId, runId).pipe(here), work)),
   });
 });
 

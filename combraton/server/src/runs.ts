@@ -253,7 +253,7 @@ export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId
   const end = Effect.gen(function* () {
     const { seen, trouble } = yield* store.run(runId);
     if (seen.goingOn && trouble !== null) return yield* endUnread(runId);
-    yield* untilRead(workId);
+    yield* untilRead(workId, runId);
     const run = yield* store.run(runId);
     if (run.endedAt !== null) return;
     // Before its folder is ready, the runner has never heard of a run.

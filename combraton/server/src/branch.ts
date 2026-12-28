@@ -15,7 +15,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { branchPoint, isPassed } from "./branch-point.ts";
+import { branchPoint, isPassed, startsIn } from "./branch-point.ts";
 import { chatsToCopy } from "./chats-to-copy.ts";
 import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
@@ -226,8 +226,11 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     // starts, and the saved run does not hear of one at all when it was ended in a trouble.
     const now = yield* readLog(input.runId).pipe(Effect.catchTags({ RunnerError: fromRunner }));
     const isOver = now.slice(-1).some(isLast);
-    const hasStarted = now.slice(first.run.eventsSeen).some(isStart);
-    return hasStarted && !isOver ? null : { first, files: saved, kept, saidBefore };
+    const unseen = now.slice(first.run.eventsSeen);
+    if (unseen.some(isStart) && !isOver) return null;
+    const next = startsIn(unseen).find((start) => start.files !== null);
+    // What a step did that the server never heard of is not in the files from before its start.
+    return { first, files: next?.files ?? saved, kept, saidBefore };
   });
   const found = yield* look.pipe(
     Effect.repeat({ while: (place) => place === null, times: 50, schedule: WAIT }),
