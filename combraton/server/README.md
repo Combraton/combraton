@@ -293,10 +293,9 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
   one that writes a template from words. Their copies of the project stay on the disk.
-- **When the server is killed hard or crashes, nothing stops its agents**, because each has a process group of its own. One that
-  reads its input, or writes to the server, ends by itself then. A command that it had started can go on in the folder of
-  the run, beside the agent that begins the step anew after the next start. An orderly end of the app stops every agent, but
-  no command that has left the group of its agent.
+- **When the server is killed hard or crashes, work of an agent can go on unseen**, beside the agent that begins the step anew
+  after the next start. Claude Code has a watcher that stops it then. The others have none on a Mac: they end when they notice
+  that nobody reads them. No watcher stops a command that an agent has started in a process group of its own.
 - `describeTemplate` draws a template from words only. It cannot change one that is there.
 - It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
   drawing without a question.
