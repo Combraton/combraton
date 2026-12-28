@@ -268,8 +268,8 @@ it.each([
   );
   await page.getByRole("button", { name: "Pick the model" }).click();
 
-  const draft = useComposerDraftStore
-    .getState()
-    .getComposerDraft(scopeThreadRef(environmentId, thread.id));
-  expect(draft?.modelSelectionByProvider[codex]).toEqual(luna(effort));
+  await vi.waitFor(() => expect(setModelSelection).toHaveBeenCalledTimes(1));
+  expect(setModelSelection.mock.calls[0]?.[0]).toMatchObject({
+    input: { threadId: thread.id, modelSelection: luna(effort) },
+  });
 });
