@@ -96,6 +96,15 @@ reasons and the limits are in `combraton/docs/decisions.md`. One more limit: a f
 accent that was committed in the other of its two spellings (an old repository with
 `core.precomposeunicode` off) shows twice after a change, and the merge calls it a clash.
 
+`folderCompare.ts` compares two saved points, or one with the files as they are now, for the list of changed files. It works with an
+index of its own, so it never gets in the way of an agent that uses git there.
+
+## Showing a file in an editor
+
+`programs.ts` hands a place to upstream's `ExternalLauncher`. `@combraton/server` has checked the place before. It always hands over a position, also
+an empty one, because without it a file name that ends in `:12` is taken for a line. In the Finder a file or folder is only pointed at (`open -R`): without that,
+macOS would start a folder whose name ends in `.app`. Only a person may ask for it, see `onlyAPerson.ts`.
+
 Beside the folder of a run are two small files. `merge.json` is there only during a merge or a restore,
 so that a start after a crash can undo it or clear up. `merged.json` names the last merge that went
 through, for when the app ended before it could tell anybody.

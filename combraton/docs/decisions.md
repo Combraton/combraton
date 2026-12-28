@@ -173,3 +173,11 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **Ultracode is named like "fast", and only a default can switch it on.** It lets one agent start many others, so a step can cost many times more. It comes along when a step takes the person's default model without naming it. A step that names its model gets only the effort of that default. The settings say so below the agent while it is on. An old app saved it as an effort, which means Extra High with Ultracode.
 - **When another model did the work, that one is named.** An organization may not allow the newest model yet, or it was too busy, and Claude Code then takes another. Its answers say which. That is known only at the end of a step (`workedWith`), so while it works the card still names the model that was asked for.
 - **A list never turns a level into another one.** Sonnet 4.6 with "Max" was started with high, and Opus 4.5 offered a "Max" that it does not have. A test compares each level that we offer with Anthropic's page, and with what Claude Code is started with.
+
+## 29 December 2026: the files of a run while it works
+
+- **Names first, lines when asked.** One call gives the names of all changed files, and another the lines of one. With 1,000 files, all lines at once are 2 MB for each look, the names 150 KB.
+- **Nothing new is saved.** Which step changed a file is worked out from the points that the run saves anyway. Where those are missing, in old runs, the answer is "step not known" and never a guess.
+- **What changes after the last step counts to that step**, until another one starts. A person who edits one of its files in the copy of the run sees those lines there too. The app cannot tell who wrote them.
+- **The server opens a file by the run and its name, not by a path from the page.** Upstream's call for editors takes any path. Ours follows links first and stays in the folder of the run or the project, and only a person may ask.
+- **The Finder points at a folder and does not open it.** On a Mac, opening a folder with the name of an app would start it.
