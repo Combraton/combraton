@@ -21,6 +21,7 @@ import {
   formatPairingCredentialList,
   formatSessionList,
 } from "../cliAuthFormat.ts";
+import { refuseInsideServerOf } from "../combraton/noKeyInside.ts";
 import * as ServerConfig from "../config.ts";
 import { authScopesFlag } from "./authScopes.ts";
 import {
@@ -36,10 +37,13 @@ const runWithEnvironmentAuth = Effect.fn("auth.runWithEnvironmentAuth")(function
   run: (environmentAuth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E, R>,
   options?: {
     readonly quietLogs?: boolean;
+    /** The command prints a key, so a program that the server started does not get it. */
+    readonly givesKey?: boolean;
   },
 ) {
   const logLevel = yield* GlobalFlag.LogLevel;
   const config = yield* resolveCliAuthConfig(flags, logLevel, options);
+  if (options?.givesKey) yield* refuseInsideServerOf(config.serverRuntimeStatePath);
   const minimumLogLevel = options?.quietLogs ? "Error" : config.logLevel;
   return yield* Effect.gen(function* () {
     const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -77,6 +81,13 @@ const labelFlag = Flag.String("label").pipe(
 );
 
 const subjectFlag = Flag.String("subject").pipe(
+  Flag.withSchema(
+    Schema.String.check(
+      Schema.makeFilter((subject) => !EnvironmentAuth.isOfAPerson(subject), {
+        expected: "a name that the app does not use for a person who signs in",
+      }),
+    ),
+  ),
   Flag.withDescription("Optional session subject."),
   Flag.optional,
 );
@@ -128,6 +139,7 @@ const pairingCreateCommand = Command.make("create", {
         }),
       {
         quietLogs: flags.json,
+        givesKey: true,
       },
     ),
   ),
@@ -298,7 +310,9 @@ const sessionIssueCommand = Command.make("issue", {
   tokenOnly: tokenOnlyFlag,
   json: jsonFlag,
 }).pipe(
-  Command.withDescription("Issue a scoped bearer access token for headless or remote clients."),
+  Command.withDescription(
+    "Issue a scoped bearer access token for headless or remote clients. It cannot do what only a person decides, such as a merge.",
+  ),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(
       flags,
@@ -319,6 +333,7 @@ const sessionIssueCommand = Command.make("issue", {
         }),
       {
         quietLogs: flags.json || flags.tokenOnly,
+        givesKey: true,
       },
     ),
   ),

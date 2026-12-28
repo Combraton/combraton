@@ -34,6 +34,9 @@ export const inChat = (project: string, instanceId: string) =>
 /** A chat that Combraton itself began, for a drawing or a step. */
 export const ownChat = (project: string, instanceId: string) =>
   ThreadId.make(`drawing:${inChat(project, instanceId)}`);
+/** The copy of such a chat, in which a second path goes on. */
+export const copiedChat = (project: string, instanceId: string) =>
+  ThreadId.make(`drawing-copy:${inChat(project, instanceId)}`);
 const agentIn = (chat: ThreadId) => ProviderInstanceId.make(chat.split("/")[1] ?? "");
 /** The chat that calls when a test names no other one. */
 export const codex = inChat("project-1", "codex");
@@ -57,7 +60,7 @@ const shellOf = (id: ThreadId): OrchestrationV2ThreadShell | null =>
     ? null
     : {
         ...liveThreadShell(id),
-        projectId: ProjectId.make(id.replace("drawing:", "").split("/")[0] ?? ""),
+        projectId: ProjectId.make(id.replace(/^drawing(-copy)?:/, "").split("/")[0] ?? ""),
         providerInstanceId: agentIn(id),
       };
 

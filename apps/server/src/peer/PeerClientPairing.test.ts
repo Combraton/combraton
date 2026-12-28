@@ -71,8 +71,8 @@ const makeLaptop = Effect.gen(function* () {
     settings: Context.get(linking, ServerSettings.ServerSettingsService),
     pairing: Context.get(pairing, PeerClientPairing.PeerClientPairing),
     /** A client paired with the laptop, such as a phone. */
-    client: (scopes: ReadonlyArray<AuthEnvironmentScope>) =>
-      auth.issueSession({ scopes, label: "Phone" }),
+    client: (scopes: ReadonlyArray<AuthEnvironmentScope>, subject = "one-time-token") =>
+      auth.issueSession({ scopes, label: "Phone", subject }),
   };
 });
 
@@ -248,6 +248,52 @@ it.effect("a linked environment from before link pairing is never asked for one"
         ),
       ).toMatchObject({ type: "unsupported", reason: "version" });
       expect(yield* Ref.get(b.bearers)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect.each([
+  { subject: "one-time-token", there: "one-time-token" },
+  { subject: "desktop-bootstrap", there: "one-time-token" },
+  { subject: "cli-issued-session", there: "cli-issued-pairing" },
+  { subject: "cli-issued-pairing", there: "cli-issued-pairing" },
+])("what a session of $subject pairs over a link is $there there", ({ subject, there }) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveBox();
+      const a = yield* makeLaptop;
+      yield* linkTo(a.links, b, "full-access");
+      const client = yield* a.client(AuthStandardClientScopes, subject);
+      const result = yield* a.pairing.request({ environmentId: box.environmentId }, client);
+      if (result.type !== "credential") return yield* Effect.die(result);
+      yield* b.auth.exchangeBootstrapCredentialForAccessToken(
+        result.credential,
+        undefined,
+        metadata,
+      );
+      const paired = (yield* b.auth.listSessions()).filter(
+        ({ client: { label } }) => label === "Phone · via Laptop",
+      );
+      expect(paired.map((session) => session.subject)).toEqual([there]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("a program gets no code to link with from a linked environment, and a person does", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveBox();
+      const a = yield* makeLaptop;
+      yield* linkTo(a.links, b, "full-access");
+      const wish = { environmentId: box.environmentId, access: "full-access" } as const;
+
+      const program = yield* a.client(AuthStandardClientScopes, "cli-issued-session");
+      const refused = yield* Effect.flip(a.pairing.requestForLink(wish, program));
+      expect(refused.message).toContain("Only a person can make a code that links computers");
+      expect(yield* Ref.get(b.bearers)).toEqual([]);
+
+      const person = yield* a.client(AuthStandardClientScopes);
+      expect(yield* a.pairing.requestForLink(wish, person)).toMatchObject({ type: "credential" });
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

@@ -238,6 +238,8 @@ export const PeerLinkClientPairingRequest = Schema.Struct({
    * credential is then a link pairing code at this access, and `scopes` is not used.
    */
   link: Schema.optionalKey(Schema.Struct({ access: AuthMcpClientAccess })),
+  /** Set when a program's key asked and not a person. Then the client is a program's here too. */
+  byProgram: Schema.optionalKey(Schema.Boolean),
 });
 export type PeerLinkClientPairingRequest = typeof PeerLinkClientPairingRequest.Type;
 
