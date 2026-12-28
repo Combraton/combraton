@@ -61,6 +61,12 @@ function useCorner(parts: Parts) {
 // Shorter than this, an arrow to the empty ground was a hand that slipped.
 const shortest = 40;
 
+/**
+ * A card by itself or the button that opens it. What else stands inside a card, such as its answers
+ * and a note, has its own use for a press and for the keys, and moves no card.
+ */
+export const cardItself = "[data-step], [data-step] > button:not([data-port])";
+
 type Pressed = { readonly kind: "card" | "arrow"; readonly id: string };
 
 function findPressed({ target, pointerType }: PointerEvent<HTMLElement>): Pressed | null {
@@ -68,10 +74,8 @@ function findPressed({ target, pointerType }: PointerEvent<HTMLElement>): Presse
   const id = at.closest<HTMLElement>("[data-step]")?.dataset.step;
   if (id === undefined) return null;
   if (at.closest("[data-port]")) return { kind: "arrow", id };
-  // What stands inside a card, such as its answers and a note, has its own use for a press.
-  const isCard = at.matches("[data-step], [data-step] > button");
   // A finger moves the ground.
-  return pointerType === "touch" || !isCard ? null : { kind: "card", id };
+  return pointerType === "touch" || !at.matches(cardItself) ? null : { kind: "card", id };
 }
 
 interface Heard {

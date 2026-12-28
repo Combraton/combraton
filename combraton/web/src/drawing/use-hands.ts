@@ -8,7 +8,14 @@ import { type Place, withAdded } from "./moved.ts";
 import { moveKey } from "./move-keys.ts";
 import { movedWords } from "./moved-words.ts";
 import { airApart } from "./places.ts";
-import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
+import {
+  cardItself,
+  cardUnder,
+  type NewArrow,
+  ownPoint,
+  type Parts,
+  useDragging,
+} from "./use-dragging.ts";
 import { useGiveUp } from "./use-give-up.ts";
 import { cornerOf } from "./use-moved.ts";
 
@@ -115,19 +122,20 @@ const puttingDown =
     return place ? { place, aside: { x: lies.left - left, y: lies.top - top } } : null;
   };
 
-// Hears when Alt is let go, or when the window loses the keys.
-function useAltUp(isHeld: boolean, onUp: () => void) {
-  const letGo = useEffectEvent(onUp);
+// Everything with which the keys let go of a card: Alt comes up, the window loses the keys, or the
+// person goes on somewhere else, such as to another card or to the other path.
+const lettingGo = ["keyup", "blur", "pointerdown", "focusin"];
+
+function useKeysLetGo(isHeld: boolean, onLetGo: () => void) {
+  const hear = useEffectEvent((event: Event) => {
+    if (event instanceof KeyboardEvent && event.key !== "Alt") return;
+    if (event.type !== "blur" || event.target === window) onLetGo();
+  });
   useEffect(() => {
     if (!isHeld) return undefined;
     const ends = new AbortController();
     const listen = { capture: true, signal: ends.signal };
-    window.addEventListener("keyup", ({ key }) => (key === "Alt" ? letGo() : undefined), listen);
-    window.addEventListener(
-      "blur",
-      ({ target }) => (target === window ? letGo() : undefined),
-      listen,
-    );
+    for (const kind of lettingGo) window.addEventListener(kind, (event) => hear(event), listen);
     return () => ends.abort();
   }, [isHeld]);
 }
@@ -155,11 +163,10 @@ function useMovingByKeys(
     setHeldId(null);
     moved.putBack();
   }
-  useAltUp(heldId !== null, putDown);
+  useKeysLetGo(heldId !== null, putDown);
   const moveBy = (stepId: string, by: Point) => {
     const box = layout.cards.get(stepId);
     if (!box || !canMove) return;
-    if (heldId !== stepId) putDown();
     const { x, y } = cornerOf(box, layout.origin);
     const place = moved.drag(stepId, { x: x + by.x, y: y + by.y });
     setHeldId(stepId);
@@ -188,7 +195,7 @@ export function useHands(
 
   const onKeyDown = (event: KeyboardEvent) => {
     const target = event.target as Element;
-    if (event.defaultPrevented || target.matches("input, textarea, select")) return;
+    if (event.defaultPrevented || !target.matches(cardItself)) return;
     const card = target.closest<HTMLElement>("[data-step]")?.dataset.step;
     const by = moveKey(event);
     if (by !== null && card !== undefined) moveBy(card, by);

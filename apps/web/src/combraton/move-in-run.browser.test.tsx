@@ -15,35 +15,15 @@ import {
   keptSteps,
   middleOf,
   opener,
-  pointerOn,
   showAgain,
   showDrawing,
   showMoved,
 } from "./drawnExample";
+import { boxOf, dragTo, hides, holdAt, kept } from "./handOnCards";
 import { aMoment, liveExample } from "./liveExample";
 
 const isOpen = () => document.querySelector("aside") !== null;
 const button = (name: string | RegExp) => page.getByRole("button", { name });
-const kept = () => JSON.parse(localStorage.getItem("combraton.moved-cards") ?? "[]");
-const boxOf = (stepId: string) => card(stepId).getBoundingClientRect();
-const hides = (one: string, other: string) => {
-  const [a, b] = [boxOf(one), boxOf(other)];
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-};
-
-async function dragTo(stepId: string, x: number, y: number) {
-  await userEvent.dragAndDrop(opener(stepId), ground(), { targetPosition: { x, y } });
-}
-
-// Takes hold of a card and brings its corner to a point of the screen, without letting go.
-async function holdAt(stepId: string, x: number, y: number) {
-  const { left, top } = boxOf(stepId);
-  const send = pointerOn(opener(stepId));
-  await send("pointerdown", left + 20, top + 20);
-  await send("pointermove", left + 40, top + 40);
-  await send("pointermove", x + 20, y + 20);
-  return { letGo: () => send("pointerup", x + 20, y + 20) };
-}
 
 const away = (stepId: string, x: number, y: number) =>
   Math.hypot(boxOf(stepId).left - x, boxOf(stepId).top - y);

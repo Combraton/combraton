@@ -51,10 +51,10 @@ export function stepsOfNow({ steps, requests }: Pick<RunView, "steps" | "request
     requests.map(({ stepId }, index) => [stepId, index] as const).toReversed(),
   );
   const turnOf = ({ stepId }: StepView) => inTurn.get(stepId) ?? requests.length;
-  const isAsking = (step: StepView) => step.state === "needsYou" || inTurn.has(step.stepId);
+  const isAsking = ({ state }: StepView) => state === "needsYou";
   return {
     asks: steps.filter(isAsking).toSorted((one, other) => turnOf(one) - turnOf(other)),
-    works: steps.filter((step) => step.state === "working" && !isAsking(step)),
+    works: steps.filter(({ state }) => state === "working"),
     ended: steps.filter((step) => step.state !== "working" && !isAsking(step)),
   };
 }
