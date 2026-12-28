@@ -130,10 +130,12 @@ model.
   the digest, so an approval is for the named files and not for everything the push executes.
 - **Peer-link client pairing.** Only a full-access peer link may mint a one-time client pairing on
   the linked environment. The linking side says with `byProgram` when no person asked, and the new session
-  is then a program's, which cannot do what only a person decides. The linked side enforces the access itself, and the operation stays a human-triggered RPC/HTTP route rather
+  is then a program's, which cannot do what only a person decides. The same holds for every pairing over a
+  link that signed in with a program's code: the link's token carries the signed claim `prg`. The linked
+  side enforces the access itself, and the operation stays a human-triggered RPC/HTTP route rather
   than an MCP tool. The same route mints a code that links another environment at a chosen access
-  level. The linking side's RPC requires the caller to hold that level's scopes and to be a person's session,
-  and so do the route for pairing codes and the approval of a link without a code.
+  level, but not over a program's link. The linking side's RPC requires the caller to hold that level's
+  scopes and to be a person's session, and so do the route for pairing codes and the approval of a link without a code.
 
 ### Desktop frontend selection
 

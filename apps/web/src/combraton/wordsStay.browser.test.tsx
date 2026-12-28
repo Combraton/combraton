@@ -1,8 +1,13 @@
 // A pasted secret keeps the words of a new chat on their computer. The person hears it before they
 // choose a folder on another one, and once more when the words did stay behind.
-import { scopeProjectRef } from "@combraton-base/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@combraton-base/client-runtime/environment";
 import { pastedSecretReference } from "@combraton-base/client-runtime/secret-request";
 import { EnvironmentId, ProjectId } from "@combraton-base/contracts";
+import { RouterContextProvider } from "@tanstack/react-router";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -14,6 +19,7 @@ import type { FakeDriver } from "../../test/fakeEnvironment";
 import { ENVIRONMENT_ID, threadWithHistory } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
+import { changeBox } from "./startBoxes";
 import { addressOf, wholeApp } from "./wholeAppExample";
 import { WorkflowStartFolder } from "./WorkflowStartFolder";
 
@@ -41,9 +47,20 @@ async function folders(computer: EnvironmentId, words: string) {
     threads: [threadWithHistory("plain", 3)],
     extraProjects: [garden],
   });
-  const list = await render(<WorkflowStartFolder draftId={draftId} />);
+  const list = await render(
+    <RouterContextProvider router={app.router}>
+      <WorkflowStartFolder draftId={draftId} />
+    </RouterContextProvider>,
+  );
   await expect.element(page.getByRole("button", { name: /^garden/ })).toBeVisible();
+  const { threadId } = useComposerDraftStore.getState().getDraftSession(draftId)!;
+  const box = scopedThreadKey(scopeThreadRef(computer, threadId));
+  changeBox(box, { kind: "workflow" });
   return {
+    draftId,
+    address: () => app.router.state.location.pathname,
+    // What the app reads again after a restart, and at Send.
+    isWorkflow: () => localStorage.getItem(`combraton.start ${box}`) !== null,
     projectOf: () => useComposerDraftStore.getState().getDraftSession(draftId)?.projectId,
     words: () => useComposerDraftStore.getState().getComposerDraft(draftId)?.prompt,
     [Symbol.asyncDispose]: async () => {
@@ -58,9 +75,9 @@ const says = (sentence: string) => page.getByText(sentence, { exact: true });
 const along = "A workflow needs a project. What you wrote comes along.";
 const stays =
   "A workflow needs a project. What you wrote has a pasted secret in it, so it does not go to another computer.";
-const stayed = "What you wrote stays in the chat before";
+const stayed = "What you wrote is still in your other new chat";
 
-it("says before the choice that words with a secret do not go to another computer", async () => {
+it("says before the choice that words with a secret do not go to another computer, and leads back to them", async () => {
   await using chat = await folders(far, `Use ${secret}`);
   await expect.element(says(stays)).toBeVisible();
   await expect.element(says(along)).not.toBeInTheDocument();
@@ -68,6 +85,14 @@ it("says before the choice that words with a secret do not go to another compute
   await expect.element(says(stayed)).toBeVisible();
   expect(chat.projectOf()).toBe("scratch");
   expect(chat.words()).toBe(`Use ${secret}`);
+  // Both are to start a workflow: Send in the old one gives nothing to one agent.
+  const chosen = page.getByRole("button", { name: "Workflow", exact: true, pressed: true });
+  await expect.element(chosen).toBeVisible();
+  expect(chat.isWorkflow()).toBe(true);
+  expect(chat.address()).not.toContain(chat.draftId);
+  await page.getByRole("button", { name: "Open it", exact: true }).click();
+  await expect.poll(chat.address).toBe(`/draft/${chat.draftId}`);
+  await expect.element(says(stayed)).not.toBeInTheDocument();
 });
 
 it.each([

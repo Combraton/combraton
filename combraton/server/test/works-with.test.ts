@@ -29,6 +29,17 @@ describe("what the agent of a step works with", () => {
     expect(build(begins, ended("build"))?.worksWith).toEqual(worksWith);
   });
 
+  it("names the model that really worked, once its program has said so", () => {
+    const other = ended("build", { workedWith: "claude-opus-5-5" });
+    const now = { ...worksWith, model: "claude-opus-5-5" };
+    expect(build(begins, other)?.worksWith).toEqual(now);
+    expect(
+      build(begins, ended("build", { outcome: "failed", workedWith: "claude-opus-5-5" })),
+    ).toMatchObject({ state: "failed", worksWith: now });
+    // While nobody knew what it was asked for, its program can still say what it took.
+    expect(build(started("build"), other)?.worksWith).toEqual({ model: "claude-opus-5-5" });
+  });
+
   it("is that of the last start, and forgotten when that one does not say it", () => {
     const now = { model: "claude-opus-5-5" };
     expect(build(begins, { ...again, worksWith: now })?.worksWith).toEqual(now);

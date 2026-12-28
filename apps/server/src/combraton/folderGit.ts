@@ -195,21 +195,51 @@ const isNotFound = ({ cause }: RunnerError) =>
   cause.cause instanceof PlatformError.PlatformError &&
   cause.cause.reason._tag === "NotFound";
 
+const isDenied = ({ reason }: PlatformError.PlatformError) => reason._tag === "PermissionDenied";
+
+const folderClosed = Effect.fnUntraced(function* (folder: string) {
+  const help =
+    (yield* HostProcess.Platform) === "darwin"
+      ? "Allow it in System Settings, under Privacy & Security, Files and Folders."
+      : "Give your account the right to read it.";
+  return yield* failed(`Combraton has no right to open this folder: ${folder}. ${help}`);
+});
+
+/** Fails where the app may not look into a folder. Then what git says of it is not the reason. */
+const refuseClosed = Effect.fnUntraced(function* (folder: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const isClosed = yield* fs.readDirectory(folder).pipe(
+    Effect.as(false),
+    Effect.catch((error) => Effect.succeed(isDenied(error))),
+    // A slow drive is not a closed one.
+    Effect.timeoutOrElse({ duration: "1 second", orElse: () => Effect.succeed(false) }),
+  );
+  if (isClosed) return yield* folderClosed(folder);
+});
+
 /** Finds the repository of a folder, or gives the reason git has for not finding one. */
 export const findPlace = Effect.fn("combraton.folders.findPlace")(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const isThere = yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false));
+  const isThere = yield* fs
+    .exists(folder)
+    .pipe(
+      Effect.catch((error) => (isDenied(error) ? folderClosed(folder) : Effect.succeed(false))),
+    );
   if (!isThere) return yield* folderMissing(folder);
   const where = ["--show-toplevel", "--show-prefix", "--absolute-git-dir"];
   const args = ["rev-parse", "--path-format=absolute", ...where, "--git-path", "objects"];
   const { exitCode, stdout, stderr } = yield* askGit({ cwd: folder, args }).pipe(
+    Effect.tapError(() => refuseClosed(folder)),
     Effect.mapError((error) => (isNotFound(error) ? gitMissing(error.cause) : error)),
   );
   const [top = "", prefix = "", gitDir = "", objects = ""] = stdout.split("\n");
   // A Mac without git has a program of that name, which only says so.
   if (exitCode !== 0 && /^(xcode-select|xcrun): /m.test(stderr)) return yield* gitMissing(stderr);
-  if (exitCode !== 0) return { reason: stderr };
+  if (exitCode !== 0) {
+    yield* refuseClosed(folder);
+    return { reason: stderr };
+  }
   // On Windows git writes `C:/a`, and every other part of the app `C:\a`.
   return { top: path.normalize(top), prefix, gitDir, objects };
 });

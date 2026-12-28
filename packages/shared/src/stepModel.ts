@@ -9,6 +9,7 @@ import {
 } from "@combraton-base/contracts";
 
 import type { LegacyProjectSettingsFields } from "./projectSettings.ts";
+import { getProviderOptionDescriptors, withLegacyUltracodeEffort } from "./model.ts";
 import { usualModel } from "./usualModel.ts";
 
 type Select = Extract<ProviderOptionDescriptor, { type: "select" }>;
@@ -48,8 +49,11 @@ const optionIdOf = (provider: ServerProvider, option: Select | undefined): strin
 
 /** The effort that a choice of a model names, if it does. */
 function effortIn(provider: ServerProvider, { model, options = [] }: ModelSelection) {
-  const id = optionIdOf(provider, optionOf(provider.models.find(({ slug }) => slug === model)));
-  const value = options.find((one) => one.id === id)?.value;
+  const listed = provider.models.find(({ slug }) => slug === model);
+  const id = optionIdOf(provider, optionOf(listed));
+  // Ultracode was a level once, and an app from then saved it as one. It means Extra High.
+  const now = withLegacyUltracodeEffort(listed?.capabilities?.optionDescriptors, options);
+  const value = now.find((one) => one.id === id)?.value;
   return typeof value === "string" ? value : undefined;
 }
 
@@ -107,20 +111,37 @@ function isFast({ models }: ServerProvider, { model, options = [] }: ModelSelect
   });
 }
 
+// The switch of Claude Code with which one agent starts many others. Not every model has it.
+const isUltracode = ({ models }: ServerProvider, { model, options }: ModelSelection): boolean => {
+  const caps = models.find(({ slug }) => slug === model)?.capabilities;
+  return (
+    caps != null &&
+    getProviderOptionDescriptors({ caps, selections: options }).some(
+      ({ id, currentValue }) => id === "ultracode" && currentValue === true,
+    )
+  );
+};
+
 /**
- * What an agent really gets of a choice: the model, and the effort and "fast" only when they are sent.
+ * What an agent really gets of a choice: the model, and the effort, "fast" and Ultracode only when sent.
  * The page names nothing else. No model is named while Antigravity chooses it itself.
  */
 export function worksWithOf(
   provider: ServerProvider,
   choice: ModelSelection,
-): { readonly model?: string; readonly effort?: string; readonly fast?: true } {
+): {
+  readonly model?: string;
+  readonly effort?: string;
+  readonly fast?: true;
+  readonly ultracode?: true;
+} {
   const { model } = choice;
   const effort = effortIn(provider, choice);
   return {
     ...(model === ANTIGRAVITY_DEFAULT_MODEL ? {} : { model }),
     ...(effort !== undefined && isSent(provider, model, effort) ? { effort } : {}),
     ...(isFast(provider, choice) ? { fast: true } : {}),
+    ...(isUltracode(provider, choice) ? { ultracode: true } : {}),
   };
 }
 
