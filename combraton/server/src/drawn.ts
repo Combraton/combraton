@@ -66,13 +66,15 @@ export const withTrouble = (
     work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
 });
 
-/** Whether a step has the same agent and the same model in both drawings. */
+/** Whether a step has the same agent, model and effort in both drawings. */
 const hasSameStep = (one: Workflow | null, other: Workflow | null, stepId: string | null) => {
   const [before, after] = [one, other].map((workflow) =>
     workflow?.steps.find(({ id }) => id === stepId),
   );
   if (!before || !after || !("agent" in before) || !("agent" in after)) return false;
-  return before.agent === after.agent && before.model === after.model;
+  return (
+    before.agent === after.agent && before.model === after.model && before.effort === after.effort
+  );
 };
 
 /**

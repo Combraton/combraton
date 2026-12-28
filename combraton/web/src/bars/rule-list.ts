@@ -27,6 +27,7 @@ const sentences: Readonly<Record<RuleId, string>> = {
   17: "At most 3 steps stand side by side.",
   18: "Nothing is hidden: no signs that could hide something, and no command that is pushed out of sight.",
   19: "The model of a step belongs to its agent.",
+  20: "The effort of a step is one that its model offers.",
 };
 
 // Broken by a person's drawing, these are only worth a look.
@@ -66,9 +67,15 @@ export function resultsOf(problems: readonly Problem[]): {
   const models = result(19);
   const mustFixModel = models.problems.some(({ level }) => level === "mustFix");
   const found = models.problems.length > 0 ? [models] : [];
+  const efforts = result(20);
+  const foundEfforts = efforts.problems.length > 0 ? [efforts] : [];
   return {
     must: [...all.filter(({ number }) => !reading.has(number)), ...(mustFixModel ? found : [])],
-    look: [...all.filter(({ number }) => reading.has(number)), ...(mustFixModel ? [] : found)],
+    look: [
+      ...all.filter(({ number }) => reading.has(number)),
+      ...(mustFixModel ? [] : found),
+      ...foundEfforts,
+    ],
   };
 }
 

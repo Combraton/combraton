@@ -4,6 +4,8 @@ import * as Layer from "effect/Layer";
 
 import { ReadyAgents } from "../src/index.ts";
 
+const efforts = ["low", "high"].map((effort) => ({ effort, name: effort }));
+
 /** Says which agents are ready, and offers every model but the one that is gone. One belongs to Codex. */
 export const layerReadyOf = (agents: {
   readonly ready: readonly AgentId[];
@@ -14,7 +16,10 @@ export const layerReadyOf = (agents: {
     list: Effect.sync(() => agents.ready),
     modelsOf: Effect.fn("ReadyAgents.modelsOf")((agent) =>
       Effect.succeed({
-        models: [{ model: agent === "claude" ? "claude-haiku-5-5" : "gpt-6-luna", name: null }],
+        models: [
+          { model: agent === "claude" ? "claude-haiku-5-5" : "gpt-6-luna", name: null, efforts },
+          { model: "without-known-levels", name: null },
+        ],
         isWhole: true,
       }),
     ),

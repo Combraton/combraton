@@ -1,9 +1,10 @@
 import { describeLoopChanges, sendsBack } from "./change-loops.ts";
 import { doing, type Drawings, isOnlyOne, type Pair, type Said, say } from "./change-words.ts";
+import { effortName } from "./effort-name.ts";
 import { modelName } from "./model-name.ts";
 import { stepsBefore } from "./order.ts";
 import { agentNames, capital, quoted } from "./words.ts";
-import { type Step, type Workflow, givesUp } from "./workflow.ts";
+import { type AgentStep, type ReviewStep, type Step, type Workflow, givesUp } from "./workflow.ts";
 
 // Where a question stands: before the step that waits for it, or at the end.
 function whenAsked(step: Step, workflow: Workflow): string {
@@ -58,6 +59,22 @@ function added(step: Step, workflow: Workflow): Said {
   }
 }
 
+type Worked = AgentStep | ReviewStep;
+
+// "the model Claude Opus 5.6 and the effort High". An effort that only went with its model is not told.
+function newModel(old: Worked, step: Worked): string | null {
+  const said: string[] = [];
+  if (old.model !== step.model) {
+    const { model } = step;
+    said.push(model === undefined ? "its usual model" : `the model ${modelName(model)}`);
+  }
+  if (old.effort !== step.effort) {
+    if (step.effort !== undefined) said.push(`the effort ${effortName(step.effort)}`);
+    else if (said.length === 0) said.push("its usual effort");
+  }
+  return said.length === 0 ? null : said.join(" and ");
+}
+
 // What an agent does differently in the same step.
 function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly Said[] {
   if (old.kind !== "agent" && old.kind !== "review") return [];
@@ -72,10 +89,9 @@ function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly 
     const plain = isOnlyOne(old, before) && isOnlyOne(step, after) && old.files === step.files;
     const does = (plain ? doing(step, after).does : null) ?? `does ${name}`;
     said.push(say(60, `${agentNames[step.agent]} now ${does} instead of ${agentNames[old.agent]}`));
-  } else if (old.model !== step.model) {
-    const model =
-      step.model === undefined ? "its usual model" : `the model ${modelName(step.model)}`;
-    said.push(say(35, `${agentNames[step.agent]} now uses ${model} for ${name}`));
+  } else {
+    const uses = newModel(old, step);
+    if (uses !== null) said.push(say(35, `${agentNames[step.agent]} now uses ${uses} for ${name}`));
   }
   if (old.brief.trim() !== step.brief.trim()) {
     said.push(say(40, `${agentNames[step.agent]} now gets a different task in ${name}`));

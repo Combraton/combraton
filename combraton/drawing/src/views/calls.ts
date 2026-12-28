@@ -163,7 +163,8 @@ export const calls = {
     Schema.Struct({ places: Schema.Array(BranchPlace) }),
   ),
   /**
-   * `by` is who does the step of a "redo" this time, `null` the same agent and model as before.
+   * `by` is who does the step of a "redo" this time, `null` the same agent, model and effort as before.
+   * Without `effort` the model takes its usual one.
    * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
    */
   branchFrom: operate(
@@ -172,7 +173,9 @@ export const calls = {
       stepId: text,
       kind: BranchKind,
       note: text,
-      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+      by: Schema.NullOr(
+        Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
+      ),
       changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),

@@ -24,15 +24,17 @@ export const writtenAtStart = (work: Omit<Work, "written">, at: string): readonl
   ...answersIn(work, at),
 ];
 
-/** A drawing without who does each step. */
+/** A drawing without who does each step, and how hard they think. */
 const bare = ({ steps, ...rest }: Workflow) => ({
   ...rest,
-  steps: steps.map((step) => ("agent" in step ? { ...step, agent: null, model: null } : step)),
+  steps: steps.map((step) =>
+    "agent" in step ? { ...step, agent: null, model: null, effort: null } : step,
+  ),
 });
 
 // Another agent on a card takes nothing back, unless the person had asked for one.
 const namesAnAgent =
-  /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt|openai|anthropic|google|model)/iu;
+  /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt|openai|anthropic|google|model|effort)/iu;
 
 /**
  * The same after an edit by hand. An answer that is new is the latest that they wrote. With any other

@@ -1,6 +1,13 @@
 // Whether a drawing names a model that belongs to another agent than the one of its step. An agent that
 // draws can write that. The checker cannot know it: the lists of models change from day to day.
-import { AgentId, agentNames, modelName, type Problem, type Step } from "@combraton/drawing";
+import {
+  AgentId,
+  agentNames,
+  effortName,
+  modelName,
+  type Problem,
+  type Step,
+} from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
 import { cannotRun } from "./errors.ts";
@@ -45,12 +52,36 @@ export const stepsToDo = ({
   workflow?.steps.filter(({ id }) => id !== startedFromStep) ?? [];
 
 /**
- * The same as a hint for the page. It does not switch Run off: a page can be older than the lists of
- * models, and pressing Run looks at them again.
+ * Each step with an effort that its model does not offer, as a hint: it runs with the usual one. Nothing
+ * is said while the levels of the model are not known, or when the step takes the usual model.
+ */
+const effortHints = Effect.fn("effortHints")(function* (steps: readonly Step[]) {
+  const { modelsOf } = yield* ReadyAgents;
+  const hints = yield* Effect.forEach(steps, (step) =>
+    "agent" in step && step.model !== undefined && step.effort !== undefined
+      ? Effect.map(modelsOf(step.agent), ({ models }): readonly Problem[] => {
+          const { model, effort } = step;
+          const levels = models.find((one) => one.model === model)?.efforts;
+          if (!levels || levels.some((level) => level.effort === effort)) return [];
+          const name = modelName(model ?? "", models);
+          const text = `“${step.name}” has the effort “${effortName(effort ?? "")}”, and ${name} does not offer that one. It works with its usual effort.`;
+          return [{ rule: 20, level: "look", stepId: step.id, text }];
+        })
+      : Effect.succeed([]),
+  );
+  return hints.flat();
+});
+
+/**
+ * The same as a hint for the page, with the efforts that a model does not offer. It does not switch Run
+ * off: a page can be older than the lists of models, and pressing Run looks at them again.
  */
 export const modelHints = Effect.fn("modelHints")(function* (steps: readonly Step[]) {
   const wrong = yield* modelProblems(steps);
-  return wrong.map((one): Problem => ({ ...one, level: "look", text: `${one.text} ${CHOOSE}` }));
+  return [
+    ...wrong.map((one): Problem => ({ ...one, level: "look", text: `${one.text} ${CHOOSE}` })),
+    ...(yield* effortHints(steps)),
+  ];
 });
 
 /**

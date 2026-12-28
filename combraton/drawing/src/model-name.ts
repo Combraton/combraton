@@ -1,7 +1,12 @@
 import { capital } from "./words.ts";
 
 /** What the name of a model is looked up in: the list of its agent. `null` means that it has no name there. */
-export type NamedModels = readonly { readonly model: string; readonly name: string | null }[];
+export type NamedModels = readonly {
+  readonly model: string;
+  readonly name: string | null;
+  /** How hard it can think, the least first. Missing when nobody knows. */
+  readonly efforts?: readonly { readonly effort: string; readonly name: string }[];
+}[];
 
 const families = /^(?:claude|gpt|gemini|minimax|deepseek)-\w/i;
 // Who hosts the model, how much it reads at once, and the day it was made.

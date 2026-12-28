@@ -101,6 +101,24 @@ describe("describeChange", () => {
       after: changeStep(good, "build", { model: "claude-sonnet-5-6" }),
     },
     {
+      says: "Claude Code now uses the effort Extra High for “Build it”.",
+      after: changeStep(good, "build", { effort: "xhigh" }),
+    },
+    {
+      says: "Claude Code now uses the model Claude Sonnet 5.6 and the effort High for “Build it”.",
+      after: changeStep(good, "build", { model: "claude-sonnet-5-6", effort: "high" }),
+    },
+    {
+      says: "Claude Code now uses its usual effort for “Build it”.",
+      before: changeStep(good, "build", { effort: "high" }),
+      after: good,
+    },
+    {
+      says: "Claude Code now uses its usual model for “Build it”.",
+      before: changeStep(good, "build", { model: "claude-sonnet-5-6", effort: "high" }),
+      after: good,
+    },
+    {
       says: "Claude Code now gets a different task in “Build it”.",
       after: changeStep(good, "build", { brief: "Something else." }),
     },
