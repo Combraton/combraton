@@ -9,7 +9,7 @@ import {
   ProviderInstanceId,
   type ServerProvider,
 } from "@combraton-base/contracts";
-import { usualEffortOf } from "@combraton-base/shared/stepModel";
+import { effortsOf, usualEffortOf, worksWithOf } from "@combraton-base/shared/stepModel";
 import { usualModel } from "@combraton-base/shared/usualModel";
 import { describe, expect, it } from "@effect/vitest";
 
@@ -28,6 +28,14 @@ const fieldsOf = (things: readonly object[]) =>
   [...new Set(things.flatMap((thing) => Object.keys(thing)))].toSorted();
 
 const projectId = ProjectId.make("project-1");
+/** What the program of Claude Code is started with. */
+const startedWith = (choice: Omit<ModelSelection, "instanceId">) =>
+  makeClaudeQueryOptions({
+    modelSelection: { instanceId: ProviderInstanceId.make("claudeAgent"), ...choice },
+    nativeThreadId: "11111111-1111-4111-8111-111111111111",
+    resume: false,
+    cwd: "/",
+  });
 /** Claude Code as the app sees it in this version. */
 const claudeOf = (version: string): ServerProvider => ({
   instanceId: ProviderInstanceId.make("claudeAgent"),
@@ -85,16 +93,53 @@ describe("the list of models", () => {
 
 describe("the usual effort of each model of Claude", () => {
   it("is what Claude Code is started with when nobody chose one", () => {
-    const { instanceId, models } = claudeOf("2.1.354");
+    const { models } = claudeOf("2.1.354");
     expect(models.length).toBeGreaterThan(10);
     for (const { slug: model } of models) {
-      const { effort } = makeClaudeQueryOptions({
-        modelSelection: { instanceId, model },
-        nativeThreadId: "11111111-1111-4111-8111-111111111111",
-        resume: false,
-        cwd: "/",
-      });
+      const { effort } = startedWith({ model });
       expect([model, usualEffortOf(claudeOf("2.1.354"), model)]).toEqual([model, effort ?? null]);
+    }
+  });
+
+  // What platform.claude.com says on the page about the effort, read on 29 December 2026.
+  it("offers the levels that Anthropic names, and Claude Code is started with the one that is chosen", () => {
+    const fewer = new Map([
+      ["claude-opus-4-6", "low medium high max"],
+      ["claude-sonnet-4-6", "low medium high max"],
+      ["claude-opus-4-5", "low medium high"],
+      ["claude-haiku-4-5", ""],
+    ]);
+    const provider = claudeOf("2.1.354");
+    for (const model of provider.models) {
+      const levels = (effortsOf(model) ?? []).map(({ effort }) => effort);
+      const named = fewer.get(model.slug) ?? "low medium high xhigh max";
+      expect([model.slug, levels.join(" ")]).toEqual([model.slug, named]);
+      const sent = levels.map(
+        (value) => startedWith({ model: model.slug, options: [{ id: "effort", value }] }).effort,
+      );
+      expect([model.slug, sent]).toEqual([model.slug, levels]);
+    }
+  });
+
+  it("names Ultracode exactly when Claude Code is started with it", () => {
+    const provider = claudeOf("2.1.354");
+    for (const options of [
+      [{ id: "ultracode", value: true }],
+      [
+        { id: "ultracode", value: true },
+        { id: "effort", value: "low" },
+      ],
+      // Saved by an app from when it was a level.
+      [{ id: "effort", value: "ultracode" }],
+      [{ id: "ultracode", value: false }],
+    ]) {
+      for (const model of ["claude-opus-5-6", "claude-opus-4-7"]) {
+        const { effort, settings } = startedWith({ model, options });
+        const isOn = typeof settings === "object" && settings.ultracode === true;
+        const says = worksWithOf(provider, { instanceId: provider.instanceId, model, options });
+        expect([model, options, says.ultracode ?? false]).toEqual([model, options, isOn]);
+        if (says.effort !== undefined) expect(says.effort).toBe(effort);
+      }
     }
   });
 });

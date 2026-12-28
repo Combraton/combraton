@@ -64,6 +64,8 @@ function stepEnded(progress: Progress, { stepId, end }: EventOf<"stepEnded">, at
   // How these two end is told by `checkEnded` and `answered`.
   const isTold = step.kind === "question" || (step.kind === "check" && before.endedAt !== null);
   if (isTold) return change(progress, stepId, { cost });
+  if (end.workedWith)
+    noteWorksWith(progress, stepId, { ...before.worksWith, model: end.workedWith });
   if (isWriter(step) && end.changedFiles.length > 0)
     progress.changedFiles.set(stepId, end.changedFiles.length);
   progress.lastWords.set(stepId, end.mustChange ?? (end.said || end.result));

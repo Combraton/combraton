@@ -156,6 +156,22 @@ describe("how hard an agent thinks", () => {
     expect(usualModelIn(...ask, "claude")).toBe("Claude Opus 5.6, fast");
   });
 
+  it("is named with Ultracode when their default has it", () => {
+    const own = { instanceId: claude.instanceId, model: "claude-opus-5-6" };
+    const options = [{ id: "ultracode", value: true }];
+    const project = {
+      id: ProjectId.make("project-1"),
+      defaultModelSelection: { ...own, options },
+    };
+    const toggle = { id: "ultracode", label: "Ultracode", type: "boolean" } as const;
+    const models = claude.models.map((one) => ({
+      ...one,
+      capabilities: { optionDescriptors: [toggle] },
+    }));
+    const ask = [[{ ...claude, models }], DEFAULT_SERVER_SETTINGS, project] as const;
+    expect(usualModelIn(...ask, "claude")).toBe("Claude Opus 5.6, Ultracode");
+  });
+
   it("is not known while the agent is not set up", () => {
     const project = { id: ProjectId.make("project-1") };
     expect(usualEffortIn([], DEFAULT_SERVER_SETTINGS, project, "claude", null)).toBeNull();

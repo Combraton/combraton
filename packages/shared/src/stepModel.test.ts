@@ -100,6 +100,30 @@ describe("what the page may say that a step works with", () => {
     });
   });
 
+  it("is Ultracode when their default is, and not for a step with a model of its own", () => {
+    const toggle: ProviderOptionDescriptor = {
+      id: "ultracode",
+      label: "Ultracode",
+      type: "boolean",
+    };
+    const levels = option("effort", "low medium high xhigh");
+    const ultra = provider("claudeAgent", "claudeAgent", { "claude-opus-5-5": [levels, toggle] });
+    const on = (options: string) =>
+      settingsOf(
+        `{"defaultModelSelection":{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":[${options}]}}`,
+      );
+    const now = on(`{"id":"effort","value":"low"},{"id":"ultracode","value":true}`);
+    const model = "claude-opus-5-5";
+    expect(says(ultra, {}, now)).toEqual({ model, effort: "low", ultracode: true });
+    expect(says(ultra, { model }, now)).toEqual({ model, effort: "low" });
+    // An app from before saved it as a level, which means Extra High.
+    const old = on(`{"id":"effort","value":"ultracode"}`);
+    expect(says(ultra, {}, old)).toEqual({ model, effort: "xhigh", ultracode: true });
+    expect(says(ultra, { model }, old)).toEqual({ model, effort: "xhigh" });
+    // This model does not have it, so nothing of it is sent.
+    expect(says(claude, {}, now)).toEqual({ model, effort: "low" });
+  });
+
   it("is no model while Antigravity chooses it", () => {
     const choice = { instanceId: gemini.instanceId, model: "antigravity-default" };
     expect(worksWithOf(gemini, choice)).toEqual({});

@@ -102,7 +102,8 @@ export function usualModelIn(
   if (usual?.model === undefined) return null;
   const listed = setUpAgentOf(agent, providers)?.models ?? [];
   const names = listed.map(({ slug, name }) => ({ model: slug, name }));
-  return `${modelNameAmong(usual.model, names)}${usual.fast ? ", fast" : ""}`;
+  const more = `${usual.fast ? ", fast" : ""}${usual.ultracode ? ", Ultracode" : ""}`;
+  return `${modelNameAmong(usual.model, names)}${more}`;
 }
 
 /** The model behind a choice in a project, where `null` is the usual one, and how hard it thinks. */
