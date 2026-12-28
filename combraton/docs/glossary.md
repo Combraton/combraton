@@ -10,6 +10,7 @@ it.
 | saved point      | The files of a project as they were at one moment                                               | `checkpoint`                                                               |
 | folder           | The directory an agent works in: your own, or a separate one                                    | `worktree` for a separate one, `checkout` for your own                     |
 | work             | One goal with its drawing, chats and runs. It is one row in the sidebar                         |                                                                            |
+| workflow's chat  | The one chat in which you ask about a whole piece of work. Its agent only reads                 |                                                                            |
 | drawing          | The picture of a piece of work: its steps and the arrows between them                           | `workflow` is T3's script that runs steps                                  |
 | step             | One card in a drawing: an agent, a check, a question or a review                                | `step`, in T3's workflows                                                  |
 | check            | A step that runs a command. It passes or fails                                                  |                                                                            |

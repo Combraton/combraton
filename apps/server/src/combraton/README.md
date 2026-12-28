@@ -20,6 +20,22 @@ twice. So a step that fails, or that is stopped and never goes on, leaves no not
 brief of a step leaves out too, also in a normal chat. The tools are offered in every chat: an agent reads its list of
 tools before the run has saved in which chat its step began.
 
+## The chat about a workflow
+
+A person can ask about a whole piece of work in one chat. Its agent reads what other agents wrote, and that can try to give it
+orders. So nothing hangs on what it wants: **it has nothing that changes anything.** The app knows such a chat by its id
+alone (`workflowChatIds.ts`), and each of these places asks for itself:
+
+- `workflowTools.ts`: our server gives it five tools that read its own work, and nothing else. No other chat has them. A new
+  tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
+- `workflowLock.ts`: it works in a copy of the project, reads only, and asks for nothing, whatever mode the chat is set to. Only
+  programs for which that was looked at may answer: Claude Code (also with MiniMax), Codex and Gemini.
+- Claude Code gets `Read`, `Glob` and `Grep`, and of the person's launch arguments only the settings. Codex works in the sandbox of
+  the operating system, without the web, apps and the person's own servers. Gemini has no sandbox: its program asks before it does
+  something, and all but reading is refused.
+- `ProviderSessionManager` gives it no server of the person's, no browser and no device.
+- `workflowChats.ts` begins the chat, writes in it and reads it. It refuses a request that comes all the same.
+
 ## What the person writes to a step
 
 `stepQuestion.ts` says which question of an agent can be answered outside of its chat, and answers it there.
