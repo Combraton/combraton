@@ -171,8 +171,8 @@ function loopLines(
   return placeLoopWords(lines, text);
 }
 
-// So much air has a card that made room for another in a run. The arrow between them can be seen.
-const airApart = 40;
+/** So much air has a card that made room for another in a run. The arrow between them can be seen. */
+export const airApart = 40;
 
 // The box around the steps that a loop repeats: from the one it goes back to, to its own.
 function loopFrame(workflow: Workflow, target: string, places: ReadonlyMap<string, Box>): Box {
@@ -210,14 +210,14 @@ export interface Layout {
 /**
  * Lays a drawing out. `heights` are those of the cards as they are on the screen, `text` says how large
  * the person has made the text (2 for twice the usual size), and `places` which cards they moved. In a
- * run the cards are kept `apart`.
+ * run the cards are kept `apart`, but for the one that is `held`.
  */
 export function layoutOf(
   workflow: Workflow,
   heights: ReadonlyMap<string, number>,
   text = 1,
   places: Places = nowhere,
-  apart = false,
+  apart: { readonly held: string | null } | null = null,
 ): Layout {
   const { order, cards: put } = placesOf(workflow, heights, text, places);
   const first = apart
@@ -225,6 +225,7 @@ export function layoutOf(
         cards: put,
         usual: placesOf(workflow, new Map(), text, places).cards,
         moved: places,
+        held: apart.held,
         air: airApart * text,
       })
     : put;

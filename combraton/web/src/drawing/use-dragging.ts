@@ -10,6 +10,10 @@ import type { useView } from "./use-view.ts";
 /** What the hands on a drawing work with. */
 export interface Parts {
   readonly edits: CanvasEdits;
+  /** The cards can be moved, also where the drawing itself cannot be changed. */
+  readonly canMove: boolean;
+  /** Puts a card down with its corner at this point, from the middle of the first row. */
+  readonly letGo: (stepId: string, corner: Point) => void;
   readonly moved: ReturnType<typeof useMoved>;
   readonly seen: ReturnType<typeof useView>;
   readonly layout: Layout;
@@ -64,8 +68,10 @@ function findPressed({ target, pointerType }: PointerEvent<HTMLElement>): Presse
   const id = at.closest<HTMLElement>("[data-step]")?.dataset.step;
   if (id === undefined) return null;
   if (at.closest("[data-port]")) return { kind: "arrow", id };
+  // What stands inside a card, such as its answers and a note, has its own use for a press.
+  const isCard = at.matches("[data-step], [data-step] > button");
   // A finger moves the ground.
-  return pointerType === "touch" ? null : { kind: "card", id };
+  return pointerType === "touch" || !isCard ? null : { kind: "card", id };
 }
 
 interface Heard {
@@ -80,7 +86,7 @@ interface Heard {
 
 /** Dragging a card moves it, and dragging the round handle below it draws an arrow. */
 export function useDragging(parts: Parts, { onArrow, onAim, onGround, onHandle }: Heard) {
-  const { edits, moved, seen } = parts;
+  const { edits, moved, seen, canMove, letGo } = parts;
   const cornerOfCard = useCorner(parts);
   const stop = () => {
     onArrow(null);
@@ -95,9 +101,11 @@ export function useDragging(parts: Parts, { onArrow, onAim, onGround, onHandle }
     else if (under(way.at)?.closest("[data-port]")) onHandle(from);
   };
   return usePress<Pressed>({
-    canDrag: edits.workflow !== null,
+    canDrag: canMove,
     find: findPressed,
     onMove: ({ kind, id }, way, isFirst) => {
+      // A run can begin while an arrow is drawn, and then there is nothing to connect.
+      if (kind === "arrow" && edits.workflow === null) return;
       if (isFirst) seen.hold();
       if (kind === "card") {
         const corner = cornerOfCard(id, way, isFirst);
@@ -110,7 +118,7 @@ export function useDragging(parts: Parts, { onArrow, onAim, onGround, onHandle }
     onDrop: ({ kind, id }, way) => {
       const corner = kind === "card" ? cornerOfCard(id, way) : null;
       stop();
-      if (corner) moved.put(id, corner);
+      if (corner) letGo(id, corner);
       else if (kind === "arrow") dropArrow(id, way);
     },
     onCancel: stop,

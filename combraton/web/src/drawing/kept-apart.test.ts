@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import type { Box } from "./geometry.ts";
-import { keptApart } from "./kept-apart.ts";
+import { keptApart, letGo } from "./kept-apart.ts";
 
 const box = (left: number, top: number, height = 80): Box => ({
   left,
@@ -18,7 +18,7 @@ const apartSince = (before: Cards, cards: Cards, ...moved: string[]) =>
     keptApart({
       cards: new Map(Object.entries(cards)),
       usual: new Map(Object.entries(before)),
-      moved: new Set(moved),
+      moved: new Map(moved.map((id) => [id, {}])),
       air: 40,
     }),
   );
@@ -29,6 +29,53 @@ const overlaps = (one: Box, other: Box) =>
   other.left < one.right &&
   one.top < other.bottom &&
   other.top < one.bottom;
+
+describe("a card in the hand", () => {
+  const over = { ...rows, first: box(20, 20), extra: box(10, 10) };
+  const held = (cards: Cards, id: string | null) =>
+    Object.fromEntries(
+      keptApart({
+        cards: new Map(Object.entries(cards)),
+        usual: new Map(Object.entries(cards)),
+        moved: new Map([
+          ["first", {}],
+          ["extra", {}],
+        ]),
+        held: id,
+        air: 40,
+      }),
+    );
+
+  it("stays under it over another card, and no other makes room for it", () => {
+    const { first, ...others } = held(over, "first");
+    expect(first).toEqual(over.first);
+    const { first: _, ...without } = over;
+    expect(others).toEqual(held(without, null));
+  });
+});
+
+describe("a card that is let go", () => {
+  const cards = new Map(Object.entries(rows));
+
+  it("lies where it was let go, or on the nearest side of what it would hide", () => {
+    expect(letGo(box(280, 130), cards, 40)).toEqual(box(280, 130));
+    expect(letGo(box(250, 130), cards, 40)).toEqual(box(304, 130));
+    expect(letGo(box(-250, 130), cards, 40)).toEqual(box(-304, 130));
+    expect(letGo(box(20, 530), cards, 40)).toEqual(box(20, 580));
+    expect(letGo(box(20, -60), cards, 40)).toEqual(box(20, -120));
+  });
+
+  it("stays there beside a card that is higher than usual, where it would hide one otherwise", () => {
+    // The question in the first row is high now. At its usual height the build stands at 120.
+    const now = { window: box(0, 0, 300), build: box(0, 340), extra: box(240, 480) };
+    const usual = { window: box(0, 0), build: box(0, 120), extra: box(240, 150) };
+    const given = { cards: new Map(Object.entries(now)), usual: new Map(Object.entries(usual)) };
+    const lies = (place: { readonly inRun?: true }) =>
+      keptApart({ ...given, moved: new Map([["extra", place]]), air: 40 }).get("extra");
+    expect(lies({ inRun: true })).toEqual(now.extra);
+    expect(lies({})).toEqual(box(304, 480));
+  });
+});
 
 describe("the cards of a run", () => {
   it("stay where they are while none lies over another", () => {

@@ -1,11 +1,13 @@
 import { stepsAfter } from "@combraton/drawing";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
 
 import { type Added, canWaitFor, has } from "../edit/canvas-edits.ts";
 import { cardWidth, type Point, usualHeight } from "./geometry.ts";
-import { withAdded } from "./moved.ts";
+import { letGo as besideOthers } from "./kept-apart.ts";
+import { type Place, withAdded } from "./moved.ts";
 import { moveKey } from "./move-keys.ts";
 import { movedWords } from "./moved-words.ts";
+import { airApart } from "./places.ts";
 import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
 import { useGiveUp } from "./use-give-up.ts";
 import { cornerOf } from "./use-moved.ts";
@@ -93,10 +95,88 @@ function useNewArrow(parts: Parts, dropAgent: (at: Point, from: string) => void)
   };
 }
 
-/** Everything a person does with the pointer and the keys right on the drawing. */
-export function useHands(parts: Parts, focus: (stepId: string) => void) {
-  const { edits, moved, seen, layout } = parts;
+// Puts a card down. In a run it hides no other, so it comes to lie beside one that was there.
+const puttingDown =
+  ({ moved, layout, text }: Pick<Parts, "moved" | "layout" | "text">, isRun: boolean) =>
+  (stepId: string, corner: Point): { readonly place: Place; readonly aside: Point } | null => {
+    const box = layout.cards.get(stepId);
+    if (!box) return null;
+    const { x, y } = layout.origin;
+    const [left, top] = [corner.x + x, corner.y + y];
+    const wanted = {
+      left,
+      top,
+      right: left + box.right - box.left,
+      bottom: top + box.bottom - box.top,
+    };
+    const others = new Map([...layout.cards].filter(([id]) => id !== stepId));
+    const lies = isRun ? besideOthers(wanted, others, airApart * text) : wanted;
+    const place = moved.put(stepId, cornerOf(lies, layout.origin));
+    return place ? { place, aside: { x: lies.left - left, y: lies.top - top } } : null;
+  };
+
+// Hears when Alt is let go, or when the window loses the keys.
+function useAltUp(isHeld: boolean, onUp: () => void) {
+  const letGo = useEffectEvent(onUp);
+  useEffect(() => {
+    if (!isHeld) return undefined;
+    const ends = new AbortController();
+    const listen = { capture: true, signal: ends.signal };
+    window.addEventListener("keyup", ({ key }) => (key === "Alt" ? letGo() : undefined), listen);
+    window.addEventListener(
+      "blur",
+      ({ target }) => (target === window ? letGo() : undefined),
+      listen,
+    );
+    return () => ends.abort();
+  }, [isHeld]);
+}
+
+// Alt is the hand of the keyboard: a card goes with the arrows as long as it is down.
+function useMovingByKeys(
+  { edits, moved, layout, canMove }: Parts,
+  letGo: ReturnType<typeof puttingDown>,
+) {
+  // What a screen reader hears of the card.
   const [told, setTold] = useState("");
+  const [heldId, setHeldId] = useState<string | null>(null);
+  const putDown = () => {
+    const box = layout.cards.get(heldId ?? "");
+    if (heldId === null || !box) return;
+    setHeldId(null);
+    moved.putBack();
+    const down = letGo(heldId, cornerOf(box, layout.origin));
+    if (down && (down.aside.x !== 0 || down.aside.y !== 0)) {
+      setTold(movedWords(edits.nameOf(heldId), down.aside, down.place));
+    }
+  };
+  // Adjusted while drawing: an agent draws anew, and nothing can be moved meanwhile.
+  if (heldId !== null && !canMove) {
+    setHeldId(null);
+    moved.putBack();
+  }
+  useAltUp(heldId !== null, putDown);
+  const moveBy = (stepId: string, by: Point) => {
+    const box = layout.cards.get(stepId);
+    if (!box || !canMove) return;
+    if (heldId !== stepId) putDown();
+    const { x, y } = cornerOf(box, layout.origin);
+    const place = moved.drag(stepId, { x: x + by.x, y: y + by.y });
+    setHeldId(stepId);
+    if (place) setTold(movedWords(edits.nameOf(stepId), by, place));
+  };
+  return { moveBy, told };
+}
+
+/** Everything a person does with the pointer and the keys right on the drawing. */
+export function useHands(
+  given: Omit<Parts, "letGo"> & { readonly isRun: boolean },
+  focus: (stepId: string) => void,
+) {
+  const { edits, moved, seen } = given;
+  const letGo = puttingDown(given, given.isRun);
+  const parts = { ...given, letGo };
+  const { moveBy, told } = useMovingByKeys(parts, letGo);
   const { add, dropAgent } = adding(parts);
   const arrows = useNewArrow(parts, dropAgent);
   const { arrow, giveUp } = arrows;
@@ -106,14 +186,6 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     if (arrow) focus(arrow.from);
   });
 
-  const moveBy = (stepId: string, by: Point) => {
-    const box = layout.cards.get(stepId);
-    // The one card of a chat stays where it is.
-    if (!box || edits.workflow === null) return;
-    const { x, y } = cornerOf(box, layout.origin);
-    const place = moved.put(stepId, { x: x + by.x, y: y + by.y });
-    if (place) setTold(movedWords(edits.nameOf(stepId), by, place));
-  };
   const onKeyDown = (event: KeyboardEvent) => {
     const target = event.target as Element;
     if (event.defaultPrevented || target.matches("input, textarea, select")) return;
@@ -131,7 +203,6 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
       undo: { says: "Undo: put the cards where you had them", act },
     });
   };
-  // `told` is what a screen reader hears of a card that was moved with the keys.
   const say = (words: string) => edits.onMessage({ words });
   return { ...arrows, add, dropAgent, remove: edits.remove, say, onKeyDown, tidy, told };
 }

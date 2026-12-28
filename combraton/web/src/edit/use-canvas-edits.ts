@@ -34,6 +34,8 @@ interface Editing {
   readonly workId?: string;
   /** `null` while it is no draft: nothing is asked of it then, and nothing written to it. */
   readonly drawing: Drawing | null;
+  /** The drawing on the screen, for the names of its cards where it is no draft: they can be moved. */
+  readonly shown?: Drawing;
   readonly store: Changes;
   readonly openId: string | null;
   /** Opens the panel of a step, or closes it. */
@@ -132,7 +134,7 @@ export function useCanvasEdits(editing: Editing) {
      * cannot be changed.
      */
     workflow: drawing?.workflow ?? null,
-    nameOf: nameIn(drawing),
+    nameOf: nameIn(drawing ?? editing.shown ?? null),
     onMessage,
     /** Adds what a button stands for, after the chosen step or in the place that suits it. */
     add: (kind: Added, chosen: string | null) =>
