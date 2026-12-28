@@ -275,7 +275,8 @@ app does not know the levels of a model. The step then runs with the usual effor
 
 The page never names a model or an effort that is not really sent. Before a step starts, its plan says what the agent
 would get now. From its start on, the step and the receipt say what the agent got: that is saved with the start. A run
-from before the app saved it names only the agent. "fast" stands behind the effort when the person's default is that.
+from before the app saved it names only the agent. "fast" and "Ultracode" stand behind the effort when the person's
+default has them on. When the program of the agent says at the end that another model did the work, that one is named.
 
 The effort of a step is in the file only when a person chose it. A shared template leaves it out, because an older
 app refuses a file with a field that it does not know. In drawings and templates of the person's own, an older app

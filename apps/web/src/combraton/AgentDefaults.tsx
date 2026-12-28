@@ -1,7 +1,6 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
 import type { ModelSelection, ServerProvider } from "@combraton-base/contracts";
 import { usualModel } from "@combraton-base/shared/usualModel";
-import { modelName } from "@combraton/drawing";
 
 import {
   SettingResetButton,
@@ -18,19 +17,13 @@ import {
 import { toastManager } from "../components/ui/toast";
 import { type ProviderInstanceEntry, providerInstanceEntriesFor } from "../providerInstances";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "../state/environments";
+import { agentDefaultNote } from "./agentDefaultNote";
 import { AgentDefaultPickers } from "./AgentDefaultPickers";
 
 interface RowProps {
   readonly entry: ProviderInstanceEntry;
   readonly entries: readonly ProviderInstanceEntry[];
   readonly providers: readonly ServerProvider[];
-}
-
-/** Why the chosen model is not the one that is shown, or `null`. */
-function whyAnother(entry: ProviderInstanceEntry, own: string | undefined, shown?: string) {
-  if (own === undefined || own === shown) return null;
-  const listed = entry.models.map(({ slug, name }) => ({ model: slug, name }));
-  return `${modelName(own, listed)} is hidden or not offered now, so this one is used.`;
 }
 
 function AgentDefaultRow({ entry, entries, providers }: RowProps) {
@@ -56,7 +49,7 @@ function AgentDefaultRow({ entry, entries, providers }: RowProps) {
       settingKeys={["defaultModelSelectionByAgent"]}
       mixed={isMixed}
       title={entry.displayName}
-      status={whyAnother(entry, own?.model, shown?.model)}
+      status={agentDefaultNote(entry.snapshot, own?.model, shown)}
       resetAction={
         own === undefined ? null : (
           <SettingResetButton
@@ -93,7 +86,7 @@ export function AgentDefaults() {
     <SettingsSection
       id="agent-defaults"
       title="Default for each agent"
-      description="For each step of a drawing that names no model. A new chat starts with your default model, and without one with the default here of the agent that you used last."
+      description="Used for each step that names no model. New chats take your default model. Without one, they take the default here of the agent you used last."
     >
       {entries.map((entry) => (
         <AgentDefaultRow key={entry.instanceId} {...{ entry, entries, providers }} />

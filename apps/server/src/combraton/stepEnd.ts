@@ -8,10 +8,11 @@ import {
   type StepEnd,
   stoppedEnd,
 } from "@combraton/runner";
-import type {
-  OrchestrationV2ProviderFailure,
-  OrchestrationV2Run,
-  OrchestrationV2TurnItem,
+import {
+  latestProviderTurnForAttempt,
+  type OrchestrationV2ProviderFailure,
+  type OrchestrationV2Run,
+  type OrchestrationV2TurnItem,
 } from "@combraton-base/contracts";
 import {
   SUBAGENT_RESULT_TURN_ITEM_TYPES,
@@ -144,6 +145,30 @@ export const endBeforeWork = Effect.fn("stepRunner.endBeforeWork")(function* (
   // What the agent itself did names its turn. What the app did before, such as the folder, does not.
   const didNothing = turnItems.every(({ providerTurnId }) => providerTurnId === null);
   return didNothing && turnItems.some(isCutOff) ? cutOffEnd : null;
+});
+
+// The same model is written in several ways: with its window or its day behind it, or the seller before it.
+const plainId = (model: string) =>
+  model
+    .toLowerCase()
+    .replace(/\[.*\]$/, "")
+    .replace(/^.*anthropic[./]/, "")
+    .replace(/-v\d+(:\d+)?$/, "")
+    .replace(/[-@]\d{8}$/, "");
+
+/**
+ * The model that the program of an agent says it worked with, when that is not the one it was asked for:
+ * an organization may not allow it, or it was too busy. Nothing when it is the same, or not told.
+ */
+export const otherModelOf = Effect.fn("stepRunner.otherModelOf")(function* (
+  turn: OrchestrationV2Run,
+) {
+  const { providerTurns } = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(turn.threadId, ["providerTurns"])
+    .pipe(unread);
+  const model = latestProviderTurnForAttempt(providerTurns, turn.activeAttemptId)?.model;
+  const isSame = model === undefined || plainId(model) === plainId(turn.modelSelection.model);
+  return isSame ? {} : { workedWith: model };
 });
 
 /** The end of a step whose last turn is this one. */

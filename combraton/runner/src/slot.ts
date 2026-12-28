@@ -86,6 +86,8 @@ export const StepEnd = Schema.Struct({
    * more than the goal, so nothing that an agent or the app wrote may be in it.
    */
   personSaid: Schema.optionalKey(Schema.Array(PersonSaid)),
+  /** The model that it says it worked with, when that is another than the one it was asked for. */
+  workedWith: Schema.optionalKey(Schema.String),
   /** What the agent could not look at or check, one plain sentence each. */
   notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
   /** Files that it says it made or changed outside the folder of the run. */

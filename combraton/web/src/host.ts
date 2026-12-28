@@ -145,7 +145,7 @@ export interface Host {
   readonly agents: readonly ReadyAgent[];
   /**
    * The name of the model that an agent uses in a project when nobody picks one, if it is known. With
-   * "fast" behind it when the person's default is that too.
+   * "fast" and "Ultracode" behind it when the person's default has them on.
    */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
   /**

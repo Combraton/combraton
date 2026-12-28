@@ -22,6 +22,8 @@ export const WorksWith = Schema.Struct({
   effort: Schema.optionalKey(Schema.String),
   /** It answers faster, for a higher price. */
   fast: Schema.optionalKey(Schema.Boolean),
+  /** Its program may start many agents at once for it, which can cost many times more. */
+  ultracode: Schema.optionalKey(Schema.Boolean),
 });
 export type WorksWith = typeof WorksWith.Type;
 

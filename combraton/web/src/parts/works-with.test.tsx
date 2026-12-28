@@ -73,6 +73,13 @@ describe("who does a step", () => {
     expect(page("done")).not.toMatch(/effort (?:Max|Low)/);
   });
 
+  it("says Ultracode, because it starts many agents", () => {
+    const got = { model: "claude-opus-5-5", effort: "low", ultracode: true };
+    expect(page("done", { worksWith: got })).toContain(
+      "Claude Code, Claude Opus 5.5, effort Low, Ultracode",
+    );
+  });
+
   it("is the same in the receipt", () => {
     const run = work("done").runs[0];
     if (!run) throw new Error("There is no finished run.");

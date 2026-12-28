@@ -654,10 +654,6 @@
                     "id": "high",
                     "label": "High",
                     "isDefault": true
-                  },
-                  {
-                    "id": "max",
-                    "label": "Max"
                   }
                 ]
               },
@@ -822,7 +818,6 @@
           "adapter": {
             "claudeCode": {
               "effortMap": {
-                "max": "high",
                 "ultrathink": null
               },
               "modelSuffixes": {

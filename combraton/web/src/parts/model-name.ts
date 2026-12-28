@@ -23,6 +23,7 @@ export const workerName = (
     model,
     effort,
     fast,
+    ultracode,
   }: { agent: AgentId; model?: string | null } & Partial<Omit<WorksWith, "model">>,
   nameOf: (agent: AgentId, model: string) => string = (_agent, id) => modelName(id),
 ): string =>
@@ -31,6 +32,7 @@ export const workerName = (
     model ? nameOf(agent, model) : null,
     effort ? `effort ${effortName(effort)}` : null,
     fast ? "fast" : null,
+    ultracode ? "Ultracode" : null,
   ]
     .filter((word) => word !== null)
     .join(", ");

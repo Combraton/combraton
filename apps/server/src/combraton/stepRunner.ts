@@ -39,7 +39,7 @@ import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerQuestion } from "./stepQuestion.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
-import { answerSchema, endBeforeWork, endOfTurn, kindOf } from "./stepEnd.ts";
+import { answerSchema, endBeforeWork, endOfTurn, kindOf, otherModelOf } from "./stepEnd.ts";
 import { personSaidIn } from "./stepWords.ts";
 
 const COPY = "copy/";
@@ -181,7 +181,8 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   }
   const changedFiles = yield* changedIn(step, first.ordinal, last.ordinal);
   const words = yield* wordsOfPerson(first, last);
-  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles, ...words };
+  const other = yield* otherModelOf(last);
+  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles, ...words, ...other };
 });
 
 const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, stopped: Stopped) {
