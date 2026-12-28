@@ -7,6 +7,7 @@ import {
   GOAL,
   letAgentDraw,
   panel,
+  newChat,
   press,
   runFirst,
   see,
@@ -57,7 +58,7 @@ journey(
     await drawFromTemplate(page);
     await runFirst(page);
     await see(page, "Waiting for your answer: Decide what happens.");
-    await press(page, "New chat");
+    await newChat(page);
     await expect(page).not.toHaveURL(/\/work\//);
     const chats = page.getByRole("navigation", { name: "Chats" });
     await see(chats, "Waiting for you");

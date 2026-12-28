@@ -22,6 +22,12 @@ export const see = (page: Page | Locator, text: string | RegExp): Promise<void> 
 export const press = (page: Page | Locator, name: string): Promise<void> =>
   page.getByRole("button", { name, exact: true }).click();
 
+/** Starts a new chat in the made up project, which the app asks for. */
+export async function newChat(page: Page): Promise<void> {
+  await press(page, "New chat");
+  await page.getByRole("dialog").getByRole("option", { name: /birds/ }).click();
+}
+
 /** Chooses the template "Build, then review", fills in its fields and shows the drawing. */
 export async function drawFromTemplate(page: Page): Promise<void> {
   await test.step("draw from a template", async () => {
