@@ -9,7 +9,7 @@ import {
   givesUp,
 } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders, RunLog, saidIn } from "@combraton/runner";
+import { type NumberedRunEvent, RunFolders, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
@@ -24,11 +24,13 @@ import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
+import { readLog } from "./read-log.ts";
 import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { reusedSteps, takenEvents } from "./from-first-path.ts";
 import { isLast } from "./take-in.ts";
+import { readEnd } from "./unread-end.ts";
 import { progressOf } from "./view.ts";
 
 type Input = CallInput<"branchFrom">;
@@ -176,7 +178,7 @@ const noteFor = Effect.fnUntraced(function* (workflow: Workflow, step: Step, inp
 const WAIT = Schedule.spaced("100 millis");
 
 const readFirst = Effect.fnUntraced(function* (runId: string, stepId: string) {
-  const run = yield* (yield* Store).run(runId);
+  const run = yield* readEnd(yield* (yield* Store).run(runId));
   const folder = yield* checkRun(run);
   const events = yield* eventsOf(run);
   const { progress } = progressOf(run, events);
@@ -222,7 +224,7 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     const saved = yield* (yield* RunFolders).save(first.folder).pipe(Effect.catch(fromRunner));
     // The log and not the saved run, which hears of a start a moment later. After an end nothing
     // starts, and the saved run does not hear of one at all when it was ended in a trouble.
-    const now = yield* (yield* RunLog).read(input.runId).pipe(Effect.catch(fromRunner));
+    const now = yield* readLog(input.runId).pipe(Effect.catchTags({ RunnerError: fromRunner }));
     const isOver = now.slice(-1).some(isLast);
     const hasStarted = now.slice(first.run.eventsSeen).some(isStart);
     return hasStarted && !isOver ? null : { first, files: saved, kept, saidBefore };

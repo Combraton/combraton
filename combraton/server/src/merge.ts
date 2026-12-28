@@ -19,6 +19,7 @@ import type { RunRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 import { runView } from "./view.ts";
 
 /** A path that may still change its files by itself has nothing to take yet. */
@@ -71,7 +72,8 @@ export const refuseOtherMerged = Effect.fnUntraced(function* (run: RunRecord) {
 });
 
 /** A path that can go into the person's folder, looked at now. */
-const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
+const mergeable = Effect.fnUntraced(function* (saved: RunRecord) {
+  const run = yield* readEnd(saved);
   if (run.mergedAt !== null) {
     return yield* notNow("This path is in your folder already.", "Look at your files there.");
   }

@@ -1,12 +1,12 @@
 // The app was closed while the drawing of a run changed, and what the log says of it cannot be read.
-import { RunnerError } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { Handlers } from "../src/index.ts";
-import { answers, asks, paused, proved, reviewed, started } from "./examples.ts";
+import { paused, reviewed, started } from "./examples.ts";
 import { inDatabase } from "./old-folders.ts";
+import { closedInBetween, end, lost, wentOn } from "./closed-in-between.ts";
 import { change, more } from "./plans.ts";
 import {
   createWork,
@@ -19,32 +19,7 @@ import {
   watchUntil,
 } from "./testkit.ts";
 
-const wentOn = { type: "wentOn", workflow: more, words: "", proposedBy: "person" } as const;
-const end = { type: "finished" } as const;
 const notRead = "Combraton has not read yet how far a run of this work is.";
-const lost = new RunnerError({ why: "failed", message: "The log cannot be read." });
-
-const mark = (sql: SqlClient.SqlClient) =>
-  sql`UPDATE runs SET seen_json = json_set(seen_json, '$.goingOn', json('true'))`;
-
-/** A run that had its end, and an order to change it that the app did not see the answer of. */
-const closedInBetween = Effect.fnUntraced(function* (place: TestPlace, isEndSeen: boolean) {
-  const work = yield* place.whileOpen(
-    Effect.fnUntraced(function* (server) {
-      const begun = yield* startWork(server);
-      yield* pushAll(place, begun.runId, [...proved, started("decide"), asks, answers(0)]);
-      if (isEndSeen) yield* pushAll(place, begun.runId, [end]);
-      yield* watchUntil(server, begun.workId, ({ runs, state }) =>
-        isEndSeen ? state === "done" : runs[0]?.steps[3]?.state === "done",
-      );
-      if (isEndSeen) yield* server.receipt({ runId: begun.runId });
-      return begun;
-    }),
-  );
-  if (!isEndSeen) yield* pushAll(place, work.runId, [end]);
-  yield* inDatabase(place, mark);
-  return work;
-});
 
 const isMarked = ({ database }: TestPlace) =>
   Effect.gen(function* () {
@@ -66,7 +41,6 @@ const isKeptBack = Effect.fnUntraced(function* (
     server.branchFrom(from),
     server.archiveWork({ workId, archived: true }),
     server.removeOldFolder({ runId, seen: "x" }),
-    server.endRun({ runId }),
     server.startRun({ workId, seen: 1 }),
     change(runId, { workflow: more }),
   ];

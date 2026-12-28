@@ -189,6 +189,8 @@ export const Seen = Schema.Struct({
   begunWith: Schema.optionalKey(Workflow),
   /** The person changed the drawing, and nobody read yet whether the run went on after its end. */
   goingOn: Schema.optionalKey(Schema.Boolean),
+  /** The person ended the run while its log could not be read, and it was not read since. */
+  endedUnread: Schema.optionalKey(Schema.Boolean),
 });
 export type Seen = typeof Seen.Type;
 

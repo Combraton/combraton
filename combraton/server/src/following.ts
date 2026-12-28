@@ -14,11 +14,12 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import type { Chats } from "./chats.ts";
+import { launchAll, launchFound, readEnds, remakeCards } from "./at-start.ts";
 import { readAnew, setGoingOn, shownOf, untilRead } from "./going-on.ts";
 import type { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
-import { keepReceipt, remakeCard } from "./receipt.ts";
+import { keepReceipt } from "./receipt.ts";
 import { inputOf, type RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { type Known, remake, takeIn } from "./take-in.ts";
@@ -40,8 +41,8 @@ export class Following extends Context.Service<
   {
     /** Gets the folder ready if it is not, starts the run or goes on with it, and follows it. */
     readonly launch: (runId: string) => Effect.Effect<void, CallError>;
-    /** Ends a run that the runner does not have, or not any more. */
-    readonly end: (runId: string) => Effect.Effect<void, CallError>;
+    /** Ends a run that the runner does not have any more, or whose log cannot be read (`isUnread`). */
+    readonly end: (runId: string, isUnread?: boolean) => Effect.Effect<void, CallError>;
     /**
      * Gives the order that changes the drawing of a run, and follows the run anew from the start of
      * its log. It may have come to its end meanwhile, and gone on after it. A mark says until then
@@ -60,7 +61,7 @@ export class Following extends Context.Service<
     readonly oneByOne: (
       workId: string,
     ) => <A, E, R>(work: Effect.Effect<A, E, R>) => Effect.Effect<A, E | CallError, R>;
-    /** The same row for "Continue", which is the way out when that log could not be read. */
+    /** The same row for "Continue" and "End the run", the ways out when that log cannot be read. */
     readonly evenUnread: OneByOne;
   }
 >()("@combraton/server/following") {}
@@ -157,45 +158,6 @@ const carry = Effect.fn("Following.carry")(
     ),
 );
 
-/** Makes the cards of runs that rest by the rules of this version. */
-const remakeCards = (runs: readonly RunRecord[]) =>
-  Effect.forEach(
-    runs.filter(
-      ({ view, receipt, mergedAt }) => view !== null && receipt === null && mergedAt === null,
-    ),
-    (run) =>
-      remakeCard(run).pipe(
-        // One old run that breaks must not keep the others from it.
-        Effect.catchCause((cause) =>
-          Effect.logWarning("A card could not be made anew", { runId: run.runId }, cause),
-        ),
-      ),
-    { concurrency: "unbounded", discard: true },
-  );
-
-/** Whether a start of the app goes on with a run. */
-const isToLaunch = ({ endedAt, view, trouble, folder, seen }: RunRecord): boolean => {
-  // Only the person can say that a folder is to be prepared once more.
-  if (trouble !== null && folder === null) return false;
-  return endedAt === null || view === null || seen.goingOn === true;
-};
-
-/** Goes on with the runs that were open when the app stopped. One that breaks keeps no other from it. */
-const launchAll = (
-  runs: readonly RunRecord[],
-  launch: (runId: string) => Effect.Effect<void, CallError>,
-) =>
-  Effect.forEach(
-    runs.filter(isToLaunch),
-    ({ runId }) =>
-      launch(runId).pipe(
-        Effect.catchCause((cause) =>
-          Effect.logError("A run could not be launched", { runId }, cause),
-        ),
-      ),
-    { discard: true },
-  );
-
 /** `Following.change`, with what follows the runs now and what follows one anew. */
 const changeWith = (
   fibers: FiberMap.FiberMap<string>,
@@ -213,29 +175,36 @@ const changeWith = (
     yield* answer;
   }, Effect.uninterruptible);
 
+/** A run that the server ends itself. Of one whose log is not read, the pages have seen nothing. */
+const endedByServer = (run: RunRecord, endedAt: string, isUnread: boolean): RunRecord => {
+  const { goingOn: _goingOn, ...seen } = run.seen;
+  const ended = { ...run, seen, trouble: null, endedAt };
+  return isUnread ? { ...ended, eventsSeen: 0, seen: { ...seen, endedUnread: true } } : ended;
+};
+
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   const store = yield* Store;
   const known: Known = new Map();
   const fibers = yield* FiberMap.make<string>();
 
-  const launch = Effect.fn("Following.launch")(function* (runId: string) {
+  const launch = Effect.fn("Following.launch")(function* (runId: string, onlyIfMissing = false) {
     if ((yield* store.run(runId)).trouble !== null) {
       // What the pages have seen is made from events, and after a start of the app none are here.
       const eventsSeen = known.get(runId)?.length ?? 0;
       yield* remake(known, runId, (run) => ({ ...run, trouble: null, eventsSeen }));
     }
-    yield* FiberMap.run(fibers, runId, here(carry(known, runId)));
+    yield* FiberMap.run(fibers, runId, here(carry(known, runId)), { onlyIfMissing });
   }, here);
   const carryOn = Effect.fn("Following.carryOn")(function* (runId: string) {
     const { trouble } = yield* store.run(runId);
-    if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId);
+    if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId, true);
   });
   const change = flow(changeWith(fibers, launch), here);
-  const end = Effect.fn("Following.end")(function* (runId: string) {
+  const end = Effect.fn("Following.end")(function* (runId: string, isUnread = false) {
     yield* FiberMap.remove(fibers, runId);
     const endedAt = DateTime.formatIso(yield* DateTime.now);
-    yield* remake(known, runId, (run) => ({ ...run, trouble: null, endedAt }));
+    yield* remake(known, runId, (run) => endedByServer(run, endedAt, isUnread));
     yield* keepReceipt(runId);
     known.delete(runId);
   }, here);
@@ -243,8 +212,14 @@ const make = Effect.gen(function* () {
   const all = yield* store.runs;
   // In the background, so that a run whose events cannot be read never holds up the start.
   yield* remakeCards(all).pipe(here, Effect.forkScoped);
-  yield* launchAll(all, launch).pipe(Effect.forkScoped);
+  yield* readEnds(all).pipe(here, Effect.forkScoped);
   const inTurn = oneByOne();
+  yield* launchAll(all, (run) => {
+    const { runId, workId, trouble } = run;
+    const one = launchFound(run, FiberMap.has(fibers, runId), launch(runId, true));
+    // One in trouble is changed before it is launched, so no click may come in between.
+    return trouble === null ? one : inTurn(workId)(one);
+  }).pipe(here, Effect.forkScoped);
   return Following.of({
     launch,
     change,

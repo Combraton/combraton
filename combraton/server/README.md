@@ -52,8 +52,11 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes
   when its whole log is read (`going-on.ts`), also after a stop of the app. Until then nobody knows whether a saved end still holds.
   So merge, branch, archive, the folders, "Run", "End the run" and the next change wait a short time for it, and are refused then.
-  Other work is free, and the app opens without waiting for any run. When the log cannot be read, the run stands still, and
-  "Continue" reads it from the start.
+  Other work is free, and the app opens without waiting for any run (`at-start.ts`). When the log cannot be read, the run stands
+  still. "Continue" reads it from the start, and "End the run" ends it here when the runner cannot (`unread-end.ts`).
+- **A run that was ended without its log** says that nobody knows how far it came. Its work can be archived or run again. Its files
+  stay in its folder, and merge, branch and removing the folder are refused until the log can be read: these calls and each start
+  of the app try it, and let the runner end it too.
 - **A change is refused** (`change-plan.ts`) for a run that was merged, archived, given up or has no folder any more, when there is
   a newer run, and when the other path is in the person's folder. `RunView` says the number of the drawing (`plan`) and which steps
   have begun (`begun`). No call of the page reaches this yet.

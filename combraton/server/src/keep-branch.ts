@@ -15,6 +15,7 @@ import type { RunRecord, WorkRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
 import { chatsIn } from "./run-past.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 
 const MOST_LETTERS = 60_000;
 
@@ -72,7 +73,8 @@ const ofChats = Effect.fnUntraced(function* (
 export const nameOfAll = (parts: readonly unknown[]): string => JSON.stringify(parts);
 
 /** Everything about the branch of a path as it is now. */
-export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord) {
+export const lookAtBranch = Effect.fn("lookAtBranch")(function* (saved: RunRecord) {
+  const run = yield* readEnd(saved);
   const folder = yield* restingFolder(run);
   const projectFolder = yield* projectFolderOf(run.plan.projectId);
   const look = yield* lookAndKeep(run, folder);

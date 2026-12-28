@@ -21,6 +21,7 @@ import {
 import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
+import { nobodyKnows } from "./words.ts";
 
 const costOf = (rounds: readonly EndedRound[]) => {
   const known = rounds.flatMap(({ end }) => (end.cost === null ? [] : [end.cost]));
@@ -83,7 +84,8 @@ export function receiptOf(
           ]
         : [],
     ),
-    notProved: notProved(past, older),
+    // Without its log, the steps say nothing true.
+    notProved: run.seen.endedUnread ? [nobodyKnows] : notProved(past, older),
     ...allowedIn(view),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,

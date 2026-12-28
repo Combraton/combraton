@@ -85,6 +85,7 @@ const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId:
 
 /** Every note in these events of a run, with where it comes from and the person's words behind it. */
 const notesIn = Effect.fnUntraced(function* (run: RunRecord, events: readonly NumberedRunEvent[]) {
+  if (events.length === 0) return [];
   const words = (yield* wordsNow(run)) ?? [];
   const notes = events.flatMap(({ event }, place) => {
     if (event.type !== "stepEnded") return [];

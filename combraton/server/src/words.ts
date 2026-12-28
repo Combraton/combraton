@@ -148,6 +148,9 @@ function finishedNow(progress: Progress, proof: Proof): string {
   return `Finished. ${isOpen ? "Not everything was checked. " : ""}${proofNow(progress, proof)}`;
 }
 
+/** What a run says that was ended while its log could not be read. */
+export const nobodyKnows = "Its log cannot be read, so nobody knows how far it came.";
+
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
 export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.state !== "running" && progress.endingAnswer !== null) {
