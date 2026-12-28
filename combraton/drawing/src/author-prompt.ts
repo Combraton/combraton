@@ -3,6 +3,7 @@
 // gpt-6-luna, and 12 goals in two small real projects: 11 drawings kept every rule on the first try,
 // and one after a correction. Try it again after a change.
 import type { Problem } from "./check.ts";
+import type { NamedModels } from "./model-name.ts";
 import { rules } from "./rules.ts";
 import { agentNames } from "./words.ts";
 import { type AgentId, WORKFLOW_FORMAT, type Workflow } from "./workflow.ts";
@@ -102,7 +103,7 @@ const fromFiles = (text: string) =>
 
 /** The models of an agent, as far as the app knows them. `name` is what the person sees it called. */
 export interface ModelsOfAgent {
-  readonly models: readonly { readonly model: string; readonly name: string | null }[];
+  readonly models: NamedModels;
   readonly isWhole: boolean;
 }
 

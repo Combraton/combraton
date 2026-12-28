@@ -9,7 +9,7 @@ import {
   setUpAgentOf,
 } from "@combraton-base/contracts";
 import { usualModel } from "@combraton-base/shared/usualModel";
-import { agentNames, type AgentId } from "@combraton/drawing";
+import { agentNames, type AgentId, modelName } from "@combraton/drawing";
 import type { Host, ReadyAgent } from "@combraton/web";
 
 import { APP_VERSION } from "../branding";
@@ -77,7 +77,9 @@ export function usualModelIn(
   const provider = setUpAgentOf(agent, providers);
   if (provider === undefined) return null;
   const usual = usualModel(provider, settings, project.id, project);
-  return provider.models.find(({ slug }) => slug === usual?.model)?.name ?? usual?.model ?? null;
+  if (usual === null) return null;
+  const listed = provider.models.map(({ slug, name }) => ({ model: slug, name }));
+  return modelName(usual.model, listed);
 }
 
 /** The same for a server, or `null` as long as its settings or the project are not known. */

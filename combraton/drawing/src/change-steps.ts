@@ -1,5 +1,6 @@
 import { describeLoopChanges, sendsBack } from "./change-loops.ts";
 import { doing, type Drawings, isOnlyOne, type Pair, type Said, say } from "./change-words.ts";
+import { modelName } from "./model-name.ts";
 import { stepsBefore } from "./order.ts";
 import { agentNames, capital, quoted } from "./words.ts";
 import { type Step, type Workflow, givesUp } from "./workflow.ts";
@@ -72,7 +73,8 @@ function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly 
     const does = (plain ? doing(step, after).does : null) ?? `does ${name}`;
     said.push(say(60, `${agentNames[step.agent]} now ${does} instead of ${agentNames[old.agent]}`));
   } else if (old.model !== step.model) {
-    const model = step.model === undefined ? "its usual model" : `the model ${step.model}`;
+    const model =
+      step.model === undefined ? "its usual model" : `the model ${modelName(step.model)}`;
     said.push(say(35, `${agentNames[step.agent]} now uses ${model} for ${name}`));
   }
   if (old.brief.trim() !== step.brief.trim()) {

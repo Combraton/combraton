@@ -97,8 +97,8 @@ describe("describeChange", () => {
       after: changeStep(good, "review", { agent: "gemini" }),
     },
     {
-      says: "Claude Code now uses the model opus for “Build it”.",
-      after: changeStep(good, "build", { model: "opus" }),
+      says: "Claude Code now uses the model Claude Sonnet 5.6 for “Build it”.",
+      after: changeStep(good, "build", { model: "claude-sonnet-5-6" }),
     },
     {
       says: "Claude Code now gets a different task in “Build it”.",

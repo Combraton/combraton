@@ -4,6 +4,7 @@ import { use, useId } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
+import { useModelName } from "../parts/model-name.ts";
 
 /** How a field of the forms of a new path looks. */
 export const pathField =
@@ -21,6 +22,7 @@ const isSame = (one: Who, other: Who | null) =>
 // Every agent that is ready, with its usual model and each other one.
 function useChoices(value: Who | null) {
   const { agents, usualModel } = useHost();
+  const nameOf = useModelName();
   const projectId = use(ProjectContext);
   const usualOf = (agent: AgentId) => {
     const name = projectId === null ? null : usualModel(projectId, agent);
@@ -28,15 +30,15 @@ function useChoices(value: Who | null) {
   };
   const ready = agents.flatMap(({ agent, models }) => [
     { agent, model: null, words: usualOf(agent) },
-    ...models.map(({ model, name }) => ({
+    ...models.map(({ model }) => ({
       agent,
       model,
-      words: `${agentNames[agent]}, ${name}`,
+      words: `${agentNames[agent]}, ${nameOf(agent, model)}`,
     })),
   ]);
   if (value === null || ready.some((one) => isSame(one, value))) return ready;
   // One that was chosen before and is not ready now is still what would be sent, so it shows.
-  const words = `${agentNames[value.agent]}, ${value.model ?? "its usual model"}`;
+  const words = `${agentNames[value.agent]}, ${value.model === null ? "its usual model" : nameOf(value.agent, value.model)}`;
   return [...ready, { ...value, words }];
 }
 

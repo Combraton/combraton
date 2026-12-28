@@ -5,6 +5,7 @@ export * from "./chat-card.ts";
 export * from "./check.ts";
 export { checkLine } from "./check-line.ts";
 export * from "./fix.ts";
+export { modelName, type NamedModels } from "./model-name.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
 export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
