@@ -1051,6 +1051,17 @@ function sameTranscriptIdentity(left: TranscriptIdentity, right: TranscriptIdent
   );
 }
 
+/**
+ * Folders in which people start an agent and that are no project, also for a run of a workflow.
+ * `/private/tmp` is what macOS reports for sessions started in `/tmp`.
+ */
+export const foldersThatAreNoProject = (homeDir: string): readonly string[] => [
+  homeDir,
+  NodeOS.tmpdir(),
+  "/tmp",
+  "/private/tmp",
+];
+
 /** @public */
 export const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -1078,9 +1089,8 @@ export const make = Effect.gen(function* () {
   const foldWorktreeCase = isWindows;
   const hostEnvironment = yield* HostProcess.Environment;
   const homeDir = yield* HostProcess.HomeDirectory;
-  // `/private/tmp` is what macOS reports for sessions started in `/tmp`.
   const excludedProjectRoots = new Set(
-    [homeDir, NodeOS.tmpdir(), "/tmp", "/private/tmp"].map((directory) =>
+    foldersThatAreNoProject(homeDir).map((directory) =>
       normalizeProjectPathForComparison(path.resolve(directory)),
     ),
   );

@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
-import { Projects } from "./projects.ts";
+import { type FolderPlace, Projects } from "./projects.ts";
 import { SetupRecord } from "./records.ts";
 
 type PythonNames = ReturnType<typeof pythonOn>;
@@ -55,6 +55,37 @@ export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) 
   return setup;
 }, Effect.catch(cannotRead));
 
+const openAnother = "Open the folder of your project instead.";
+
+/** Why no run can work in a folder, and what helps. `null` when one can. */
+const whyNoRun = (
+  { name, kind }: FolderPlace,
+  state: "ready" | "notGit" | "noCommit",
+  then: string,
+): Omit<ConstructorParameters<typeof CallError>[0], "reason"> | null => {
+  // Also when it is a repository: a run would copy everything the person has.
+  if (kind === "home") {
+    const message = `${name} is your home folder and not one project, so a run cannot work in it.`;
+    return { message, nextAction: openAnother, offer: "openFolder" };
+  }
+  if (state === "ready") return null;
+  if (kind === "aboveProjects") {
+    const message = `${name} is a place for many things and not one project, so a run cannot work in it.`;
+    return { message, nextAction: openAnother, offer: "openFolder" };
+  }
+  if (state === "noCommit") {
+    const message = `${name} has no commit yet, so a run has nothing to start from.`;
+    return { message, nextAction: `Commit your files once, then ${then}.` };
+  }
+  if (kind === "inRepository") {
+    const message = `${name} lies in a git repository that ignores it, so a run would find no files.`;
+    const nextAction = "Open the folder of that repository instead.";
+    return { message, nextAction, offer: "openFolder" };
+  }
+  const message = `${name} is not a git repository, so a run cannot get a folder of its own.`;
+  return { message, nextAction: `Run “git init” in it and commit your files, then ${then}.` };
+};
+
 /** Fails with what the person must do first when no run can get a folder in this project. */
 export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
   projectId: string,
@@ -63,21 +94,27 @@ export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
 ) {
   const folder = yield* projectFolderOf(projectId);
   const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
-  if (state === "notGit") {
-    return yield* new CallError({
-      reason: "notGit",
-      message: "This project is not a git repository, so a run cannot get a folder of its own.",
-      nextAction: `Run “git init” in the project and commit your files, then ${then}.`,
-    });
-  }
-  if (state === "noCommit") {
-    return yield* new CallError({
-      reason: "noCommit",
-      message: "This project has no commit yet, so a run has nothing to start from.",
-      nextAction: `Commit your files once, then ${then}.`,
-    });
-  }
-  return folder;
+  const place = yield* (yield* Projects).placeOf(folder);
+  if (place.kind === "noProject") return yield* noProject();
+  const why = whyNoRun(place, state, then);
+  if (why === null) return folder;
+  return yield* new CallError({ reason: state === "ready" ? "cannotRun" : state, ...why });
+});
+
+const noProject = () =>
+  new CallError({
+    reason: "cannotRun",
+    message: "This chat has no project, and a workflow needs the folder of one.",
+    nextAction: openAnother,
+    offer: "openFolder",
+  });
+
+/** Fails where no work may be made at all: in the place of the chats without a project. */
+export const refuseWithoutProject = Effect.fn("refuseWithoutProject")(function* (
+  projectId: string,
+) {
+  const place = yield* (yield* Projects).placeOf(yield* projectFolderOf(projectId));
+  if (place.kind === "noProject") return yield* noProject();
 });
 
 const suggestedCommand = Effect.fnUntraced(function* (folder: string) {
@@ -104,21 +141,21 @@ export const drawingRules = Effect.fn("drawingRules")(function* (projectId: stri
   return row?.text ?? "";
 }, Effect.catch(cannotRead));
 
-/** What the page shows and asks before the first run in a project. */
+/**
+ * What the page shows and asks before the first run in a project. It fails with the same words as a
+ * run when none can work there, so that every page says it alike.
+ */
 export const getProject = Effect.fn("getProject")(function* ({
   projectId,
 }: {
   readonly projectId: string;
 }) {
+  const folder = yield* folderToRunIn(projectId, "try again");
   const folders = yield* RunFolders;
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* folders.inspect(folder).pipe(Effect.catch(fromRunner));
-  // Only git knows which files are ignored.
-  const ignoredFiles =
-    state === "notGit" ? [] : yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
+  const ignoredFiles = yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
   const project: ProjectView = {
     projectId,
-    problem: state === "ready" ? null : state,
+    problem: null,
     setup: yield* savedSetup(projectId),
     suggestion: { prepareCommand: yield* suggestedCommand(folder), ignoredFiles },
     drawingRules: yield* drawingRules(projectId),
