@@ -4,6 +4,7 @@ import { use, useId } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
+import { EffortSelect } from "../parts/effort-select.tsx";
 import { useModelName } from "../parts/model-name.ts";
 
 /** How a field of the forms of a new path looks. */
@@ -14,6 +15,8 @@ export const pathField =
 export interface Who {
   readonly agent: AgentId;
   readonly model: string | null;
+  /** How hard it thinks, when the person chose that. */
+  readonly effort?: string;
 }
 
 const isSame = (one: Who, other: Who | null) =>
@@ -42,16 +45,46 @@ function useChoices(value: Who | null) {
   return [...ready, { ...value, words }];
 }
 
-/** The choice of the agent and the model. `null` is "as before". */
+interface EffortProps {
+  readonly now: Who;
+  readonly choose: (who: Who) => void;
+}
+
+function EffortAgain({ now: { agent, model, effort }, choose }: EffortProps) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id} className="font-medium">
+        Effort
+      </label>
+      <EffortSelect
+        {...{ id, agent, model }}
+        effort={effort ?? null}
+        onChange={(chosen) =>
+          choose(chosen === null ? { agent, model } : { agent, model, effort: chosen })
+        }
+        className={pathField}
+      />
+    </>
+  );
+}
+
+/** The choice of the agent, the model and the effort. `null` is "as before", which is `before`. */
 export function WhoField({
+  before,
   value,
   onChange,
 }: {
+  readonly before: Who;
   readonly value: Who | null;
   readonly onChange: (by: Who | null) => void;
 }) {
   const id = useId();
   const options = useChoices(value);
+  const now = value ?? before;
+  // With only another effort, the agent and the model are the same as before.
+  const choose = (who: Who) =>
+    onChange(isSame(who, before) && who.effort === before.effort ? null : who);
   return (
     <>
       <label htmlFor={id} className="font-medium">
@@ -59,10 +92,11 @@ export function WhoField({
       </label>
       <select
         id={id}
-        value={options.find((one) => isSame(one, value))?.words ?? ""}
+        value={isSame(now, before) ? "" : (options.find((one) => isSame(one, now))?.words ?? "")}
         onChange={(event) => {
           const chosen = options.find((one) => one.words === event.target.value);
-          onChange(chosen ? { agent: chosen.agent, model: chosen.model } : null);
+          if (chosen) choose({ agent: chosen.agent, model: chosen.model });
+          else onChange(null);
         }}
         className={pathField}
       >
@@ -73,6 +107,7 @@ export function WhoField({
           </option>
         ))}
       </select>
+      <EffortAgain now={now} choose={choose} />
     </>
   );
 }

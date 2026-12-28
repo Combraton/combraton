@@ -8,6 +8,7 @@ import {
   type ServerSettings,
   setUpAgentOf,
 } from "@combraton-base/contracts";
+import { effortIn, effortsOf, modelOfStep, usualEffortOf } from "@combraton-base/shared/stepModel";
 import { usualModel } from "@combraton-base/shared/usualModel";
 import { agentNames, type AgentId, modelName } from "@combraton/drawing";
 import type { Host, ReadyAgent } from "@combraton/web";
@@ -35,7 +36,10 @@ export const readyAgentsIn = (providers: readonly ServerProvider[]): readonly Re
     return [
       {
         agent,
-        models: models.map(({ slug, name }) => ({ model: slug, name })),
+        models: models.map((model) => {
+          const efforts = effortsOf(model);
+          return { model: model.slug, name: model.name, ...(efforts && { efforts }) };
+        }),
         ...(ready.modelsIncomplete ? { modelsIncomplete: true } : {}),
       },
     ];
@@ -90,6 +94,35 @@ export function useUsualModel(environmentId: EnvironmentId): Host["usualModel"] 
     const project = readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)));
     if (settings === undefined || project === null) return null;
     return usualModelIn(providers, settings, project, agent);
+  };
+}
+
+/** The model behind a choice in a project, where `null` is the usual one, and how hard it thinks. */
+export function usualEffortIn(
+  providers: readonly ServerProvider[],
+  settings: ServerSettings,
+  project: Parameters<typeof usualModel>[3] & { readonly id: ProjectId },
+  agent: AgentId,
+  model: string | null,
+): ReturnType<Host["usualEffort"]> {
+  const provider = setUpAgentOf(agent, providers);
+  if (provider === undefined) return null;
+  const choice = modelOfStep(provider, settings, project.id, project, {
+    model: model ?? undefined,
+  });
+  if (choice === null) return null;
+  const effort = effortIn(provider, choice) ?? usualEffortOf(provider, choice.model);
+  return { model: choice.model, effort };
+}
+
+/** The same for a server, or `null` as long as its settings or the project are not known. */
+export function useUsualEffort(environmentId: EnvironmentId): Host["usualEffort"] {
+  const providers = useProviders(environmentId);
+  const settings = useServerConfigs().get(environmentId)?.settings;
+  return (projectId, agent, model) => {
+    const project = readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)));
+    if (settings === undefined || project === null) return null;
+    return usualEffortIn(providers, settings, project, agent, model);
   };
 }
 

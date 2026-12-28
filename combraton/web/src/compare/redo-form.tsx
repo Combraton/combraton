@@ -1,5 +1,5 @@
 // The form of a new path: what will happen, who does the step this time, and a note.
-import type { Step } from "@combraton/drawing";
+import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 import type { BranchedFrom, BranchKind, GivenChange, RunView } from "@combraton/drawing/views";
 import { useId, useState } from "react";
 
@@ -107,6 +107,13 @@ function FormButtons({
   );
 }
 
+// Who did the step before, as the drawing says it.
+const whoDid = ({ agent, model, effort }: AgentStep | ReviewStep): Who => ({
+  agent,
+  model: model ?? null,
+  ...(effort === undefined ? {} : { effort }),
+});
+
 // What the person wrote here, which begins with what they wrote in the question of the tab "Given".
 function useWish({ run, step, kind, onNote }: FormProps) {
   const { workId, runId } = run;
@@ -159,7 +166,9 @@ export function NoteForm(props: FormProps) {
         <>
           <p>{whatHappens(kind)}</p>
           <Along {...props} changes={changes ?? []} />
-          {kind === "redo" && isAgents(step) ? <WhoField value={by} onChange={setBy} /> : null}
+          {kind === "redo" && isAgents(step) ? (
+            <WhoField before={whoDid(step)} value={by} onChange={setBy} />
+          ) : null}
         </>
       )}
       <NoteField value={note} readOnly={isTooLate} onChange={setNote} />

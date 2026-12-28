@@ -7,6 +7,7 @@ import {
   type ResolvedProviderInstanceEnvironment,
   type ServerProvider,
   type ServerProviderAuth,
+  type ServerProviderModel,
 } from "@combraton-base/contracts";
 import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import * as Effect from "effect/Effect";
@@ -133,6 +134,31 @@ const loginAfter = (trouble: MiniMaxTrouble | undefined): ServerProviderAuth["st
 const valueIn = (environment: ResolvedProviderInstanceEnvironment, name: string) =>
   environment.find((variable) => variable.name === name)?.value.trim() ?? "";
 
+// MiniMax states these levels for M4 only. What the others can do is not known, so they get no choice.
+const effortsOfM4: ServerProviderModel["capabilities"] = {
+  optionDescriptors: [
+    {
+      id: "effort",
+      label: "Reasoning",
+      type: "select",
+      options: [
+        { id: "low", label: "Low" },
+        { id: "medium", label: "Medium" },
+        { id: "high", label: "High" },
+        { id: "xhigh", label: "Extra High" },
+        { id: "max", label: "Max", isDefault: true },
+      ],
+    },
+  ],
+};
+
+// Added here and not when MiniMax is set up, so that it is there for who did that long ago.
+const withLevels = (model: ServerProviderModel): ServerProviderModel => {
+  const isKnown = (model.capabilities?.optionDescriptors ?? []).length > 0;
+  const isM4 = /^MiniMax-M4(?:\[1m\])?$/i.test(model.slug);
+  return isM4 && !isKnown ? { ...model, capabilities: effortsOfM4 } : model;
+};
+
 /**
  * MiniMax with only its own models, the first as the usual one, and no sign-in with a Claude
  * account. Every other agent stays as it is.
@@ -153,6 +179,7 @@ export const asMiniMax = (
     setup: { canInstall: provider.setup?.canInstall ?? false, canAuthenticate: false },
     models: provider.models
       .filter(({ isCustom }) => isCustom)
+      .map(withLevels)
       .map((model, index) => (index === 0 ? { ...model, isDefault: true } : model)),
   };
 };

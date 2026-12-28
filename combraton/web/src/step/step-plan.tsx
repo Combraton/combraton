@@ -2,9 +2,8 @@ import type { AgentStep, ReviewStep, Step, Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
-import { agentNames } from "../parts/agent-mark.tsx";
 import { CommandBox } from "../parts/command-box.tsx";
-import { useModelName } from "../parts/model-name.ts";
+import { useModelName, workerName } from "../parts/model-name.ts";
 import { commandSentence } from "../drawing/cards.ts";
 import { answersSentence, filled } from "../drawing/words.ts";
 
@@ -30,8 +29,7 @@ function WhoDoes({ step }: { readonly step: AgentStep | ReviewStep }) {
   const nameOf = useModelName();
   return (
     <p className="text-xs text-muted-foreground">
-      {agentNames[step.agent]}
-      {step.model ? `, ${nameOf(step.agent, step.model)}` : ""}.{" "}
+      {workerName(step, nameOf)}.{" "}
       {step.files === "reads" ? "It only reads files." : "It may change files."}
     </p>
   );

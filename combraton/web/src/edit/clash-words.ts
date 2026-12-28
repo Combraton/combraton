@@ -1,5 +1,12 @@
 // What the person reads about a place that was changed here and somewhere else.
-import { type AgentId, agentNames, type Loop, type Step, type Workflow } from "@combraton/drawing";
+import {
+  type AgentId,
+  agentNames,
+  effortName,
+  type Loop,
+  type Step,
+  type Workflow,
+} from "@combraton/drawing";
 
 import type { Drawing } from "./bring-together.ts";
 import type { Clash } from "./clash.ts";
@@ -26,6 +33,7 @@ const ofStep: Readonly<Record<string, (name: string) => string>> = {
   answers: (name) => `The answers to “${name}”`,
   agent: (name) => `Who does “${name}”`,
   model: (name) => `The model of “${name}”`,
+  effort: (name) => `The effort of “${name}”`,
   files: (name) => `Whether “${name}” may change files`,
   after: (name) => `What “${name}” comes after`,
   kind: (name) => `What kind of step “${name}” is`,
@@ -70,6 +78,9 @@ function fieldText(
   }
   if ("agent" in step && field === "model") {
     return step.model === undefined ? "The usual one" : nameOfModel(step.agent, step.model);
+  }
+  if ("agent" in step && field === "effort") {
+    return step.effort === undefined ? "The usual one" : effortName(step.effort);
   }
   const value = new Map<string, unknown>(Object.entries(step)).get(field);
   return typeof value === "string" ? value : null;

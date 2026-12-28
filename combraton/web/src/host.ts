@@ -145,6 +145,15 @@ export interface Host {
   readonly agents: readonly ReadyAgent[];
   /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
+  /**
+   * The model behind a choice, where `null` is the usual one, and how hard it thinks when nobody picks
+   * that, if it is known. `null` while the agent is not known.
+   */
+  readonly usualEffort: (
+    projectId: string,
+    agent: AgentId,
+    model: string | null,
+  ) => { readonly model: string; readonly effort: string | null } | null;
   readonly projectName: (projectId: string) => string;
   /** Whether the server has said which projects it has, and this one is not among them. */
   readonly isProjectGone: (projectId: string) => boolean;

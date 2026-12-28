@@ -1,9 +1,8 @@
 // What the person changed and what no card of the tab "Given" can show: the changes of a part that the
 // step was not given again, and all that came too late to be sent.
 import { showSentence, type Workflow } from "@combraton/drawing";
-import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
-import { useModelName } from "../parts/model-name.ts";
+import { useModelName, workerName } from "../parts/model-name.ts";
 import { shownLines } from "../receipt/shown.ts";
 import { wordsLook } from "./given-card.tsx";
 import { draftName } from "./given-cards.tsx";
@@ -106,9 +105,7 @@ export function LateParts({
       </ul>
       {by === null ? null : (
         <p className="text-[0.8125rem] text-muted-foreground">
-          {showSentence(
-            `You chose ${agentNames[by.agent]}${by.model === null ? "" : `, ${nameOf(by.agent, by.model)}`}.`,
-          )}
+          {showSentence(`You chose ${workerName(by, nameOf)}.`)}
         </p>
       )}
     </section>
