@@ -71,7 +71,7 @@ export const ToldFileView = Schema.Struct({
   state: Schema.Literals(["there", "gone", "notLooked"]),
   /** The path to open when the person clicks, with `~` written out. `null` unless it is there. */
   opens: Schema.NullOr(Schema.String),
-  /** A "link" was not followed: size and time are its own, and it can lead anywhere. */
+  /** A "link" was not followed: the time is its own, and it can lead anywhere. */
   kind: Schema.NullOr(Schema.Literals(["file", "folder", "link", "other"])),
   /** In bytes, and only for a "file". */
   size: Schema.NullOr(Schema.Finite),

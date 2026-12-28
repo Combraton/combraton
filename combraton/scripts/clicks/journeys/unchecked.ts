@@ -81,6 +81,6 @@ journey(
     await see(done, "No file was changed in this project's folder.");
     const notProved = page.getByRole("region", { name: "Not proved", exact: true });
     await see(notProved, `Not checked in “Review the plan”: ${missed}`);
-    await expect(page.getByRole("main")).not.toContainText(plan);
+    await expect(page.getByRole("main").last()).not.toContainText(plan);
   },
 );
