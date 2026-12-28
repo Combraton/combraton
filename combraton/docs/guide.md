@@ -381,7 +381,8 @@ how the window or the phone was connected.
 - **In a normal chat, one that belongs to no workflow, this does not hold.** A key can write there, answer
   questions and say yes to permissions, and agents have a tool that answers questions of other chats.
 - A key that `combraton auth session issue` makes is for scripts. It can start work with a goal or a finished
-  drawing, start and end runs, and read. It cannot do what stands above, and it gets no code that links computers. The answer is
+  drawing, start and end runs, and read. It cannot do what stands above, and it gets no code that links computers. What it pairs or
+  links with a normal code is a program too, and so is everything that is paired from there. The answer is
   then: "Only a person can do this, and this key belongs to a program. Press this in the app."
 - `combraton pair`, `combraton auth pairing create` and `combraton auth session issue` give out nothing when the
   running app started them itself, for an agent, for the command of a check or in the terminal inside the app.

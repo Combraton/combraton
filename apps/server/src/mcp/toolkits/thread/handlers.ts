@@ -461,6 +461,15 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     writesThread((input) =>
       Effect.gen(function* () {
         const runId = yield* required(input.queuedRunId, "queuedRunId");
+        // As for an answer: a step reads what waits in its chat as the person's word.
+        const { projection: target } = yield* readThread(input.threadId);
+        if (isOurChat(target.thread.id)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message:
+              "Only the person changes what waits in the chat of a step. They do it in the app.",
+          });
+        }
         switch (input.action) {
           case "edit": {
             const text = yield* required(input.text, "text");
