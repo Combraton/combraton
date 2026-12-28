@@ -21,6 +21,7 @@ import {
 } from "./compare-data.ts";
 import { outcomeUnknown } from "../src/problems.ts";
 import { type Answers, fails, type Lane, nothing, slowly } from "./lane.ts";
+import { resultFrom } from "./run-result.ts";
 import { done, minute, runAt, step, work } from "./story.ts";
 
 /** What one example of two paths is made of. Run ids are "run-1" and "run-2" in all of them. */
@@ -70,6 +71,7 @@ function answersOf({
   return {
     compare: () => Promise.resolve(comparison),
     receipt: ({ runId }) => Promise.resolve({ ...receiptFor(runId), runId }),
+    runResult: ({ runId }) => Promise.resolve(resultFrom(receiptFor(runId), runId)),
     toMerge: ({ runId }) => Promise.resolve(toMergeOf(runId, receiptFor(runId), files)),
     merge: merge ?? (({ runId }) => Promise.resolve(merged(receiptFor(runId).files))),
     decideMemory: nothing,

@@ -109,6 +109,10 @@ passed, the green goes away. A command that changes existing files itself never 
 command added do not count against it, and the receipt lists them with the changed files. Files that git
 ignores are not looked at.
 
+Every agent says what it could not look at or check. A review that approved all the same reads **Approved, but not
+everything was checked**, and each thing stands under **Not proved** on the receipt, in the words of the agent and
+with the name of its step. The app shows what the agent says. It cannot notice what an agent does not say.
+
 Click a card to see what happened. **Chat** shows the whole step, **Changes** shows the files and **Given**
 shows what the agent was told. In **Changes**, click a line to comment on it, or drag over several.
 With the keyboard, the arrows go from line to line, Shift takes several and Enter opens the field. Your comments
@@ -261,7 +265,8 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 When a run is over, press **Receipt**. It says what was **Asked**, what was **Done**, what was **Proved** by a
 command, what was **Not proved**, your **Decisions**, notes from the agents, and cost and time. Read **Not
 proved** before you merge: it lists steps that did not finish and changes that no command checked. An agent that reports no
-cost is named. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
+cost is named. "No file was changed in this project's folder" is said of that folder alone: an agent can have made a file
+elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
 
 **Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
 runs again, and what that cost the last time. A kept step can still work again when a later one sends work back,

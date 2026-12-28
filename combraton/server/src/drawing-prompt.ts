@@ -39,6 +39,14 @@ const aboutChat = Effect.fnUntraced(function* ({ startedFromChat, origin, workfl
   return `This work began in a chat of the person with an agent. ${step}${last}`;
 });
 
+// The page shows the last answer of the last agent as the result, and an agent writes what "gives" says.
+const forThePerson = `
+
+What the person gets, for each step that you write or change
+At the end the person reads the whole final message of the last agent, and few of them open a file for it.
+- "gives" of the last agent that does work names the answer to the goal, in words of the person: "the plan as a table" or "the three best offers", not "the report" or "the change". Its brief asks for all of it in the final message.
+- When a step makes something outside of the project's folder, its brief says where, and the brief of a review of that work says the same place, so that the review looks there.`;
+
 const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
   const { projectId } = work;
   const goal = goalFor(work);
@@ -77,7 +85,7 @@ const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent
 export const promptFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
   const { workflow, origin } = work;
   const order = yield* orderFor(work, byAgent);
-  if (workflow === null) return authorPrompt(order);
+  if (workflow === null) return authorPrompt(order) + forThePerson;
   const isFromAFile = origin.kind === "template" && isShared(origin.templateId);
-  return changePrompt(order, { workflow, words: byAgent.words, isFromAFile });
+  return changePrompt(order, { workflow, words: byAgent.words, isFromAFile }) + forThePerson;
 });

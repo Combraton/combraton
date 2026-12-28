@@ -27,7 +27,6 @@ function noteLine({ kind, text, by, confirmed, quote }: NoteView): string {
 
 const mostFiles = 10;
 function fileLines(files: readonly string[]): readonly string[] {
-  if (files.length === 0) return [];
   const more = files.length > mostFiles ? [`and ${files.length - mostFiles} more`] : [];
   // A line for each file: a name may hold a comma, and must not read as two.
   const lines = [...files.slice(0, mostFiles).map(oneLine), ...more];
@@ -60,6 +59,12 @@ export function droppedLine({ notesDropped = 0 }: Pick<Receipt, "notesDropped">)
   return `You dropped ${notesDropped === 1 ? "1 note" : `${notesDropped} notes`}.`;
 }
 
+/** For a run that changed nothing where the app can see it. An agent may have made a file elsewhere. */
+export const noFileChanged = "No file was changed in this project's folder.";
+
+/** Stands beside a file outside of that folder. */
+export const toldNotChecked = "told by the agent, not checked";
+
 /** Stands under "Not proved" when a command passed, so that the list is never read as all there is. */
 export const commandLimit = "A command proves only what it looks at.";
 
@@ -83,13 +88,14 @@ export function receiptText(
     ({ name, command, folder, times }) =>
       `${oneLine(name)}: ${byItself} ${oneLine(command)} ${inFolder(folder)}${howOften(times)}`,
   );
+  const files = receipt.files.length === 0 ? [noFileChanged] : fileLines(receipt.files);
   const own = receipt.decisions.filter(({ by }) => by === "person");
   const fromAgents = receipt.decisions.filter(({ by }) => by !== "person");
   const dropped = droppedLine(receipt) ?? [];
   const counted = onlyOwnSteps ? " Only the steps this path ran itself are counted." : "";
   return [
     `Asked\n${indented(receipt.asked)}`,
-    part("Done", [...done, ...fileLines(receipt.files)], "Nothing."),
+    part("Done", [...done, ...(done.length === 0 ? [] : files)], "Nothing."),
     part("Proved", proved, "Nothing. No command checked the result."),
     part("Not proved", unproved, "No command checked this work."),
     part("Decisions", own.map(noteLine), "None."),

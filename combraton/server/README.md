@@ -6,7 +6,7 @@ Everything between the page and the runner. It saves each piece of work, its dra
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
-comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the setup of a project, its drawing rules and its
+comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the result of a run, the setup of a project, its drawing rules and its
 memory. The four calls for Telegram are answered in
 `apps/server/src/combraton/telegram.ts`, which stands beside this package.
 
@@ -136,6 +136,22 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   bring it either.
 - **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
   that were stopped, failed or never ran.
+- **What an agent did not check stands first in that list**, in its own words. The line of a review that approved is made by
+  `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
+  result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
+- **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks (the last one along the arrows), the
+  files outside that agents told of, and what is open. It is worked out from the saved events with each call, so old runs have one
+  too. A branch, a pull request and Telegram are written from the receipt and the view of a run, and neither holds that answer.
+  Told paths are taken out of results and open points there, and out of the text of a pause: `pathsHidden` leaves only the name of
+  the file. They are not taken out of a question or a permission, because nobody can answer without them. It searches for words
+  and uses no pattern, because a view is made anew at each event. What leaves the app goes through `withoutLocalPaths` of
+  `combraton/drawing` too, which also finds paths that nobody told.
+- **When two agents ended beside each other, the last one is the same on both paths**: a step that was taken over has the time of its
+  end there in `endedOnFirstPath`. Its `endedAt` stays empty, because nothing of it happened on this path.
+- **A told path is data from an agent** (`told-files.ts`). Only a whole path or one from `~/` is looked at, on one line and never on
+  another computer. A link is not followed, and nothing reads what is in a file. A disk that does not answer holds a thread of
+  the server for as long as it likes, so there are never more than two looks at once, for all calls together. Only the first 50
+  files are looked at. The end of a step keeps 100 of them and says how many more there were.
 - **What a merge would do to the person's own files stands in that list too** (`merge-risks.ts`): lines that they had not
   committed and that go away, and that their folder has moved on. It is asked anew each time until the merge, and then kept.
   When nobody can tell within five seconds, the list says so.
@@ -271,6 +287,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
+- `src/run-result.ts`: what came out of a run. `src/told-files.ts` looks at the files outside its folder, and `src/told-paths.ts` takes
+  their paths out of the lines that others may read.
 - `src/errors.ts`: errors that several calls share.
 
 ## How to test it

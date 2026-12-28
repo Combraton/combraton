@@ -88,6 +88,8 @@ export const StepEnd = Schema.Struct({
   notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
   /** Files that it says it made or changed outside the folder of the run. */
   made: Schema.optionalKey(Schema.Array(ToldFile)),
+  /** How many more it named than `made` keeps. */
+  madeLeftOut: Schema.optionalKey(Schema.Int),
 });
 export type StepEnd = typeof StepEnd.Type;
 

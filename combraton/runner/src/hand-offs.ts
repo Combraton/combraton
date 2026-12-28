@@ -1,6 +1,7 @@
 // What the steps before a step hand on to it.
 import type { Step } from "@combraton/drawing";
 
+import { besideResult } from "./answer.ts";
 import type { Finished, RunHistory } from "./history.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 
@@ -47,9 +48,9 @@ const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step" | "isTak
     case "question":
       return { ours: "", theirs: "" };
     case "agent": {
-      const { result, said, mustChange } = finished.end;
-      const change = mustChange === null ? "" : `Wants changed: ${mustChange}`;
-      const theirs = keepStart(lines(result, change, said === result ? "" : said));
+      const { result, said } = finished.end;
+      const beside = besideResult(finished.end);
+      const theirs = keepStart(lines(result, beside, said === result ? "" : said));
       return { ours: "", theirs };
     }
   }
