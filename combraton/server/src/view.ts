@@ -36,8 +36,8 @@ const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["acti
 
 const lastEndOf = (events: readonly NumberedRunEvent[], stepId: string) =>
   events
-    .flatMap(({ number, event }) =>
-      event.type === "stepEnded" && event.stepId === stepId ? [{ number, end: event.end }] : [],
+    .flatMap(({ number, at, event }) =>
+      event.type === "stepEnded" && event.stepId === stepId ? [{ number, at, end: event.end }] : [],
     )
     .at(-1);
 
@@ -59,9 +59,12 @@ function finishReviews(
 // What an agent left open stands on its card until its step is done anew.
 function noteNotChecked({ steps }: Progress, events: readonly NumberedRunEvent[]) {
   for (const [stepId, step] of steps) {
-    const { notChecked = [] } = lastEndOf(events, stepId)?.end ?? {};
+    const { at, end } = lastEndOf(events, stepId) ?? {};
+    const notChecked = end?.notChecked ?? [];
     const isOver = step.state === "done" || step.state === "failed";
-    if (isOver && notChecked.length > 0) steps.set(stepId, { ...step, notChecked });
+    // A round that broke off has no end of its own, and the points of the one before are old.
+    const isThisEnd = at === (step.endedAt ?? step.endedOnFirstPath);
+    if (isOver && isThisEnd && notChecked.length > 0) steps.set(stepId, { ...step, notChecked });
   }
 }
 

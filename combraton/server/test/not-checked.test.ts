@@ -129,6 +129,41 @@ describe("what was not checked", () => {
     expect(viewOf(again).steps.some((step) => "notChecked" in step)).toBe(false);
   });
 
+  it("does not come back when the next round breaks off", () => {
+    const back = [
+      started("build"),
+      ended("build", { notChecked: ["The build of Windows"] }),
+      started("review"),
+      ended("review", { verdict: "sendBack" }),
+      sentBack("review", 2),
+    ];
+    const text = "Codex could not start.";
+    const breaksOff: RunEvent = { type: "paused", stepId: "build", why: "crashed", text };
+    for (const events of [
+      [...back, breaksOff],
+      [...back, started("build", 2), breaksOff],
+    ]) {
+      expect(viewOf(events).steps[0]).toMatchObject({ state: "failed", line: text });
+      expect(viewOf(events).steps[0]).not.toHaveProperty("notChecked");
+    }
+  });
+
+  it("says how many files outside are not kept", () => {
+    const events = [
+      started("build"),
+      ended("build", { madeLeftOut: 900 }),
+      started("review"),
+      ended("review", { verdict: "sendBack" }),
+      sentBack("review", 2),
+      started("build", 2),
+      ended("build", { madeLeftOut: 1 }, 2),
+      finished,
+    ];
+    expect(notProvedOf(events)).toContain(
+      "“Mend the login” told of 901 more files outside of the project, and nobody kept their names.",
+    );
+  });
+
   it("stays with a step that a second path takes over", () => {
     const events = numbered(judged({ notChecked: [queue] }));
     const kept = ["build", "review"];

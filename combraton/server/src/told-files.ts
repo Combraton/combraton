@@ -4,9 +4,11 @@ import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { isNetworkPath } from "@combraton-base/shared/path";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Semaphore from "effect/Semaphore";
 
 import type { toldIn } from "./run-past.ts";
 
@@ -48,10 +50,24 @@ const kinds: Partial<Record<FileSystem.File.Type, ToldFileView["kind"]>> = {
   SymbolicLink: "link",
 };
 
+// A look at a disk that does not answer holds one of the four threads that Node has for all files, and
+// nothing breaks it off. So there are at most two at once for the whole server, however many ask.
+const threads = Semaphore.makeUnsafe(2);
+const MOST_LOOKED_AT = 50;
+
+/** Makes a look that goes on alone when nobody waits any more: its thread is free once the disk answers. */
+const onAThread = <A, E>(look: Effect.Effect<A, E>) =>
+  Effect.uninterruptibleMask((restore) =>
+    restore(threads.take(1)).pipe(
+      Effect.andThen(Effect.forkDetach(Effect.ensuring(look, threads.release(1)))),
+      Effect.flatMap((fiber) => restore(Fiber.join(fiber))),
+    ),
+  );
+
 const lookAtPlace = Effect.fnUntraced(
   function* (place: string, runBegan: string) {
     // `lstat` does not follow a link, and it reads nothing of what is in a file.
-    const { type, size, mtime } = yield* (yield* FileSystem.FileSystem).lstat(place);
+    const { type, size, mtime } = yield* onAThread((yield* FileSystem.FileSystem).lstat(place));
     const changed = Option.getOrNull(mtime);
     const began = DateTime.toEpochMillis(DateTime.makeUnsafe(runBegan));
     const found: Found = {
@@ -68,7 +84,7 @@ const lookAtPlace = Effect.fnUntraced(
     PlatformError: ({ reason }) =>
       Effect.succeed(without(reason._tag === "NotFound" ? "gone" : "notLooked")),
   }),
-  // A disk that sleeps or is gone can hold the answer back for minutes.
+  // A disk that sleeps or is gone can hold the answer back for minutes. The wait for a thread counts too.
   Effect.timeoutOrElse({
     duration: "2 seconds",
     orElse: () => Effect.succeed(without("notLooked")),
@@ -77,7 +93,8 @@ const lookAtPlace = Effect.fnUntraced(
 
 /**
  * Each told file once, with the words that were told last. What lies in `folder`, where the run
- * worked, is left out: the receipt knows better what was changed there.
+ * worked, is left out: the receipt knows better what was changed there. Only the first files are
+ * looked at, the others are "notLooked".
  */
 export const lookAtTold = Effect.fn("lookAtTold")(function* (
   told: readonly Told[],
@@ -93,11 +110,13 @@ export const lookAtTold = Effect.fn("lookAtTold")(function* (
   const once = new Map(outside.map((found) => [found.place ?? found.one.path, found]));
   return yield* Effect.forEach(
     once.values(),
-    ({ one: { path, what, stepId, name, runBegan }, place }) =>
+    ({ one: { path, what, stepId, name, runBegan }, place }, index) =>
       Effect.map(
-        place === null ? Effect.succeed(without("notLooked")) : lookAtPlace(place, runBegan),
+        place === null || index >= MOST_LOOKED_AT
+          ? Effect.succeed(without("notLooked"))
+          : lookAtPlace(place, runBegan),
         (found): ToldFileView => ({ path, what, stepId, name, ...found }),
       ),
-    { concurrency: 8 },
+    { concurrency: "unbounded" },
   );
 });

@@ -131,6 +131,17 @@ const notChecked = ({ step, view }: OneStep) =>
     asSentence(`Not checked in “${step.name}”: ${oneLine(one)}`),
   );
 
+const filesNotKept = ({ rounds }: Past, { step }: OneStep) => {
+  const count = rounds
+    .filter((round) => round.step.id === step.id)
+    .reduce((sum, { end }) => sum + (end.madeLeftOut ?? 0), 0);
+  if (count === 0) return [];
+  const [files, names] = count === 1 ? ["file", "its name"] : ["files", "their names"];
+  return [
+    `“${step.name}” told of ${count} more ${files} outside of the project, and nobody kept ${names}.`,
+  ];
+};
+
 /** What the person has to know before they trust the work. It is never empty without a proof. */
 export const notProved = (past: Past, older: readonly string[]): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
@@ -144,5 +155,10 @@ export const notProved = (past: Past, older: readonly string[]): readonly string
   const isProved = past.proof.counts.size > 0;
   const unproved =
     problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
-  return [...past.steps.flatMap(notChecked), ...unproved, ...testsChanged(older)];
+  return [
+    ...past.steps.flatMap(notChecked),
+    ...unproved,
+    ...past.steps.flatMap((one) => filesNotKept(past, one)),
+    ...testsChanged(older),
+  ];
 };

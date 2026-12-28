@@ -73,22 +73,36 @@ const withoutEmpty = (sentences: readonly string[]) => [
   ...new Set(sentences.map((one) => one.trim()).filter((one) => one !== "")),
 ];
 
-const filesIn = (made: readonly ToldFile[]) =>
-  made
+// All that happened in a run is read again at each new event, so an end must stay small.
+const MOST_MADE = 100;
+
+const filesIn = (made: readonly ToldFile[]): Pick<StepEnd, "made" | "madeLeftOut"> => {
+  const all = made
     .map(({ path, what }) => ({ path: path.trim(), what: what.trim() }))
     .filter(({ path }) => path !== "");
+  const leftOut = all.length - MOST_MADE;
+  return { made: all.slice(0, MOST_MADE), ...(leftOut > 0 && { madeLeftOut: leftOut }) };
+};
 
 /**
  * What stands between the result of a step and its agent's own last words when both are handed on:
  * what a review wants changed, what the agent did not check and where it made a file outside.
  */
-export const besideResult = ({ mustChange, notChecked = [], made = [] }: StepEnd): string =>
+export const besideResult = ({
+  mustChange,
+  notChecked = [],
+  made = [],
+  madeLeftOut = 0,
+}: StepEnd): string =>
   [
     ...(mustChange === null ? [] : [`Wants changed: ${mustChange}`]),
     ...notChecked.map((one) => `Not checked: ${one}`),
     ...made.map(({ path, what }) =>
       oneLine(`Outside of this folder: ${path}${what === "" ? "" : ` (${what})`}`),
     ),
+    ...(madeLeftOut === 0
+      ? []
+      : [`Outside of this folder: ${madeLeftOut} more files, not named here`]),
   ].join("\n");
 
 /**
@@ -115,7 +129,7 @@ export function endOfAnswer(kind: StartStep["kind"], handedBack: unknown, said: 
     notes,
     // An empty list says that it looked at all of it. Without a list, nobody asked it.
     ...(notChecked && { notChecked: withoutEmpty(notChecked) }),
-    ...(made && { made: filesIn(made) }),
+    ...(made && filesIn(made)),
   };
   if (kind === "agent") return end;
   const review = readVerdict(handedBack);

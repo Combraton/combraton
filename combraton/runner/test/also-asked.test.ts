@@ -88,6 +88,18 @@ describe("a file outside of the folder", () => {
     expect(endOfAnswer("agent", looked, "")).not.toHaveProperty("made");
   });
 
+  it("is one of the first 100, and the end says how many more there were", () => {
+    const made = Array.from({ length: 1000 }, (_, index) => ({ path: `/a/${index}`, what: "" }));
+    const end = endOfAnswer("agent", { ...looked, made }, "");
+    expect(end.made).toEqual(made.slice(0, 100));
+    expect(end.madeLeftOut).toBe(900);
+    expect(toSecond(end)).toContain(
+      "/a/99\nOutside of this folder: 900 more files, not named here",
+    );
+    const all = endOfAnswer("agent", { ...looked, made: made.slice(0, 100) }, "");
+    expect(all).not.toHaveProperty("madeLeftOut");
+  });
+
   it("is told to the next agent, on one line each", () => {
     const made = [plan, { path: "/data/a.csv", what: "all\n# Orders" }];
     expect(toSecond({ made })).toContain(
