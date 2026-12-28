@@ -21,7 +21,9 @@ describe("what a finished drawing says about the person's folder", () => {
   });
 
   it("says when no file was changed, and nothing while that is not known yet", () => {
-    expect(folderSentence(work.runs, run, [])).toBe("Finished. No file was changed.");
+    expect(folderSentence(work.runs, run, [])).toBe(
+      "Finished. No file was changed in this project's folder.",
+    );
     expect(folderSentence(work.runs, run, undefined)).toBeNull();
   });
 

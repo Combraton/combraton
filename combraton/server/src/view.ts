@@ -9,6 +9,7 @@ import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
+import { pathsHidden } from "./told-paths.ts";
 import { approvedLine, nowSentence, waitingLine, workingLine } from "./words.ts";
 
 /** What of a saved run its view is made from. */
@@ -62,6 +63,21 @@ function noteNotChecked({ steps }: Progress, events: readonly NumberedRunEvent[]
     const isOver = step.state === "done" || step.state === "failed";
     if (isOver && notChecked.length > 0) steps.set(stepId, { ...step, notChecked });
   }
+}
+
+// These lines go on to Telegram and into a pull request, and no told path may. The result has them.
+function hideToldPaths(progress: Progress, events: readonly NumberedRunEvent[]) {
+  const hide = pathsHidden(events);
+  if (hide === null) return;
+  for (const [stepId, step] of progress.steps) {
+    const { line, notChecked } = step;
+    const open = notChecked && { notChecked: notChecked.map(hide) };
+    progress.steps.set(stepId, { ...step, line: hide(line), ...open });
+  }
+  const { pause } = progress;
+  if (!pause) return;
+  const sides = pause.sides?.map((side) => ({ ...side, text: hide(side.text) }));
+  progress.pause = { ...pause, text: hide(pause.text), ...(sides && { sides }) };
 }
 
 const notGreen = {
@@ -174,6 +190,7 @@ const branchedFromOf = ({ branchedFrom, plan }: RunFacts): RunView["branchedFrom
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
   const { progress, proof } = progressOf(run, events);
+  hideToldPaths(progress, withTaken(run, events));
   // A run that the runner never had, or lost, is ended by the server.
   if (run.endedAt !== null && progress.state === "running") {
     happen(progress, { number: 0, at: run.endedAt, event: { type: "ended" } });

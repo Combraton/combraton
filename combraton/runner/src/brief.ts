@@ -215,12 +215,17 @@ Say in "by" who it comes from, the person or you. When a note is about something
 const JUDGE_BY_WORDS =
   "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
 
+// A goal can be a file somewhere else, such as a report for the person. Nobody else can undo that one.
+const ONLY_WHEN_ASKED =
+  'Make or change something outside of this folder only when you are asked for exactly that, and name each such file in "made".';
+
 const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
   const texts = [
     `# What to hand back`,
     `Hand on: ${step.gives}`,
     `"result" is the one line on your card: what came out, in at most 12 plain words.`,
     `"notChecked" is what you could not look at or check yourself, one plain sentence each. The person reads it as it stands, so it is empty only when you looked at all that your step is about.`,
+    `"made" names each file that you made or changed outside of this folder, with its whole path. Files in this folder are known already, and "result" names no path.`,
   ];
   if (step.kind === "review") {
     texts.push(
@@ -270,7 +275,8 @@ export function writeBrief(about: {
     open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
-      : "Work only in this folder. Leave your changes in the files and do not commit them.",
+      : "Work in this folder. Leave your changes in the files and do not commit them.",
+    ONLY_WHEN_ASKED,
     copies,
     notesText(hasGoal, now),
     handBack(step, history.said.length > 0),

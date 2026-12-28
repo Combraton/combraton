@@ -118,6 +118,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   toMerge: ask(server, "toMerge"),
   merge: ask(server, "merge"),
   receipt: ask(server, "receipt"),
+  runResult: ask(server, "runResult"),
   toBranch: ask(server, "toBranch"),
   keepBranch: ask(server, "keepBranch"),
   toPullRequest: ask(server, "toPullRequest"),

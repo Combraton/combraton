@@ -1,5 +1,5 @@
 // The message at the end of a run.
-import { commandLimit } from "@combraton/drawing";
+import { commandLimit, noFileChanged } from "@combraton/drawing";
 import type { Receipt, RunView, WorkView } from "@combraton/drawing/views";
 
 import { clip, cut, type Shown, write } from "./message.ts";
@@ -37,6 +37,8 @@ export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt |
   ];
   // After one path went into the person's folder, the other one never can.
   const isWaiting = receipt.files.length > 0 && work.runs.every((one) => one.mergedAt === null);
-  const first = `The work is finished.${isWaiting ? " Not in your folder yet." : ""}`;
+  const where =
+    receipt.files.length === 0 ? noFileChanged : isWaiting ? "Not in your folder yet." : "";
+  const first = `The work is finished. ${where}`.trimEnd();
   return write([title, `\n${first}\n\n${cut(parts.join("\n\n"), 3600)}`]);
 }

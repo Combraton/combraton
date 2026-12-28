@@ -1,6 +1,7 @@
+import { oneLine } from "@combraton/drawing";
 import * as Schema from "effect/Schema";
 
-import { AgentNote, type StartStep, type StepEnd } from "./slot.ts";
+import { AgentNote, type StartStep, type StepEnd, ToldFile } from "./slot.ts";
 
 const everyAnswer = {
   result: Schema.String.annotate({
@@ -17,6 +18,10 @@ const alsoAsked = {
   notChecked: Schema.Array(Schema.String).annotate({
     description:
       "What you could not look at or check, one plain sentence each, no file paths. Empty only when you looked at all of it. Example: The queue on the server was not reachable, so I did not look at it",
+  }),
+  made: Schema.Array(ToldFile).annotate({
+    description:
+      'Each file that you made or changed outside of the folder you work in. "path" is its whole path, "what" says in a few words what it is. Empty when there is none. Files in that folder do not belong here',
   }),
 };
 
@@ -56,7 +61,11 @@ export const stoppedEnd: StepEnd = {
 };
 
 const readStepAnswer = Schema.decodeUnknownOption(
-  Schema.Struct({ ...everyAnswer, notChecked: Schema.optionalKey(alsoAsked.notChecked) }),
+  Schema.Struct({
+    ...everyAnswer,
+    notChecked: Schema.optionalKey(alsoAsked.notChecked),
+    made: Schema.optionalKey(alsoAsked.made),
+  }),
 );
 const readVerdict = Schema.decodeUnknownOption(Schema.Struct(verdictOfReview));
 
@@ -64,14 +73,22 @@ const withoutEmpty = (sentences: readonly string[]) => [
   ...new Set(sentences.map((one) => one.trim()).filter((one) => one !== "")),
 ];
 
+const filesIn = (made: readonly ToldFile[]) =>
+  made
+    .map(({ path, what }) => ({ path: path.trim(), what: what.trim() }))
+    .filter(({ path }) => path !== "");
+
 /**
  * What stands between the result of a step and its agent's own last words when both are handed on:
- * what a review wants changed, and what the agent did not check.
+ * what a review wants changed, what the agent did not check and where it made a file outside.
  */
-export const besideResult = ({ mustChange, notChecked = [] }: StepEnd): string =>
+export const besideResult = ({ mustChange, notChecked = [], made = [] }: StepEnd): string =>
   [
     ...(mustChange === null ? [] : [`Wants changed: ${mustChange}`]),
     ...notChecked.map((one) => `Not checked: ${one}`),
+    ...made.map(({ path, what }) =>
+      oneLine(`Outside of this folder: ${path}${what === "" ? "" : ` (${what})`}`),
+    ),
   ].join("\n");
 
 /**
@@ -90,7 +107,7 @@ export function endOfAnswer(kind: StartStep["kind"], handedBack: unknown, said: 
   if (answer._tag === "None" || answer.value.result.trim() === "") {
     return noResult("The agent ended without a result.");
   }
-  const { result, notes, notChecked } = answer.value;
+  const { result, notes, notChecked, made } = answer.value;
   const end: StepEnd = {
     ...emptyEnd,
     said,
@@ -98,6 +115,7 @@ export function endOfAnswer(kind: StartStep["kind"], handedBack: unknown, said: 
     notes,
     // An empty list says that it looked at all of it. Without a list, nobody asked it.
     ...(notChecked && { notChecked: withoutEmpty(notChecked) }),
+    ...(made && { made: filesIn(made) }),
   };
   if (kind === "agent") return end;
   const review = readVerdict(handedBack);

@@ -121,3 +121,11 @@ The design draws both. Some of what it shows, the app does not know.
 - **One call for a project, no watching.** The rows that the page has anyway say when to ask again. It also asks when the person comes back to the window, because no row says that a file of a run was changed. A merge now counts as a change of the row, so the card says it at once.
 - **The name of the project above a chat leads to its page.** It opened a new chat before. That is still one press away in the sidebar, on the key O and in the command window. A chat without a project keeps it as it was.
 - **The way out of a drawing is one press of "-" too many.** Only the key or the button, pressed anew. With the wheel, a pinch or a key held down, people would leave by mistake.
+
+## 28 December 2026: what nobody checked, and what came out
+
+- **An approval says when not everything was checked, before anything else.** Each agent hands in what it could not look at. Nothing is guessed from its other words, so a run from before says what it said then.
+- **It moves nothing.** A review that approves with something open still approves. To send work back for what nobody can look at would go round until the limit.
+- **The result of a run has a call of its own, `runResult`.** In the receipt, the last answer and paths of this computer would go to Telegram and into a pull request with the next change of either.
+- **The app looks at a file outside, and touches nothing.** Whether it is there, its size and its time are read when somebody asks. A path to another computer is not even asked for, because Windows signs in there with the person's name.
+- **`@combraton/server` depends on `@combraton-base/shared`** for the home folder and for telling such a path. It is no new package: the tests of the server had it before.

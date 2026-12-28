@@ -265,7 +265,8 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 When a run is over, press **Receipt**. It says what was **Asked**, what was **Done**, what was **Proved** by a
 command, what was **Not proved**, your **Decisions**, notes from the agents, and cost and time. Read **Not
 proved** before you merge: it lists steps that did not finish and changes that no command checked. An agent that reports no
-cost is named. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
+cost is named. "No file was changed in this project's folder" is said of that folder alone: an agent can have made a file
+elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
 
 **Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
 runs again, and what that cost the last time. A kept step can still work again when a later one sends work back,

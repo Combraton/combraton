@@ -52,8 +52,8 @@ const provedIn = ({ workflow, steps }: RunView): ProjectWork["proved"] =>
     return step.kind === "check" && isProved ? [{ name: step.name, command: step.command }] : [];
   });
 
-/** The line of the agent that ended last. One that changed files says more than one that only read. */
-function resultOf({ workflow, steps }: RunView): string | null {
+/** The agent whose words are the result: the last one, and rather one that changed files than read. */
+export function resultOf({ workflow, steps }: Pick<RunView, "workflow" | "steps">) {
   const lastOf = (views: readonly StepView[]) =>
     views.toSorted((a, b) => (a.endedAt ?? "").localeCompare(b.endedAt ?? "")).at(-1);
   const said = (files: "changes" | "reads") =>
@@ -62,7 +62,7 @@ function resultOf({ workflow, steps }: RunView): string | null {
       const isIts = step?.kind === "agent" && step.files === files;
       return isIts && view.state === "done" && view.line !== withoutAWord;
     });
-  return (lastOf(said("changes")) ?? lastOf(said("reads")))?.line ?? null;
+  return lastOf(said("changes")) ?? lastOf(said("reads")) ?? null;
 }
 
 const isOver = ({ state }: RunView) => state === "done" || state === "ended";
@@ -117,7 +117,7 @@ const small = Effect.fnUntraced(function* (view: WorkView) {
     changesFiles: ((counts?.workflow ?? workflow)?.steps ?? []).some(changesFiles),
     checks: checksIn(counts?.workflow ?? workflow ?? { steps: [] }),
     proved: counts ? provedIn(counts) : [],
-    result: counts ? resultOf(counts) : null,
+    result: counts ? (resultOf(counts)?.line ?? null) : null,
     given: yield* givenTo(view),
   };
   return work;

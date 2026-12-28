@@ -112,8 +112,8 @@ export const layerStepRunnerOn = <R>(
         const { submitRunOutput } = yield* Deferred.await(threads);
         handed += 1;
         const commandId = CommandId.make(`hand-back:${handed}`);
-        // The app asks every agent for this list, so an agent hands it in too.
-        const json = yield* writeJson({ notChecked: [], ...value });
+        // The app asks every agent for these lists, so an agent hands them in too.
+        const json = yield* writeJson({ notChecked: [], made: [], ...value });
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({

@@ -232,7 +232,8 @@ describe("a receipt", () => {
       return finishedMessage(work, run, { ...receipt, files }).text.split("\n")[1];
     };
     expect(first(["login.ts"], null)).toBe("The work is finished. Not in your folder yet.");
-    expect(first([], null)).toBe("The work is finished.");
+    const nowhere = "The work is finished. No file was changed in this project's folder.";
+    expect(first([], null)).toBe(nowhere);
     expect(first(["login.ts"], "2026-12-24T11:00:00.000Z")).toBe("The work is finished.");
   });
 

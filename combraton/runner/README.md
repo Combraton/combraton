@@ -103,6 +103,8 @@ does it and saves new events. So a move that was cut off can be made again.
 - Every agent is asked for `notChecked`: what it could not look at or check. The steps after it are told, before its last words.
   It changes no move: an approval goes on. A step that began before an update hands back no such list, and an empty one says
   that the agent looked at all of it.
+- Every agent is asked for `made` too: each file that it made or changed outside of the folder of the run. It does so only when
+  its step, the goal or the person asks for exactly that. Nothing outside is saved, undone or merged by the app.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
 - An agent without a login or over its limit pauses the run at once. That is not a crash. MiniMax asks again for about
   40 seconds before that, because it can also be busy for a moment.

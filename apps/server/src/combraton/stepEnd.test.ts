@@ -22,10 +22,10 @@ const signIn = new AcpRequestError({ code: -32000, errorMessage: "auth" });
 const noAccess = new AcpProcessExitedError({ code: 1, stderr: "EPERM: operation not permitted" });
 
 describe("what an agent is asked to hand back", () => {
-  it("has a normal field for what it did not check", () => {
+  it("has normal fields for what it did not check and for files outside", () => {
     for (const kind of ["agent", "review"] as const) {
       const schema = answerSchema(kind);
-      expect(schema.required).toContain("notChecked");
+      expect(schema.required).toEqual(expect.arrayContaining(["notChecked", "made"]));
       expect(JSON.stringify(schema)).toContain("What you could not look at or check");
     }
   });
@@ -45,6 +45,7 @@ describe("what an agent is asked to hand back", () => {
             result: "Looked at two files",
             notes: [],
             notChecked: ["The queue was not reachable"],
+            made: [{ path: "~/plan.md", what: "the plan" }],
             verdict: "approved",
             mustChange: "",
           }).pipe(Effect.as({ said: "Fine." })),
@@ -55,6 +56,7 @@ describe("what an agent is asked to hand back", () => {
           outcome: "done",
           verdict: "approved",
           notChecked: ["The queue was not reachable"],
+          made: [{ path: "~/plan.md", what: "the plan" }],
         });
       }),
     ),

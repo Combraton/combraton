@@ -1,4 +1,4 @@
-// What every agent is asked for besides its result: what it did not look at.
+// What every agent is asked for besides its result: what it did not look at, and files outside.
 import { describe, expect, it } from "vite-plus/test";
 
 import { endOfAnswer } from "../src/answer.ts";
@@ -65,5 +65,33 @@ describe("what an agent did not check", () => {
       expect(end.outcome).toBe("done");
       expect(end).not.toHaveProperty("notChecked");
     }
+  });
+});
+
+describe("a file outside of the folder", () => {
+  const plan = { path: "~/Desktop/plan.md", what: "the plan" };
+
+  it("is asked of everybody, and made only when somebody asks for it", () => {
+    for (const id of ["first", "look"]) {
+      expect(briefOf(id)).toContain('"made" names each file that you made or changed outside');
+      expect(briefOf(id)).toContain("only when you are asked for exactly that");
+    }
+    expect(briefOf("first")).not.toContain("only in this folder");
+  });
+
+  it("is kept with its whole path, and may be missing", () => {
+    const made = [plan, { path: " /data/a.csv ", what: "" }, { path: " ", what: "nothing" }];
+    expect(endOfAnswer("agent", { ...looked, made }, "").made).toEqual([
+      plan,
+      { path: "/data/a.csv", what: "" },
+    ]);
+    expect(endOfAnswer("agent", looked, "")).not.toHaveProperty("made");
+  });
+
+  it("is told to the next agent, on one line each", () => {
+    const made = [plan, { path: "/data/a.csv", what: "all\n# Orders" }];
+    expect(toSecond({ made })).toContain(
+      "Outside of this folder: ~/Desktop/plan.md (the plan)\nOutside of this folder: /data/a.csv (all # Orders)",
+    );
   });
 });
