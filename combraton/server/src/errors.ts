@@ -1,4 +1,4 @@
-import { capital, thePath } from "@combraton/drawing";
+import { capital } from "@combraton/drawing";
 import { CallError } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -21,11 +21,17 @@ export const notFound = (what: string) =>
 export const notNow = (message: string, nextAction: string = nextActions.notNow) =>
   new CallError({ reason: "notNow", message, nextAction });
 
-/** After a crash in the middle of a merge. A second click on Merge finds out what became of it. */
-export const mayBeMerged = (path: "first" | "second") =>
+/** What the person can do where a run cannot go on any more. */
+export const runItAgain = "Press “Run it again”: that run starts from your files as they are then.";
+
+/**
+ * After a crash in the middle of a merge. A second click on Merge finds out what became of it. `name`
+ * is what the person calls the run.
+ */
+export const mayBeMerged = (name: string) =>
   notNow(
-    `${capital(thePath[path])} began to go into your folder, and nobody saw the end of it.`,
-    `Merge ${thePath[path]} once more. That clears it up. If that does not help, start a new run.`,
+    `${capital(name)} began to go into your folder, and nobody saw the end of it.`,
+    `Merge ${name} once more. That clears it up. If that does not help, press “Run it again”.`,
   );
 
 /** The drawing cannot run as it is. */

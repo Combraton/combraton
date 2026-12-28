@@ -56,7 +56,8 @@ const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError | RunnerError>
         const { workId } = yield* server.createWork({ projectId, goal, from, chatId });
         const open = Effect.suspend(() => watchUntil(server, workId, () => true));
         const run = Effect.gen(function* () {
-          const { runId } = yield* server.startRun({ workId, seen: 1 });
+          const start = (yield* open).runs.length > 0 ? server.runAgain : server.startRun;
+          const { runId } = yield* start({ workId, seen: 1 });
           return (yield* lastStart(place, runId)).goal;
         });
         yield* test({ workId, place, server, open, run, writes });

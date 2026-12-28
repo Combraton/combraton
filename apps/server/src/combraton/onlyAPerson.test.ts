@@ -156,13 +156,16 @@ it("the list names every call of ours, and these are for a person", () => {
     "changeWorkflow",
     "connectTelegram",
     "continueRun",
+    "copyWork",
     "decideMemory",
     "keepBranch",
     "merge",
     "openPullRequest",
     "removeOldFolder",
+    "runAgain",
     "saveDrawingRules",
     "saveMemory",
+    "startFromStep",
   ]);
 });
 
@@ -170,6 +173,9 @@ it.live.each([
   ["answer", '{"runId":"r","requestId":"q","answer":{"kind":"choose","index":0}}'],
   ["continueRun", '{"runId":"r","redo":false,"note":"Go on."}'],
   ["branchFrom", '{"runId":"r","stepId":"s","kind":"branch","note":"Go on.","by":null}'],
+  ["runAgain", '{"workId":"w","seen":1}'],
+  ["copyWork", '{"workId":"w","seen":1,"goal":"g"}'],
+  ["startFromStep", '{"runId":"r","stepId":"s","seen":1}'],
   ["merge", '{"runId":"r","seen":"s"}'],
   ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
   ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],

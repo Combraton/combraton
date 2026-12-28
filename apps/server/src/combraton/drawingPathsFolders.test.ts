@@ -114,7 +114,7 @@ describe("the folders of old runs", () => {
               "This run has ended.",
             );
             // A new run starts from the person's own files, as always.
-            const again = yield* server.startRun({ workId: both.workId, seen: 1 });
+            const again = yield* server.runAgain({ workId: both.workId, seen: 1 });
             yield* until(both.workId, "first", (one) => one.runId === again.runId && isOver(one));
           }),
         );
@@ -137,7 +137,7 @@ describe("the folders of old runs", () => {
               const refused = yield* Effect.flip(app.server.branchFrom({ ...branch(runId), kind }));
               expect(refused).toMatchObject({
                 message: "The folder of this run is gone, so nothing can start from it.",
-                nextAction: "Start a new run.",
+                nextAction: expect.stringContaining("Press “Run it again”"),
               });
             }
           }),

@@ -66,7 +66,7 @@ export const readEnd = Effect.fn("readEnd")(function* (run: RunRecord) {
     Effect.catch(() =>
       notNow(
         "The log of this path cannot be read, so nobody knows how far it came.",
-        `Its files are still in ${run.folder ?? "its folder"}. Take what you need from there by hand, or start a new run.`,
+        `Its files are still in ${run.folder ?? "its folder"}. Take what you need from there by hand, or press “Run it again”.`,
       ),
     ),
   );

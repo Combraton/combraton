@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
+import { type Call, operate, read, watch } from "./call.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
@@ -10,8 +11,9 @@ import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt, RunResult } from "./receipt.ts";
+import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
-import { BranchKind, BranchPlace } from "./run-view.ts";
+import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
@@ -51,7 +53,12 @@ export const StartFrom = Schema.Union([
     templateId: Schema.String,
     values: Schema.Record(Schema.String, Schema.String),
   }),
-  Schema.Struct({ kind: Schema.Literal("workflow"), workflow: Workflow }),
+  Schema.Struct({
+    kind: Schema.Literal("workflow"),
+    workflow: Workflow,
+    /** What the person filled into its blanks before. */
+    values: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  }),
 ]);
 export type StartFrom = typeof StartFrom.Type;
 
@@ -69,25 +76,6 @@ export const RequestAnswer = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("refuse") }),
 ]);
 export type RequestAnswer = typeof RequestAnswer.Type;
-
-/** What every call in the list looks like. `scope` is the right a client needs to use it. */
-export interface Call {
-  readonly scope: "read" | "operate";
-  /** Whether it goes on answering until the page stops it. */
-  readonly stream: boolean;
-  readonly input: Schema.Struct<Schema.Struct.Fields>;
-  readonly answer: Schema.Codec<unknown, unknown>;
-}
-
-// Many answers, each when something changes.
-const watch = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "read", stream: true, input: Schema.Struct(fields), answer }) as const;
-// One answer, and nothing changes.
-const read = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "read", stream: false, input: Schema.Struct(fields), answer }) as const;
-// One answer, and something is changed or started.
-const operate = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "operate", stream: false, input: Schema.Struct(fields), answer }) as const;
 
 const nothing = Schema.Struct({});
 const text = Schema.String;
@@ -138,10 +126,34 @@ export const calls = {
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
 
   /**
-   * `seen` is the `version` of the drawing that the person looked at. If the saved one has another by
-   * now, nothing starts.
+   * A new draft with the same steps and the same answers in their blanks, and with another goal.
+   * `seen` is the `version` of the drawing that the person looked at.
+   */
+  copyWork: operate(
+    { workId: text, seen: Schema.Int, goal: text },
+    Schema.Struct({ workId: text }),
+  ),
+
+  /**
+   * The first run. `seen` is the `version` of the drawing that the person looked at. If the saved one
+   * has another by now, nothing starts.
    */
   startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
+  /** Every run of a piece of work, the newest first. */
+  listRuns: read({ workId: text }, Schema.Struct({ runs: Schema.Array(RunInList) })),
+  /** A run with its other path, also an old one, as they stand in a `WorkView`. */
+  showRun: read({ runId: text }, Schema.Struct({ runs: Schema.Array(RunView) })),
+  /** What the next run would be. Refused when none can start now. */
+  toRunAgain: read({ workId: text }, RunAgain),
+  /** One more run from the first step, with `seen` as for the first run. */
+  runAgain: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
+  /** From which steps of a run a new one can start. Refused when none can start from this run. */
+  startPlaces: read({ runId: text }, StartPlaces),
+  /** Starts it. The steps before this one keep their results, and `seen` is as for the first run. */
+  startFromStep: operate(
+    { runId: text, stepId: text, seen: Schema.Int },
+    Schema.Struct({ runId: text }),
+  ),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   /** `requestId` is of one in the run's `allowedForRun`. The agents ask for it again from then on. */
   takeBackPermission: operate({ runId: text, requestId: text }, nothing),

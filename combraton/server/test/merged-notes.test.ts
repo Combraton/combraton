@@ -67,7 +67,7 @@ it.live("a merge settles nothing for an older run of the work that is no path of
         const { runId, workId } = yield* startWork(server);
         yield* pushAll(place, runId, [...wrote("build", "Older"), finished]);
         const { version: seen } = yield* watchUntil(server, workId, runStateIs("done"));
-        const newer = yield* server.startRun({ workId, seen });
+        const newer = yield* server.runAgain({ workId, seen });
         yield* watchUntil(
           server,
           workId,
@@ -103,7 +103,7 @@ it.live(
 
           yield* mergeRun(server, second);
           const { version: seen } = yield* watchUntil(server, workId, () => true);
-          const again = yield* server.startRun({ workId, seen });
+          const again = yield* server.runAgain({ workId, seen });
           yield* watchUntil(
             server,
             workId,

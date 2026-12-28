@@ -1,14 +1,16 @@
 // The person changes the drawing of a run, or goes on with one that has finished.
+import { thePath } from "@combraton/drawing";
 import { DrawingRuns, type NewPlan } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
-import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
+import { fromRunner, mayBeMerged, notNow, runItAgain } from "./errors.ts";
+import { refuseOtherMerged } from "./family.ts";
 import { Following } from "./following.ts";
-import { refuseAtWork, refuseOtherMerged } from "./merge.ts";
 import { checkModels } from "./models.ts";
 import { planOf } from "./plan-changes.ts";
 import { inputOf, type RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
+import { refuseAtWork } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 
 /** Refuses a run that others have left behind: what it does now could never be merged, or be seen. */
@@ -19,7 +21,7 @@ const refuseLeftBehind = Effect.fnUntraced(function* (run: RunRecord) {
   if (newest?.runId !== (run.branchedFrom?.runId ?? run.runId)) {
     return yield* notNow(
       "There is a newer run of this work.",
-      "Change that one, or start a new run.",
+      "Change that one, or press “Start from a step” to go on from this one in a new run.",
     );
   }
   yield* refuseOtherMerged(run);
@@ -30,19 +32,16 @@ const folderToGoOnIn = Effect.fnUntraced(function* (run: RunRecord) {
   const { archived } = yield* (yield* Store).work(run.workId);
   if (archived) return yield* notNow("This work is in the archive.", "Unarchive it first.");
   if (run.mergedAt !== null) {
-    return yield* notNow(
-      "This path is in your folder already, so it does not go on.",
-      "Start a new run to go on from your files as they are now.",
-    );
+    return yield* notNow("This path is in your folder already, so it does not go on.", runItAgain);
   }
-  if (run.seen.merging) return yield* mayBeMerged(run.path);
+  if (run.seen.merging) return yield* mayBeMerged(thePath[run.path]);
   yield* refuseLeftBehind(run);
   if (run.folderRemoved !== null) {
-    return yield* notNow("You removed the folder of this run.", "Start a new run.");
+    return yield* notNow("You removed the folder of this run.", runItAgain);
   }
   // The server can end a run that the runner lost, so only the finished one has its end in the log.
   if (run.endedAt !== null && run.view?.state !== "done") {
-    return yield* notNow("This run is over.", "Start a new run if you want to go on.");
+    return yield* notNow("This run is over.", runItAgain);
   }
   if (run.trouble !== null) {
     return yield* notNow("This run is paused.", "Let it go on first, then change it.");

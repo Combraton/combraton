@@ -1,0 +1,188 @@
+// Starts a run of a drawing, the first one and every one after it.
+import {
+  checkWorkflow,
+  doneFirst,
+  fillBlanks,
+  problemsWithValues,
+  type Workflow,
+} from "@combraton/drawing";
+import { CallError, type CallInput } from "@combraton/drawing/views";
+import type { ReusedStep } from "@combraton/runner";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+
+import { cannotRun, isBeingDrawn, notNow } from "./errors.ts";
+import { Following } from "./following.ts";
+import { fromChat } from "./from-chat.ts";
+import { goalNow } from "./goal-now.ts";
+import { goalOf } from "./goal.ts";
+import { Live } from "./live.ts";
+import { checkModels } from "./models.ts";
+import { newRun } from "./new-run.ts";
+import { folderToRunIn, savedSetup } from "./project-setup.ts";
+import type { RunPlan, RunRecord, WorkRecord } from "./records.ts";
+import { refuseUnseen } from "./still-at-work.ts";
+import { Store } from "./store.ts";
+
+/** The drawing with its blanks filled, when it can run like that. */
+const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord) {
+  if (workflow === null) {
+    return yield* cannotRun("There is no drawing yet.", "Draw the steps first.");
+  }
+  // As it is drawn, and once more with the person's words in it: these become part of the commands.
+  const drawn = checkWorkflow(workflow, "person").problems;
+  const problem = [...drawn, ...problemsWithValues(workflow, values)].find(
+    ({ level }) => level === "mustFix",
+  );
+  if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
+  return fillBlanks(workflow, values);
+});
+
+/** Whether a run can start in this project at all, and whether the person was asked how. */
+export const checkProject = Effect.fnUntraced(function* (projectId: string) {
+  const folder = yield* folderToRunIn(projectId, "press Run");
+  if ((yield* savedSetup(projectId)) === null) {
+    return yield* new CallError({
+      reason: "setupNeeded",
+      message: "Combraton does not know yet how to get a new folder of this project ready.",
+      nextAction: "Say which command prepares it and which files may be copied.",
+    });
+  }
+  return folder;
+});
+
+/**
+ * This drawing as a run of `plan` has it. The card of a chat stands in front there, with the agent of
+ * the chat.
+ */
+export const asInRun = (
+  plan: Pick<RunPlan, "workflow" | "reused" | "taken">,
+  drawn: Workflow,
+): Workflow => {
+  // An older version did not say which one is the chat. There a run took over nothing else.
+  const isChat = ({ inChat = plan.taken === undefined }: ReusedStep) => inChat;
+  const chat = plan.reused.find(isChat);
+  if (chat === undefined) return drawn;
+  const { stepId } = chat;
+  const card = plan.workflow.steps.find(({ id }) => id === stepId);
+  const { steps, ...same } = doneFirst(drawn, stepId);
+  return { ...same, steps: steps.map((step) => (step.id === stepId ? (card ?? step) : step)) };
+};
+
+// What a run keeps of how its drawing came to be.
+const writtenIn = ({ written, startedFromChat }: WorkRecord) => ({
+  ...(written && { wroteBefore: written }),
+  beganInChat: startedFromChat !== null,
+});
+
+/** The goal of the next run. Of a drawing of a chat it is read there anew, and the run keeps it. */
+export const goalToRun = Effect.fnUntraced(function* (work: WorkRecord) {
+  const goal = yield* goalNow(work);
+  if (goal !== null) return goalOf({ ...work, goal });
+  return yield* notNow(
+    "What you asked in the chat could not be read, so the agents would not know the goal.",
+    "Press Run again in a moment.",
+  );
+});
+
+/** A work whose drawing can run now, and that drawing. With `seen`, only the one the person saw. */
+export const workToRun = Effect.fnUntraced(function* (workId: string, seen?: number) {
+  const work = yield* (yield* Store).work(workId);
+  if (work.archived) {
+    return yield* notNow("This work is in the archive.", "Unarchive it first.");
+  }
+  if (work.drawingState === "drawing") return yield* isBeingDrawn();
+  if (seen !== undefined && work.version !== seen) {
+    return yield* notNow(
+      "This drawing has changed since you looked at it.",
+      "Look at it again, then press Run.",
+    );
+  }
+  return { work, workflow: yield* workflowToRun(work) };
+});
+
+/** Only one run of a work can go on at a time, with its new path. */
+export const refuseOpenRun = Effect.fnUntraced(function* (
+  runs: readonly RunRecord[],
+  workflow: Workflow,
+) {
+  const open = runs.filter(({ endedAt }) => endedAt === null);
+  if (open.some(({ path }) => path === "second")) {
+    return yield* notNow(
+      "The new path of this work is still open.",
+      "Wait for its end, or end it. Then press “Run it again”.",
+    );
+  }
+  const [first] = open;
+  if (first === undefined) return;
+  const isOlder = !Equal.equals(first.plan.workflow, asInRun(first.plan, workflow));
+  return yield* notNow(
+    `This work is running already${isOlder ? ", with the drawing from before your change" : ""}.`,
+    "Wait until that run is finished, or end it.",
+  );
+});
+
+/** Saves a new run of a work and brings it to the runner. No agent of an older one is at work then. */
+export const beginRun = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  about: Omit<RunPlan, "runId" | "projectId" | "projectFolder" | "note">,
+) {
+  const { workId, projectId } = work;
+  yield* refuseUnseen(workId);
+  const projectFolder = yield* checkProject(projectId);
+  yield* checkModels(about);
+  const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const plan = { ...about, runId, projectId, projectFolder, note: null, ...writtenIn(work) };
+  yield* (yield* Store).addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
+  // Getting the folder ready can take minutes, so the page gets its answer before that.
+  yield* (yield* Following).launch(runId);
+  yield* (yield* Live).refresh(workId);
+  return { runId };
+});
+
+/** What is said when somebody wants one more run of a work that never ran. */
+export const hasNotRun = () => notNow("This work has not run yet.", "Press Run for its first run.");
+
+/**
+ * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
+ * click gives the run of the first one.
+ */
+const start = Effect.fnUntraced(function* (
+  { workId, seen }: CallInput<"startRun">,
+  isAgain: boolean,
+) {
+  const following = yield* Following;
+  const one = Effect.gen(function* () {
+    const { work, workflow } = yield* workToRun(workId, seen);
+    const runs = yield* (yield* Store).runsOf(workId);
+    const same = runs.find(
+      ({ endedAt, path, plan }) =>
+        endedAt === null &&
+        path === "first" &&
+        plan.begunFrom === undefined &&
+        Equal.equals(plan.workflow, asInRun(plan, workflow)),
+    );
+    if (same) {
+      yield* following.carryOn(same.runId);
+      return { runId: same.runId };
+    }
+    yield* refuseOpenRun(runs, workflow);
+    if (isAgain && runs.length === 0) return yield* hasNotRun();
+    if (!isAgain && runs.length > 0) {
+      return yield* notNow("This work has run already.", "Press “Run it again” for another run.");
+    }
+    // Before the answer of the chat: a message that comes in between then finds it at work.
+    const goal = yield* goalToRun(work);
+    return yield* beginRun(work, { ...(yield* fromChat(work, workflow)), goal });
+  });
+  return yield* following.oneByOne(workId)(one);
+});
+
+/** The first run of a work. */
+export const startRun = Effect.fn("startRun")((input: CallInput<"startRun">) =>
+  start(input, false),
+);
+
+/** One more run from the first step. Only a person asks for it, as `onlyAPerson.ts` of the app says. */
+export const runAgain = Effect.fn("runAgain")((input: CallInput<"runAgain">) => start(input, true));

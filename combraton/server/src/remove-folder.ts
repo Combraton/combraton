@@ -7,10 +7,10 @@ import * as Path from "effect/Path";
 import { fromRunner, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
-import { refuseAtWork } from "./merge.ts";
 import { homeOf, isStillWhole, isWorkOver, nameOf } from "./old-folders.ts";
 import { keepReceipt, lookAndKeep } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
+import { refuseAtWork } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 import { readEnd } from "./unread-end.ts";
 

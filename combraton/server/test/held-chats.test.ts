@@ -47,7 +47,7 @@ const twoRuns = Effect.fnUntraced(function* (place: TestPlace, server: Handlers)
   yield* pushAll(place, runId, [buildIn("first", 1), ended("build"), buildIn("redone", 2)]);
   yield* pushAll(place, runId, [againIn("restarted", 2), { type: "finished" }]);
   yield* watchUntil(server, workId, ({ state }) => state === "done");
-  const next = yield* server.startRun({ workId, seen: 1 });
+  const next = yield* server.runAgain({ workId, seen: 1 });
   yield* pushAll(place, next.runId, [buildIn("second-run", 1)]);
   yield* watchUntil(server, workId, buildChatIs("second-run"));
 });

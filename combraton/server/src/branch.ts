@@ -17,7 +17,16 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { branchPoint, isPassed, startsIn } from "./branch-point.ts";
 import { chatsToCopy } from "./chats-to-copy.ts";
-import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
+import {
+  cannotRun,
+  fromRunner,
+  mayBeMerged,
+  notFound,
+  notNow,
+  runItAgain,
+  wrongInput,
+} from "./errors.ts";
+import { refuseOtherMerged } from "./family.ts";
 import { Following } from "./following.ts";
 import { givenFor } from "./given.ts";
 import { Live } from "./live.ts";
@@ -44,6 +53,18 @@ export interface First {
   readonly events: readonly NumberedRunEvent[];
 }
 
+/** The folder of a run that something new can begin from, while it is still there. */
+export const folderToLeave = Effect.fnUntraced(function* (run: RunRecord) {
+  const fs = yield* FileSystem.FileSystem;
+  const folder = folderNow(run);
+  if (folder !== null && (yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false)))) {
+    return folder;
+  }
+  return yield* notNow("The folder of this run is gone, so nothing can start from it.", runItAgain);
+});
+
+const neverThere = "so another one could never go there";
+
 /** Whether a second path may start from this run at all. At most one may, and it can be merged. */
 export const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   const store = yield* Store;
@@ -55,21 +76,22 @@ export const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.path === "second") {
     return yield* notNow(
       "This is the new path already, and there can be only two.",
-      "Compare the two paths, or start a new run.",
+      "Compare the two paths, or press “Start from a step” for a new run.",
     );
   }
   if (newest?.runId !== run.runId) {
-    return yield* notNow("There is a newer run of this work.", "Try another way from that one.");
-  }
-  const other = otherPathOf(run, runs);
-  const merged = [run, other].find((one) => one !== undefined && one.mergedAt !== null);
-  if (merged) {
     return yield* notNow(
-      `${capital(thePath[merged.path])} is in your folder already, so another one could never go there.`,
-      "Start a new run to go on from your files as they are now.",
+      "There is a newer run of this work.",
+      "Press “Start from a step”: that is a new run which goes on from this one.",
     );
   }
-  if (run.seen.merging) return yield* mayBeMerged(run.path);
+  const other = otherPathOf(run, runs);
+  if (run.mergedAt !== null) {
+    const name = capital(thePath[run.path]);
+    return yield* notNow(`${name} is in your folder already, ${neverThere}.`, runItAgain);
+  }
+  if (run.seen.merging) return yield* mayBeMerged(thePath[run.path]);
+  yield* refuseOtherMerged(run, neverThere);
   if (other) {
     return yield* other.folder === null
       ? notNow(
@@ -78,15 +100,7 @@ export const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
         )
       : notNow("There is a new path already.", "Compare the two paths.");
   }
-  const fs = yield* FileSystem.FileSystem;
-  const folder = folderNow(run);
-  if (folder !== null && (yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false)))) {
-    return folder;
-  }
-  return yield* notNow(
-    "The folder of this run is gone, so nothing can start from it.",
-    "Start a new run.",
-  );
+  return yield* folderToLeave(run);
 });
 
 /** Whether the person ended the run with their last answer to this question. */
