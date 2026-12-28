@@ -37,10 +37,13 @@ function Row({
  */
 export function ChooseFolder({
   folders,
+  wordsStay,
   onChoose,
   onOther,
 }: {
   readonly folders: readonly FolderToChoose[];
+  /** A folder lies on another computer, and the words of this chat cannot go there. */
+  readonly wordsStay: boolean;
   readonly onChoose: (key: string) => void;
   /** Lets the person open a folder that is no project yet. */
   readonly onOther: () => void;
@@ -53,7 +56,10 @@ export function ChooseFolder({
       <p className="text-[0.8125rem]">
         <b className="font-semibold">Which folder is it for?</b>{" "}
         <span className="text-muted-foreground">
-          A workflow needs a project. What you wrote comes along.
+          A workflow needs a project.{" "}
+          {wordsStay
+            ? "What you wrote has a pasted secret in it, so it does not go to another computer."
+            : "What you wrote comes along."}
         </span>
       </p>
       <div role="group" aria-label="Folders" className="-mx-1 flex min-h-0 flex-col">

@@ -30,8 +30,8 @@ one, and **Skip: chat without a project** starts a chat that has none. The **+**
 folder stands over the message box, with **Change** beside it.
 
 Under the text box, choose **Workflow**: the controls of a normal chat go out of sight. In a chat without a project
-you choose a folder first, and what you wrote comes along. The app says at once when no run can work in a folder:
-your home folder, a whole drive, one with several projects in it, one without git or without a commit, or one that
+you choose a folder first, and what you wrote comes along. Only words with a pasted secret in them never go to
+another computer: they stay in the chat before. The app says at once when no run can work in a folder: your home folder, a whole drive, one with several projects in it, one without git or without a commit, or one that
 git ignores. A run starts from the files in your project's folder. Then take one of two ways.
 
 - **Draw it for me.** Write your goal and press **Draw the workflow**. You can choose the agent under **Drawn

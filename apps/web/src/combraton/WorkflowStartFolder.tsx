@@ -4,12 +4,12 @@ import { lazy, Suspense } from "react";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { useSortedProjectGroups } from "../components/CommandPaletteLookups";
-import type { DraftId } from "../composerDraftStore";
+import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { useServerConfigs } from "../state/entities";
 import { useEnvironmentIdentities } from "../state/environments";
 import { shortFolder } from "./allProjects";
-import { useMoveNewChat } from "./moveNewChat";
+import { holdsSecret, useMoveNewChat } from "./moveNewChat";
 
 const List = lazy(() =>
   import("@combraton/web/choose-folder").then((module) => ({ default: module.ChooseFolder })),
@@ -26,14 +26,16 @@ export function WorkflowStartFolder({ draftId }: { readonly draftId: DraftId }) 
     groups: pickableProjectGroups(useSortedProjectGroups(computers)),
     preferredProjectRef: null,
   }).filter(({ targetProject }) => !targetProject.isScratch);
-  const isOneOfMany =
-    new Set(projects.map(({ targetProject }) => targetProject.environmentId)).size > 1;
+  const here = useComposerDraftStore((drafts) => drafts.getDraftSession(draftId)?.environmentId);
+  const isSecret = useComposerDraftStore(() => holdsSecret(draftId));
+  const isFar = projects.some(({ targetProject }) => targetProject.environmentId !== here);
   return (
     <Suspense fallback={null}>
       <List
+        wordsStay={isSecret && isFar}
         folders={projects.map(({ group, targetProject: { environmentId, workspaceRoot } }) => {
           const folder = shortFolder(workspaceRoot, configs.get(environmentId)?.homeDirectory);
-          const computer = isOneOfMany ? computers.get(environmentId) : undefined;
+          const computer = isFar ? computers.get(environmentId) : undefined;
           return {
             key: group.projectKey,
             name: group.displayName,
