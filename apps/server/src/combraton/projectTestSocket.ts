@@ -46,6 +46,7 @@ import * as RuntimeLayer from "../orchestration-v2/runtimeLayer.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { makeWsRoute, WS_RPC_SERVER_OPTIONS } from "../ws.ts";
 import { layerFromPath } from "./database.ts";
 import { layerNoAgents } from "./noAgentsTestkit.ts";
@@ -92,6 +93,8 @@ const layerOurs = layerCombratonServer.pipe(
   Layer.provide(layerMemory),
   Layer.provide(layerFromPath(":memory:")),
   Layer.provide(layerProjectFolders),
+  Layer.provide(VcsProcess.layer),
+  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "combraton-rpc-" })),
   Layer.provide(NodeServices.layer),
 );
 

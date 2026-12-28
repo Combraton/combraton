@@ -8,7 +8,9 @@ import { Button } from "../parts/button.tsx";
 import { keepClear } from "../parts/keep-clear.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { FolderNote } from "../setup/folder-note.tsx";
 import { useAnswer } from "../use-answer.ts";
+import { roomOverMessage } from "./start-head.tsx";
 import { TakesPlace } from "./takes-place.tsx";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
 import { useLowPanel } from "./use-low-panel.ts";
@@ -210,12 +212,17 @@ function useTemplates(projectId: string) {
   return { templates: value?.templates ?? null, loading, problem };
 }
 
+const fieldsOf = (templates: readonly Template[]) =>
+  new Map(
+    templates.map(({ templateId, workflow }) => [templateId, workflow.blanks.map(({ id }) => id)]),
+  );
+
 // The templates, and the chosen one. One can be removed while the person looks at another page.
-function useChosen({ from, keepOnly }: Start, projectId: string) {
+function useChosen({ from, settle }: Start, projectId: string) {
   const { templates, loading, problem } = useTemplates(projectId);
   useEffect(() => {
-    if (templates !== null) keepOnly(templates.map((one) => one.templateId));
-  }, [templates, keepOnly]);
+    if (templates !== null) settle(fieldsOf(templates));
+  }, [templates, settle]);
   const id = from?.kind === "template" ? from.templateId : null;
   const template = templates?.find((one) => one.templateId === id);
   return { templates: templates ?? [], loading, problem, isChosen: id !== null, template };
@@ -256,9 +263,11 @@ export function StartPanel({
       aria-label="New workflow"
       data-scrolls=""
       data-low={isLow ? "" : undefined}
-      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
+      className={`group/panel flex flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "max-h-[60vh] rounded-2xl shadow-raised" : `rounded-t-2xl border-b-0 pb-1.5 ${roomOverMessage}`}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
+      {/* What Send was refused for stands at the end, and is mostly the same. */}
+      {start.problem === null ? <FolderNote projectId={projectId} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (

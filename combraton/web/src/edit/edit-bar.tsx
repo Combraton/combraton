@@ -1,4 +1,4 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { CallError, WorkView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
@@ -11,11 +11,14 @@ export function EditBar({
   work,
   place,
   onPlace,
+  onProblem,
 }: {
   readonly work: WorkView;
   /** `stepId` is the step that is open in the `StepEditor`. */
   readonly place: WorkPlace;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
+  /** Shows why the agent could not be asked for a change, or clears it as it is asked. */
+  readonly onProblem: (problem: CallError | null) => void;
 }) {
   const bar =
     work.state === "drawing" ? (
@@ -24,7 +27,7 @@ export function EditBar({
     ) : work.state === "couldNotDraw" ? (
       <DrawAgain work={work} />
     ) : work.workflow ? (
-      <DraftBar key={work.workId} work={work} openId={place.stepId} onPlace={onPlace} />
+      <DraftBar key={work.workId} openId={place.stepId} {...{ work, onPlace, onProblem }} />
     ) : null;
   return (
     bar && (

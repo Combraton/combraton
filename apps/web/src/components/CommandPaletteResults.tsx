@@ -118,6 +118,8 @@ function commandPaletteRowsAreEqual(previous: CommandPaletteRow, next: CommandPa
 interface CommandPaletteVirtualizedResultsProps extends Omit<CommandPaletteResultsProps, "groups"> {
   rows: ReadonlyArray<CommandPaletteRow>;
   listRef: RefObject<LegendListRef | null>;
+  /** An item that stays in sight below the list while the others scroll, when it is the last one. */
+  pinnedLastValue?: string | null;
 }
 
 /** Pass flat items with virtualized to Command, scroll highlights via listRef, and handle Enter for
@@ -148,11 +150,17 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
     return <CommandPaletteEmptyState {...props} />;
   }
 
+  const last = props.rows.at(-1);
+  const pinned =
+    last?.kind === "item" && last.itemIndex !== null && last.item.value === props.pinnedLastValue
+      ? { index: last.itemIndex, item: last.item }
+      : null;
+
   return (
     <CommandListVirtualized>
       <LegendList<CommandPaletteRow>
         ref={scrollRef}
-        data={props.rows}
+        data={pinned ? props.rows.slice(0, -1) : props.rows}
         initialScrollOffset={0}
         keyExtractor={(row) => row.key}
         itemsAreEqual={commandPaletteRowsAreEqual}
@@ -189,6 +197,16 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
           getVirtualizedScrollFadeClassName(scrollFade),
         )}
       />
+      {pinned ? (
+        <div className="shrink-0 px-2 pb-2">
+          <CommandPaletteResultRow
+            {...pinned}
+            keybindings={props.keybindings}
+            isActive={props.highlightedItemValue === pinned.item.value}
+            onExecuteItem={onExecuteItem}
+          />
+        </div>
+      ) : null}
     </CommandListVirtualized>
   );
 }

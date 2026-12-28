@@ -48,7 +48,7 @@ const optionIdOf = (provider: ServerProvider, option: Select | undefined): strin
   option?.id ?? optionIds.get(provider.driver);
 
 /** The effort that a choice of a model names, if it does. */
-export function effortIn(provider: ServerProvider, { model, options = [] }: ModelSelection) {
+function effortIn(provider: ServerProvider, { model, options = [] }: ModelSelection) {
   const listed = provider.models.find(({ slug }) => slug === model);
   const id = optionIdOf(provider, optionOf(listed));
   // Ultracode was a level once, and an app from then saved it as one. It means Extra High.

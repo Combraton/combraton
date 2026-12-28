@@ -5,12 +5,6 @@ import type { ProjectSetup, ProjectView } from "@combraton/drawing/views";
 import { filesToChoose } from "./files.ts";
 import { mayHoldSecrets } from "./secret.ts";
 
-/** Why a project cannot run a drawing at all. */
-export const noRun = {
-  notGit: "This folder is not a git repository, so no run can get its own copy of it.",
-  noCommit: "This project has no commit yet, so no run can get its own copy of it.",
-};
-
 /** What the person has typed and ticked. */
 export interface SetupTyped {
   readonly command: string;

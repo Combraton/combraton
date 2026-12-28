@@ -14,6 +14,8 @@ export interface StartRun {
   readonly problem: CallError | null;
   /** The person does not want to answer the setup question now. */
   readonly giveUp: () => void;
+  /** Shows what stood in the way of a change instead, so that only the newest problem is seen. */
+  readonly tell: (problem: CallError | null) => void;
 }
 
 /** Starts the drawing that the page shows when the person presses Run. */
@@ -23,10 +25,10 @@ export function useStartRun(work: WorkView): StartRun {
   // The number of the drawing on the screen, which a save of ours can know before the news does.
   const { version } = useDrawingEdits(work);
   const [starting, setStarting] = useState(false);
-  // What stood in the way, and the number that the press named.
-  const [refused, setRefused] = useState<{ problem: CallError; seen: number } | null>(null);
+  // What stood in the way, and the number that the press on Run named.
+  const [refused, setRefused] = useState<{ problem: CallError; seen?: number } | null>(null);
   const problem = refused?.problem ?? null;
-  const setupNeeded = problem?.reason === "setupNeeded";
+  const setupNeeded = refused?.seen !== undefined && problem?.reason === "setupNeeded";
   const run = async () => {
     // After the setup question goes what the first press named: the drawing that was looked at.
     const seen = setupNeeded ? refused?.seen : undefined;
@@ -44,5 +46,6 @@ export function useStartRun(work: WorkView): StartRun {
     setupNeeded,
     problem: setupNeeded ? null : problem,
     giveUp: () => setRefused(null),
+    tell: (next) => setRefused(next && { problem: next }),
   };
 }

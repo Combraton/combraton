@@ -6,10 +6,11 @@ import { asCallError } from "../problems.ts";
 import {
   afterMaking,
   choosing,
+  type Fields,
   openTemplate,
   ownAnswers,
+  settle,
   useChoice,
-  withOnly,
 } from "./start-choices.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 
@@ -25,8 +26,8 @@ export interface Start {
   readonly sendOff: string | null;
   /** What the person typed into the blanks of a template, without the goal of the message box. */
   readonly typedFor: (templateId: string) => Readonly<Record<string, string>>;
-  /** Forgets the answers for templates that are no longer there. */
-  readonly keepOnly: (templateIds: readonly string[]) => void;
+  /** Tells the templates of the project, so that no answer stands at one that is not there. */
+  readonly settle: (fields: Fields) => void;
   /** The goal was sent and the server has not answered yet. */
   readonly sending: boolean;
   readonly problem: CallError | null;
@@ -43,6 +44,8 @@ interface Box {
   readonly createWork: Calls["createWork"];
   readonly agents: readonly ReadyAgent[];
   readonly projectId: string | null;
+  /** Tells the project from the one with the same id on another computer. */
+  readonly projectKey?: string;
   /** The chat the person is in, so that the agent that draws knows what was said there. */
   readonly chatId: string | null;
   /** The draft whose place the new work takes. Its agent and model are chosen at first. */
@@ -55,6 +58,7 @@ export function useStart({
   createWork,
   agents,
   projectId,
+  projectKey = projectId ?? "",
   chatId,
   replaces = null,
 }: Box): Start {
@@ -90,7 +94,8 @@ export function useStart({
   const setFrom = (next: StartFrom | null) =>
     change((now) => ({ ...choosing(now, next, oldId), problem: null }));
   const typedFor = (templateId: string) => ownAnswers(choice, templateId);
-  const keepOnly = (ids: readonly string[]) => change((now) => withOnly(now, ids));
+  const settleHere = (fields: Fields) => settle(boxKey, projectKey, fields);
   const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
-  return { from, setFrom, byAgent, sendOff, typedFor, keepOnly, sending, problem, draw };
+  const start = { from, setFrom, byAgent, sendOff, typedFor, sending, problem, draw };
+  return { ...start, settle: settleHere };
 }

@@ -2,10 +2,13 @@
 import * as NodePath from "node:path";
 
 import { RunnerError } from "@combraton/runner";
+import { VcsProcessSpawnError } from "@combraton-base/contracts";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
+import * as Schema from "effect/Schema";
 
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 
@@ -179,6 +182,19 @@ export interface Place {
 const folderMissing = (folder: string) =>
   new RunnerError({ why: "folderMissing", message: `This folder is gone: ${folder}` });
 
+const gitMissing = (cause: unknown) =>
+  failed(
+    "Git is missing on this computer, and no run can work without it. Install it first.",
+    cause,
+  );
+
+const isNotStarted = Schema.is(VcsProcessSpawnError);
+// The folder is there, so what was not found is git.
+const isNotFound = ({ cause }: RunnerError) =>
+  isNotStarted(cause) &&
+  cause.cause instanceof PlatformError.PlatformError &&
+  cause.cause.reason._tag === "NotFound";
+
 /** Finds the repository of a folder, or gives the reason git has for not finding one. */
 export const findPlace = Effect.fn("combraton.folders.findPlace")(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -187,12 +203,20 @@ export const findPlace = Effect.fn("combraton.folders.findPlace")(function* (fol
   if (!isThere) return yield* folderMissing(folder);
   const where = ["--show-toplevel", "--show-prefix", "--absolute-git-dir"];
   const args = ["rev-parse", "--path-format=absolute", ...where, "--git-path", "objects"];
-  const { exitCode, stdout, stderr } = yield* askGit({ cwd: folder, args });
+  const { exitCode, stdout, stderr } = yield* askGit({ cwd: folder, args }).pipe(
+    Effect.mapError((error) => (isNotFound(error) ? gitMissing(error.cause) : error)),
+  );
   const [top = "", prefix = "", gitDir = "", objects = ""] = stdout.split("\n");
+  // A Mac without git has a program of that name, which only says so.
+  if (exitCode !== 0 && /^(xcode-select|xcrun): /m.test(stderr)) return yield* gitMissing(stderr);
   if (exitCode !== 0) return { reason: stderr };
   // On Windows git writes `C:/a`, and every other part of the app `C:\a`.
   return { top: path.normalize(top), prefix, gitDir, objects };
 });
+
+/** Whether git gave this reason because the folder is a bare repository, or lies inside a `.git`. */
+export const isWithoutFiles = (reason: string) =>
+  /must be run in a work tree|cannot use bare repository/.test(reason);
 
 /** Where a folder lies. It fails when the folder is in no repository. */
 export const placeOf = Effect.fn("combraton.folders.placeOf")(function* (folder: string) {

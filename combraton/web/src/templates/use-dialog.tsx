@@ -3,6 +3,7 @@ import type { Template } from "@combraton/drawing";
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { Button, Dialog, ProblemNote } from "../parts/index.ts";
+import { FolderNote } from "../setup/folder-note.tsx";
 import { TemplateForm } from "../start/template-choice.tsx";
 import { useSend } from "../use-send.ts";
 import { keeping } from "./kept.ts";
@@ -45,6 +46,7 @@ export function UseDialog({
           if (!open) void draw();
         }}
       >
+        <FolderNote projectId={projectId} />
         <TemplateForm template={template} values={values} onChange={setValues} />
         {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
         <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-wrap items-center gap-2 border-t bg-popover px-6 py-3">
