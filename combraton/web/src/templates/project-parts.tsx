@@ -5,8 +5,8 @@ import { type ReactNode, type RefObject, useId } from "react";
 import { useHost } from "../host.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { pageCard } from "../parts/page.tsx";
+import { NoRunHere } from "../setup/folder-note.tsx";
 import { SetupEditor } from "../setup/setup-editor.tsx";
-import { noRun } from "../setup/setup-fields.tsx";
 import type { Answered } from "../use-answer.ts";
 import { RulesEditor } from "./drawing-rules.tsx";
 import { useProject } from "./use-project.ts";
@@ -110,8 +110,8 @@ export function ProjectParts({
         {() => (
           <Asked answer={asked.setup} loading="Loading your answer…">
             {(view) =>
-              view.problem ? (
-                <p className="text-sm">{noRun[view.problem]}</p>
+              view.refusal ? (
+                <NoRunHere refusal={view.refusal} onAgain={onAgain} />
               ) : (
                 <div className={pageCard}>
                   <SetupEditor key={projectId} project={view} />

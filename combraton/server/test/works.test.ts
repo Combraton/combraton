@@ -226,12 +226,7 @@ describe("Run is refused with a sentence and one thing to do", () => {
           const { workflow: drawing } = work;
           if (drawing === null) throw new Error("The template has a drawing.");
           const better = { ...values, proof_command: "npm test" };
-          yield* server.changeWorkflow({
-            workId,
-            basedOn: 1,
-            workflow: drawing,
-            values: better,
-          });
+          yield* server.changeWorkflow({ workId, basedOn: 1, workflow: drawing, values: better });
           yield* server.startRun({ workId, seen: 2 });
           yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
           const [order] = yield* runner.orders;
@@ -256,10 +251,12 @@ describe("Run is refused with a sentence and one thing to do", () => {
           const { workId } = yield* createWork(server);
           expect(yield* Effect.flip(server.startRun({ workId, seen: 1 }))).toMatchObject({
             reason: "notGit",
-            nextAction: "Run “git init” in the project and commit your files, then press Run.",
+            nextAction: "Run “git init” in it and commit your files, then press Run.",
           });
           expect((yield* watchUntil(server, workId, () => true)).runs).toEqual([]);
-          expect(yield* server.getProject({ projectId })).toMatchObject({ problem: "notGit" });
+          const { problem, refusal } = yield* server.getProject({ projectId });
+          expect(problem).toBe("notGit");
+          expect(refusal?.nextAction).toMatch(/^Run “git init” in it .* then try again\.$/);
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

@@ -3,14 +3,18 @@ import type { EnvironmentId } from "@combraton-base/contracts";
 import { ClosedChatNote, KindChoice, type OldDraft, StartedNote, useStart } from "@combraton/web";
 import { type ComponentProps, lazy, type ReactNode, Suspense } from "react";
 
+import type { DraftId } from "../composerDraftStore";
 import { useReadyAgents } from "./agents";
 import { useIsClosedChat } from "./allWork";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
-import { type BoxState, useBox } from "./startBoxes";
+import { type BoxState, projectKeyOf, useBox } from "./startBoxes";
 import { useIsStepChat } from "./stepBox";
 import { workflowBoxClass } from "./workflowBox";
+import { WorkflowStartFolder } from "./WorkflowStartFolder";
+
+type ChangeBox = (next: Partial<BoxState>) => void;
 
 const StartPanel = lazy(() =>
   import("@combraton/web/start-panel").then((module) => ({ default: module.StartPanel })),
@@ -30,12 +34,21 @@ export interface WorkflowStart {
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
 
+// In a narrow box, as beside a list or a panel, only its icons, so that the model keeps its room.
+function Choice({ kind, change }: Pick<BoxState, "kind"> & { readonly change: ChangeBox }) {
+  return (
+    <div className="@max-[30rem]/composer-surface:[&_button>span]:sr-only">
+      <KindChoice kind={kind} onChange={(next) => change({ kind: next, replaces: null })} />
+    </div>
+  );
+}
+
 // "Cancel" goes back to the old draft. A goal that the person did not touch goes too, and words of
 // their own stay in the box.
 const takesPlaceOf = (
   old: OldDraft | null,
   box: MessageBox,
-  change: (next: Partial<BoxState>) => void,
+  change: ChangeBox,
   goBack: (workId: string) => void,
 ) => {
   if (old === null) return undefined;
@@ -78,12 +91,29 @@ function Panel({
   );
 }
 
+// Before a folder is chosen, Send does nothing, also not with the keyboard.
+const withoutFolder = (draftId: DraftId, note: ReactNode) => ({
+  panel: (
+    <>
+      {note}
+      <WorkflowStartFolder draftId={draftId} />
+    </>
+  ),
+  hidesBox: false,
+  sendOff: "Choose a folder first.",
+  send: async (event?: { preventDefault: () => void }) => event?.preventDefault(),
+});
+
 interface WorkflowPlace {
   readonly boxKey: string;
   readonly box: MessageBox;
   readonly environmentId: EnvironmentId;
   readonly projectId: string | null;
   readonly chatId: string | null;
+  /** A chat that has no message yet, which can still go to another project. */
+  readonly draftId: DraftId | null;
+  /** The chat has no project, only a folder of its own, where no workflow can work. */
+  readonly isWithoutProject: boolean;
   /** `false` while Send means something else, such as an answer to the agent. */
   readonly offered: boolean;
   /** The chat works in a worktree and not in the project's folder. */
@@ -96,6 +126,7 @@ interface WorkflowPlace {
  */
 export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const { boxKey, box, environmentId, projectId, chatId, offered, ownWorkspace } = place;
+  const { draftId, isWithoutProject } = place;
   const [{ kind, started, replaces: old }, change] = useBox(boxKey);
   // In another project it takes the place of nothing.
   const replaces = old?.projectId === projectId ? old : null;
@@ -104,20 +135,21 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
-  const start = useStart({ boxKey, createWork, agents, projectId, chatId, replaces });
+  const projectKey = projectKeyOf(environmentId, projectId);
+  const start = useStart({ boxKey, createWork, agents, projectId, projectKey, chatId, replaces });
   const note = useStartedNote(started, environmentId, () => change({ started: null }));
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
   if (isClosed) return { choice: null, ...asAlways, panel: <ClosedChatNote />, hidesBox: true };
   // The chat of a step belongs to a drawing already.
-  if (!offered || isStep || projectId === null) return { choice: null, ...asAlways };
-  const choice = (
-    // In a narrow box, as beside a list or a panel, only its icons, so that the model keeps its room.
-    <div className="@max-[30rem]/composer-surface:[&_button>span]:sr-only">
-      <KindChoice kind={kind} onChange={(next) => change({ kind: next, replaces: null })} />
-    </div>
-  );
+  const isStuck = isWithoutProject && draftId === null;
+  if (!offered || isStep || isStuck || projectId === null) return { choice: null, ...asAlways };
+  const choice = <Choice kind={kind} change={change} />;
   if (kind === "agent") return { choice, ...asAlways };
+  const inSight = workflowBoxClass(true, ownWorkspace);
+  if (isWithoutProject && draftId !== null) {
+    return { choice, ...withoutFolder(draftId, note), boxClass: inSight };
+  }
   const hidesBox = start.from?.kind === "template";
   const send = (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
@@ -139,6 +171,5 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
       takesPlace={takesPlaceOf(replaces, box, change, goBack)}
     />
   );
-  const inSight = workflowBoxClass(true, ownWorkspace);
   return { choice, panel, hidesBox, send, sendOff: start.sendOff, boxClass: inSight };
 }

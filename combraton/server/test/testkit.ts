@@ -77,6 +77,7 @@ const layerWithMemory = layerWithPlans.pipe(
 const layerProjects = (folder: string) =>
   Layer.succeed(Projects, {
     folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
+    placeOf: () => Effect.succeed({ name: "~/code/my project", kind: "own" }),
   });
 
 /** A project folder with a lock file and a secret, and a database file beside it. */
@@ -173,10 +174,7 @@ const layerOutside = (
     layerFakeStepRunner(agent),
   );
 
-/**
- * Makes a place for a server. The runner stays when the server closes, as the events of the real
- * one do, and sends all of them again from the start.
- */
+/** A place for a server. Its runner stays when the server closes, and sends all events again. */
 export const makeTestPlace = Effect.gen(function* () {
   const { project, database } = yield* makePlace;
   const chats = new Map<string, ChatNow>();

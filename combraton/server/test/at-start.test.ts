@@ -71,7 +71,10 @@ const followingOver = (place: TestPlace, wait: () => Effect.Effect<void>) => {
     Layer.succeed(DrawingRuns, place.runs),
     Layer.succeed(RunFolders, place.folders),
     Layer.succeed(RunLog, place.log),
-    Layer.succeed(Projects, { folderOf: () => Effect.succeed(place.project) }),
+    Layer.succeed(Projects, {
+      folderOf: () => Effect.succeed(place.project),
+      placeOf: () => Effect.succeed({ name: "~/code/my project", kind: "own" }),
+    }),
     layerReadyOf(place.agents),
     layerChats(place.agents, place.chats, place.asText),
     layerEmpty,
