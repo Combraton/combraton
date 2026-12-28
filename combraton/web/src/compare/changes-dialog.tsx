@@ -14,10 +14,10 @@ import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
 import type { KeptChanges } from "../step/kept-changes.ts";
-import { KeptAndAgain } from "./branch-lists.tsx";
+import { isAgents, KeptAndAgain } from "./branch-lists.tsx";
 import { Changes, NotAlong, TooLate } from "./changes-list.tsx";
 import { useStartPath } from "./start-path.ts";
-import { WhoField } from "./who-field.tsx";
+import { whoDid, WhoField } from "./who-field.tsx";
 
 interface AskProps {
   readonly run: RunView;
@@ -40,9 +40,11 @@ function NoteAndWho({ step, kept }: Pick<AskProps, "step" | "kept">) {
           className={fieldLook}
         />
       </Field>
-      <div className="flex flex-col gap-1.5 text-sm">
-        <WhoField value={kept.by} onChange={kept.choose} />
-      </div>
+      {isAgents(step) ? (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <WhoField before={whoDid(step)} value={kept.by} onChange={kept.choose} />
+        </div>
+      ) : null}
       <p className="text-sm text-muted-foreground">
         Only “{showSentence(step.name)}” is told these changes, each time it runs on the new path.
         The new path gets its own copy of the files. The first path stays on the drawing, as it is.

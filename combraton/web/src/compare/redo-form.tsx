@@ -1,5 +1,5 @@
 // The form of a new path: what will happen, who does the step this time, and a note.
-import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
+import type { Step } from "@combraton/drawing";
 import type { BranchedFrom, BranchKind, GivenChange, RunView } from "@combraton/drawing/views";
 import { useId, useState } from "react";
 
@@ -12,7 +12,7 @@ import { useSend } from "../use-send.ts";
 import { Changes, NotAlong, TooLate } from "./changes-list.tsx";
 import { isAgents } from "./branch-lists.tsx";
 import { useChangesToSend, useStartPath } from "./start-path.ts";
-import { pathField, type Who, WhoField } from "./who-field.tsx";
+import { pathField, type Who, whoDid, WhoField } from "./who-field.tsx";
 
 /** The two ways of a new path, by the names on their buttons. */
 export const wayNames: Readonly<Record<BranchKind, string>> = {
@@ -106,13 +106,6 @@ function FormButtons({
     </div>
   );
 }
-
-// Who did the step before, as the drawing says it.
-const whoDid = ({ agent, model, effort }: AgentStep | ReviewStep): Who => ({
-  agent,
-  model: model ?? null,
-  ...(effort === undefined ? {} : { effort }),
-});
 
 // What the person wrote here, which begins with what they wrote in the question of the tab "Given".
 function useWish({ run, step, kind, onNote }: FormProps) {

@@ -1,13 +1,9 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
-import type { ModelSelection, ServerProvider, UnifiedSettings } from "@combraton-base/contracts";
-import { createModelSelection, pickModelSelection } from "@combraton-base/shared/model";
+import type { ModelSelection, ServerProvider } from "@combraton-base/contracts";
 import { usualModel } from "@combraton-base/shared/usualModel";
 import { modelName } from "@combraton/drawing";
 
-import { ProviderModelPicker } from "../components/chat/ProviderModelPicker";
-import { TraitsPicker } from "../components/chat/TraitsPicker";
 import {
-  SETTINGS_PICKER_TRIGGER_CLASSNAME,
   SettingResetButton,
   SettingsRow,
   SettingsSection,
@@ -20,9 +16,9 @@ import {
   useUpdateScopedSettings,
 } from "../components/settings/useScopedSettings";
 import { toastManager } from "../components/ui/toast";
-import { getCustomModelOptionsByInstance } from "../modelSelection";
 import { type ProviderInstanceEntry, providerInstanceEntriesFor } from "../providerInstances";
 import { useEnvironmentProvidersIgnoringCheckedAt } from "../state/environments";
+import { AgentDefaultPickers } from "./AgentDefaultPickers";
 
 interface RowProps {
   readonly entry: ProviderInstanceEntry;
@@ -37,52 +33,9 @@ function whyAnother(entry: ProviderInstanceEntry, own: string | undefined, shown
   return `${modelName(own, listed)} is hidden or not offered now, so this one is used.`;
 }
 
-interface PickersProps extends Pick<RowProps, "entry" | "providers"> {
-  readonly settings: UnifiedSettings;
-  readonly shown: ModelSelection;
-  readonly whyOff: ReturnType<typeof useScopedModelDisabledReason>;
-  readonly save: (value: ModelSelection) => void;
-}
-
-function Pickers({ entry, providers, settings, shown, whyOff, save }: PickersProps) {
-  const { instanceId } = entry;
-  const { target } = useSettingsScope();
-  return (
-    <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-      <ProviderModelPicker
-        environmentId={target?.environmentId ?? null}
-        activeInstanceId={instanceId}
-        model={shown.model}
-        lockedProvider={null}
-        instanceEntries={[entry]}
-        modelOptionsByInstance={getCustomModelOptionsByInstance(
-          settings,
-          providers,
-          instanceId,
-          shown.model,
-        )}
-        triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-        triggerAriaLabel={`Default model for ${entry.displayName}`}
-        getModelDisabledReason={whyOff}
-        onInstanceModelChange={(_, model) => save(pickModelSelection(shown, instanceId, model))}
-      />
-      <TraitsPicker
-        provider={entry.driverKind}
-        models={entry.models}
-        model={shown.model}
-        modelOptions={shown.options ?? []}
-        allowPromptInjectedEffort={false}
-        triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-        onModelOptionsChange={(options) =>
-          save(createModelSelection(instanceId, shown.model, options))
-        }
-      />
-    </div>
-  );
-}
-
 function AgentDefaultRow({ entry, entries, providers }: RowProps) {
   const { instanceId } = entry;
+  const environmentId = useSettingsScope().target?.environmentId ?? null;
   const settings = useScopedSettings();
   const update = useUpdateScopedSettings();
   const isMixed = useScopedSettingsMixed(["defaultModelSelectionByAgent"]);
@@ -116,7 +69,9 @@ function AgentDefaultRow({ entry, entries, providers }: RowProps) {
         shown === null ? (
           <span className="text-sm text-muted-foreground">No models known yet</span>
         ) : (
-          <Pickers {...{ entry, providers, settings, shown, whyOff, save }} />
+          <AgentDefaultPickers
+            {...{ entry, providers, settings, environmentId, shown, whyOff, save }}
+          />
         )
       }
     />

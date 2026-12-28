@@ -1,5 +1,5 @@
 // Who does a step again on a new path.
-import type { AgentId } from "@combraton/drawing";
+import type { AgentId, AgentStep, ReviewStep } from "@combraton/drawing";
 import { use, useId } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
@@ -18,6 +18,13 @@ export interface Who {
   /** How hard it thinks, when the person chose that. */
   readonly effort?: string;
 }
+
+/** Who did a step before, as its drawing says it. */
+export const whoDid = ({ agent, model, effort }: AgentStep | ReviewStep): Who => ({
+  agent,
+  model: model ?? null,
+  ...(effort === undefined ? {} : { effort }),
+});
 
 const isSame = (one: Who, other: Who | null) =>
   one.agent === other?.agent && one.model === other.model;
