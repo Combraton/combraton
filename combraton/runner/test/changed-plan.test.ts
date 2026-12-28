@@ -169,7 +169,9 @@ describe("a drawing that changes while an agent works", () => {
           yield* Deferred.succeed(go, undefined);
           yield* run.until("finished");
         }).pipe(Effect.provide(run.layer));
-        expect(titles(run)).toEqual(["a", "b", "n", "c"]);
+        // The two readers start side by side, in any order.
+        expect(titles(run).slice(0, 2).toSorted()).toEqual(["a", "b"]);
+        expect(titles(run).slice(2)).toEqual(["n", "c"]);
         expect(types(run.events()).filter((one) => one.startsWith("paused"))).toEqual([]);
       }),
     ),

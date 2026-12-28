@@ -29,7 +29,7 @@ import { RunLog } from "./run-log.ts";
 import { doAsk, doCheck } from "./run-own-step.ts";
 import { pauseFor, workOn } from "./run-step.ts";
 import type { RunInput } from "./runs.ts";
-import { type Found, save, saveDecided } from "./save-move.ts";
+import { type Found, save, saveDecided, saveFailed } from "./save-move.ts";
 import { StepRunner } from "./slot.ts";
 import type { StepMemory } from "./step-memory.ts";
 
@@ -101,7 +101,7 @@ const doWork = Effect.fn("RunWork.work")(function* (
     yield* save(runId, { type: "stepEnded", ...how, savePoint });
   });
   const pauseAt = (step: Step) => (error: RunnerError) =>
-    Effect.andThen(leave, saveDecided(found, pauseFor(step.id, error)));
+    Effect.andThen(leave, saveFailed(found, pauseFor(step.id, error)));
   yield* Effect.forEach(
     steps,
     (step) =>
@@ -150,11 +150,11 @@ const doMove = Effect.fnUntraced(function* (found: Found, next: Move, shared: Sh
       const step = yield* stepOf(found, next.stepId, "check");
       return yield* stoppable(shared.stops, placeOf(runId, step.id), (stopped) =>
         doCheck(found, step, stopped),
-      ).pipe(Effect.catch((error) => saveDecided(found, pauseFor(step.id, error))));
+      ).pipe(Effect.catch((error) => saveFailed(found, pauseFor(step.id, error))));
     }
     case "work":
       return yield* doWork(found, next.stepIds, shared).pipe(
-        Effect.catch((error) => saveDecided(found, pauseFor(next.stepIds[0], error))),
+        Effect.catch((error) => saveFailed(found, pauseFor(next.stepIds[0], error))),
       );
   }
 });

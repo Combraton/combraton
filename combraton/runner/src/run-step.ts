@@ -11,7 +11,6 @@ import type { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
 import { newTexts, notesLeftOut } from "./given.ts";
 import { readHistory, type StepHistory } from "./history.ts";
-import type { RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import { withWords } from "./said.ts";
 import { type Found, NotAnyMore, saveDecided } from "./save-move.ts";
@@ -20,15 +19,8 @@ import { StepMemory } from "./step-memory.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
-export const pauseFor = (
-  stepId: string,
-  error: RunnerError,
-): Extract<RunEvent, { type: "paused" }> => ({
-  type: "paused",
-  stepId,
-  why: troubleOf(error),
-  text: error.message,
-});
+export const pauseFor = (stepId: string, error: RunnerError) =>
+  ({ type: "paused", stepId, why: troubleOf(error), text: error.message }) as const;
 
 /** An agent's step in the run it belongs to. */
 interface Place extends Found {
