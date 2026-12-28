@@ -56,7 +56,9 @@ the project first. A chat with an agent that no drawing knows cannot either.
 - Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then
   keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
-  question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
+  question to you. For an agent you can choose the **Model** and the **Effort**, which is how hard it thinks. The
+  levels are those of the model. Without a choice it takes your default. In **Settings** under **Default for each
+  agent** you choose that for every agent. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
@@ -228,7 +230,7 @@ since. The app names the time of a usage limit if it knows it.
 Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
 different, or leave it empty. **Try another plan** at the end of **All steps** asks the same at once: it keeps
-the last step before the work was built, and you can choose another one. What you write there stays when you close it. When you redo an agent or a review, you can choose who does it. The new path
+the last step before the work was built, and you can choose another one. What you write there stays when you close it. When you redo an agent or a review, you can choose who does it, and with which effort. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
 
 You can also change what the step was given. In its tab **Given**, press **Edit** or **Remove** at its text, your
@@ -338,8 +340,8 @@ A template is a drawing you can use again. It asks you for what is different eac
 top of a drawing, lists them. **New template** makes one from your description, from one of your workflows or from
 a file, and **Use your own agent** lets any other agent write one. From a workflow, you tick the names, files, versions and commands that it should ask for.
 **Edit** opens one on the canvas, where you change it like a draft and then press **Save template**; one that comes
-with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. At the end of
-the page, under **Your rules for drawing**, you write what every agent that draws in this project should follow.
+with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. That file has no efforts, because an older
+Combraton could not read it. At the end of the page, under **Your rules for drawing**, you write what every agent that draws in this project should follow.
 
 ## MiniMax and Gemini
 
