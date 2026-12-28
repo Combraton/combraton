@@ -81,7 +81,9 @@ function EffortField({ step, change }: { readonly step: Worked; readonly change:
 
 function FilesField({ step, change }: { readonly step: Worked; readonly change: Change }) {
   if (step.kind === "review") {
-    return <p className="text-xs text-muted-foreground">A review only reads files.</p>;
+    return (
+      <p className="text-xs text-muted-foreground sm:col-span-2">A review only reads files.</p>
+    );
   }
   return (
     <Field label="Files">
@@ -124,11 +126,12 @@ export function AgentFields({ step, store }: { readonly step: Worked; readonly s
           className={fieldLook}
         />
       </Field>
+      {/* The whole row, or a closed field cuts off which version the usual model is. */}
+      <ModelField step={step} change={change} />
       <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
-        <ModelField step={step} change={change} />
         <EffortField step={step} change={change} />
+        <FilesField step={step} change={change} />
       </div>
-      <FilesField step={step} change={change} />
     </>
   );
 }
