@@ -20,46 +20,52 @@ const rowsOf = (workflow: Workflow, { heights, text }: Measured, places: Places)
   rowPlaces(workflow, heights, text, places).places;
 
 // The places as they are kept, which is for text of the usual size.
-function useKept(workId: string, workflow: Workflow, measured: Measured, canChange: boolean) {
+function useKept(key: string, workflow: Workflow, measured: Measured, canMove: boolean) {
   const { text } = measured;
-  const [kept, setKept] = useState(() => readPlaces(workId));
+  const [kept, setKept] = useState(() => readPlaces(key));
   // Adjusted while drawing: other arrows give a card another row, and a moved one stays all the same.
   const [seen, setSeen] = useState(workflow);
   if (seen !== workflow) {
     setSeen(workflow);
-    if (canChange && kept.size > 0 && sameSteps(seen, workflow)) {
+    if (canMove && kept.size > 0 && sameSteps(seen, workflow)) {
       const now = scaled(kept, text);
       const next = stayed(now, rowsOf(seen, measured, now), rowsOf(workflow, measured, now));
       if (next !== now) setKept(scaled(next, 1 / text));
     }
   }
-  const stepIds = canChange ? workflow.steps.map(({ id }) => id).join(" ") : null;
+  const stepIds = canMove ? workflow.steps.map(({ id }) => id).join(" ") : null;
   // What this window knows to be written. Only what it changed since is written again.
   const written = useRef(kept);
   useEffect(() => {
     if (stepIds === null) return;
     const ids = new Set(stepIds.split(" "));
     const after = new Map([...kept].filter(([id]) => ids.has(id)));
-    keepPlaces(workId, { before: written.current, after });
+    keepPlaces(key, { before: written.current, after });
     written.current = after;
-  }, [workId, kept, stepIds]);
+  }, [key, kept, stepIds]);
   return [kept, setKept] as const;
 }
 
+interface Moving {
+  /** Else the places are only read. */
+  readonly canMove: boolean;
+  readonly isRun: boolean;
+}
+
 /**
- * The places of the cards that the person moved, kept on this computer. A card that is being dragged
- * is written down only when it is let go.
+ * The places of the cards that the person moved, kept on this computer. A card that is held is
+ * written down only when it is let go.
  */
 export function useMoved(
-  workId: string,
+  /** Under which they are kept (`placesKey`). Another key needs another canvas. */
+  key: string,
   workflow: Workflow,
   measured: Measured,
-  /** Else the places are only read. */
-  canChange: boolean,
+  { canMove, isRun }: Moving,
 ) {
   const { text } = measured;
-  const [kept, setKept] = useKept(workId, workflow, measured, canChange);
-  // The card under the pointer, and where its corner is, from the middle of the first row.
+  const [kept, setKept] = useKept(key, workflow, measured, canMove);
+  // The card in the hand, and where its corner is, from the middle of the first row.
   const [dragged, setDragged] = useState<{ readonly id: string; readonly corner: Point } | null>(
     null,
   );
@@ -68,7 +74,12 @@ export function useMoved(
   const now = near(scaled(kept, text));
   const withCard = (stepId: string, corner: Point): Places => {
     const from = { rows: rowsOf(workflow, measured, now), places: now };
-    return near(new Map(now).set(stepId, placeAt(corner, stepId, from)));
+    return near(new Map(now).set(stepId, placeAt(corner, stepId, from, isRun)));
+  };
+  /** Holds a card with its corner at a point, and answers where it is then. */
+  const drag = (stepId: string, corner: Point): Place | undefined => {
+    setDragged({ id: stepId, corner });
+    return withCard(stepId, corner).get(stepId);
   };
   const put = (stepId: string, corner: Point): Place | undefined => {
     const next = withCard(stepId, corner);
@@ -77,9 +88,9 @@ export function useMoved(
   };
   return {
     places: dragged ? withCard(dragged.id, dragged.corner) : now,
-    /** The step whose card is being dragged. */
+    /** The step whose card is in the hand. */
     draggedId: dragged?.id ?? null,
-    drag: (stepId: string, corner: Point) => setDragged({ id: stepId, corner }),
+    drag,
     putBack: () => setDragged(null),
     /** Puts a card somewhere at once, and answers where it is then. */
     put,

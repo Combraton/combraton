@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/global-timers -- A message on screen, with no Effect runtime.
+import type { PathName } from "@combraton/drawing/views";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { removedStep } from "../bars/run-words.ts";
@@ -17,23 +18,30 @@ const stays = 6000;
 export function useSaid({
   past,
   store,
-}: Pick<Edits, "past"> & { readonly store: Pick<Changes, "undo"> }) {
+  about,
+}: Pick<Edits, "past"> & {
+  readonly store: Pick<Changes, "undo">;
+  /** The path on the screen. What was said about another one is over, and so is its Undo. */
+  readonly about?: PathName | undefined;
+}) {
   const last = past.at(-1);
   // What was removed before this page opened is not news.
   const [now, setNow] = useState<{
     readonly last: typeof last;
     readonly count: number;
+    readonly about: PathName | undefined;
     readonly message: Message | null;
     /** The same words can be said again, and then stay as long again. */
     readonly number: number;
-  }>({ last, count: past.length, message: null, number: 0 });
-  if (last !== now.last || past.length !== now.count) {
+  }>({ last, count: past.length, about, message: null, number: 0 });
+  if (last !== now.last || past.length !== now.count || about !== now.about) {
     // Taking a later change back leads to an old removal, which is not news either.
     const isRemoved = past.length > now.count && removedStep(last);
     const undo = { says: "Undo: put the step back", act: store.undo };
     setNow({
       last,
       count: past.length,
+      about,
       message: isRemoved ? { words: "Step removed", undo } : null,
       number: now.number + 1,
     });
