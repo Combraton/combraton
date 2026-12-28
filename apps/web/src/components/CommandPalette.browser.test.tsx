@@ -166,6 +166,28 @@ describe("CommandPalette open intents", () => {
     );
   });
 
+  it("always offers another folder below the projects, and without any", async () => {
+    setup({ projects: [makeProject("server")] });
+    {
+      await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+      openCommandPalette({ open: "new-thread-in" });
+      const server = page.getByRole("option", { name: /server/ });
+      await expect.element(server).toBeVisible();
+      const other = page.getByRole("option", { name: "Open another folder" });
+      await expect.element(other).toBeVisible();
+      // With the keys, because this test has no styles and the row lies below a layer there.
+      await userEvent.keyboard("{ArrowUp}");
+      await expect.element(other).toHaveAttribute("data-active");
+      await userEvent.keyboard("{Enter}");
+      await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
+    }
+    setup();
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+    openCommandPalette({ open: "new-thread-in" });
+    await expect.element(page.getByRole("option", { name: "Open another folder" })).toBeVisible();
+    expect(entities.handleNewThread).not.toHaveBeenCalled();
+  });
+
   it("lets Shift+Home and Shift+End select text in the search input", async () => {
     setup({ projects: [makeProject("server"), makeProject("lima")] });
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);

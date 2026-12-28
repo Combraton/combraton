@@ -17,6 +17,8 @@ const empty: Choice = {
   safe: {},
   sending: false,
   problem: null,
+  seenIn: null,
+  cameFrom: null,
 };
 const template = (templateId: string, what: string) =>
   ({ kind: "template", templateId, values: { what } }) as const;

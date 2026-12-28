@@ -18,7 +18,7 @@ import { Following } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
-import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
+import { folderToRunIn, refuseWithoutProject } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
@@ -66,7 +66,7 @@ const readable = Effect.fnUntraced(function* (workflow: Workflow) {
 /** Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet. */
 export const createWork = Effect.fn("createWork")(function* (input: CallInput<"createWork">) {
   const { projectId, chatId } = input;
-  yield* projectFolderOf(projectId);
+  yield* refuseWithoutProject(projectId);
   const start = yield* startOf(input);
   // Empty in a drawing of a chat, whose goal is what the chat says when a run starts.
   const goal = input.goal.trim();

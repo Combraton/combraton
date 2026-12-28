@@ -9,6 +9,13 @@ const small =
   "[&_h1]:text-sm! [&_h1]:text-muted-foreground! [&_h1_*]:text-sm! [&_h1]:tracking-normal! [&_h1_*]:tracking-normal!";
 
 /**
+ * How high a box over the message box may be, so that this head stays clear of the bar at the top.
+ * The numbers are the room that the bar, the head and the message box take.
+ */
+export const roomOverMessage =
+  "max-h-[max(12rem,min(60vh,calc(100dvh-32rem)))] [@media(min-height:34.01rem)_and_(max-height:46rem)]:max-h-[max(12rem,calc(100dvh-21rem))] [@media(max-height:34rem)]:max-h-[max(12rem,calc(100dvh-17rem))]";
+
+/**
  * What stands over the message box of a new chat. With Workflow it is the sign, "Start a workflow" and
  * a sentence, where the window is high enough. The app's own headline, its `children`, holds the choice of a project and stays, small.
  */
@@ -22,7 +29,7 @@ export function StartHead({
   return (
     <>
       {isWorkflow ? (
-        <div className="flex flex-col items-center gap-1 px-4 pb-1 text-center text-balance [@media(max-height:40rem)]:hidden">
+        <div className="flex flex-col items-center gap-1 px-4 pb-1 text-center text-balance [@media(max-height:46rem)]:hidden">
           <span className="mb-2 flex size-10.5 items-center justify-center rounded-xl border bg-card shadow-card [&_svg]:size-5">
             <DrawingIcon />
           </span>

@@ -97,6 +97,10 @@ interface Given {
   readonly width?: number;
   readonly height?: number;
   readonly scratchWorkspaceRoot?: string;
+  /** Projects beside its first one, each in the folder "/workspace/<title>". */
+  readonly extraProjects?: NonNullable<
+    Parameters<typeof installFakeEnvironment>[1]
+  >["extraProjects"];
   /** The browser's own history, with its Back, in the place of one in memory. */
   readonly inBrowser?: boolean;
   /** What it answers differently on the pages of a project. */
@@ -112,14 +116,14 @@ type Rows = SubscriptionRef.SubscriptionRef<readonly WorkRow[]>;
 
 // What the server says, until the test is over. `sent` gets the answers that the person gives.
 function serverOf(
-  { threads, title, scratchWorkspaceRoot, project }: Given,
+  { threads, title, scratchWorkspaceRoot, extraProjects = [], project }: Given,
   rows: Rows,
   sent: unknown[],
 ) {
   const named = title === undefined ? {} : { title };
   const folder = scratchWorkspaceRoot === undefined ? {} : { scratchWorkspaceRoot };
   return [
-    installFakeEnvironment(threads, { acceptCommands: true, ...folder }),
+    installFakeEnvironment(threads, { acceptCommands: true, extraProjects, ...folder }),
     answerRpc("combraton.watchAllWork", () =>
       SubscriptionRef.changes(rows).pipe(Stream.map((now) => ({ type: "whole", rows: now }))),
     ),

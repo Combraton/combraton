@@ -1,13 +1,12 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { CallError, WorkView } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { smallFieldLook } from "../parts/field.tsx";
-import { ProblemNote } from "../parts/problem-note.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
-import { useSend } from "../use-send.ts";
+import { asCallError } from "../problems.ts";
 import { bringTogether } from "./bring-together.ts";
 import type { Asked, Drawing, DrawingStore } from "./drawing-store.ts";
 
@@ -58,21 +57,27 @@ interface AskProps {
   readonly workId: string;
   readonly held: string | null;
   readonly onAsk: () => void;
-  readonly onFailed: () => void;
+  readonly onFailed: (problem: CallError) => void;
 }
 
-// The one field, and what stands in the way of sending it.
+// The one field, and why nothing can be sent now.
 function Ask({ workId, held, onAsk, onFailed }: AskProps) {
   const { askForChange } = useCalls();
-  const sending = useSend();
+  // Once the server has said yes, it stays off: the drawing now belongs to the agent.
+  const [isOff, setIsOff] = useState(false);
   const [words, setWords] = useState("");
   useWarnBeforeClose(words.trim() !== "", "Your words in “Change the drawing”");
   const ask = async () => {
     if (held !== null || words.trim() === "") return;
     onAsk();
-    const sent = await sending.send(() => askForChange({ workId, words: words.trim() }));
-    if (sent) setWords("");
-    else onFailed();
+    setIsOff(true);
+    try {
+      await askForChange({ workId, words: words.trim() });
+      setWords("");
+    } catch (error) {
+      setIsOff(false);
+      onFailed(asCallError(error));
+    }
   };
   return (
     <form
@@ -91,16 +96,11 @@ function Ask({ workId, held, onAsk, onFailed }: AskProps) {
           onChange={(event) => setWords(event.target.value)}
           className={smallFieldLook}
         />
-        <Button
-          type="submit"
-          size="small"
-          disabled={held !== null || words.trim() === "" || sending.off}
-        >
+        <Button type="submit" size="small" disabled={held !== null || words.trim() === "" || isOff}>
           Send
         </Button>
       </div>
       {held !== null && words.trim() !== "" ? <p className="text-xs">{held}</p> : null}
-      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </form>
   );
 }
@@ -111,12 +111,15 @@ export function ChangeInWords({
   drawing,
   store,
   held,
+  onProblem,
 }: {
   readonly work: WorkView;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
   /** Why the agent cannot be asked now: it must get the drawing that the page shows. */
   readonly held: string | null;
+  /** Shows why asking did not work, or clears it. The page has one place for its problems. */
+  readonly onProblem: (problem: CallError | null) => void;
 }) {
   const [asked, setAsked] = useState(store.asked);
   const answered =
@@ -137,5 +140,13 @@ export function ChangeInWords({
     setAsked(before);
   };
   if (asked && answered) return <Answer work={work} store={store} asked={asked} onDone={done} />;
-  return <Ask workId={work.workId} held={held} onAsk={remember} onFailed={done} />;
+  const failed = (problem: CallError) => {
+    done();
+    onProblem(problem);
+  };
+  const ask = () => {
+    onProblem(null);
+    remember();
+  };
+  return <Ask workId={work.workId} held={held} onAsk={ask} onFailed={failed} />;
 }

@@ -25,8 +25,15 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 
 ## From a goal to a drawing
 
-Open a chat in your project. Under the text box, choose **Workflow**: the controls of a normal chat go out of
-sight. A run starts from the files in your project's folder. Then take one of two ways.
+**New chat** asks in which folder the agents work, with your current project first. **Open another folder** adds
+one, and **Skip: chat without a project** starts a chat that has none. The **+** beside a project does not ask. The
+folder stands over the message box, with **Change** beside it.
+
+Under the text box, choose **Workflow**: the controls of a normal chat go out of sight. In a chat without a project
+you choose a folder first, and what you wrote comes along. Only words with a pasted secret in them never go to
+another computer: they stay in the chat before. The app says at once when no run can work in a folder: your home
+folder, a whole drive, one with several projects in it, one without git or without a commit, or one that git ignores.
+A run starts from the files in your project's folder. Then take one of two ways.
 
 - **Draw it for me.** Write your goal and press **Draw the workflow**. You can choose the agent under **Drawn
   by**, and its **Model**. A workflow takes only text for now. Drawing takes a minute or two, and you can leave
