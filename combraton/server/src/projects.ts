@@ -27,8 +27,8 @@ export interface FolderPlace {
    * belongs to. A run would copy all of it.
    */
   readonly repository?: string;
-  /** The name of a git repository that lies directly in a folder without git of its own. */
-  readonly holds?: string;
+  /** The names of git repositories that lie directly in a folder without git of its own. */
+  readonly holds?: readonly string[];
   /** There was too much in the folder, or its drive was too slow, to know whether it holds one. */
   readonly isUnsure?: true;
 }

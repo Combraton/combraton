@@ -46,6 +46,25 @@ describe("a folder that is never to become a repository", () => {
   );
 
   it.live(
+    "may be one with a single repository in it, and then the person says which of both it is",
+    () =>
+      Effect.gen(function* () {
+        const { home, refused, folder } = yield* makeHome;
+        const work = folder("work");
+        yield* git(folder("work/one"), "init", "--quiet");
+        const holds = {
+          reason: "notGit",
+          says: `“one” in ${short("work")} is a git repository, and the folder itself is not, so a run cannot get a folder of its own. If “one” is your project, open it. If all of ${short("work")} is, run “git init” there and commit your files, then press Run.`,
+          offer: "openFolder",
+        };
+        expect(yield* refused(work)).toEqual(holds);
+        yield* git(home, "init", "--quiet");
+        expect(yield* refused(work)).toEqual({ ...holds, reason: "noCommit" });
+      }).pipe(Effect.scoped, Effect.provide(layerGit)),
+    slow,
+  );
+
+  it.live(
     "is one where the programs of this computer keep their files",
     () =>
       Effect.gen(function* () {
@@ -116,6 +135,8 @@ describe("a look into a folder", () => {
           offer: undefined,
         });
         NodeFS.mkdirSync(NodePath.join(many, "10000", ".git"));
+        expect((yield* refused(many)).says).toContain("“10000” in ");
+        NodeFS.mkdirSync(NodePath.join(many, "10001", ".git"));
         expect((yield* refused(many)).says).toContain("but “10000” in it is.");
       }).pipe(Effect.scoped, Effect.provide(layerGit)),
     slow,
@@ -160,6 +181,32 @@ describe("a folder that cannot be looked at", () => {
         const gone = NodePath.join(place.home, "code/gone");
         const says = `This folder is gone: ${gone}. Put it back, or open another folder.`;
         expect(yield* said(place, gone)).toEqual([says, says]);
+      }).pipe(Effect.scoped, Effect.provide(layerGit)),
+    slow,
+  );
+
+  // Windows has no such rights, and nothing is closed to the user "root".
+  it.live.skipIf(onWindows || process.getuid?.() === 0)(
+    "is closed to the app, or lies in one that is",
+    () =>
+      Effect.gen(function* () {
+        const place = yield* makeHome;
+        const closed = place.folder("closed");
+        const inside = place.folder("closed/shop");
+        yield* Effect.addFinalizer(() => Effect.sync(() => NodeFS.chmodSync(closed, 0o700)));
+        const help =
+          (yield* HostProcess.Platform) === "darwin"
+            ? "Allow it in System Settings, under Privacy & Security, Files and Folders."
+            : "Give your account the right to read it.";
+        const says = (folder: string) =>
+          `Combraton has no right to open this folder: ${folder}. ${help} Try again. If it fails again, start Combraton again.`;
+        // Nothing at all is allowed, or git may start there and nobody may look at what is in it.
+        for (const rights of [0o000, 0o100]) {
+          NodeFS.chmodSync(closed, rights);
+          expect(yield* said(place, closed)).toEqual([says(closed), says(closed)]);
+        }
+        NodeFS.chmodSync(closed, 0o000);
+        expect(yield* said(place, inside)).toEqual([says(inside), says(inside)]);
       }).pipe(Effect.scoped, Effect.provide(layerGit)),
     slow,
   );

@@ -89,7 +89,7 @@ const repositoriesIn = Effect.fnUntraced(
       (name) => fs.exists(path.join(folder, name, ".git")).pipe(Effect.orElseSucceed(() => false)),
       { concurrency: 32 },
     );
-    if (found[0] !== undefined) return { holds: found[0] };
+    if (found.length > 0) return { holds: found };
     return names.length > looksAt ? unsure : {};
   },
   Effect.timeout(looksFor),
