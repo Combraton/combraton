@@ -38,7 +38,7 @@ function Above({
       ) : null}
       <p className="text-sm">
         {files === 0
-          ? "This changed no file, so nothing in your folder changes."
+          ? "This changed no file in this project's folder, so nothing changes there."
           : `${counted(files, "file")} will change in your folder. The changes are not committed.`}
         {paths > 1 ? " The other path stays and can still be read." : ""}
       </p>

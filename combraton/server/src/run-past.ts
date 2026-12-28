@@ -55,6 +55,14 @@ export const endedRounds = (
     return step ? [{ step, round: event.round, end: event.end, number }] : [];
   });
 
+/** Every file outside that an agent told of, with its step, in the order they were told. */
+export const toldIn = (events: readonly NumberedRunEvent[]) =>
+  events.flatMap(({ number, event }) =>
+    event.type === "stepEnded"
+      ? (event.end.made ?? []).map((file) => ({ ...file, stepId: event.stepId, number }))
+      : [],
+  );
+
 /** The files that a round left changed. What a step changed that may only read was undone. */
 export const changedBy = ({ step, end }: EndedRound): readonly string[] =>
   step.kind === "agent" && step.files === "changes" ? end.changedFiles : [];

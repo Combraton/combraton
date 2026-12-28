@@ -117,12 +117,35 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
     : `${who} asks you something.`;
 }
 
-function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
+/**
+ * The line of a review that approved. This is the one place that says what comes first: that not
+ * everything was checked, then that no command ran. A review that nobody asked for `notChecked` is
+ * from an older version, and its card keeps the words it had.
+ */
+export function approvedLine(
+  result: string,
+  { notChecked, isProved }: { readonly notChecked?: readonly string[]; readonly isProved: boolean },
+): string {
+  const noCommand = "Approved, no command checked it";
+  if (!isProved && notChecked === undefined) return noCommand;
+  const isAll = notChecked === undefined || notChecked.length === 0;
+  if (isAll && isProved) return /^approved/i.test(result) ? result : `Approved: ${result}`;
+  const says = isAll ? noCommand : "Approved, but not everything was checked";
+  const words = result.replace(/^approved(?:[.,:;!]\s*|$)/i, "");
+  return words === "" ? says : `${says}: ${words}`;
+}
+
+function proofNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
   const proofs = workflow.steps.filter(({ id }) => counts.has(id));
   const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
-  if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
-  if (proofs.length === 0) return "Finished. No command proved it.";
-  return `Finished. ${listed(proofs.map(({ name }) => `“${name}”`))} passed.`;
+  if (proofs.length === 0 && passedHere) return "No command checked the last change.";
+  if (proofs.length === 0) return "No command proved it.";
+  return `${listed(proofs.map(({ name }) => `“${name}”`))} passed.`;
+}
+
+function finishedNow(progress: Progress, proof: Proof): string {
+  const isOpen = [...progress.steps.values()].some(({ notChecked }) => notChecked !== undefined);
+  return `Finished. ${isOpen ? "Not everything was checked. " : ""}${proofNow(progress, proof)}`;
 }
 
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */

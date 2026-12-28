@@ -1,5 +1,5 @@
 // The work of one project, small enough for its page: pictures without words, results and notes.
-import type { Step, Workflow } from "@combraton/drawing";
+import { isWriter, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 import type {
   NoteFromWork,
   ProjectWork,
@@ -52,17 +52,31 @@ const provedIn = ({ workflow, steps }: RunView): ProjectWork["proved"] =>
     return step.kind === "check" && isProved ? [{ name: step.name, command: step.command }] : [];
   });
 
-/** The line of the agent that ended last. One that changed files says more than one that only read. */
-function resultOf({ workflow, steps }: RunView): string | null {
-  const lastOf = (views: readonly StepView[]) =>
-    views.toSorted((a, b) => (a.endedAt ?? "").localeCompare(b.endedAt ?? "")).at(-1);
-  const said = (files: "changes" | "reads") =>
-    steps.filter((view) => {
-      const step = workflow.steps.find(({ id }) => id === view.stepId);
-      const isIts = step?.kind === "agent" && step.files === files;
-      return isIts && view.state === "done" && view.line !== withoutAWord;
-    });
-  return (lastOf(said("changes")) ?? lastOf(said("reads")))?.line ?? null;
+const endOf = ({ endedAt, endedOnFirstPath }: StepView) => endedAt ?? endedOnFirstPath ?? "";
+
+/**
+ * The agent whose words are the result: the one that stands last along the arrows, however many
+ * reviews, checks and questions follow. Of some that ran beside each other, rather one that changed
+ * files, and then the one that ended last.
+ */
+export function resultOf({
+  workflow,
+  steps,
+}: Pick<RunView, "workflow" | "steps">): StepView | null {
+  const told = workflow.steps.flatMap((step) => {
+    const view = steps.find(({ stepId }) => stepId === step.id);
+    const saysSomething = view?.state === "done" && view.line !== withoutAWord;
+    return step.kind === "agent" && saysSomething ? [{ step, view }] : [];
+  });
+  const last = told.filter(({ step }) => {
+    const after = stepsAfter(workflow, step.id);
+    return !told.some((other) => after.has(other.step.id));
+  });
+  const writers = last.filter(({ step }) => isWriter(step));
+  const [found] = (writers.length > 0 ? writers : last).toSorted((one, other) =>
+    endOf(other.view).localeCompare(endOf(one.view)),
+  );
+  return found?.view ?? null;
 }
 
 const isOver = ({ state }: RunView) => state === "done" || state === "ended";
@@ -117,7 +131,7 @@ const small = Effect.fnUntraced(function* (view: WorkView) {
     changesFiles: ((counts?.workflow ?? workflow)?.steps ?? []).some(changesFiles),
     checks: checksIn(counts?.workflow ?? workflow ?? { steps: [] }),
     proved: counts ? provedIn(counts) : [],
-    result: counts ? resultOf(counts) : null,
+    result: counts ? (resultOf(counts)?.line ?? null) : null,
     given: yield* givenTo(view),
   };
   return work;

@@ -134,3 +134,13 @@ Until now a run kept the drawing that it began with, and "finished" was the last
 - **Going on after the end is the same run**, with its folder, its log and its receipt, which is made anew at the next end. For the engine it is a new part with its own key, because an engine never opens again what came to its end. The code that the engine replays did not change, so runs of 0.1.0 go on as before.
 - **What was allowed for a run ends with it.** Who goes on days later is asked once more.
 - **After "End the run" nothing goes on.** The person gave it up, and its agents were stopped wherever they were.
+
+## 28 December 2026: what nobody checked, and what came out
+
+- **An approval says when not everything was checked, before anything else.** Each agent hands in what it could not look at. Nothing is guessed from its other words, so a run from before says what it said then.
+- **It moves nothing.** A review that approves with something open still approves. To send work back for what nobody can look at would go round until the limit.
+- **The result of a run has a call of its own, `runResult`.** In the receipt, the last answer and paths of this computer would go to Telegram and into a pull request with the next change of either.
+- **The result is what the agent says that stands last along the arrows**, also when it only read: a step stands last for its answer. Before, one that changed files always won, and a summary at the end was lost. That still decides between agents that ran beside each other.
+- **The app looks at a file outside, and touches nothing.** Whether it is there, its size and its time are read when somebody asks. A path to another computer is not even asked for, because Windows signs in there with the person's name.
+- **What an agent said goes to Telegram without paths of this computer**, by the same patterns as a pull request. A question and a permission keep theirs: nobody can answer without them.
+- **`@combraton/server` depends on `@combraton-base/shared`** for the home folder and for telling such a path. It is no new package: the tests of the server had it before.
