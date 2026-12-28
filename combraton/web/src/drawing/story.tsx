@@ -35,8 +35,9 @@ export function Story({
   readonly starting: boolean;
   readonly onRun: () => void;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
-  /** What adds to a draft, and what was said about the last change of it. */
+  /** What adds to a draft. */
   readonly tools: ReactNode;
+  /** What was said about the last thing done to the drawing. */
   readonly said: ReactNode;
   /** The name of the path that it speaks of, where the drawing shows two. */
   readonly path?: string;
@@ -49,7 +50,10 @@ export function Story({
     return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
   }
   if (run.pause === null && (run.state === "done" || run.mergedAt !== null)) {
-    return <RunEnd key={run.runId} work={work} run={run} path={path} />;
+    return <RunEnd key={run.runId} {...{ work, run, path, said }} />;
   }
-  return <RunBar work={work} run={run} path={path} onPlace={onPlace} />;
+  // As the card of the step does it: beside the other path both stay on the screen.
+  const onOpen = (stepId: string) =>
+    onPlace(path ? { runId: run.runId, stepId, paths: "both" } : { runId: place.runId, stepId });
+  return <RunBar {...{ work, run, path, onPlace, onOpen, said }} />;
 }

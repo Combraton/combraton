@@ -9,6 +9,8 @@ import { type Box, cardWidth, type Point, usualHeight } from "./geometry.ts";
  */
 export interface Place extends Point {
   readonly free?: true;
+  /** It was let go in a run, where a card that asks something is higher than usual. */
+  readonly inRun?: true;
 }
 
 /** The cards that were moved, by the id of their step. */
@@ -32,12 +34,17 @@ export function placeAt(
   corner: Point,
   stepId: string,
   { rows, places }: { readonly rows: ReadonlyMap<string, Box>; readonly places: Places },
+  isRun = false,
 ): Place {
   const own = rows.get(stepId);
   const isFree = places.get(stepId)?.free || !own;
   const from = isFree ? start : { x: own.left, y: own.top };
-  const place = { x: Math.round(corner.x - from.x), y: Math.round(corner.y - from.y) };
-  return isFree ? { ...place, free: true } : place;
+  return {
+    x: Math.round(corner.x - from.x),
+    y: Math.round(corner.y - from.y),
+    ...(isFree ? { free: true } : {}),
+    ...(isRun ? { inRun: true } : {}),
+  };
 }
 
 // No card lies further than this from the rows, so that a drawing keeps a size that can be seen.

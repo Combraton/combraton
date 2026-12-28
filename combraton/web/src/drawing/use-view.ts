@@ -54,7 +54,7 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   const screen = useSize(ground);
   const covered = coveredFor(drawing, screen, shown.covered);
   const free = freeGround(screen, covered);
-  const { chosen, turn, choose, write, scroll, settle } = useChosen(asked);
+  const { chosen, isWriting, turn, choose, write, scroll, settle } = useChosen(asked);
   const view = viewOf(chosen, shown, free);
   const isChosen = chosen !== null && chosen !== "whole";
   // The middle of the free ground, where the point of the view stands until the person chooses one.
@@ -94,7 +94,7 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     /** As the drawing opens. */
     open: () => choose(null),
     /** Nothing is fitted by itself any more: the person has the drawing under the pointer. */
-    hold: () => (isChosen ? settle() : choose(now())),
+    hold: () => (isChosen && !isWriting ? settle() : choose(now())),
     holdStill: (stepId: string) => write(stepId, now()),
     drag: useDrag(ground),
   };
@@ -126,6 +126,8 @@ function useChosen(asked: Shown["asked"]) {
   };
   return {
     chosen,
+    /** What is seen holds only until the note is sent. */
+    isWriting,
     turn,
     choose,
     write: (stepId: string, at: View) => {
