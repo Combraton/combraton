@@ -111,6 +111,7 @@ export class DrawingRuns extends Context.Service<
      * drawing cannot run, and when the drawing changed since the person looked.
      */
     readonly changePlan: (how: NewPlan) => Effect.Effect<void, RunnerError>;
+    /** Also when it fails, as without its log, it stops the agents that this process waits for. */
     readonly endRun: (runId: string) => Effect.Effect<void, RunnerError>;
     /** All events from the start, then each new one. It ends when the newest one is an end. */
     readonly events: (runId: string) => Stream.Stream<NumberedRunEvent, RunnerError>;

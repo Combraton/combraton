@@ -1,11 +1,12 @@
 import type { RequestAnswer } from "@combraton/drawing/views";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 
-import { agentAtWork, stepsAtWork } from "./at-work.ts";
+import { agentAtWork, placeOf, stepsAtWork } from "./at-work.ts";
 import { changePlan } from "./change-plan.ts";
 import { RunnerError } from "./errors.ts";
 import { allowByItself, allowedForRun, handOver } from "./permissions.ts";
@@ -14,7 +15,7 @@ import { RunEngine, start } from "./run-engine.ts";
 import { RunLog } from "./run-log.ts";
 import { RunWork } from "./run-work.ts";
 import { DrawingRuns } from "./runs.ts";
-import type { StepRunner } from "./slot.ts";
+import { StepRunner } from "./slot.ts";
 
 // Together at most 3 seconds.
 const LOOK_AGAIN = Schedule.spaced("200 millis");
@@ -172,11 +173,25 @@ const stopAtWork = Effect.fnUntraced(function* (runId: string) {
   });
 });
 
+/** Stops what this process works on for a run, without its log. */
+const stopHere = Effect.fnUntraced(function* (runId: string) {
+  const { stops, agents } = (yield* RunWork).shared;
+  const runner = yield* StepRunner;
+  const isOfRun = ([place]: readonly [string, unknown]) => place.startsWith(placeOf(runId, ""));
+  // First, so that no agent starts any more.
+  for (const [, stopped] of [...stops].filter(isOfRun)) yield* Deferred.succeed(stopped, undefined);
+  yield* Effect.forEach(
+    [...agents].filter(isOfRun),
+    ([, agent]) => Effect.ignore(runner.stopStep(agent)),
+    { concurrency: "unbounded", discard: true },
+  );
+});
+
 /**
  * Ends a run, also one without an event yet: its first agent may just be starting. The person does
  * not wait for an agent that is slow to stop. That goes on in `background`.
  */
-const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string, background: Scope.Scope) {
+const endByLog = Effect.fnUntraced(function* (runId: string, background: Scope.Scope) {
   const log = yield* RunLog;
   const isOver = refuse("notNow", "This run is over.");
   if (!(yield* log.append(runId, []))) return yield* isOver;
@@ -192,6 +207,21 @@ const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string, backgro
   yield* stopAtWork(runId).pipe(Effect.ignore, inBackground);
   yield* (yield* RunEngine).wake(runId);
 });
+
+/**
+ * Without its log a run cannot end, and one that hangs is left by whoever asked. Its agents stop
+ * then. Not when the run was over: agents at work now belong to a change that let it go on.
+ */
+const endRun = Effect.fn("DrawingRuns.endRun")((runId: string, background: Scope.Scope) =>
+  endByLog(runId, background).pipe(
+    Effect.onError((cause) => {
+      const wasOver = cause.reasons.some(
+        (one) => one._tag === "Fail" && one.error.why === "notNow",
+      );
+      return wasOver ? Effect.void : Effect.forkIn(stopHere(runId), background);
+    }),
+  ),
+);
 
 const stopStep = Effect.fn("DrawingRuns.stopStep")(function* (step: {
   readonly runId: string;

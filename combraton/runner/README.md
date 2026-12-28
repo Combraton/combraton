@@ -144,6 +144,8 @@ does it and saves new events. So a move that was cut off can be made again.
   counts as lost: the person is told, or asked when it was a yes of the app. Each run has two rows for this. `answers`
   is for the answers of the person, one after the other until each has arrived. `decisions` is held only for a moment, so "Stop", "Take
   back" and "End the run" never wait for an agent that hangs.
+- When the log of a run cannot be read, "End the run" fails, but it still stops the agents that this process waits for (`agents` in
+  `src/at-work.ts`). After a restart nothing waits for them until the log can be read.
 - A yes counts as given when the runner has taken it. When it is lost after that, nobody tells us, so the record keeps it.
 - A question of the drawing can end the run or send the work back with a note. That does not count for the loop.
 
