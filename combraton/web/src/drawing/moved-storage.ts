@@ -1,4 +1,6 @@
-// Keeps the places of moved cards on this computer, for each piece of work. They are in no drawing's file.
+// Keeps the places of moved cards on this computer, for each path of a piece of work. They are in no
+// drawing's file.
+import type { PathName } from "@combraton/drawing/views";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -18,6 +20,7 @@ const Stored = Schema.fromJsonString(
           x: Schema.Finite,
           y: Schema.Finite,
           free: Schema.optional(Schema.Literal(true)),
+          inRun: Schema.optional(Schema.Literal(true)),
         }),
       ),
     }),
@@ -36,13 +39,27 @@ function readAll(): Stored {
   }
 }
 
-const placeOf = ({ x, y, free }: { x: number; y: number; free?: true | undefined }): Place =>
-  free ? { x, y, free } : { x, y };
+const placeOf = ({ x, y, free, inRun }: Stored[number]["cards"][string]): Place => ({
+  x,
+  y,
+  ...(free ? { free } : {}),
+  ...(inRun ? { inRun } : {}),
+});
 
 const isSame = (one: Place | undefined, other: Place | undefined) =>
-  one?.x === other?.x && one?.y === other?.y && one?.free === other?.free;
+  one?.x === other?.x &&
+  one?.y === other?.y &&
+  one?.free === other?.free &&
+  one?.inRun === other?.inRun;
 
-/** Where the person put the cards of a piece of work on this computer. */
+/**
+ * The name under which the places of a drawing are kept. A new path has cards of its own. The draft
+ * and the first path are one drawing, so a card stays where it was put when the work begins.
+ */
+export const placesKey = (workId: string, path: PathName | undefined): string =>
+  path === "second" ? `${workId} second` : workId;
+
+/** Where the person put the cards of a drawing on this computer. */
 export function readPlaces(workId: string): Places {
   const found = readAll().find((one) => one.workId === workId);
   if (!found) return nowhere;

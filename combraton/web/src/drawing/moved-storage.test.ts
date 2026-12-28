@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "@effect/vitest";
 
-import { keepPlaces, readPlaces } from "./moved-storage.ts";
+import { keepPlaces, placesKey, readPlaces } from "./moved-storage.ts";
 import { nowhere, type Places } from "./moved.ts";
 
 const stored = new Map<string, string>();
@@ -19,6 +19,28 @@ const keep = (workId: string, after: Places, before: Places = nowhere) =>
   keepPlaces(workId, { before, after });
 
 describe("the places of moved cards", () => {
+  it("are found under the name that an older app gave them, in the draft and on the first path", () => {
+    stored.set(
+      "combraton.moved-cards",
+      '[{"workId":"one","cards":{"plan":{"x":12,"y":-40},"agent":{"x":500,"y":90,"free":true}}}]',
+    );
+    const places = new Map([
+      ["plan", plan],
+      ["agent", extra],
+    ]);
+    expect(readPlaces(placesKey("one", undefined))).toEqual(places);
+    expect(readPlaces(placesKey("one", "first"))).toEqual(places);
+    expect(readPlaces(placesKey("one", "second")).size).toBe(0);
+  });
+
+  it("are others on a new path, and each says whether it was let go in a run", () => {
+    const inRun = new Map([["plan", { ...plan, inRun: true } as const]]);
+    keep(placesKey("one", "first"), new Map([["plan", plan]]));
+    keep(placesKey("one", "second"), inRun);
+    expect([...readPlaces("one")]).toEqual([["plan", plan]]);
+    expect(readPlaces(placesKey("one", "second"))).toEqual(inRun);
+  });
+
   it("are kept for each piece of work", () => {
     const places = new Map([
       ["plan", plan],
