@@ -66,7 +66,7 @@ export const makePlaceOf = Effect.gen(function* () {
       const name = kind === "home" ? "~" : shortName(path, folder, home);
       const found: FolderPlace = { name, kind };
       if (!("top" in place)) return found;
-      if (yield* isOneOf(place.top, [home])) return { ...found, repository: "~" };
+      if (yield* isOneOf(place.top, [home])) return { ...found, repository: "your home folder" };
       const holdsHome = yield* isOneOf(place.top, above(path, home));
       return holdsHome ? { ...found, repository: place.top } : found;
     },

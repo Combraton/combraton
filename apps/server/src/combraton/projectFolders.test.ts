@@ -167,7 +167,7 @@ describe("the folder of a project in which no run can work", () => {
       Effect.gen(function* () {
         const { home, shop, refused, server, folder } = yield* makeHome;
         const notes = folder("code/notes");
-        const says = `${short("code/notes")} has no git of its own, so a run would copy all of ~, which is a git repository. Run “git init” in ${short("code/notes")} and commit your files there, then press Run.`;
+        const says = `${short("code/notes")} has no git of its own, so a run would copy all of your home folder, which is a git repository. Run “git init” in ${short("code/notes")} and commit your files there, then press Run.`;
         yield* git(home, "init", "--quiet");
         expect((yield* refused(notes)).says).toBe(says);
         write(home, ".profile", "a");
@@ -178,7 +178,7 @@ describe("the folder of a project in which no run can work", () => {
         expect(yield* refused(notes)).toEqual({ reason: "cannotRun", says, offer: undefined });
         // The page hears it before anything is made.
         const { refusal } = yield* server.getProject({ projectId: notes });
-        expect(refusal?.message).toContain("a run would copy all of ~");
+        expect(refusal?.message).toContain("a run would copy all of your home folder");
         // Also when the home folder ignores it, and Desktop is still never to become a repository.
         write(home, ".gitignore", "code/\n");
         expect((yield* refused(notes)).says).toBe(says);
