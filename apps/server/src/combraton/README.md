@@ -127,5 +127,8 @@ request would go, `pushAddresses.ts` which commits of the person each address la
 socket. **A new call needs a line there.** `isOfAPerson` in `auth/EnvironmentAuth.ts` says which sessions are a
 person's. `noKeyInside.ts` stops the commands that give out a key when this server is one of their parents.
 
+In our chats (`isOurChat`) a program may send only the few commands that stand in that file. A new kind of chat needs its
+name in `stepChats.ts`, beside `namesOf`, and a new call that writes into a chat needs a line in `callsIntoAChat`.
+
 This stops the plain ways, it is no wall: every program that runs as the same user can read the server's files and
 sign a session itself, or leave its parents and ask again.

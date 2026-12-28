@@ -12,16 +12,28 @@ import {
 import { calls } from "@combraton/drawing/views";
 import { CombratonServer } from "@combraton/server";
 import { TelegramCalls } from "@combraton/telegram";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { RPC_REQUIRED_SCOPES } from "../auth/RpcAuthorization.ts";
 import { layerNoServer } from "./noAgentsTestkit.ts";
 import { callers, refusalOf } from "./onlyAPerson.ts";
 import { connect } from "./projectTestSocket.ts";
+import { isOurChat, namesOf } from "./stepChats.ts";
 import { layerTelegramCalls } from "./telegram.ts";
 
+const workflow = JSON.stringify({
+  format: "combraton.workflow/1",
+  name: "Test it",
+  summary: "The tests run.",
+  useWhen: "",
+  blanks: [],
+  steps: [{ kind: "check", id: "tests", name: "Tests", command: "npm test", after: [] }],
+  loops: [],
+});
 const top = NodeURL.fileURLToPath(new URL("../../../..", import.meta.url));
 
 /** All code of the server and of our packages without a screen, but no tests. */
@@ -138,8 +150,10 @@ it("the list names every call of ours, and these are for a person", () => {
   expect(forAPerson.toSorted()).toEqual([
     "allowTelegramAccount",
     "answer",
+    "askForChange",
     "branchFrom",
     "changeMemory",
+    "changeWorkflow",
     "connectTelegram",
     "continueRun",
     "decideMemory",
@@ -147,6 +161,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "merge",
     "openPullRequest",
     "removeOldFolder",
+    "saveDrawingRules",
     "saveMemory",
   ]);
 });
@@ -162,6 +177,9 @@ it.live.each([
   ["saveMemory", '{"projectId":"p","kind":"decision","text":"t","files":[],"chatId":null}'],
   ["decideMemory", '{"memoryIds":["m"],"keep":true}'],
   ["changeMemory", '{"projectId":"p","memoryId":"m","text":"t","files":[]}'],
+  ["saveDrawingRules", '{"projectId":"p","text":"t"}'],
+  ["askForChange", '{"workId":"w","words":"t"}'],
+  ["changeWorkflow", `{"workId":"w","basedOn":1,"workflow":${workflow},"values":{}}`],
   ["connectTelegram", '{"botKey":"none"}'],
   ["allowTelegramAccount", '{"accountId":"1","allowed":true}'],
 ])("a key of `auth session issue` cannot call %s", ([name, payload]) =>
@@ -176,16 +194,75 @@ it.live.each([
   }).pipe(Effect.scoped),
 );
 
-it.each(["runtime-request.respond", "thread.user-input.dismiss"])(
-  "the command %s of a chat is a person's in the chat of a step, and in no other chat",
+const key = "cli-issued-session";
+const dispatch = "orchestration.dispatchCommand";
+/** A chat of a step, and the copy of one in which a second path goes on. */
+const ourChats = ["drawing:1", "drawing-copy:1"];
+
+it.effect("every chat that the step runner names is one of ours", () =>
+  Effect.gen(function* () {
+    const { chatId, copyId } = yield* namesOf("run-1/plan/1");
+    expect([chatId, copyId].map(isOurChat)).toEqual([true, true]);
+    expect(isOurChat("thread-1")).toBe(false);
+  }).pipe(Effect.provide(NodeCrypto.layer)),
+);
+
+it.each([
+  "runtime-request.respond",
+  "thread.user-input.dismiss",
+  "thread.runtime-mode.set",
+  "thread.interaction-mode.set",
+  "message.dispatch",
+  "queued-run.edit",
+  "thread.workspace.move",
+  "a.command.that.nobody.thought.of",
+])("the command %s is a person's in our chats, and in no other chat", (type) => {
+  const command = (threadId: string) => ({ type, threadId, commandId: "c" });
+  for (const chat of ourChats) {
+    expect(refusalOf(dispatch, command(chat), key), chat).not.toBeNull();
+    expect(refusalOf(dispatch, command(chat), "one-time-token"), chat).toBeNull();
+  }
+  expect(refusalOf(dispatch, command("thread-1"), key)).toBeNull();
+});
+
+it.each(["thread.stop", "run.interrupt", "subagent.stop", "thread.visit", "thread.mark-unread"])(
+  "a program may send %s to our chats too",
   (type) => {
-    const command = (threadId: string) => ({ type, threadId, commandId: "c", requestId: "q" });
-    const method = "orchestration.dispatchCommand";
-    expect(refusalOf(method, command("drawing:1"), "cli-issued-session")).not.toBeNull();
-    expect(refusalOf(method, command("drawing:1"), "one-time-token")).toBeNull();
-    expect(refusalOf(method, command("thread-1"), "cli-issued-session")).toBeNull();
+    for (const threadId of ourChats) {
+      expect(refusalOf(dispatch, { type, threadId, commandId: "c" }, key), threadId).toBeNull();
+    }
   },
 );
+
+it.each([
+  { type: "thread.merge_back", sourceThreadId: "thread-1", targetThreadId: "drawing:1" },
+  { type: "thread.fork", sourceThreadId: "thread-1", targetThreadId: "drawing-copy:1" },
+  { type: "delegated_task.request", parentThreadId: "drawing:1", task: "t" },
+])("$type names our chat in another field, and is a person's too", (command) => {
+  expect(refusalOf(dispatch, command, key)).not.toBeNull();
+});
+
+it.each([
+  "orchestration.launchThread",
+  "threads.moveWorkspace",
+  "threadHandoff.start",
+  "threadHandoff.adopt",
+  "secrets.answerRequest",
+  "agentFeedback.answerRequest",
+  "peerLinks.answerRequest",
+  "guestShare.create",
+  "scheduledTasks.upsert",
+  "mcpApps.updateModelContext",
+])("the call %s is a person's in our chats, and in no other chat", (method) => {
+  // A name that the app does not know would make this test worth nothing.
+  expect(Object.keys(RPC_REQUIRED_SCOPES)).toContain(method);
+  for (const threadId of ourChats) {
+    expect(refusalOf(method, { threadId }, key), threadId).not.toBeNull();
+    expect(refusalOf(method, { threadId }, "one-time-token"), threadId).toBeNull();
+  }
+  expect(refusalOf(method, { threadId: "thread-1" }, key)).toBeNull();
+  expect(refusalOf(method, {}, key)).toBeNull();
+});
 
 it("everybody who signs in as a person passes, and nobody else does", () => {
   const passes = (subject: string | undefined) =>

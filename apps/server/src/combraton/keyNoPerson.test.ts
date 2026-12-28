@@ -105,6 +105,29 @@ it.live("a key of `auth session issue` does the work of a run and cannot merge i
 );
 
 it.live.each([
+  { subject: "cli-issued-session", status: 403, says: "code that links computers" },
+  { subject: "cli-issued-pairing", status: 403, says: "code that links computers" },
+  { subject: "one-time-token", status: 200, says: "credential" },
+])("a session of $subject that asks for a link code gets $status", ({ subject, status, says }) =>
+  Effect.gen(function* () {
+    const { context } = yield* connect([AuthOrchestrationOperateScope]);
+    const { address } = Context.get(context, HttpServer.HttpServer);
+    const auth = Context.get(context, EnvironmentAuth.EnvironmentAuth);
+    const { token } = yield* auth.issueSession({ subject });
+    const url = `${HttpServer.formatAddress(address)}/api/auth/pairing-token`;
+    // With a link of these rights, whoever has it can pair a device that counts as a person.
+    const wish = { purpose: "peer-link", access: "full-access" };
+    const answer = yield* HttpClientRequest.post(url).pipe(
+      HttpClientRequest.bearerToken(token),
+      HttpClientRequest.bodyJsonUnsafe(wish),
+      HttpClient.execute,
+    );
+    expect(answer.status).toBe(status);
+    expect(yield* answer.text).toContain(says);
+  }).pipe(Effect.scoped, Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))),
+);
+
+it.live.each([
   { subject: "cli-issued-session", whose: "a program's", answer: "Only a person can do this" },
   { subject: "one-time-token", whose: "a person's", answer: "This run is no longer here" },
 ])("a device that a session of $subject pairs over HTTP is $whose", ({ subject, answer }) =>

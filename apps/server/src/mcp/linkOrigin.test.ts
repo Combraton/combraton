@@ -768,6 +768,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
   it.effect.each([
     { chat: "thread:live-question-agent-answer", answers: "recorded" },
     { chat: "drawing:live-question-agent-answer", answers: "refused" },
+    { chat: "drawing-copy:live-question-agent-answer", answers: "refused" },
   ])("an agent's answer to a live question in $chat is $answers", ({ chat, answers }) =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;

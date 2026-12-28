@@ -365,16 +365,22 @@ receipt go through Telegram's servers.
 
 ## What only you decide
 
-Some buttons are only for a person: the answer to a question, letting a paused run go on
-(**Continue**, **Redo with a note**), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, saving, confirming, changing or dropping a note, and connecting
-Telegram or allowing an account there. The app knows a person by how the window or the phone was connected.
+Some buttons are only for a person: the answer to a question or a permission of a run, letting a paused run go on
+(**Continue**, **Redo with a note**), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, changing a drawing, by hand or in words, the rules for
+drawings, saving, confirming, changing or dropping a note, and connecting Telegram or allowing an account there.
+In the chat of a step, writing, answering and giving the agent more rights are yours too. The app knows a person by
+how the window or the phone was connected.
 
-- A key that `combraton auth session issue` makes is for scripts. It can do the rest, but not these. The answer is
+- **In a normal chat, one that belongs to no workflow, this does not hold.** A key can write there, answer
+  questions and say yes to permissions, and agents have a tool that answers questions of other chats.
+- A key that `combraton auth session issue` makes is for scripts. It can start work with a goal or a finished
+  drawing, start and end runs, and read. It cannot do what stands above, and it gets no code that links computers. The answer is
   then: "Only a person can do this, and this key belongs to a program. Press this in the app."
 - `combraton pair`, `combraton auth pairing create` and `combraton auth session issue` give out nothing when the
   running app started them itself, for an agent, for the command of a check or in the terminal inside the app.
-  Use a terminal outside of the app, or **Settings**, **Sharing & access**.
-- An app that was paired is taken for you, also when a program did the pairing. So look at **Settings**,
+  Use a terminal outside of the app, or **Settings**, **Sharing & access**. In a container where the app is the first
+  program, a terminal in `tmux` or `screen` can count as inside too: use the settings there.
+- An app that was paired with a link from the settings or from `combraton pair` is taken for you, whoever used the link. So look at **Settings**,
   **Sharing & access** from time to time. **Revoke** ends what you do not know.
 
 **This stops the plain ways. It is no wall.** Agents run as the same user of your computer as the app. A program that

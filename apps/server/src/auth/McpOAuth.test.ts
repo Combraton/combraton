@@ -904,3 +904,35 @@ it("matches loopback redirects on everything but the port, and https redirects e
   expect(matches("https://bot.example/cb", "https://bot.example/cb?x=1")).toBe(false);
   expect(matches("https://bot.example/cb", "https://evil.example/cb")).toBe(false);
 });
+
+it.effect.each([
+  { subject: "cli-issued-session", peerLink: true, approves: false },
+  { subject: "cli-issued-pairing", peerLink: true, approves: false },
+  { subject: "one-time-token", peerLink: true, approves: true },
+  { subject: "cli-issued-session", peerLink: false, approves: true },
+])(
+  "a session of $subject can approve a sign-in that is a link ($peerLink) without a code: $approves",
+  ({ subject, peerLink, approves }) =>
+    withRoutes((handler, auth) =>
+      Effect.gen(function* () {
+        const registered = yield* handler(
+          postJson("/oauth/mcp/register", {
+            client_name: "Agent",
+            redirect_uris: [REDIRECT],
+            token_endpoint_auth_method: "none",
+            ...(peerLink ? { software_id: MCP_PEER_LINK_SOFTWARE_ID } : {}),
+          }),
+        ).pipe(Effect.flatMap(json<{ client_id: string }>));
+        const params = authorizeParams(registered.client_id);
+        const { token } = yield* auth.issueSession({ subject });
+        const details = yield* handler(
+          postJson("/oauth/mcp/approval", params, `Bearer ${token}`),
+        ).pipe(Effect.flatMap(json<{ csrfToken?: string }>));
+        expect(details.csrfToken !== undefined).toBe(approves);
+        const { csrfToken = "none" } = details;
+        const decision = { _tag: "browser-session", access: "full-access", csrfToken };
+        const decided = yield* decide(handler, params, decision, `Bearer ${token}`);
+        expect(decided.status).toBe(approves ? 200 : 400);
+      }),
+    ),
+);
