@@ -139,7 +139,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What an agent did not check stands first in that list**, in its own words. The line of a review that approved is made by
   `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
   result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
-- **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks, the
+- **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks (the last one along the arrows), the
   files outside that agents told of, and what is open. It is worked out from the saved events with each call, so old runs have one
   too. A branch, a pull request and Telegram are written from the receipt and the view of a run, and neither holds that answer or
   a told path: `pathsHidden` leaves only the name of the file in their lines. It searches for words and uses no pattern, because a

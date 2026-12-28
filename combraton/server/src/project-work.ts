@@ -1,5 +1,5 @@
 // The work of one project, small enough for its page: pictures without words, results and notes.
-import type { Step, Workflow } from "@combraton/drawing";
+import { isWriter, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 import type {
   NoteFromWork,
   ProjectWork,
@@ -52,17 +52,29 @@ const provedIn = ({ workflow, steps }: RunView): ProjectWork["proved"] =>
     return step.kind === "check" && isProved ? [{ name: step.name, command: step.command }] : [];
   });
 
-/** The agent whose words are the result: the last one, and rather one that changed files than read. */
-export function resultOf({ workflow, steps }: Pick<RunView, "workflow" | "steps">) {
-  const lastOf = (views: readonly StepView[]) =>
-    views.toSorted((a, b) => (a.endedAt ?? "").localeCompare(b.endedAt ?? "")).at(-1);
-  const said = (files: "changes" | "reads") =>
-    steps.filter((view) => {
-      const step = workflow.steps.find(({ id }) => id === view.stepId);
-      const isIts = step?.kind === "agent" && step.files === files;
-      return isIts && view.state === "done" && view.line !== withoutAWord;
-    });
-  return lastOf(said("changes")) ?? lastOf(said("reads")) ?? null;
+/**
+ * The agent whose words are the result: the one that stands last along the arrows, however many
+ * reviews, checks and questions follow. Of some that ran beside each other, rather one that changed
+ * files, and then the one that ended last.
+ */
+export function resultOf({
+  workflow,
+  steps,
+}: Pick<RunView, "workflow" | "steps">): StepView | null {
+  const told = workflow.steps.flatMap((step) => {
+    const view = steps.find(({ stepId }) => stepId === step.id);
+    const saysSomething = view?.state === "done" && view.line !== withoutAWord;
+    return step.kind === "agent" && saysSomething ? [{ step, view }] : [];
+  });
+  const last = told.filter(({ step }) => {
+    const after = stepsAfter(workflow, step.id);
+    return !told.some((other) => after.has(other.step.id));
+  });
+  const writers = last.filter(({ step }) => isWriter(step));
+  const [found] = (writers.length > 0 ? writers : last).toSorted((one, other) =>
+    (other.view.endedAt ?? "").localeCompare(one.view.endedAt ?? ""),
+  );
+  return found?.view ?? null;
 }
 
 const isOver = ({ state }: RunView) => state === "done" || state === "ended";
