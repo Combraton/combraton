@@ -4,6 +4,7 @@ import {
   effortName,
   modelName,
   modelNameAmong,
+  type Step,
 } from "@combraton/drawing";
 import type { WorksWith } from "@combraton/drawing/views";
 
@@ -14,6 +15,24 @@ export function useModelName(): (agent: AgentId, model: string) => string {
   const { agents } = useHost();
   return (agent, model) =>
     modelNameAmong(model, agents.find((one) => one.agent === agent)?.models ?? []);
+}
+
+/** Gives the model and the effort that a step of a project would get now: "Opus 5.6, High". */
+export function useUsedBy(projectId: string): (step: Step) => string | null {
+  const { worksWith, usualEffort } = useHost();
+  const nameOf = useModelName();
+  return (step) => {
+    const gets = "agent" in step ? worksWith(projectId, step) : null;
+    if (!("agent" in step) || !gets?.model) return null;
+    const { model, fast, ultracode } = gets;
+    const effort = gets.effort ?? usualEffort(projectId, step.agent, model)?.effort;
+    return [
+      nameOf(step.agent, model),
+      ...(effort ? [effortName(effort)] : []),
+      ...(fast ? ["fast"] : []),
+      ...(ultracode ? ["Ultracode"] : []),
+    ].join(", ");
+  };
 }
 
 /** Who works, with the model and the effort that it gets: "Codex, GPT-6 Luna, effort Low". */

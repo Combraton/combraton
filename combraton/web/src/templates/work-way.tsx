@@ -1,7 +1,8 @@
 import type { CheckResult } from "@combraton/drawing";
 
 import { ProblemNote } from "../parts/index.ts";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { Field } from "../parts/field.tsx";
+import { Select } from "../parts/select.tsx";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useWork } from "../use-work.ts";
 import { useNewPlace, wayTexts, wayTicks } from "./kept.ts";
@@ -57,18 +58,14 @@ export function WorkWay({
   return (
     <div className="flex flex-col gap-3">
       <Field label="Which drawing?">
-        <select
-          value={workId}
-          onChange={(event) => setKept(event.target.value)}
-          className={fieldLook}
-        >
+        <Select value={workId} onChange={(event) => setKept(event.target.value)}>
           <option value="">Choose one</option>
           {drawn.map((row) => (
             <option key={row.workId} value={row.workId}>
               {row.title}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       {workId ? (
         <Chosen key={workId} kept={`${projectId} work ${workId}`} {...{ place, workId, onFound }} />

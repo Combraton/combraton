@@ -12,6 +12,7 @@ import {
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord } from "../parts/state-word.tsx";
 import { answersGiven, doneLines, takenWords } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
@@ -112,7 +113,7 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
             </span>
             <div className="mt-1 rounded-lg bg-muted px-2.5 py-2 text-xs leading-4.5">
               <code className="block font-mono wrap-anywhere whitespace-pre-wrap before:content-['$_']">
-                {command}
+                <CommandText>{command}</CommandText>
               </code>
               <span>{line}</span>
             </div>
@@ -172,7 +173,9 @@ function Permissions({ allowedByItself = [] }: Pick<Receipt, "allowedByItself">)
         {allowedByItself.map(({ stepId, name, command, folder, times }) => (
           <li key={`${stepId}\n${folder}\n${command}`} className="wrap-anywhere">
             <span className="font-medium">{asSentence(name)}</span> {byItself}{" "}
-            <code className="font-mono text-xs whitespace-pre-wrap">{command}</code>{" "}
+            <code className="font-mono text-xs whitespace-pre-wrap">
+              <CommandText>{command}</CommandText>
+            </code>{" "}
             {inFolder(folder)}
             {howOften(times)}
           </li>

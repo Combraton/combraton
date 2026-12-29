@@ -6,6 +6,7 @@ import { ranLook } from "../drawing/looks.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import type { StateLook } from "../parts/state-word.tsx";
 import { takenFrom } from "../work/reading.ts";
+import { momentOf } from "./times.ts";
 
 /** A stretch of time in milliseconds. */
 export interface Span {
@@ -38,9 +39,9 @@ export interface Timeline {
 }
 
 const spanOf = (view: StepView | undefined, now: number): Span | null => {
-  if (!view?.startedAt || view.state === "waiting") return null;
-  const from = Date.parse(view.startedAt);
-  return { from, to: view.endedAt ? Date.parse(view.endedAt) : Math.max(from, now) };
+  const from = momentOf(view?.startedAt);
+  if (from === null || !view || view.state === "waiting") return null;
+  return { from, to: view.endedAt ? (momentOf(view.endedAt) ?? from) : Math.max(from, now) };
 };
 
 function whoOf(step: Step): Pick<TimeRow, "who" | "agent"> {
@@ -72,9 +73,10 @@ function rowOf(work: WorkView, run: RunView, step: Step, now: number): TimeRow {
 // A paused run has waited since its step ended, or else since the last thing that ended.
 function pauseRow(run: RunView, now: number): TimeRow | null {
   if (!run.pause || run.endedAt !== null) return null;
-  const ends = run.steps.flatMap((one) => (one.endedAt ? [Date.parse(one.endedAt)] : []));
+  const ends = [run.startedAt, ...run.steps.map(({ endedAt }) => endedAt)];
   const at = run.steps.find((one) => one.stepId === run.pause?.stepId)?.endedAt;
-  const from = at ? Date.parse(at) : Math.max(Date.parse(run.startedAt), ...ends);
+  const last = Math.max(...ends.flatMap((end) => momentOf(end) ?? []));
+  const from = momentOf(at) ?? (Number.isFinite(last) ? last : now);
   return {
     stepId: run.pause.stepId,
     name: "Paused",
@@ -105,9 +107,10 @@ export function timelineOf(work: WorkView, run: RunView, now: number): Timeline 
   const paused = pauseRow(run, now);
   const rows = steps.toSorted((left, right) => startOf(left) - startOf(right));
   if (paused) rows.splice(rows.findLastIndex((row) => row.span !== null) + 1, 0, paused);
-  const from = Date.parse(run.startedAt);
-  const ends = rows.flatMap((row) => (row.span ? [row.span.to] : []));
-  const to = run.endedAt ? Date.parse(run.endedAt) : Math.max(from, now, ...ends);
+  const spans = rows.flatMap(({ span }) => span ?? []);
+  const from = momentOf(run.startedAt) ?? Math.min(now, ...spans.map((span) => span.from));
+  const last = Math.max(from, ...(run.endedAt ? [] : [now]), ...spans.map((span) => span.to));
+  const to = momentOf(run.endedAt) ?? last;
   const waited = together(rows.flatMap((row) => (row.waits && row.span ? [row.span] : [])));
   return { rows, whole: { from, to }, waited };
 }

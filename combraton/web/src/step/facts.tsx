@@ -5,7 +5,7 @@ import { Fragment } from "react";
 
 import { saysOnlyTheState } from "../drawing/cards.ts";
 import { StateWord, type StateLook } from "../parts/state-word.tsx";
-import { duration } from "./times.ts";
+import { duration, tookBetween } from "./times.ts";
 
 const kinds: Readonly<Record<Step["kind"], string>> = {
   agent: "Agent step",
@@ -43,10 +43,10 @@ export function Facts({
   readonly state: StateLook;
 }) {
   const { startedAt, endedAt, cost, round } = view;
-  const took = startedAt && endedAt ? duration(Date.parse(endedAt) - Date.parse(startedAt)) : null;
+  const took = tookBetween(startedAt, endedAt);
   const more = [
     place,
-    took,
+    took === null ? null : duration(took),
     cost === null ? null : `$${cost.toFixed(2)}`,
     round > 1 ? `round ${round}` : null,
     who,

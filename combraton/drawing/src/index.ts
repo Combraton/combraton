@@ -9,6 +9,7 @@ export {
 } from "./blanks.ts";
 export { type Carry, carryOver, type LeftStep } from "./carry-over.ts";
 export * from "./change.ts";
+export { timesAtMost } from "./change-loops.ts";
 export { describeLostGuards } from "./change-waits.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
@@ -43,6 +44,7 @@ export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";
 export {
   agentNames,
   asSentence,
+  called,
   capital,
   goingOn,
   listed,
@@ -53,3 +55,5 @@ export {
   quoted,
 } from "./words.ts";
 export * from "./workflow.ts";
+export * from "./write-step.ts";
+export * from "./written-words.ts";

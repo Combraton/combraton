@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample, sheet } from "./liveExample";
+import { rename } from "./stepForm";
 
 describe("the keyboard, when a panel closes", () => {
   it("goes back to the card from inside the panel", async () => {
@@ -44,8 +45,7 @@ describe("Escape in a field of the panel", () => {
   it("closes the editor of a step, in which every letter is saved", async () => {
     await using _screen = await liveExample("draft").show({ stepId: "build" });
     const panel = sheet;
-    const name = panel.getByRole("textbox", { name: "Name", exact: true });
-    await name.click();
+    await rename();
     await userEvent.keyboard("{Escape}");
     await expect.element(panel).not.toBeInTheDocument();
   });

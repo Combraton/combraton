@@ -162,13 +162,18 @@ it works? What is happening now, or what went wrong?
 2. It reads from top to bottom. At most three steps side by side. Up to eight steps fit on a 1440 by 900
    screen without moving the drawing.
 3. A card shows who, a short name, one line in words and, once there is something to say, its state in a
-   word. Time, cost, model and files appear after a click.
+   word. In a draft the last line names the model and the effort instead, which are what a person can still
+   choose. In a run, time, cost, model and files appear after a click.
 4. The line on a finished card is its result, such as "Found 3 places that send messages". It does not only
    say "Finished".
 5. One thing stands out: first what needs you, then what failed, then what is working. The rest is quiet.
 6. Arrows say what is handed on, in one to five plain words. A loop says it in words: "Goes back if the
    review finds problems. Round 2 of 3".
 7. No ids, no jargon, and never colour alone. Every colour also has a word.
+8. Nothing lies on a card. A drawing that is larger than its place stays readable, and a line says which steps are
+   in sight, who is at work, and how many are above and below. In a run it stands in the place of the story, so that
+   it takes no more of the drawing. The small picture of the whole stands only where the drawing leaves room for it, and
+   the zoom buttons go into the line when the drawing is too wide to stand beside them.
 
 ### One piece of work, two views
 
@@ -191,6 +196,33 @@ leads back, with the keyboard on the card. A tab stands there only when it has s
 there: the goal, the name, every command that will run on this computer, the rules, and who changed the drawing and
 when. The person can hide the panel, and this browser remembers it. "Chat" at the top leads to the same tabs
 as a page. A normal chat has no level of a whole workflow.
+
+The panel of a step in a draft begins with who does it: agent, model and effort in one row, and then what it is told.
+Everything else is one line each that says what is set, and opens its fields with a press. A line opens by itself
+only when what is in it must be mended. What is seldom done, a new name, another place or taking the step out, is in
+a small menu in the head. A step is added where it will stand: with the plus on the arrow below the open card, and
+only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
+over the drawing. Neither the plus nor the words beside it ever lie on a card.
+
+The panel of a check shows its command once. In its field it counts as read for Run by the same rule as everywhere,
+once it is saved. Where the field hides a part of it or breaks a line, or the person's answers change it, the whole
+command that will run stands below, and only that counts. A browser breaks a line in a field after a hyphen too, and
+then it reads as another command. With several checks a row in the head leads from command to command.
+
+What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
+app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It
+never changes who does the step, what it may do or its place, nor any other step. The server checks at the press
+that something is missing there, and nothing runs until the agent is done. The rest of the drawing stays open
+to the person, and what they type is never replaced. That is decided field by field: only a field that both wrote is
+asked about, with its name and the words of the agent. A window that is behind stops and decides nothing.
+
+Steps are counted in one order everywhere: row by row, from left to right (`stepOrder`). A card on the free ground
+counts in the row that it would have.
+
+What no single step can mend has "Propose a mending", in the step and in the Plan. It asks an agent in the workflow's
+chat, and the button says which one. What comes back stands at the top of the Plan, whole: what to look at first, what
+changes, each command and each task with what stood there before. "Apply" sends back the name of exactly that, so the
+server does nothing when it is another change by now. The page that shows it is `mending/proposal-box.tsx`.
 
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to

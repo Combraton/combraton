@@ -10,6 +10,7 @@ import {
   ProjectSetup,
   Receipt,
   RunView,
+  StepWriting,
   Trouble,
 } from "@combraton/drawing/views";
 import { FilePoint, NumberedRunEvent, RunInput } from "@combraton/runner";
@@ -54,6 +55,7 @@ export const ByAgent = Schema.Struct({
   checker: Schema.optionalKey(DrawingCheck),
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
+  mends: Schema.optionalKey(StepWriting),
 });
 export type ByAgent = typeof ByAgent.Type;
 

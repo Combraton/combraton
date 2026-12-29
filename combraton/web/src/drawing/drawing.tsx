@@ -11,6 +11,7 @@ import { useHost } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
+import { useUsedBy } from "../parts/model-name.ts";
 import { changersOf } from "../step/run-changes.tsx";
 import { canGrow } from "../work/grow-chat.ts";
 import { goalOfRun, shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
@@ -198,10 +199,12 @@ function Steps({
   ...props
 }: DrawingProps & Shown & Changing) {
   const { work, place, onPlace, plainChat, run, workflow, values } = props;
-  const { problems, startedFromChat } = work;
+  const { problems, startedFromChat, drawnBy } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
-  const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });
+  const usedBy = useUsedBy(work.projectId);
+  const about = { values, problems: wrong, drawnBy, plainChat, startedFromChat, usedBy };
+  const cards = cardsOf({ workflow, run, ...about });
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   const { store } = useDrawingEdits(work);
   const setMax = ({ from, backTo }: Loop, max: number) =>

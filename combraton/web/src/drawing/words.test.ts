@@ -22,7 +22,7 @@ describe("the words of a loop", () => {
       title: "Review loop",
       when: "if it finds problems",
       why: "Goes back if the review finds problems.",
-      round: "max 3 rounds",
+      round: "at most 2 times",
       gone: false,
     });
   });

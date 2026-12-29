@@ -169,7 +169,8 @@ describe("a template from one of the workflows", () => {
     };
     await open();
     const which = screen.getByRole("combobox", { name: "Which drawing?" });
-    await which.selectOptions(which.getByRole("option").nth(1));
+    // By its id: many examples have the same title, and a new one can come before it.
+    await which.selectOptions("edit");
     const tick = screen.getByRole("checkbox", { name: /^npm / }).first();
     const without = (workId: string) => {
       rows = rows.filter((row) => row.workId !== workId);

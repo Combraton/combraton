@@ -2,14 +2,17 @@ import { builtInTemplates } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { commandsPlain } from "../../examples/command-html.ts";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
 
 const [template] = builtInTemplates;
 
 const form = (values: Readonly<Record<string, string>>) =>
   template
-    ? renderToStaticMarkup(
-        <TemplateForm template={template} values={values} onChange={() => undefined} />,
+    ? commandsPlain(
+        renderToStaticMarkup(
+          <TemplateForm template={template} values={values} onChange={() => undefined} />,
+        ),
       )
     : "";
 

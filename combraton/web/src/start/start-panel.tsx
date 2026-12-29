@@ -1,12 +1,12 @@
 import type { Template } from "@combraton/drawing";
-import { type ComponentProps, useCallback, useEffect, useRef } from "react";
+import { type ComponentProps, useCallback, useEffect, useId, useRef } from "react";
 
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
 import { keepClear } from "../parts/keep-clear.ts";
-import { ModelSelect } from "../parts/model-select.tsx";
+import { ModelPicker } from "../parts/model-picker.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { FolderNote } from "../setup/folder-note.tsx";
 import { useAnswer } from "../use-answer.ts";
@@ -22,6 +22,7 @@ const drawerLook =
 // Who draws, and with which of its models: a quiet line, as the usual one is right most of the time.
 function AgentChoice({ start }: { readonly start: Start }) {
   const { agents, openAgentSettings } = useHost();
+  const modelId = useId();
   if (agents.length === 0) {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -49,15 +50,16 @@ function AgentChoice({ start }: { readonly start: Start }) {
         </select>
       </label>
       {chosen ? (
-        <label className="flex items-center gap-1">
-          Model
-          <ModelSelect
+        <span className="flex min-w-0 items-center gap-1">
+          <span id={modelId}>Model</span>
+          <ModelPicker
             agent={chosen.agent}
             model={chosen.model}
             onChange={(model) => start.setFrom({ ...chosen, model })}
             className={drawerLook}
+            labelledBy={modelId}
           />
-        </label>
+        </span>
       ) : null}
     </div>
   );

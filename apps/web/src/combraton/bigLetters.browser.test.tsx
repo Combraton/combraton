@@ -62,7 +62,7 @@ it("shows a long command to its end, both answers and the way to the drawing", a
   const text = panel.getByText(/echo last/).element();
   text.scrollIntoView({ block: "end" });
   const end = text.getBoundingClientRect();
-  expect(document.elementFromPoint(end.left + 30, end.bottom - 30)).toBe(text);
+  expect(text.contains(document.elementFromPoint(end.left + 30, end.bottom - 30))).toBe(true);
   for (const name of ["Allow once", "Don't allow", "Allow for this run"]) {
     expect(isInReachAfterScrolling(panel.getByRole("button", { name }).element())).toBe(true);
   }
@@ -88,6 +88,8 @@ it.each([
     const { panel } = phone;
     const close = panel.getByRole("button", { name: /^(Close|Show the drawing)$/ });
     await expect.element(close).toBeVisible();
+    // What a closed line holds is in reach once it is open.
+    for (const line of panel.element().querySelectorAll("details")) line.open = true;
     const hidden = [...panel.element().querySelectorAll("button, select, input, textarea")]
       .filter((one) => one.getBoundingClientRect().width > 0)
       .filter((one) => !isInReachAfterScrolling(one))

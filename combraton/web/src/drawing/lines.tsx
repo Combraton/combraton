@@ -1,4 +1,4 @@
-import type { Edge } from "./geometry.ts";
+import { type Edge, middle } from "./geometry.ts";
 import type { Layout } from "./places.ts";
 import type { Whose } from "./two-paths.ts";
 import { loopNow, type Progress } from "./words.ts";
@@ -38,6 +38,18 @@ interface LinesProps {
   readonly run: Progress | null;
   /** On a drawing of two paths: whose card this is. */
   readonly whoseOf?: (id: string) => Whose;
+  /** The card with the plus below it. What it hands on stands beside that. */
+  readonly plusAt?: string | null;
+}
+
+const pill = "absolute truncate rounded-full border px-[9px] py-px text-[0.8125rem] leading-5";
+
+// In the middle of its place, or right of the plus, where it ends with the card.
+function pillAt({ from, at }: Layout["handed"][number], { layout, plusAt }: LinesProps) {
+  const card = from === plusAt ? layout.cards.get(from) : undefined;
+  if (!card) return { className: "max-w-60 -translate-1/2", style: { left: at.x, top: at.y } };
+  const [left, top] = [`calc(${middle(card)}px + 1.375rem)`, `calc(${card.bottom}px + 0.9375rem)`];
+  return { className: "max-w-29 -translate-y-1/2", style: { left, top } };
 }
 
 function ArrowsAndLoops({ layout: { arrows, loops }, run, whoseOf = () => "both" }: LinesProps) {
@@ -89,15 +101,18 @@ export function Lines(props: LinesProps) {
         />
       ))}
       <ArrowsAndLoops {...props} />
-      {handed.map(({ from, words, at: { x, y } }) => (
-        <span
-          key={from}
-          className={`absolute max-w-60 -translate-1/2 truncate rounded-full border px-[9px] py-px text-[0.8125rem] leading-5 ${gone(from) ? "border-line-strong bg-card text-soft" : "bg-ground text-muted-foreground"}`}
-          style={{ left: x, top: y }}
-        >
-          {words}
-        </span>
-      ))}
+      {handed.map((one) => {
+        const { className, style } = pillAt(one, props);
+        return (
+          <span
+            key={one.from}
+            className={`${pill} ${className} ${gone(one.from) ? "border-line-strong bg-card text-soft" : "bg-ground text-muted-foreground"}`}
+            style={style}
+          >
+            {one.words}
+          </span>
+        );
+      })}
     </div>
   );
 }

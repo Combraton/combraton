@@ -69,12 +69,23 @@ this in your browser. In a small window the panel lies over the drawing, and **S
 
 - In the **Plan**, write what should be different into **Change the drawing** and press **Send**. An agent draws it
   again. Then keep the new drawing or press **Go back**.
-- Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
-  question to you. For an agent you can choose the **Model** and the **Effort**, which is how hard it thinks. The
-  levels are those of the model. When the agent would not get the level that you chose, the card says so. Without a
+- Click a card to change that step. The **plus** on the arrow below it adds a step there: a review, an agent, a
+  command or a question to you. The three dots at the top of the panel can do the same. At the top you choose the **Agent**, its **Model** and the **Effort**, which is how hard it
+  thinks. The list of models has a search. The levels are those of the model, and an agent without a choice says
+  **Not offered**. When you take a model without the level that you had chosen, a line says so. The card shows the
+  model and the effort that will be used. Without a
   choice it takes your default. In **Settings** under **Default for each
-  agent** you choose that for every agent. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
+  agent** you choose that for every agent. Below what the step is told, each line says what is set, such as **Files**
+  or **Loop**. Press a line to change it. **Rename**, **Move earlier**, **Move later** and **Remove step** are behind
+  the three dots at the top. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
+- When a step does not say what to do, or a check has no command, its card is yellow. Open it and press **Write it
+  for me**: an agent writes only what is missing, and changes nothing else. You can go on with other steps, or
+  press **Stop**. Then press **Keep it** or **Go back**. What you type there meanwhile stays. Where both of you
+  wrote in the same field, you say whose words you want. **Fix it** mends what the app can mend by itself, at once and without an agent.
+- What needs more than one step to mend has **Propose a mending**, in the step and in the **Plan**. Claude Code or Codex
+  then writes a change in the chat of the workflow. You read in the **Plan** what it would do, with every command in it.
+  Only **Apply** changes the drawing, and **Undo** takes it back. **Discard** leaves everything as it is.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
   A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
@@ -87,7 +98,8 @@ this in your browser. In a small window the panel lies over the drawing, and **S
 You can change a drawing only before its first run. For another try, use a new path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. The **Plan** lists all of them. Open one to read it
-whole. While a line of one was never in sight, large enough to read, the bar says **1 command to
+whole. The panel of a check shows its command whole too, as it will run with your answers, and **Next command** and
+**Before** lead from one to the other. What you read there counts. While a line of one was never in sight, large enough to read, the bar says **1 command to
 read** and leads there. **Run** starts nothing before each line was in sight for a second, and a changed command
 begins anew. The time stands still while a menu or a window lies over it. Until then a press opens the commands in the
 **Plan**, and you press again when you have read them. What agents run themselves is not listed.
@@ -119,7 +131,9 @@ a question to you.
 | nothing                     | The step has not started                                      | Grey   |
 | Stops for you, Needs you    | A question will wait for you there, or waits for you now      | Yellow |
 | Working                     | An agent or a command is at work                              | Blue   |
-| Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed        | Red    |
+| Needs a fix, Has no command | The step cannot run yet. Open it to mend it                   | Yellow |
+| Being written               | An agent writes what is missing, because you asked            | Blue   |
+| Failed                      | The step did not succeed                                      | Red    |
 | Stopped, Finished, Answered | It was stopped, it is done, or you answered                   | Grey   |
 | Taken over, From ...        | From your chat, the first path or an older run, not run again | Grey   |
 | Passed                      | A command passed on the files that are there now              | Green  |
@@ -146,6 +160,11 @@ commands and what they printed, and names of files. It works together with **Eve
 keyboard is, and the keyboard goes to the card of that step. Escape does not close it while you have words in
 a field there. What you typed and did not send is there again when you open the step. On the receipt and under
 **Compare**, Escape leads back to the drawing.
+
+When a drawing does not fit on the screen, the line over it says which steps you see, such as **You see steps 3 to 10
+of 12**, and who is at work. **2 above** and **2 below** lead to the others, one step at a time. During a run **Show
+who is at work** brings the working steps back into sight. Where there is room, a small picture of the whole drawing
+stands over the zoom buttons, with a frame around what you see. **Fit** shows all of it.
 
 **What changed**, at the left of a wide drawing without the panel, lists what happened, the newest on top: what each step gave,
 which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line

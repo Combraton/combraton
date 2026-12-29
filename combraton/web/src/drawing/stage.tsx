@@ -1,5 +1,7 @@
 import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
+import { LinePlace } from "./large-places.tsx";
+
 /** How much of the ground is covered at the top, at the bottom and at the left, in pixels. */
 export interface Covered {
   readonly top: number;
@@ -9,6 +11,8 @@ export interface Covered {
   readonly right?: number;
   /** Where only a corner at the left is covered down to `top`: how wide it is, and `top` beside it. */
   readonly corner?: { readonly right: number; readonly top: number } | null | undefined;
+  /** How much of `top` is the line over a drawing that is larger than its place. */
+  readonly line?: number;
 }
 
 /** The dots of the ground. They move with what stands on it. */
@@ -33,6 +37,7 @@ const isSame = (one: Covered, other: Covered) =>
   one.top === other.top &&
   one.bottom === other.bottom &&
   one.left === other.left &&
+  one.line === other.line &&
   one.corner?.right === other.corner?.right &&
   one.corner?.top === other.corner?.top;
 
@@ -49,7 +54,8 @@ function useCovered(
     const measure = () => {
       const left = list.offsetWidth === 0 ? 0 : list.offsetLeft + list.offsetWidth;
       const corner = cornerOf(above);
-      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left, corner };
+      const line = above.querySelector<HTMLElement>("[data-large-line]")?.offsetHeight ?? 0;
+      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left, corner, line };
       setCovered((now) => (isSame(now, next) ? now : next));
     };
     const sizes = new ResizeObserver(measure);
@@ -94,6 +100,7 @@ export function Stage({
         ref={above}
         className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 px-3 pt-2.5 *:pointer-events-auto"
       >
+        <LinePlace />
         {top}
       </div>
       <div

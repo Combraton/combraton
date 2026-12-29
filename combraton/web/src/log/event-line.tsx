@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord } from "../parts/state-word.tsx";
 import { CheckOutput } from "./check-output.tsx";
 import { howCheckEnded, sentenceOf } from "./event-words.ts";
@@ -54,7 +55,10 @@ function Check({ event }: { readonly event: EventOf<"check"> }) {
       >
         <SquareTerminalIcon aria-hidden className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 wrap-anywhere">
-          Ran <code className="font-mono text-xs">{command}</code>
+          Ran{" "}
+          <code className="font-mono text-xs">
+            <CommandText>{command}</CommandText>
+          </code>
         </span>
         <span className="flex h-5.5 items-center gap-2">
           <HowItEnded exitCode={exitCode} milliseconds={milliseconds} />

@@ -4,6 +4,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { RunLinePlace, ZoomPlace } from "../drawing/large-places.tsx";
 import { PathLine } from "../drawing/path-line.tsx";
 import { useFirstTime } from "../drawing/use-first-time.ts";
 import type { PathsOnScreen } from "../drawing/use-shown-paths.ts";
@@ -19,16 +20,22 @@ import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
 
 const linkLook =
-  "shrink-0 cursor-pointer rounded-sm font-semibold text-soft underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "shrink-0 cursor-pointer rounded-sm font-semibold underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 const Link = ({
   onPress,
+  isWarning = false,
   children,
 }: {
   readonly onPress: () => void;
+  readonly isWarning?: boolean;
   readonly children: ReactNode;
 }) => (
-  <button type="button" onClick={onPress} className={linkLook}>
+  <button
+    type="button"
+    onClick={onPress}
+    className={`${linkLook} ${isWarning ? "text-warning-foreground" : "text-soft"}`}
+  >
     {children}
   </button>
 );
@@ -59,8 +66,10 @@ function OfDraft({ work, frame }: { readonly work: WorkView; readonly frame: Fra
     <>
       <span className="flex shrink-0 items-center gap-1.5">
         {/* The tick is not green: green is only for a command that passed. */}
-        <Icon aria-hidden className={`size-4 ${broken.length > 0 ? "text-error" : ""}`} />
-        <Link onPress={() => frame.toPart("rules")}>{rulesWords([...broken, ...looks])}</Link>
+        <Icon aria-hidden className={`size-4 ${broken.length > 0 ? "text-warning" : ""}`} />
+        <Link onPress={() => frame.toPart("rules")} isWarning={broken.length > 0}>
+          {rulesWords([...broken, ...looks])}
+        </Link>
       </span>
       {missing.length > 0 ? (
         <Link onPress={() => frame.toPart("answers")}>{answersWords(missing.length)}</Link>
@@ -78,24 +87,35 @@ function OfDraft({ work, frame }: { readonly work: WorkView; readonly frame: Fra
   );
 }
 
-// A run: what it does, cut where the line ends, and the way to all of it.
+// A run: what it does, cut where the line ends, and the way to all of it. While a part of the drawing
+// is out of sight, the line says which one instead. So nothing more lies over the drawing.
 function OfRun({
   run,
   work,
   frame,
   isBoth,
+  isPanelGone,
 }: {
   readonly run: RunView;
   readonly work: WorkView;
   readonly frame: Frame;
   readonly isBoth: boolean;
+  readonly isPanelGone: boolean;
 }) {
   const { workflow } = run;
   const summary = filled(workflow.summary, workflow, work.values);
   return (
     <>
-      <p className="min-w-0 truncate">{isBoth ? "Two paths. The first one is kept." : summary}</p>
-      <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
+      <RunLinePlace />
+      <p className="min-w-0 truncate peer-[:not(:empty)]:hidden">
+        {isBoth ? "Two paths. The first one is kept." : summary}
+      </p>
+      {/* The way to the whole workflow leads there too, so in a narrow line one of them is enough. */}
+      <span
+        className={`contents ${isPanelGone ? "peer-[:not(:empty)]:@max-3xl:hidden" : "peer-[:not(:empty)]:@max-lg:hidden"}`}
+      >
+        <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
+      </span>
     </>
   );
 }
@@ -114,8 +134,9 @@ export function DrawingLine({
 }) {
   const { runs, isBoth, onShow } = paths;
   const run = shownRun(work, place.runId);
+  const isPanelGone = frame.isNarrow || frame.level === null;
   const words = run ? (
-    <OfRun {...{ run, work, frame, isBoth }} />
+    <OfRun {...{ run, work, frame, isBoth, isPanelGone }} />
   ) : (
     <OfDraft {...{ work, frame }} />
   );
@@ -130,7 +151,7 @@ export function DrawingLine({
   return (
     // On a phone the way to the panel goes below the words, before it would cover them.
     <div
-      className={`flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
+      className={`@container flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
     >
       {runs && run ? (
         <PathLine shown={isBoth ? "both" : run.path} second={runs.second} onShow={onShow}>
@@ -139,12 +160,13 @@ export function DrawingLine({
       ) : (
         line
       )}
-      {frame.isNarrow || frame.level === null ? (
+      {isPanelGone ? (
         <Button size="small" data-show-workflow onClick={frame.show}>
           <DrawingIcon />
           Show the whole workflow
         </Button>
       ) : null}
+      <ZoomPlace />
     </div>
   );
 }

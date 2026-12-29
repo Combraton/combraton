@@ -4,7 +4,7 @@ import type { RunView } from "@combraton/drawing/views";
 
 import type { Drawing } from "../edit/drawing-store.ts";
 import { counted } from "../receipt/words.ts";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { stepsOfNow } from "../work/reading.ts";
 
 const isAgent = ({ kind }: Workflow["steps"][number]) => kind === "agent" || kind === "review";
@@ -94,8 +94,8 @@ const isAtWork = ({ state }: Step) => state === "working" || state === "needsYou
 function timeOf(steps: readonly Step[], now: number): string | null {
   const timed = steps.flatMap((step) => {
     const { startedAt, endedAt } = step;
-    if (startedAt === null || (endedAt === null && !isAtWork(step))) return [];
-    return Math.max(0, (endedAt === null ? now : Date.parse(endedAt)) - Date.parse(startedAt));
+    if (endedAt === null && !isAtWork(step)) return [];
+    return tookBetween(startedAt, endedAt ?? now) ?? [];
   });
   if (timed.length === 0) return null;
   const isMore = timed.length < steps.length || steps.some(({ round }) => round > 1);

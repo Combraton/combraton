@@ -252,7 +252,7 @@ it("starts with only another effort, and is as before when that is taken back", 
   const dialog = screen.getByRole("dialog", { name: "Branch from here" });
   const effort = dialog.getByRole("combobox", { name: "Effort" });
   await effort.selectOptions("Low");
-  await effort.selectOptions("The usual one (Medium)");
+  await effort.selectOptions("Medium (usual)");
   await expect.element(effort).toHaveValue("");
   await effort.selectOptions("High");
   const who = dialog.getByRole("combobox", { name: "Who does it this time?" });

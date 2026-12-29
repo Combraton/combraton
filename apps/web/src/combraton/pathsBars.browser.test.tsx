@@ -88,7 +88,8 @@ describe("the bars under two paths", () => {
     }
     const stage = card("read").closest(".\\@container")!.getBoundingClientRect();
     const below = region("First path").element().parentElement!.getBoundingClientRect();
-    expect(below.height).toBeLessThan(stage.height * 0.45);
+    // The line over them says which steps are in sight, and takes a few pixels more than two words.
+    expect(below.height).toBeLessThan(stage.height * 0.46);
   });
 });
 

@@ -13,18 +13,18 @@ export const complete: Rule = {
   number: 1,
   sentence: "Every step has an id, a name, a kind, and a clear brief, command or question.",
   check: ({ name, steps }) => {
-    const missing = (step: Step, what: string, text: string) =>
-      isEmpty(text) ? [at(step, `${called(step, steps)} has no ${what}.`)] : [];
+    const lacks = (step: Step, text: string, says: string) =>
+      isEmpty(text) ? [at(step, `${called(step, steps)} ${says}.`)] : [];
     const task = (step: Step) => {
-      if (step.kind === "check") return missing(step, "command", step.command);
-      if (step.kind === "question") return missing(step, "question", step.question);
-      return missing(step, "brief", step.brief);
+      if (step.kind === "check") return lacks(step, step.command, "has no command");
+      if (step.kind === "question") return lacks(step, step.question, "has no question");
+      return lacks(step, step.brief, "does not say what the agent should do");
     };
     return [
       ...(isEmpty(name) ? [{ stepId: null, text: "The drawing has no name." }] : []),
       ...steps.flatMap((step) => [
-        ...missing(step, "id", step.id),
-        ...missing(step, "name", step.name),
+        ...lacks(step, step.id, "has no id"),
+        ...lacks(step, step.name, "has no name"),
         ...task(step),
       ]),
     ];

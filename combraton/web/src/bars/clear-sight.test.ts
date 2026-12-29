@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { besides, linesWithin, shiftInto } from "./clear-sight.ts";
+import { besides, linesFrom, linesWithin, shiftInto } from "./clear-sight.ts";
 
 const free = { left: 0, top: 100, right: 200, bottom: 200 };
 const line = (top: number, right = 150, left = 10) => ({ left, right, top, bottom: top + 20 });
@@ -39,6 +39,21 @@ describe("the lines of a text in clear sight", () => {
       { share: 1 },
       { share: 0.5 },
     ]);
+  });
+});
+
+describe("the words of a command", () => {
+  it("make one line where they stand beside each other", () => {
+    const words = [line(100, 40, 10), line(101, 90, 50), line(120, 30, 10), line(119, 70, 40)];
+    expect(linesFrom(words)).toEqual([
+      { left: 10, right: 90, top: 100, bottom: 121 },
+      { left: 10, right: 70, top: 119, bottom: 140 },
+    ]);
+  });
+
+  it("make a line each where a long one is cut inside", () => {
+    expect(linesFrom([line(100, 40), line(120, 190), line(140, 60)])).toHaveLength(3);
+    expect(linesFrom([])).toEqual([]);
   });
 });
 
