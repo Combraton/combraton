@@ -50,6 +50,8 @@ export interface Answerer {
 export interface AskChat {
   /** `false` until the app has read it. Then nothing may be said about what is in it. */
   readonly isLoaded: boolean;
+  /** `false` while the server can have newer lines, such as after a lost connection. */
+  readonly isUpToDate: boolean;
   /** The oldest one first. */
   readonly lines: readonly AskLine[];
   /** `null` when every line is here. */

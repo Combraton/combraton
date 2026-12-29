@@ -19,6 +19,7 @@ import { type AtTheEnd, atTheEnd } from "./at-the-end.ts";
 import { useBox } from "./box-store.ts";
 import { FirstPage } from "./first-page.tsx";
 import { StepsContext, useSteps } from "./step-names.tsx";
+import { useIsArchived } from "./use-is-archived.ts";
 
 // More lines than this are drawn only when somebody asks for them: a long chat has to open at once.
 const atOnce = 40;
@@ -113,6 +114,7 @@ function Lines({
 // While the first words are on their way there is no chat yet, and they stand there all the same.
 const notBegun: AskChat = {
   isLoaded: true,
+  isUpToDate: true,
   lines: [],
   earlier: null,
   by: null,
@@ -126,6 +128,7 @@ function Inside({
   run,
 }: { readonly chat: AskChat | null; readonly run: RunView | null } & Pick<WholeTabProps, "work">) {
   const { sent } = useBox(work.workId);
+  const isArchived = useIsArchived(work);
   if (chat?.isLoaded === false) {
     return (
       <p role="status" className="px-5 py-4.5 text-sm text-muted-foreground">
@@ -135,7 +138,10 @@ function Inside({
   }
   const isEmpty = chat === null || (chat.lines.length === 0 && chat.earlier === null);
   // A chat that was deleted is empty again, and its last words are not on their way any more.
-  if (isEmpty && (sent === null || sent.after !== null)) return <FirstPage work={work} run={run} />;
+  if (isEmpty && (sent === null || sent.after !== null)) {
+    // Nobody answers in the archive, and the foot says so.
+    return isArchived ? null : <FirstPage work={work} run={run} />;
+  }
   return <Lines chat={chat ?? notBegun} work={work} run={run} />;
 }
 

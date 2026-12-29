@@ -1,4 +1,5 @@
 // The box in which the person writes to the whole workflow. It stands below the chat and says whom it is for.
+import type { AgentId } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { ArrowUpIcon, ShieldCheckIcon } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -9,12 +10,14 @@ import { useHost } from "../host.ts";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { useAllWork } from "../use-all-work.ts";
 import { savedAsTyped } from "../work/keeps-words.ts";
+import { stepsOfNow } from "../work/reading.ts";
+import { isStillUnsure, UnsureNote, useArrivals } from "./after-loss.tsx";
 import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
 import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
 import { askField } from "./go-to-box.ts";
+import { useIsArchived } from "./use-is-archived.ts";
 import { answerersOf, whoAnswers, WhoAnswers } from "./who-answers.tsx";
 
 /** Whether this key sends, as the person has set it for every message box of the app. */
@@ -23,8 +26,10 @@ function useSends() {
   return ({ key, shiftKey, metaKey, ctrlKey, nativeEvent }: KeyboardEvent) =>
     key === "Enter" &&
     !shiftKey &&
-    // An Enter that ends a word of Japanese or Chinese belongs to the word.
+    // An Enter that ends a word of Japanese or Chinese belongs to the word. Safari sends it after the
+    // end of the word, and only its number 229 still tells.
     !nativeEvent.isComposing &&
+    nativeEvent.keyCode !== 229 &&
     (caps.length > 1 ? metaKey || ctrlKey : true);
 }
 
@@ -105,7 +110,13 @@ function Box({
   );
 }
 
-const isGoingOn = (run: RunView | null) => run !== null && run.endedAt === null;
+// Whether an agent other than this one is at work now.
+const othersWork = (run: RunView | null, agent: AgentId) =>
+  run !== null &&
+  stepsOfNow(run).works.some(({ stepId }) => {
+    const step = run.workflow.steps.find(({ id }) => id === stepId);
+    return step !== undefined && "agent" in step && step.agent !== agent;
+  });
 
 // The box with what stands over it: why nobody can answer, and what waits for the person elsewhere.
 function Foot({
@@ -118,14 +129,16 @@ function Foot({
   const { agents } = useHost();
   const { askWorkflow } = useCalls();
   const isLost = useLost() !== null;
-  const { words, chosen, isSending, problem } = useBox(workId);
+  const { words, chosen, unsure, isSending, problem } = useBox(workId);
+  useArrivals(workId, chat);
   const who = whoAnswers(work, agents, chosen, chat?.by ?? null);
   const ready = answerersOf(agents);
   // An empty list also means that the app has not looked for them yet.
   const isReady = agents.length === 0 || (who !== null && ready.includes(who.agent));
   // Before the chat is read, nobody knows whether these words begin it.
   const isKnown = chat === null || chat.isLoaded;
-  const isOff = isLost || isSending || !isReady || !isKnown || words.trim() === "";
+  const isHeld = isLost || isSending || isStillUnsure(unsure);
+  const isOff = isHeld || !isReady || !isKnown || words.trim() === "";
   const send = () => {
     if (isOff) return;
     const after = newestOfPerson(chat?.lines ?? []);
@@ -136,21 +149,18 @@ function Foot({
       {isReady || who === null ? null : (
         <NotReadyNotice
           agent={who.agent}
-          isRunning={isGoingOn(run)}
+          othersWork={othersWork(run, who.agent)}
           others={ready}
           onChoose={(agent) => chooseAnswerer(workId, { agent, model: null, effort: null })}
         />
       )}
       <WaitsNotice {...{ work, run, onPlace }} />
       {problem ? <ProblemNote problem={problem} /> : null}
+      {unsure ? <UnsureNote unsure={unsure} /> : null}
       <Box {...{ work, who, isOff }} onSend={send} />
     </div>
   );
 }
-
-/** Whether this piece of work is in the archive. Only its row in the list says it. */
-const useIsArchived = ({ workId }: WorkView) =>
-  useAllWork().state.some((row) => row.workId === workId && row.archived);
 
 /** The foot of the tab "Chat": the box, or why there is none. */
 export function AskFoot({ work, run, onPlace }: WholeTabProps) {

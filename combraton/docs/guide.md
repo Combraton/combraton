@@ -156,16 +156,20 @@ The full chat of a step says whose it is, and leads back to the drawing and to t
 ## Ask about the whole workflow
 
 **Chat** at the top, and the first tab beside a drawing, is one chat about all steps. Ask why something was done, what a
-step found, or what is still open. You can ask before a run, during it, after its end and in the archive.
+step found, or what is still open. You can ask before a run, during it and after its end. In the archive you can only
+read the chat.
 
 - The box says **To the whole workflow**. The box of a step names its agent and its step, **and nobody else**.
 - **It answers and changes nothing.** It cannot answer a question that waits for you, allow something, merge or push. What
   waits stands above the box as a line that leads to its place.
 - The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a
   step in an answer leads to its card.
-- Under the box stands who answers. Another agent or model answers from your next question on, and Gemini cannot yet.
+- In the box, beside the button that sends, stands who answers. Another agent or model answers from your next question
+  on, and Gemini cannot yet.
 - **The chats of its steps** lists the chat of every agent. What you write there goes to that agent alone.
 - The box takes no pictures or files yet.
+- When the connection was lost while you sent something, the chat shows whether it arrived. Until then you cannot send it
+  a second time.
 
 When the page loses its connection to the app, it says since when. What you see is from then, and the run may have
 gone on. The page tries again by itself.

@@ -1,5 +1,4 @@
 // The chat about the whole workflow, as a person uses it: they ask, and one agent answers for all steps.
-import type { AskLine, Calls, Host } from "@combraton/web";
 import { askChat } from "@combraton/web/examples/ask.ts";
 import { claudeSignedOut } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
@@ -7,39 +6,10 @@ import { changeAskChat } from "@combraton/web/examples/fake-workflow-chat.tsx";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { asking, box, button, chat, person, said } from "./askExample";
 import { aMoment, liveExample } from "./liveExample";
 
-const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
-const box = page.getByRole("textbox", { name: "To the whole workflow" });
-const chat = page.getByRole("tabpanel", { name: "Chat" });
-const said = (text: string | RegExp) => chat.getByText(text);
 const example = "What could this workflow miss?";
-
-/** An example whose server keeps what is asked. `answer` is how it takes the words. */
-function asking(
-  name: string,
-  {
-    answer = async () => undefined,
-    host = {},
-  }: { answer?: () => Promise<unknown>; host?: Partial<Host> } = {},
-) {
-  const asked: Parameters<Calls["askWorkflow"]>[0][] = [];
-  const askWorkflow: Calls["askWorkflow"] = async (input) => {
-    asked.push(input);
-    await answer();
-    return { chatId: name };
-  };
-  const live = liveExample(name, () => ({ askWorkflow }), { host });
-  return { ...live, asked };
-}
-
-const person = (key: string, text: string): AskLine => ({
-  key,
-  at: "2026-12-24T10:12:00.000Z",
-  who: "person",
-  text,
-  isWaiting: false,
-});
 
 describe("before the first words", () => {
   it("an example is only written down, behind what the person typed, and is sent by the person", async () => {
@@ -142,14 +112,16 @@ describe("the box", () => {
     const live = asking("ask-answers");
     await using _screen = await live.show();
     await box.fill("なぜ");
-    const enter = (isComposing: boolean) =>
+    const enter = (how: KeyboardEventInit) =>
       box
         .element()
-        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing }));
-    enter(true);
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...how }));
+    enter({ isComposing: true });
+    // Safari sends it when the word is over already.
+    enter({ keyCode: 229 });
     await aMoment();
     expect(live.asked).toEqual([]);
-    enter(false);
+    enter({ keyCode: 13 });
     await expect.poll(() => live.asked.map(({ words }) => words)).toEqual(["なぜ"]);
   });
 
@@ -177,6 +149,20 @@ describe("the box", () => {
       .toBeVisible();
   });
 
+  it("says that steps of other agents go on only while one is at work", async () => {
+    const live = asking("ask-signed-out", { host: claudeSignedOut });
+    await using _screen = await live.show();
+    const goOn = page.getByText(/Steps of other agents go on\./);
+    await expect.element(goOn).toBeVisible();
+    // Codex is done, and only Claude Code, which is signed out, still has a step at work.
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map((one) => (one.stepId === "errors" ? { ...one, state: "done" } : one)),
+    }));
+    await expect.element(goOn).not.toBeInTheDocument();
+    await expect.element(page.getByText(/Your words stay in the box/)).toBeVisible();
+  });
+
   it("says that an agent is not signed in, and lets another one answer", async () => {
     const live = asking("ask-signed-out", { host: claudeSignedOut });
     await using _screen = await live.show();
@@ -192,33 +178,17 @@ describe("the box", () => {
   });
 
   it("is not there in the archive, and a sentence says why", async () => {
-    await using _screen = await liveExample("ask-archived").show();
-    await expect.element(page.getByText(/This work is in the archive/)).toBeVisible();
+    const live = liveExample("ask-archived");
+    await using _screen = await live.show();
+    const why = page.getByText(/This work is in the archive/);
+    await expect.element(why).toBeVisible();
     expect(box.elements()).toHaveLength(0);
-  });
-});
-
-describe("words that are on their way", () => {
-  it("stand there until the chat has them, also when older lines come in above", async () => {
-    const lines = [person("one", "The first question")];
-    changeAskChat("ask-answers", askChat(lines));
-    await using _screen = await asking("ask-answers").show();
-    await box.fill("The next question");
-    await button("Send").click();
-    await expect.element(said("The next question")).toBeVisible();
-    const older = [person("a", "Much older"), person("b", "Older"), ...lines];
-    changeAskChat("ask-answers", askChat(older));
-    await expect.element(said("Much older")).toBeInTheDocument();
-    expect(said("The next question").elements()).toHaveLength(1);
-    changeAskChat("ask-answers", askChat([...older, person("two", "The next question")]));
-    await aMoment();
-    expect(said("The next question").elements()).toHaveLength(1);
-  });
-
-  it("say that they wait while the agent answers something else", async () => {
-    await using _screen = await liveExample("ask-answering").show();
-    await expect.element(said("It answers this when the answer before it is done.")).toBeVisible();
-    await expect.element(button("Stop the answer")).toBeVisible();
+    // Without a chat there is nothing to begin one with either.
+    live.changeWork(({ workflowChatId: _chat, ...work }) => work);
+    await expect.element(said(/answers for the whole workflow/)).not.toBeInTheDocument();
+    await expect.element(why).toBeVisible();
+    expect(chat.getByRole("button").elements()).toHaveLength(0);
+    expect(chat.element().textContent).toBe("");
   });
 });
 

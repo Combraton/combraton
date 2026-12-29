@@ -138,13 +138,13 @@ export function StillWaits({
 /** Says that the chosen agent cannot answer now, and who could. */
 export function NotReadyNotice({
   agent,
-  isRunning,
+  othersWork,
   others,
   onChoose,
 }: {
   readonly agent: AgentId;
-  /** A run goes on, and does not need this agent for all of its steps. */
-  readonly isRunning: boolean;
+  /** Another agent is at work in the run now. */
+  readonly othersWork: boolean;
   /** Those that can answer here. */
   readonly others: readonly AgentId[];
   readonly onChoose: (agent: AgentId) => void;
@@ -170,7 +170,7 @@ export function NotReadyNotice({
         </div>
       }
     >
-      So this chat cannot answer. {isRunning ? "Steps of other agents go on. " : null}Your words
+      So this chat cannot answer. {othersWork ? "Steps of other agents go on. " : null}Your words
       stay in the box.
     </Notice>
   );

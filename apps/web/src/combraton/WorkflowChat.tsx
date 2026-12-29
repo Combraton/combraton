@@ -65,11 +65,13 @@ function OneChat({
   };
   if (!projection) {
     const nothing = { lines: [], earlier: null, by: null, answersSince: null };
-    return children({ isLoaded: false, ...nothing, stop });
+    return children({ isLoaded: false, isUpToDate: false, ...nothing, stop });
   }
   const more = historyControlsOf(history, threadId, (input) => load({ environmentId, input }));
   return children({
     isLoaded: true,
+    // After a lost connection it is "live" only when the server has sent all that came meanwhile.
+    isUpToDate: status === "live",
     lines: askLinesOf(projection, threadId, (id) => agentIn(providers, id)),
     earlier: more ? { isLoading: more.loading, load: () => void more.onLoadEarlier() } : null,
     by: answererOf(providers, projection.thread.modelSelection),

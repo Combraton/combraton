@@ -75,6 +75,7 @@ const long = Array.from({ length: 150 }, (_, at) => [
 /** A chat as the app would hand it over. What is left out is a chat at rest. */
 export const askChat = (lines: readonly AskLine[], more: Partial<AskChat> = {}): AskChat => ({
   isLoaded: true,
+  isUpToDate: true,
   lines,
   earlier: null,
   by,

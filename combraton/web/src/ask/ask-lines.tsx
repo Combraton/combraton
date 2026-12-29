@@ -83,7 +83,10 @@ export function runLinesOf(run: RunView | null): readonly RunLine[] {
   if (run === null) return [];
   const begun = { key: "run-begun", at: run.startedAt, said: "The run began." };
   if (run.endedAt === null || !isOver(run)) return [begun];
-  const said = run.state === "done" ? "The run finished." : "The run ended before its last step.";
+  // The last step can also have failed, and then nothing was left out.
+  const isCut = run.steps.some(({ state }) => state === "waiting");
+  const ended = isCut ? "The run ended before its last step." : "The run ended.";
+  const said = run.state === "done" ? "The run finished." : ended;
   return [begun, { key: "run-over", at: run.endedAt, said }];
 }
 
