@@ -146,14 +146,15 @@ export function noteAsking({ requests, askingSince }: Progress, event: number): 
 
 /**
  * Has to be told of each event after it was taken in: adds up how long each agent worked, over all its
- * rounds. A step that waits for an answer counts on, and one that you stopped stands still.
+ * rounds. While a step waits for the person its time stands still, as that of a schedule does. When a
+ * helper of its agent works on meanwhile, the time is a little too small.
  */
 export function noteWorked(progress: Progress, at: string): void {
   for (const { id, kind } of progress.workflow.steps) {
     const step = progress.steps.get(id);
     if (!step || step.reused || (kind !== "agent" && kind !== "review")) continue;
     const { milliseconds, since } = step.worked ?? { milliseconds: 0, since: null };
-    const isAtWork = step.state === "working" || step.state === "needsYou";
+    const isAtWork = step.state === "working";
     if (isAtWork === (since !== null)) continue;
     const more = since === null ? 0 : Math.max(0, Date.parse(at) - Date.parse(since));
     const worked = { milliseconds: milliseconds + more, since: isAtWork ? at : null };

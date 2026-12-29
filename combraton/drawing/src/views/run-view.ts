@@ -56,8 +56,8 @@ export const StepView = Schema.Struct({
   /** Missing before its agent has started, and on a run from before the app kept it. */
   worksWith: Schema.optionalKey(WorksWith),
   /**
-   * How long its agent worked in all rounds and tries of this run, and since when it works now.
-   * Missing before it began, and on a run that ended before the app added it up.
+   * How long its agent worked in all rounds and tries of this run, and since when it works now. To wait
+   * for the person is no work. Missing before it began, and on a run that ended before the app added it up.
    */
   worked: Schema.optionalKey(
     Schema.Struct({ milliseconds: Schema.Finite, since: Schema.NullOr(Schema.String) }),

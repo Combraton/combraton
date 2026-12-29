@@ -4,7 +4,16 @@ import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 
 import { runView } from "../src/view.ts";
-import { ended, numbered, permission, runRecord, sentBack, started, workflow } from "./examples.ts";
+import {
+  allowsForRun,
+  ended,
+  numbered,
+  permission,
+  runRecord,
+  sentBack,
+  started,
+  workflow,
+} from "./examples.ts";
 import { madeUpRun } from "./made-up-run.ts";
 
 const minute = 60_000;
@@ -55,9 +64,16 @@ describe("how long the agent of a step worked", () => {
     expect(workedOf(viewOf(second), "build")).toEqual({ milliseconds: 2 * minute, since: null });
   });
 
-  it("counts on while the step waits for an answer, as the clock of the step does", () => {
-    const asks = viewOf([started("build"), permission]);
-    expect(workedOf(asks, "build")).toEqual({ milliseconds: 0, since: at(1) });
+  it("stands still while the step waits for the person, and goes on after the answer", () => {
+    const asks = [started("build"), permission];
+    expect(workedOf(viewOf(asks), "build")).toEqual({ milliseconds: minute, since: null });
+    // The answer came a minute after the question.
+    const goesOn = [...asks, allowsForRun("request-1")];
+    expect(workedOf(viewOf(goesOn), "build")).toEqual({ milliseconds: minute, since: at(3) });
+    expect(workedOf(viewOf([...goesOn, ended("build")]), "build")).toEqual({
+      milliseconds: 2 * minute,
+      since: null,
+    });
   });
 
   it("is not told of a command or a question", () => {
