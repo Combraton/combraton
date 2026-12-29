@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { liveExample } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const show = (name: string) => liveExample(name).show();
 
@@ -44,7 +45,7 @@ describe("the drawing of a piece of work", () => {
   it("asks before the first run how to make a folder ready, with nothing ticked", async () => {
     await using screen = await show("draft");
     const run = screen.getByRole("button", { name: "Run", exact: true });
-    await run.click();
+    await pressRun();
     const command = screen.getByRole("textbox", { name: "Command that makes a new copy ready" });
     await expect.element(command).toHaveFocus();
     await expect.element(screen.getByRole("checkbox")).not.toBeChecked();

@@ -17,6 +17,8 @@ record of every click (`node_modules/.bin/playwright show-trace <trace.zip>`). G
 
 - Find things as a person does: by role and by the words on the screen. No test ids and no classes.
 - Never sleep. Wait for what the person waits for.
+- Press Run with `pressRun` or `runFirst`. A press starts nothing before each command was in sight for a second, and
+  only the button knows when that is: its `data-starts` is the one thing here that a person cannot see.
 - Nothing is tried again. A journey that fails now and then has found a fault.
 - Every journey also fails when the page writes an error to the console or calls another host.
 

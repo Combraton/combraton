@@ -96,6 +96,19 @@ describe("a change by an agent", () => {
     });
   });
 
+  it("that came to nothing is told as asked for, also while an agent is at it again", () => {
+    const lastChange = "The drawing is as it was. You stopped Codex before the drawing was there.";
+    const drawnBy = { ...codex, isDrawing: true };
+    for (const changedByHand of [false, true]) {
+      expect(draft({ drawnBy, lastChange, changedByHand })).toEqual([
+        { at: drawnAt, what: "Codex is changing it", more: [] },
+        // The time is that of the agent at work now, and the one before it can be another one.
+        { at: null, what: "A change was asked for", more: [lastChange] },
+        first(null),
+      ]);
+    }
+  });
+
   it.each([
     "The drawing is as it was. You stopped Codex before the drawing was there. Let it draw again.",
     "The drawing is as it was. Codex tried 3 times, but its drawing does not work.",

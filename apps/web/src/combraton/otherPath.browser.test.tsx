@@ -1,9 +1,11 @@
 // What goes on where the drawing cannot say it: on the path that is not on the screen, and behind the
 // page of the whole workflow. Both are told, with Stop one press away.
 import type { RunView } from "@combraton/drawing/views";
+import { connectionLost } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { largeLetters } from "./clearSight";
 import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
@@ -72,6 +74,23 @@ describe("the path that is not on the screen", () => {
     } finally {
       document.documentElement.style.fontSize = "";
     }
+  });
+
+  it("leaves room for the panel and the line below it with large letters and no connection", async () => {
+    using _letters = largeLetters();
+    const live = liveExample("running", (base) => ({
+      watchWork: (input, onUpdate, onProblem) => {
+        const end = base.watchWork(input, onUpdate, onProblem);
+        onProblem(connectionLost());
+        return end;
+      },
+    }));
+    await using _screen = await live.show({ whole: "plan" }, 360, 640);
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(foot.getByRole("button", { name: "Stop" })).toBeInViewport({ ratio: 1 });
+    // One line of it, and it scrolls. Before it had no height at all.
+    expect(plan.element().getBoundingClientRect().height).toBeGreaterThan(40);
+    expect(foot.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(641);
   });
 
   it("is told under the panel also when the one on the screen has ended", async () => {
@@ -143,6 +162,8 @@ describe("the page of the whole workflow", () => {
     await foot.getByRole("button", { name: "The first path is working" }).click();
     await expect.element(button("The new path is working")).toBeVisible();
     await expect.element(button("Stop")).toBeVisible();
+    // The page went, and the keyboard is on the drawing.
+    await expect.poll(() => document.activeElement?.closest("[data-step]") ?? null).not.toBeNull();
   });
 
   it("has no such line for a draft, nor after the end", async () => {

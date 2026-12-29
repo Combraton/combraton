@@ -71,7 +71,8 @@ export function PageProblem({ work, problem, onRetry }: PageProblemProps) {
 function Lost({ work, at, onRetry }: Omit<PageProblemProps, "problem"> & { readonly at: string }) {
   const isUnderWay = work.runs.some(({ endedAt }) => endedAt === null);
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-warning/50 bg-warning/8 py-1.5 ps-4.5 pe-3.5 text-sm">
+    // With very large letters it scrolls, and leaves the page and the line at its bottom their room.
+    <div className="flex max-h-[20dvh] shrink-0 items-center-safe gap-3 overflow-auto border-b border-warning/50 bg-warning/8 py-1.5 ps-4.5 pe-3.5 text-sm">
       <WifiOffIcon aria-hidden className="size-4 shrink-0 text-warning" />
       <p role="alert" className="min-w-0 flex-1">
         <b className="font-bold">This page lost its connection at {at}.</b>{" "}

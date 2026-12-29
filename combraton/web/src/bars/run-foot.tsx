@@ -20,11 +20,11 @@ export const footLook = `${breakButtons} flex max-h-[40dvh] shrink-0 flex-wrap i
  */
 export function RunFoot({
   work,
-  place: { runId },
+  place: { runId, page },
   onPlace,
 }: {
   readonly work: WorkView;
-  readonly place: Pick<WorkPlace, "runId">;
+  readonly place: Pick<WorkPlace, "runId" | "page">;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
   const isLost = useLost() !== null;
@@ -32,12 +32,13 @@ export function RunFoot({
   if (run === null || (run.endedAt !== null && otherAtWork(work, run) === null)) return null;
   return (
     <section ref={keepKeyboard} tabIndex={-1} aria-label="This run" className={footLook}>
-      <p className="min-w-0 grow basis-40 font-semibold wrap-anywhere">
+      {/* Many words scroll by themselves, so that Stop stays in sight. */}
+      <p className="max-h-[20dvh] min-w-0 grow basis-40 overflow-auto font-semibold wrap-anywhere">
         {isLost && run.endedAt === null ? "Not connected. Last seen: " : null}
         <RunWords line={firstLine(run)} onOpen={(stepId) => onPlace({ runId, stepId })} />
       </p>
       <div className="flex max-w-full flex-wrap items-center justify-end gap-2 empty:hidden">
-        <OtherPath work={work} run={run} />
+        <OtherPath work={work} run={run} isBehind={page === "workflow"} />
         {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       </div>
     </section>

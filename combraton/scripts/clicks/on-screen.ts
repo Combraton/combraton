@@ -59,10 +59,20 @@ export async function letAgentDraw(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Presses Run as somebody who has read the commands on the cards. The button knows when each of them
+ * was in clear sight for long enough. Before that a press starts nothing.
+ */
+export async function pressRun(page: Page): Promise<void> {
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await expect(run).toHaveAttribute("data-starts", "true");
+  await run.click();
+}
+
 /** Presses Run for the first time in a project, which asks once how a copy gets ready. */
 export async function runFirst(page: Page): Promise<void> {
   await test.step("run", async () => {
-    await press(page, "Run");
+    await pressRun(page);
     await press(page.getByRole("dialog"), "Save and run");
   });
 }

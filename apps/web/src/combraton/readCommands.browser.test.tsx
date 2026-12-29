@@ -7,6 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { fakeTimers } from "../../test/render";
 import { ends, isClear, largeLetters, linesOf } from "./clearSight";
 import { aMoment, liveExample } from "./liveExample";
+import { aReading, untilRead } from "./pressRun";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
 // The bar with the first one lies under a panel, where nobody can press it. The line below has it too.
@@ -42,6 +43,7 @@ describe("a command on a card", () => {
     await expect.poll(() => isRead(line)).toBe(true);
     await expect.element(toRead).not.toBeInTheDocument();
     // Read once, it stays read.
+    await untilRead();
     scrollAway();
     await expect.poll(() => isRead(line)).toBe(false);
     await userEvent.tab();
@@ -114,8 +116,9 @@ describe("a command on a card", () => {
 describe("a command in the Plan of a small window", () => {
   it("is clear of every edge after the press", async () => {
     await using _screen = await liveExample("edit-commands").show({}, 700, 420);
-    // The card of the other one shows it whole, and it is in sight.
+    // The card of the other one shows it whole, and it is read there before the Plan covers it.
     await expect.element(toRead).toHaveTextContent("1 command to read");
+    await aReading();
     await toRead.click();
     await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
     await expect.element(toRead).not.toBeInTheDocument();
@@ -136,6 +139,7 @@ describe("a command in the Plan of a small window", () => {
       for (const [at, one] of linesOf(line).entries()) if (isClear(one, line)) seen.add(at);
       if (isClear(last(), line)) break;
       await expect.element(toReadInPlan).toHaveTextContent("2 commands to read");
+      await aReading();
       await toReadInPlan.click();
       await aMoment();
     }
@@ -154,7 +158,7 @@ describe("a command in the Plan of a small window", () => {
     await expect.poll(() => inPlan("npm test -- notify")).toBeDefined();
     inPlan("npm test -- notify").scrollIntoView({ block: "center" });
     await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
-    await aMoment();
+    await aReading();
     expect(named.textContent).toBe("2 commands to read");
     await userEvent.keyboard("{Escape}");
     await expect.element(toReadInPlan).toHaveTextContent("1 command to read");

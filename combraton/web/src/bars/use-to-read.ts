@@ -11,7 +11,9 @@ import { bringIntoSight, isReadable, sightOf } from "./clear-sight.ts";
 import {
   type Command,
   commandsOf,
+  isBeingRead,
   nextSpot,
+  outOfSight,
   type Seen,
   unreadOf,
   withSight,
@@ -20,7 +22,10 @@ import { useLooks } from "./use-looks.ts";
 
 /** What is left to read, for everything around a drawing. */
 export interface ToRead {
+  /** How many the person has to be led to. What is in clear sight now is not among them. */
   readonly count: number;
+  /** Every command was in clear sight long enough, so the next press on Run starts. */
+  readonly isRead: boolean;
   /** Leads to the first one: to its first line, and then to its last. */
   readonly show: () => void;
   /** Says whether all are read. If not, it opens the others in the Plan and leads to the first one. */
@@ -106,22 +111,27 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
       wanted.current = null;
       goTo(asksFor, element, showCard.current, asked, seen);
     }
-    const now = unread.reduce((all, command) => {
-      const place = placeOf(element, command);
-      return place ? withSight(all, command, sightOf(place, element)) : all;
-    }, seen);
-    const left = unreadOf(commands, now);
+    // Behind an open window, or in another tab, nobody reads.
+    const isAway = document.hidden || document.querySelector("dialog[open]") !== null;
+    const sight = isAway
+      ? []
+      : unread.flatMap((command) => {
+          const place = placeOf(element, command);
+          return place ? [[command, sightOf(place, element)] as const] : [];
+        });
+    const now = withSight(seen, sight, performance.now());
     setSeen(now);
-    setNamed(JSON.stringify(left.map(({ stepId }) => stepId)));
-    return { now, left };
+    // What is in sight right now needs no way to it, only time.
+    if (!isAway) setNamed(JSON.stringify(outOfSight(commands, now).map(({ stepId }) => stepId)));
+    return now;
   };
-  useLooks(page, unread.length > 0, look);
+  useLooks(page, unread.length > 0, (element) => isBeingRead(look(element)));
   const steps = new Set<string>(named === "" ? [] : JSON.parse(named));
   const count = unread.filter(({ stepId }) => steps.has(stepId)).length;
   const want = (command: Command) => {
     wanted.current = command;
   };
-  return { commands, count, look, want };
+  return { commands, count, isRead: unread.length === 0, look, want };
 }
 
 const askedWords = (count: number) =>
@@ -130,17 +140,18 @@ const askedWords = (count: number) =>
 /** The commands that are to be read, and the ways to them. */
 export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]): ToRead {
   const { onPlan } = given;
-  const { commands, count, look, want } = useSeen(given, [page, showCard]);
+  const { commands, count, isRead, look, want } = useSeen(given, [page, showCard]);
   const { opened, onOpened } = useOpened();
   // Said until the drawing has other commands.
   const [said, setSaid] = useState<{ words: string; of: string } | null>(null);
   const of = JSON.stringify(commands);
-  // Leads to the first one, and opens `all` or only that one where it is not open.
-  const lead = (find: typeof placeOf, all: boolean): number => {
+  // Leads to the first one of those that `which` leaves, and opens `all` or only that one where it is
+  // not open.
+  const lead = (which: typeof unreadOf, find: typeof placeOf, all: boolean): number => {
     const element = page.current;
     if (!element) return commands.length;
-    // What the last press showed counts, however quick this one is.
-    const { now, left } = look(element);
+    const now = look(element);
+    const left = which(commands, now);
     const [first] = left;
     if (!first) return 0;
     const place = find(element, first);
@@ -153,10 +164,19 @@ export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]):
     return left.length;
   };
   const askFirst = () => {
-    const left = lead(inPlan, true);
+    // Only what was read before this press counts, also where a card shows it whole.
+    const left = lead(unreadOf, inPlan, true);
     setSaid(left === 0 ? null : { words: askedWords(left), of });
     return left === 0;
   };
-  const show = () => void lead(placeOf, false);
-  return { count, show, askFirst, asked: said?.of === of ? said.words : null, opened, onOpened };
+  const show = () => void lead(outOfSight, placeOf, false);
+  return {
+    count,
+    isRead,
+    show,
+    askFirst,
+    asked: said?.of === of ? said.words : null,
+    opened,
+    onOpened,
+  };
 }

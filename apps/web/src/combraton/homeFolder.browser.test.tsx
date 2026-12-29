@@ -13,6 +13,7 @@ import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { liveExample } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const words =
   "~ is your home folder and not one project, so a run cannot work in it. Open the folder of your project instead.";
@@ -35,8 +36,8 @@ const pressed = () => {
 it("at Run", async () => {
   const { opened, host } = pressed();
   const { show } = liveExample("draft", () => ({ startRun: inHomeFolder }), { host });
-  await using screen = await show();
-  await screen.getByRole("button", { name: "Run", exact: true }).click();
+  await using _screen = await show();
+  await pressRun();
   await offersAnotherFolder(opened);
 });
 
@@ -62,8 +63,7 @@ it("only once in a low window, where Run and a change were both refused", async 
   await expect
     .element(screen.getByText("Read this command first.", { exact: false }))
     .toBeVisible();
-  await expect.element(screen.getByRole("button", { name: /to read$/ })).not.toBeInTheDocument();
-  await run.click();
+  await pressRun();
   await expect.poll(notes).toHaveLength(1);
   const [atRun] = notes();
   await change.fill("Add a test");

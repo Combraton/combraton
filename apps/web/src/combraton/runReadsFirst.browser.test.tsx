@@ -5,7 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { ends, isClear } from "./clearSight";
-import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { liveExample, rememberPanel } from "./liveExample";
+import { aReading, untilRead } from "./pressRun";
 
 const runs = () => page.getByRole("button", { name: "Run", exact: true });
 const plan = page.getByRole("complementary", { name: "The whole workflow" });
@@ -84,7 +85,7 @@ describe("the first press on Run, with commands that nobody read", () => {
       .element(underPlan.getByRole("status"))
       .toHaveTextContent("Read this command first. Then press Run again.");
     await expect.poll(() => isRead(codes()[0])).toBe(true);
-    await aMoment();
+    await untilRead();
     expect(began).toHaveLength(0);
     await press.key();
     await expect.poll(() => began.length).toBe(1);
@@ -100,7 +101,7 @@ describe("the first press on Run, with commands that nobody read", () => {
     let presses = 0;
     for (; began.length === 0 && presses < 12; presses += 1) {
       await press.button();
-      await aMoment();
+      await aReading();
       if (began.length === 0 && presses === 0) expect(isRead(codes()[1])).toBe(false);
     }
     expect(presses).toBeGreaterThan(2);
@@ -112,7 +113,7 @@ describe("a start that was asked for once", () => {
   const read = async () => {
     await press.button();
     await expect.poll(() => codes().every((one) => isRead(one)) && codes().length > 0).toBe(true);
-    await aMoment();
+    await untilRead();
   };
 
   it("does not ask again after a refusal of the server", async () => {

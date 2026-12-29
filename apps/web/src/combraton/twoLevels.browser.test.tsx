@@ -9,6 +9,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const workflow = page.getByRole("complementary", { name: "The whole workflow" });
 const step = page.getByRole("complementary", { name: "Build the retry queue" });
@@ -244,7 +245,7 @@ describe("Run", () => {
     }));
     await using _screen = await example.show({ stepId: "build" });
     await expect.element(step).toBeVisible();
-    await button("Run").click();
+    await pressRun();
     await expect.element(step).not.toBeInTheDocument();
     await expect.element(workflow).toBeVisible();
   });
@@ -253,7 +254,7 @@ describe("Run", () => {
     await using _screen = await liveExample("edit", () => ({
       startRun: async () => ({ runId: "run-1" }),
     })).show({}, narrow);
-    await button("Run").click();
+    await pressRun();
     await aMoment();
     expect(page.getByRole("complementary").elements()).toHaveLength(0);
   });

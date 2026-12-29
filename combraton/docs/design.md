@@ -194,7 +194,8 @@ as a page. A normal chat has no level of a whole workflow.
 
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to
-what waits in reach while a run goes on, and Run for a draft. The page behind "Chat" has the line of a run too. When two
+what waits in reach while a run goes on, and Run for a draft. Run starts nothing before every command stood in clear
+sight for a second, so a double click cannot start what nobody read: the first press opens it in the "Plan". The page behind "Chat" has the line of a run too. When two
 paths go on and one is on the screen, a button says what the other one does, and leads to it.
 
 When less than 700 px would be left for the drawing beside a panel, the sidebar folds, and it comes back when the

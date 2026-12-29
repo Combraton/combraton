@@ -7,6 +7,7 @@ import { page } from "vite-plus/test/browser";
 
 import { ends, isClear, linesOf } from "./clearSight";
 import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { aReading, untilRead } from "./pressRun";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
 const plan = page.getByRole("complementary", { name: "The whole workflow" });
@@ -27,19 +28,19 @@ describe("the commands in the Plan", () => {
     for (const one of plan.getByRole("button", { expanded: false }).elements())
       expect(one.checkVisibility()).toBe(true);
     // Its line is in full view, and cut. The card of this one cannot show it whole either.
-    await aMoment();
-    await aMoment();
+    await aReading();
     expect(document.querySelector("aside code")).toBeNull();
     await expect.element(toRead).toBeVisible();
   });
 
   it("open one after the other as the bar leads there, whole and in clear sight", async () => {
     await using _screen = await liveExample("edit-commands").show();
-    // The bar counts what was read a moment after it was in sight.
+    // The bar counts what was read a moment after it was in sight. It leads on once that was read.
     const readNext = async () => {
       const before = toRead.element().textContent;
       await toRead.click();
       await expect.poll(() => toRead.elements()[0]?.textContent).not.toBe(before);
+      await aReading();
     };
     await expect.element(toRead).toBeVisible();
     await readNext();
@@ -49,6 +50,7 @@ describe("the commands in the Plan", () => {
       .toHaveAttribute("aria-expanded", "true");
     while (toRead.elements().length > 0) await readNext();
     // Read once, it stays read, also when its line is cut again.
+    await untilRead();
     await row("Run the notification tests").click();
     await aMoment();
     expect(toRead.elements()).toHaveLength(0);
@@ -86,7 +88,7 @@ describe("the commands in the Plan", () => {
     await field.fill(Array.from({ length: 40 }, (_, at) => `echo ${at + 1}`).join("\n"));
     const seen = new Set<number>();
     const look = async () => {
-      await aMoment();
+      await aReading();
       const text = inPlan("only");
       if (text === null) return;
       for (const [at, line] of linesOf(text).entries()) if (isClear(line, text)) seen.add(at);
@@ -108,8 +110,7 @@ describe("a command on a card", () => {
   it("is not read through the dimmed drawing, only once it is free", async () => {
     await using _screen = await liveExample("draft").show({ whole: "plan" }, 800);
     await expect.element(plan).toBeVisible();
-    await aMoment();
-    await aMoment();
+    await aReading();
     // The bar lies under the panel, so the line below has the way to it.
     const under = page.getByRole("region", { name: "This drawing" });
     const inLayer = under.getByRole("button", { name: "1 command to read" });

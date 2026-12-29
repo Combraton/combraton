@@ -1,5 +1,5 @@
 // Which commands of a drawing were read. What counts is that every line of a command was in clear sight
-// once, also one after the other. Nothing here knows the page.
+// for a while, also one after the other. Nothing here knows the page.
 import type { Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
@@ -24,12 +24,25 @@ export interface Spot {
   readonly side: "start" | "end";
 }
 
+/** How long a line stands in clear sight, in one go, before it counts as read. A double click is faster. */
+const readingTime = 1000;
+
+/** One side of a line: read, in clear sight since then, or neither. */
+type Side = "read" | number | null;
+
+/** A line and what was seen of it so far. */
+interface SeenLine {
+  readonly share: number;
+  readonly start: Side;
+  readonly end: Side;
+}
+
 /** What was seen of each command so far. Another text of the same step is another command. */
-export type Seen = ReadonlyMap<string, readonly Line[]>;
+export type Seen = ReadonlyMap<string, readonly SeenLine[]>;
 
 const keyOf = ({ stepId, text }: Command) => JSON.stringify([stepId, text]);
-const isSeen = ({ start, end }: Line) => start && end;
-const isRead = (lines: readonly Line[] = []) => lines.length > 0 && lines.every(isSeen);
+const isSeen = ({ start, end }: SeenLine) => start === "read" && end === "read";
+const isInSight = ({ start, end }: SeenLine) => start !== null && end !== null;
 
 /** Every command that Run starts, in the order of the drawing. */
 export const commandsOf = (
@@ -42,32 +55,78 @@ export const commandsOf = (
       : [],
   );
 
-/**
- * Adds what is in clear sight now. A command that is not read to its end begins anew when its lines
- * are broken otherwise. It gives the same `seen` back when there is nothing new.
- */
-export function withSight(seen: Seen, command: Command, now: readonly Line[]): Seen {
-  const before = seen.get(keyOf(command)) ?? [];
-  if (isRead(before)) return seen;
-  const isSame =
-    before.length === now.length &&
-    now.every(({ share }, at) => Math.abs(share - (before[at]?.share ?? 0)) < 0.003);
-  if (!isSame) return new Map(seen).set(keyOf(command), now);
-  const isNew = now.some(
-    ({ start, end }, at) => (start && !before[at]?.start) || (end && !before[at]?.end),
-  );
-  if (!isNew) return seen;
-  const both = now.map(({ share, start, end }, at) => ({
-    share,
-    start: start || before[at]?.start === true,
-    end: end || before[at]?.end === true,
-  }));
-  return new Map(seen).set(keyOf(command), both);
+// What is read stays read. What is out of sight for a moment begins anew.
+function sideAt(before: Side, isClear: boolean, at: number): Side {
+  if (before === "read") return before;
+  if (!isClear) return null;
+  if (before === null) return at;
+  return at - before >= readingTime ? "read" : before;
 }
 
-/** The commands of which somebody has not seen every line yet. */
-export const unreadOf = (commands: readonly Command[], seen: Seen): readonly Command[] =>
-  commands.filter((command) => !isRead(seen.get(keyOf(command))));
+// Lines that are broken otherwise than before begin anew too.
+function linesAt(before: readonly SeenLine[], now: readonly Line[], at: number) {
+  const isSame =
+    before.length === now.length &&
+    now.every(({ share }, line) => Math.abs(share - (before[line]?.share ?? 0)) < 0.003);
+  return now.map(({ share, start, end }, line): SeenLine => {
+    const old = isSame ? before[line] : undefined;
+    return {
+      share: old?.share ?? share,
+      start: sideAt(old?.start ?? null, start, at),
+      end: sideAt(old?.end ?? null, end, at),
+    };
+  });
+}
+
+const areSame = (one: readonly SeenLine[], other: readonly SeenLine[]) =>
+  one.length === other.length &&
+  one.every(({ start, end }, line) => start === other[line]?.start && end === other[line]?.end);
+
+/**
+ * What was seen once the page was looked at, at the time `at` in milliseconds. `sight` has the lines of
+ * each command that is on the page now. What was seen of any other text is out of sight. It gives the
+ * same `seen` back when there is nothing new.
+ */
+export function withSight(
+  seen: Seen,
+  sight: readonly (readonly [Command, readonly Line[]])[],
+  at: number,
+): Seen {
+  const now = new Map(sight.map(([command, lines]) => [keyOf(command), lines]));
+  let next: Map<string, readonly SeenLine[]> | null = null;
+  for (const key of new Set([...seen.keys(), ...now.keys()])) {
+    const before = seen.get(key) ?? [];
+    if (before.length > 0 && before.every(isSeen)) continue;
+    const away = before.map(({ share }) => ({ share, start: false, end: false }));
+    const lines = linesAt(before, now.get(key) ?? away, at);
+    if (!areSame(before, lines)) next = (next ?? new Map(seen)).set(key, lines);
+  }
+  return next ?? seen;
+}
+
+const without = (
+  commands: readonly Command[],
+  seen: Seen,
+  counts: (line: SeenLine) => boolean,
+): readonly Command[] =>
+  commands.filter((command) => {
+    const lines = seen.get(keyOf(command)) ?? [];
+    return lines.length === 0 || !lines.every(counts);
+  });
+
+/** The commands of which somebody has not read every line yet. */
+export const unreadOf = (commands: readonly Command[], seen: Seen) =>
+  without(commands, seen, isSeen);
+
+/** Those of them that are not in clear sight now either, so that somebody has to be led there. */
+export const outOfSight = (commands: readonly Command[], seen: Seen) =>
+  without(commands, seen, isInSight);
+
+/** Whether a line is in clear sight and not read yet, so that only time is missing. */
+export const isBeingRead = (seen: Seen): boolean =>
+  [...seen.values()].some((lines) =>
+    lines.some(({ start, end }) => typeof start === "number" || typeof end === "number"),
+  );
 
 /** Where a command that is not read goes on: at its first line that was not seen. */
 export function nextSpot(command: Command, seen: Seen): Spot {
@@ -76,5 +135,5 @@ export function nextSpot(command: Command, seen: Seen): Spot {
     0,
     lines.findIndex((one) => !isSeen(one)),
   );
-  return { line, side: lines[line]?.start ? "end" : "start" };
+  return { line, side: lines[line]?.start === "read" ? "end" : "start" };
 }

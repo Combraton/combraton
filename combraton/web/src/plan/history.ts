@@ -60,14 +60,16 @@ function changed(work: WorkView): readonly PlanEvent[] {
     return changedByHand ? [{ at: null, what, more: [] }] : [];
   }
   const more = [lastChange];
-  if (drawnBy !== null && !drawnBy.isDrawing) {
-    const { agent, startedAt: at } = drawnBy;
-    if (hasStayed(lastChange)) {
-      return [{ at, what: `${agentNames[agent]} was asked to change it`, more }];
-    }
-    if (!changedByHand && runs.length === 0) {
-      return [{ at, what: `${agentNames[agent]} changed it`, more }];
-    }
+  // While an agent draws, the name and the time are of what it does now.
+  const last = drawnBy?.isDrawing ? null : drawnBy;
+  if (hasStayed(lastChange)) {
+    const what = last
+      ? `${agentNames[last.agent]} was asked to change it`
+      : "A change was asked for";
+    return [{ at: last?.startedAt ?? null, what, more }];
+  }
+  if (last && !changedByHand && runs.length === 0) {
+    return [{ at: last.startedAt, what: `${agentNames[last.agent]} changed it`, more }];
   }
   if (!changedByHand) return [{ at: null, what: "Changed", more }];
   if (drawnBy === null && runs.length === 0) return [{ at: null, what: "Changed by hand", more }];

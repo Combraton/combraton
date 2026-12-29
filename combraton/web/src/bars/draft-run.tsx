@@ -92,12 +92,15 @@ function RunButton({
   readonly toldBy: string;
 }) {
   const hint = useKeyHint();
+  const { isRead } = useCommandsToRead();
   const press = off === null && !starting ? onRun : undefined;
   usePageKeys("drawingEditable", { "drawing.run": press });
   return (
     <Button
       look="main"
       size={size}
+      // For tests: the first press starts, because every command was read.
+      data-starts={isRead}
       aria-describedby={toldBy}
       aria-disabled={starting}
       disabled={off !== null}
