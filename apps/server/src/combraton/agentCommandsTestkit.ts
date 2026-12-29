@@ -115,11 +115,12 @@ export const write = Effect.fnUntraced(function* (
   });
 });
 
+// It may do everything that an agent can be allowed, so what is refused is refused to every agent.
 const agent: McpInvocationContext.McpInvocationScope = {
   environmentId: EnvironmentId.make("environment"),
   requestNamespace: "client:agent",
   thread: undefined,
-  client: { sessionId: "agent", label: "Claude Code", access: "approval-required" },
+  client: { sessionId: "agent", label: "Claude Code", access: "full-access" },
   capabilities: new Set(["orchestration"]),
   issuedAt: 0,
 };
