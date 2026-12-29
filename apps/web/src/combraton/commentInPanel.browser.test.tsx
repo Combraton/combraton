@@ -23,7 +23,7 @@ const inRound =
     steps: run.steps.map((step) => (step.stepId === "build" ? { ...step, round, state } : step)),
   });
 
-it("keeps the words of a comment through the tabs, the X, a failed answer and a new round", async () => {
+it("keeps the words of a comment through the tabs, the way back, a failed answer and a new round", async () => {
   const server = { fails: false, changed: files };
   const thread = makeThreadFixture({ environmentId: here, id: chatId });
   const registry = registryWith((seed) => [
@@ -55,8 +55,7 @@ it("keeps the words of a comment through the tabs, the X, a failed answer and a 
   await changes.click();
   await expect.element(field).toHaveValue("Say why.");
 
-  const panel = screen.getByRole("complementary");
-  await panel.getByRole("button", { name: /^Close/ }).click();
+  await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
   await expect.element(field).not.toBeInTheDocument();
   expect(asksBeforeClose()).toBe(true);
   await screen

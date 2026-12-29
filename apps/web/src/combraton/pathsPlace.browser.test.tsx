@@ -163,6 +163,7 @@ describe("the first path on a narrow window", () => {
   it("is what a link to it opens", async () => {
     await using page = await open(told("two-paths"), 360, first);
     await expect.poll(shown).toBe("First path");
+    await page.press("More");
     await page.press("Receipt");
     await expect.poll(() => pressed("Which path this receipt is for")).toBe("First path");
   });
@@ -179,8 +180,11 @@ describe("the first path on a narrow window", () => {
     for (const other of ["Receipt", "All steps"]) {
       await using page = await open(told("two-paths"), 360);
       await expect.poll(shown).toBe("New path");
+      await page.press("More");
       await page.press(other);
       await page.press("First path");
+      // The link leads back too, and in a small window it is behind "More". The name of the work is not.
+      if (wayBack(other) === other) await page.press("More");
       await page.press(wayBack(other));
       await expect.poll(shown).toBe("First path");
     }

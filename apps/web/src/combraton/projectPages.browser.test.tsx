@@ -47,9 +47,8 @@ describe("the top line of a project's pages", () => {
   it.each([
     { name: "Memory", address: addressOf.project("memory"), width: 1440 },
     { name: "Templates", address: addressOf.project("templates"), width: 1440 },
-    { name: "Templates", address: addressOf.project("setup"), width: 1184 },
+    { name: "Templates", address: addressOf.project("setup"), width: 1280 },
     { name: "Edit template", address: template, width: 1440 },
-    { name: "Memory", address: addressOf.project("memory"), width: 360 },
   ])("is that of a drawing on $name at $width px", async ({ name, address, width }) => {
     const placesOf = () => {
       const header = needsYou().element().closest("header")!;
@@ -68,6 +67,14 @@ describe("the top line of a project's pages", () => {
     expect(boxOf(back()).right).toBeLessThan(boxOf(title(name)).left);
     const lit = needsYou().element().closest("nav")!.querySelectorAll("[aria-pressed='true']");
     expect([...lit].map((one) => one.textContent)).toEqual(name === "Edit template" ? [] : [name]);
+  });
+
+  it("says on a phone which page is open, where a drawing has these links behind one button", async () => {
+    await using _ = await wholeApp(addressOf.project("memory"), { ...given, width: 360 });
+    await expect.element(title("Memory")).toBeVisible();
+    await expect.element(link("Memory")).toHaveAttribute("aria-pressed", "true");
+    const places = [needsYou(), link("Memory"), link("Templates")].map(boxOf);
+    expect(places.every(({ left, right }) => left >= 0 && right <= 360)).toBe(true);
   });
 
   it.each(["Memory", "Templates"] as const)("goes back from %s in three ways", async (name) => {
@@ -125,8 +132,8 @@ describe("Escape on a project's page", () => {
 describe("the list of what waits, on a project's page", () => {
   it.each([
     { name: "Memory", width: 1440, beside: true },
-    { name: "Templates", width: 1184, beside: true },
-    { name: "Templates", width: 1024, beside: false },
+    { name: "Templates", width: 1240, beside: true },
+    { name: "Templates", width: 1184, beside: false },
     { name: "Memory", width: 360, beside: false },
   ] as const)("opens beside $name at $width px: $beside", async ({ name, width, beside }) => {
     await using screen = await comeTo(name, { width });

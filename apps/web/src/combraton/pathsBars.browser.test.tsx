@@ -33,6 +33,7 @@ describe("the quiet line over two paths", () => {
 
 describe("the bars under two paths", () => {
   it("is one for the new path when the first has ended, with the way to both", async () => {
+    using _panel = rememberPanel("hidden");
     await using _screen = await liveExample("two-paths").show();
     const bar = region("New path");
     await expect.element(bar.getByText("New path", { exact: true })).toBeVisible();

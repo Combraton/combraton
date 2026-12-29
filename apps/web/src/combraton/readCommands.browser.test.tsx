@@ -5,10 +5,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { ends, isClear, largeLetters } from "./clearSight";
+import { ends, isClear, largeLetters, linesOf } from "./clearSight";
 import { aMoment, liveExample } from "./liveExample";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
+// The bar with the first one lies under a panel, where nobody can press it.
+const toReadInPlan = page
+  .getByRole("complementary")
+  .getByRole("button", { name: /^\d+ commands? to read$/ });
 const run = page.getByRole("button", { name: "Run", exact: true });
 const inPlan = (start: string) =>
   [...document.querySelectorAll<HTMLElement>("aside li code")].find((one) =>
@@ -98,8 +102,8 @@ describe("a command on a card", () => {
     await expect.element(toDrawing).toBeVisible();
     // The bar lies under the panel, so its button is only there again with the drawing.
     vi.advanceTimersByTime(1000);
-    const named = [...document.querySelectorAll("main button")].map((one) => one.textContent);
-    expect(named).toContain("1 command to read");
+    const named = () => [...document.querySelectorAll("main button")].map((one) => one.textContent);
+    await expect.poll(named).toContain("1 command to read");
     await toDrawing.click();
     await expect.element(toDrawing).not.toBeInTheDocument();
     vi.advanceTimersByTime(1000);
@@ -108,37 +112,41 @@ describe("a command on a card", () => {
 });
 
 describe("a command in the Plan of a small window", () => {
-  it("is clear of every edge after the press, one after the other", async () => {
+  it("is clear of every edge after the press", async () => {
     await using _screen = await liveExample("edit-commands").show({}, 700, 420);
-    await expect.element(toRead).toHaveTextContent("2 commands to read");
-    await toRead.click();
-    await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
+    // The card of the other one shows it whole, and it is in sight.
     await expect.element(toRead).toHaveTextContent("1 command to read");
     await toRead.click();
-    await expect.poll(() => document.querySelectorAll("aside code").length).toBe(2);
+    await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
     await expect.element(toRead).not.toBeInTheDocument();
   });
 
   it("that is taller than its place is read from its first line to its last", async () => {
     using _letters = largeLetters();
-    await using _screen = await liveExample("edit-commands").show({}, 360, 420);
-    await expect.element(toRead).toHaveTextContent("2 commands to read");
-    await toRead.click();
+    await using _screen = await liveExample("edit-commands").show({ whole: "plan" }, 360, 640);
+    await expect.element(toReadInPlan).toHaveTextContent("2 commands to read");
+    await toReadInPlan.click();
     await expect.poll(() => inPlan("npm test -- notify")).toBeDefined();
     const line = inPlan("npm test -- notify");
     const [first, last] = [() => ends(line)[0], () => ends(line)[1]];
     await expect.poll(() => isClear(first(), line)).toBe(true);
     expect(isClear(last(), line)).toBe(false);
-    await expect.element(toRead).toHaveTextContent("2 commands to read");
-    await toRead.click();
-    await expect.poll(() => isClear(last(), line)).toBe(true);
-    await expect.element(toRead).toHaveTextContent("1 command to read");
+    const seen = new Set<number>();
+    for (let presses = 0; presses < 8; presses += 1) {
+      for (const [at, one] of linesOf(line).entries()) if (isClear(one, line)) seen.add(at);
+      if (isClear(last(), line)) break;
+      await expect.element(toReadInPlan).toHaveTextContent("2 commands to read");
+      await toReadInPlan.click();
+      await aMoment();
+    }
+    expect(seen.size).toBe(linesOf(line).length);
+    await expect.element(toReadInPlan).toHaveTextContent("1 command to read");
   });
 
   it("is not read behind an open window, only after that", async () => {
     await using _screen = await liveExample("edit-commands").show({ whole: "plan" }, 700, 420);
-    await expect.element(toRead).toHaveTextContent("2 commands to read");
-    const named = toRead.element();
+    await expect.element(toReadInPlan).toHaveTextContent("2 commands to read");
+    const named = toReadInPlan.element();
     await page.getByRole("button", { name: "Save as template" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
     // Nobody can press this behind the window. It stands for a page that changes by itself.
@@ -149,20 +157,22 @@ describe("a command in the Plan of a small window", () => {
     await aMoment();
     expect(named.textContent).toBe("2 commands to read");
     await userEvent.keyboard("{Escape}");
-    await expect.element(toRead).toHaveTextContent("1 command to read");
+    await expect.element(toReadInPlan).toHaveTextContent("1 command to read");
   });
 
   it("is to be read again when its text is another one", async () => {
     const { watchWork } = callsOf("edit-blanks");
     const example = liveExample("edit-blanks", () => ({ watchWork }));
     await using _screen = await example.show({ whole: "plan" }, 700, 420);
-    const answer = page.getByRole("complementary").getByRole("textbox").nth(2);
+    const answer = page.getByRole("textbox", { name: "Which command proves that it works?" });
     await answer.fill("npm test");
-    await expect.element(toRead).toHaveTextContent("1 command to read");
-    await toRead.click();
-    await expect.element(toRead).not.toBeInTheDocument();
+    await expect.element(toReadInPlan).toHaveTextContent("1 command to read");
+    await toReadInPlan.click();
+    await expect.element(toReadInPlan).not.toBeInTheDocument();
+    // The answer stands at the lower edge now, so the command below it is out of sight.
+    answer.element().scrollIntoView({ block: "end" });
     await answer.fill("rm -rf reports");
-    await expect.element(toRead).toHaveTextContent("1 command to read");
+    await expect.element(toReadInPlan).toHaveTextContent("1 command to read");
   });
 });
 
