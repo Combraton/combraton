@@ -6,8 +6,8 @@ import { stateText } from "./workflow-texts.ts";
 
 const LONGEST_STATE = 6000;
 
-/** The line after which the person's own words stand. A page can show only what comes after it. */
-export const PERSON_WRITES = "# What the person writes";
+// The person's own words stand after this line.
+const PERSON_WRITES = "# What the person writes";
 
 const rules = `You answer a person who asks about one piece of work in Combraton. Other agents do it, step by step, as its drawing says. You read and answer, and nothing else: you cannot change a file, run a command, answer a question of the work, give a permission, merge or push. Nobody can allow it to you here. When the person wants such a thing, say that they do it themselves at the drawing beside this chat.
 
