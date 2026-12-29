@@ -25,6 +25,7 @@ import { runLog } from "./run-log.ts";
 import { runResult } from "./run-result.ts";
 import { answer, continueRun, endRun, stopStep, takeBackPermission } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
+import { pauseSchedule, removeSchedule, saveSchedule, toSchedule } from "./schedule.ts";
 import { startFromStep } from "./start-from-step.ts";
 import { startPlaces } from "./start-places.ts";
 import { runAgain, startRun } from "./start-run.ts";
@@ -99,6 +100,10 @@ type Needs = Effect.Services<
     | typeof toMerge
     | typeof toPullRequest
     | typeof toRunAgain
+    | typeof pauseSchedule
+    | typeof removeSchedule
+    | typeof saveSchedule
+    | typeof toSchedule
     | typeof turnMemory
   >
 >;
@@ -132,7 +137,7 @@ const forProject = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => 
   turnMemory: flow(turnMemory, toItsEnd),
 });
 
-/** The calls about all runs of a piece of work, and about one more. */
+/** The calls about all runs of a piece of work, about one more, and about those that a clock starts. */
 const forMoreRuns = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
   copyWork: flow(copyWork, toItsEnd),
   listRuns: flow(listRuns, here),
@@ -142,6 +147,10 @@ const forMoreRuns = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) =>
   runAgain: flow(runAgain, toItsEnd),
   startPlaces: flow(startPlaces, here),
   startFromStep: flow(startFromStep, toItsEnd),
+  toSchedule: flow(toSchedule, here),
+  saveSchedule: flow(saveSchedule, toItsEnd),
+  pauseSchedule: flow(pauseSchedule, toItsEnd),
+  removeSchedule: flow(removeSchedule, toItsEnd),
 });
 
 /** Answers the calls of the page. Each line names the function that does it, and does no more. */

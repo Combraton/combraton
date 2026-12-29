@@ -1,0 +1,133 @@
+// What the person does with the schedule of a work: reads what it would run, makes it, pauses it, removes
+// it. Only a person may, as `onlyAPerson.ts` of the app says.
+import type { Workflow } from "@combraton/drawing";
+import type { AgreedTo, CallInput, ProjectSetup, ScheduleTimes } from "@combraton/drawing/views";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+
+import { AppClock } from "./app-clock.ts";
+import { notFound, notNow, wrongInput } from "./errors.ts";
+import { Following } from "./following.ts";
+import { Live } from "./live.ts";
+import { checkModels } from "./models.ts";
+import { savedSetup } from "./project-setup.ts";
+import type { ScheduleRecord } from "./schedule-records.ts";
+import { removeRecord, saveRecord, scheduleOf } from "./schedule-store.ts";
+import { checkProject, workToRun } from "./start-run.ts";
+
+const press = "switch the schedule on";
+
+/** All that a run of this drawing starts on the computer without a question. */
+export const agreementOf = (
+  version: number,
+  workflow: Workflow,
+  setup: ProjectSetup | null,
+): AgreedTo => {
+  const prepare = setup?.prepareCommand ?? null;
+  return {
+    version,
+    commands: [
+      ...(prepare === null ? [] : [{ stepId: null, command: prepare }]),
+      ...workflow.steps.flatMap((step) =>
+        step.kind === "check" ? [{ stepId: step.id, command: step.command }] : [],
+      ),
+    ],
+    copyFiles: setup?.copyFiles ?? [],
+  };
+};
+
+/** What a schedule would run now. Refused with a sentence when the work cannot run without help. */
+const toAgree = Effect.fnUntraced(function* (workId: string) {
+  const { work, workflow } = yield* workToRun(workId, press);
+  yield* checkProject(work.projectId, press);
+  // The card of a chat is done already, as in every run.
+  const { startedFromStep: stepId } = work;
+  yield* checkModels({ workflow, reused: stepId === null ? [] : [{ stepId }] });
+  const agree = agreementOf(work.version, workflow, yield* savedSetup(work.projectId));
+  return { agree, workflow };
+});
+
+/** The first due time from now on. */
+const firstTime = Effect.fnUntraced(function* (times: ScheduleTimes) {
+  const clock = yield* AppClock;
+  const first = clock.next(times, yield* clock.now, null);
+  return first ?? (yield* wrongInput("This time never comes.", "Pick another time."));
+});
+
+/** What the person reads before they switch a schedule on. It saves nothing. */
+export const toSchedule = Effect.fn("toSchedule")(function* ({
+  workId,
+  times,
+}: CallInput<"toSchedule">) {
+  const { agree } = yield* toAgree(workId);
+  const nextAt = DateTime.formatIso(yield* firstTime(times));
+  return { agree, zone: yield* (yield* AppClock).zone, nextAt };
+});
+
+/** The record that this input makes. One that goes on with the same times misses none of them. */
+const recordFrom = Effect.fnUntraced(function* (
+  { workId, times, minutes, agree }: CallInput<"saveSchedule">,
+  workflow: Workflow,
+) {
+  const before = yield* scheduleOf(workId);
+  const now = DateTime.formatIso(yield* (yield* AppClock).now);
+  const first = DateTime.formatIso(yield* firstTime(times));
+  const same = before !== null && Equal.equals(before.times, times) ? before : null;
+  const record: ScheduleRecord = {
+    workId,
+    times,
+    minutes,
+    agreed: agree,
+    workflow,
+    agreedAt: now,
+    first: times.kind === "days" ? null : (same?.first ?? first),
+    paused: null,
+    // What was due while it was paused is not missed, and nothing from before may start now.
+    handledUntil: same !== null && same.paused === null ? same.handledUntil : now,
+  };
+  return record;
+});
+
+/** Makes, changes or switches on the schedule of a work, for exactly what the person read. */
+export const saveSchedule = Effect.fn("saveSchedule")(function* (input: CallInput<"saveSchedule">) {
+  const { workId } = input;
+  const save = Effect.gen(function* () {
+    const { agree, workflow } = yield* toAgree(workId);
+    if (!Equal.equals(agree, input.agree)) {
+      return yield* notNow(
+        "The drawing or a command has changed since you read it, so nothing was switched on.",
+        `Read it again, then ${press}.`,
+      );
+    }
+    yield* saveRecord(yield* recordFrom(input, workflow));
+  });
+  yield* (yield* Following).evenUnread(workId)(save);
+  yield* (yield* Live).refresh(workId);
+  return {};
+});
+
+/** Starts nothing any more. Why it was paused before stays: the person has to read that. */
+export const pauseSchedule = Effect.fn("pauseSchedule")(function* ({
+  workId,
+}: CallInput<"pauseSchedule">) {
+  const pause = Effect.gen(function* () {
+    const record = yield* scheduleOf(workId);
+    if (record === null) return yield* notFound("schedule");
+    const at = DateTime.formatIso(yield* (yield* AppClock).now);
+    if (record.paused !== null) return;
+    yield* saveRecord({ ...record, paused: { why: "you", text: "You paused it.", at } });
+  });
+  yield* (yield* Following).evenUnread(workId)(pause);
+  yield* (yield* Live).refresh(workId);
+  return {};
+});
+
+/** Removes it. A run that it started goes on, with its limit. */
+export const removeSchedule = Effect.fn("removeSchedule")(function* ({
+  workId,
+}: CallInput<"removeSchedule">) {
+  yield* (yield* Following).evenUnread(workId)(removeRecord(workId));
+  yield* (yield* Live).refresh(workId);
+  return {};
+});

@@ -30,12 +30,13 @@ import {
   layerRunEngineInMemory,
 } from "@combraton/runner/testing";
 import {
+  type AppClock,
   type ChatNow,
   type Chats,
   CombratonServer,
   layer,
   Projects,
-  ReadyAgents,
+  type ReadyAgents,
   type RunBranches,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -50,10 +51,11 @@ import * as Stream from "effect/Stream";
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerOnlyLooks } from "./branchLookTestkit.ts";
+import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNobodyReady } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
 
@@ -72,6 +74,7 @@ export interface OpenApp {
 }
 
 type Outside =
+  | AppClock
   | Chats
   | CommandEnvironment
   | Projects
@@ -181,6 +184,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
   const chatsAtWork = new Set<string>();
+  const clock = makeTurnedClock();
   const obey: FakeAgent = (step, chat) => {
     told.push(step);
     const agent = agents[step.title] ?? (() => Effect.succeed({ result: `Did ${step.title}` }));
@@ -198,21 +202,15 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf, placeOf }),
-    Layer.succeed(ReadyAgents, {
-      list: Effect.succeed([]),
-      offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
-      modelsOf: Effect.fn("ReadyAgents.modelsOf")(() =>
-        Effect.succeed({ models: [], isWhole: false }),
-      ),
-      isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
-      worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
-    }),
+    layerNobodyReady,
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
+    layerTurnedClock(clock),
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
-  return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
+  const open = openerOf(layerAppOn(data, outside));
+  return { project, data, told, chats, chatsAtWork, clock, open };
 });
 
 const watchIn =

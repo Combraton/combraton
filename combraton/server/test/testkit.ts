@@ -43,6 +43,7 @@ import {
 import { sameFiles, workflow } from "./examples.ts";
 import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
 import { layerChats } from "./fake-chats.ts";
+import { type FakeClock, layerClockOf, makeClock } from "./fake-clock.ts";
 import { type FakeReady, layerReadyOf } from "./fake-ready.ts";
 import { makeAsked } from "./note-asked.ts";
 import { type InServer, inServer, layerWithPlans } from "./plans.ts";
@@ -114,12 +115,14 @@ export interface TestPlace {
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
   readonly log: Context.Service.Shape<typeof RunLog>;
+  readonly projects: Context.Service.Shape<typeof Projects>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** The chats of the app, and those that came only as a text. */
   readonly chats: Map<string, ChatNow>;
   readonly asText: Set<string>;
   readonly branches: FakeBranches;
+  readonly clock: FakeClock;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -155,16 +158,18 @@ const endWithTest = Effect.fnUntraced(function* (folders: TestPlace["folders"]) 
   yield* Effect.addFinalizer(() => open.take(MOST_AT_ONCE));
 });
 
+type MadeUp = Pick<TestPlace, "agents" | "chats" | "asText" | "branches" | "clock">;
 /** All that the server needs from the app, made up. */
 const layerOutside = (
   project: string,
-  { agents, chats, asText, branches }: Pick<TestPlace, "agents" | "chats" | "asText" | "branches">,
+  { agents, chats, asText, branches, clock }: MadeUp,
   agent: FakeAgent,
 ) =>
   Layer.mergeAll(
     layerFakeDrawingRuns,
     layerFakeBranches(branches).pipe(Layer.provideMerge(layerFakeRunFolders)),
     layerProjects(project),
+    layerClockOf(clock),
     layerReadyOf(agents),
     layerChats(agents, chats, asText),
     layerFakeStepRunner(agent),
@@ -178,7 +183,7 @@ export const makeTestPlace = Effect.gen(function* () {
   const agents = makeAgents();
   const branches = makeBranches();
   const asked = makeAsked(agents);
-  const madeUp = { agents, chats, asText, branches };
+  const madeUp = { agents, chats, asText, branches, clock: makeClock() };
   const outside = yield* Layer.build(layerOutside(project, madeUp, asked.agent));
   const steps = Context.get(outside, StepRunner);
   asked.noteIn(steps);
@@ -191,6 +196,7 @@ export const makeTestPlace = Effect.gen(function* () {
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
     log: Context.get(outside, RunLog),
+    projects: Context.get(outside, Projects),
     ...madeUp,
     steps,
     whileOpen: (work) =>

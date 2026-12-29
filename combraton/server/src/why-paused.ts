@@ -1,0 +1,60 @@
+// Whether a schedule still runs what the person said yes to, and in one sentence what is different.
+import { describeChange, fillBlanks } from "@combraton/drawing";
+import type { AgreedTo, WhyPaused } from "@combraton/drawing/views";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+
+import { asInRun } from "./new-run.ts";
+import { savedSetup } from "./project-setup.ts";
+import type { WorkRecord } from "./records.ts";
+import type { ScheduleRecord } from "./schedule-records.ts";
+import { agreementOf } from "./schedule.ts";
+import { numberOf } from "./schedule-view.ts";
+import { Store } from "./store.ts";
+
+interface Pause {
+  readonly why: WhyPaused;
+  readonly text: string;
+}
+
+/** What is different in the drawing, and in which run it was changed when that is known. */
+const drawingChanged = Effect.fnUntraced(function* (work: WorkRecord, agreed: ScheduleRecord) {
+  const { workflow, values } = work;
+  const now = workflow && fillBlanks(workflow, values);
+  if (now === null) return "There is no drawing any more.";
+  if (Equal.equals(now, agreed.workflow)) return "The drawing was changed, and changed back.";
+  const said = describeChange(agreed.workflow, now) ?? "The words of the drawing have changed.";
+  const runs = yield* (yield* Store).runsOf(work.workId);
+  const run = runs.findLast(
+    ({ seen, plan }) =>
+      seen.followed !== undefined && Equal.equals(plan.workflow, asInRun(plan, now)),
+  );
+  return run === undefined ? said : `${said} It was changed in run ${numberOf(run, runs)}.`;
+});
+
+const prepareOf = ({ commands }: AgreedTo) =>
+  commands.find(({ stepId }) => stepId === null)?.command ?? null;
+
+/** What is different in how a new folder gets ready. */
+function setupChanged(agreed: AgreedTo, now: AgreedTo) {
+  const command = prepareOf(now);
+  if (command === prepareOf(agreed)) return "Other ignored files are copied into a new folder now.";
+  return command === null
+    ? "No command gets a new folder ready any more."
+    : `The command that gets a new folder ready is “${command}” now.`;
+}
+
+/** Why this schedule must not start anything now, or `null` when all is as the person agreed. */
+export const whyPaused = Effect.fn("whyPaused")(function* (record: ScheduleRecord) {
+  const work = yield* (yield* Store).work(record.workId);
+  const pause = (why: WhyPaused, text: string): Pause => ({ why, text });
+  if (work.archived) return pause("archived", "This work is in the archive.");
+  if (work.version !== record.agreed.version) {
+    return pause("drawingChanged", yield* drawingChanged(work, record));
+  }
+  const setup = yield* savedSetup(work.projectId);
+  const now = agreementOf(work.version, record.workflow, setup);
+  return Equal.equals(now, record.agreed)
+    ? null
+    : pause("folderSetupChanged", setupChanged(record.agreed, now));
+});

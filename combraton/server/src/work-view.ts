@@ -204,5 +204,6 @@ export function workRow(
     chats,
     heldChatIds: [...held],
     closedChatIds: closed.filter((chatId) => chatId !== work.startedFromChat),
+    ...(view.schedule && { schedule: view.schedule }),
   };
 }

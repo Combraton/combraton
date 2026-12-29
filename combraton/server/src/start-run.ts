@@ -4,7 +4,9 @@ import { CallError, type CallInput } from "@combraton/drawing/views";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import type * as SqlClient from "effect/sql/SqlClient";
 
+import type { AppClock } from "./app-clock.ts";
 import { cannotRun, isBeingDrawn, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
@@ -19,7 +21,11 @@ import { refuseUnseen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 
 /** The button that the person pressed, for the sentences that say what to do before they press it again. */
-export type Press = "press Run" | "press “Run it again”" | "press “Start from a step”";
+export type Press =
+  | "press Run"
+  | "press “Run it again”"
+  | "press “Start from a step”"
+  | "switch the schedule on";
 
 /** The drawing with its blanks filled, when it can run like that. */
 const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord, press: Press) {
@@ -36,7 +42,7 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
 });
 
 /** Whether a run can start in this project at all, and whether the person was asked how. */
-const checkProject = Effect.fnUntraced(function* (projectId: string, press: Press) {
+export const checkProject = Effect.fnUntraced(function* (projectId: string, press: Press) {
   const folder = yield* folderToRunIn(projectId, press);
   if ((yield* savedSetup(projectId)) === null) {
     return yield* new CallError({
@@ -124,11 +130,17 @@ export const startedAs = (
     (one) => one.number === number && one.run.endedAt === null && isSame(one.run),
   )?.run;
 
-/** Saves a new run of a work and brings it to the runner. No agent of an older one is at work then. */
+type Beside = Effect.Effect<void, CallError, AppClock | SqlClient.SqlClient>;
+
+/**
+ * Saves a new run of a work and brings it to the runner. No agent of an older one is at work then.
+ * `beside` is saved in one go with the run: both are there afterwards, or none.
+ */
 export const beginRun = Effect.fnUntraced(function* (
   work: WorkRecord,
   about: Omit<RunPlan, "runId" | "projectId" | "projectFolder" | "note">,
   press: Press,
+  beside: (runId: string) => Beside = () => Effect.void,
 ) {
   const { workId, projectId } = work;
   yield* refuseUnseen(workId);
@@ -136,7 +148,9 @@ export const beginRun = Effect.fnUntraced(function* (
   yield* checkModels(about);
   const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const plan = { ...about, runId, projectId, projectFolder, note: null, ...writtenIn(work) };
-  yield* (yield* Store).addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
+  const store = yield* Store;
+  const run = yield* newRun({ workId, path: "first", branchedFrom: null, plan });
+  yield* store.inOneGo(Effect.andThen(store.addRun(run), beside(runId)));
   // Getting the folder ready can take minutes, so the page gets its answer before that.
   yield* (yield* Following).launch(runId);
   yield* (yield* Live).refresh(workId);

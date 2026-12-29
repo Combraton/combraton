@@ -1,0 +1,70 @@
+// The schedule of a work as its page and the sidebar show it.
+import type { DueTime, ScheduleView } from "@combraton/drawing/views";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { AppClock } from "./app-clock.ts";
+import { numberedRuns } from "./new-run.ts";
+import type { RunRecord } from "./records.ts";
+import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
+import { scheduleOf, skippedBecauseOf, timesOf } from "./schedule-store.ts";
+import { afterLimit } from "./words.ts";
+
+const MOST_TIMES = 5;
+
+/** A moment that we saved ourselves. */
+export const momentOf = (saved: string) => DateTime.toUtc(DateTime.makeUnsafe(saved));
+
+/** Counts the due times of a schedule from any moment on. */
+export const nextOf = Effect.fnUntraced(function* (
+  record: Pick<ScheduleRecord, "times" | "first">,
+) {
+  const { next } = yield* AppClock;
+  const first = record.first === null ? null : momentOf(record.first);
+  return (after: DateTime.Utc) => next(record.times, after, first);
+});
+
+/** What the person calls the run that this path belongs to. `runs` are all of its work. */
+export const numberOf = ({ runId, branchedFrom }: RunRecord, runs: readonly RunRecord[]) =>
+  numberedRuns(runs).find(({ run }) => run.runId === (branchedFrom?.runId ?? runId))?.number ?? 1;
+
+function dueTimeOf({ workId: _workId, runId, ...time }: TimeRecord, runs: readonly RunRecord[]) {
+  const run = runs.find((one) => one.runId === runId);
+  const view = run?.view;
+  const minutes = run?.seen.endedAtLimit;
+  const isCut = time.state === "started" && view?.state === "ended" && minutes !== undefined;
+  const dueTime: DueTime = {
+    ...time,
+    ...(isCut && {
+      state: "stoppedAtLimit",
+      text: `${time.text} ${afterLimit(minutes)} it was ended.`,
+    }),
+    run: run && view ? { runId: run.runId, number: numberOf(run, runs), state: view.state } : null,
+  };
+  return dueTime;
+}
+
+/** The schedule of a work, or `null` when it has none. `runs` are all runs of this work. */
+export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
+  workId: string,
+  runs: readonly RunRecord[],
+) {
+  const record = yield* scheduleOf(workId);
+  if (record === null) return null;
+  const { times, minutes, agreedAt, paused, handledUntil } = record;
+  const next = yield* nextOf(record);
+  const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
+  const open = runs.filter(({ endedAt }) => endedAt === null).map(({ runId }) => runId);
+  const lastTimes = yield* timesOf(workId, MOST_TIMES);
+  const view: ScheduleView = {
+    times,
+    zone: yield* (yield* AppClock).zone,
+    minutes,
+    nextAt: nextAt && DateTime.formatIso(nextAt),
+    paused,
+    agreedAt,
+    lastTimes: lastTimes.map((time) => dueTimeOf(time, runs)),
+    skipped: yield* skippedBecauseOf(workId, open),
+  };
+  return view;
+});

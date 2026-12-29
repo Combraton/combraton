@@ -7,12 +7,13 @@ import {
   modelName,
   type Problem,
   type Step,
+  type Workflow,
 } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
 import { cannotRun } from "./errors.ts";
 import { ReadyAgents } from "./ready-agents.ts";
-import type { RunPlan, WorkRecord } from "./records.ts";
+import type { WorkRecord } from "./records.ts";
 
 const CHOOSE = "Choose another model on its card.";
 
@@ -85,7 +86,7 @@ export const modelHints = Effect.fn("modelHints")(function* (work: WorkRecord) {
  * reused does not count. For a second path, `redone` is the step that can get another model there.
  */
 export const checkModels = Effect.fn("checkModels")(function* (
-  { workflow, reused }: Pick<RunPlan, "workflow" | "reused">,
+  { workflow, reused }: { workflow: Workflow; reused: readonly { readonly stepId: string }[] },
   redone?: string | null,
 ) {
   const done = new Set(reused.map(({ stepId }) => stepId));

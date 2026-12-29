@@ -2,6 +2,8 @@ import { layer as layerMemory } from "@combraton/memory";
 import { layer, layerChatSteps, layerProjectContents } from "@combraton/server";
 import * as Layer from "effect/Layer";
 
+import { layer as layerScheduler } from "../scheduling/Scheduler.ts";
+import { layerAppClock } from "./appClock.ts";
 import { layerChats } from "./chats.ts";
 import { layerDatabase } from "./database.ts";
 import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
@@ -22,6 +24,7 @@ export const layerCombraton = layerTelegram.pipe(
   Layer.provide(layerRunBranches),
   Layer.provide(layerReadyAgents),
   Layer.provide(layerChats),
+  Layer.provide(layerAppClock.pipe(Layer.provide(layerScheduler))),
   Layer.provide(layerDatabase),
   // After our database, because the projects are in the one of the app.
   Layer.provide(layerProjectFolders),
