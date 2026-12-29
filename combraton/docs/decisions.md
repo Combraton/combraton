@@ -200,6 +200,16 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **A told file behind a linked folder does not open.** An agent can make such a link, and the name then hides where it leads. The price is that a file in a cloud folder that is a link has to be opened by hand.
 - **A look leaves one copy, and git rests as long as it worked.** Each look had left a whole copy of every changed file in the run's repository, and with many files one look followed the other. A page of a very large run waits longer now, and the agents get the computer.
 
+## 29 December 2026: the changed files on the screen
+
+- **One list for a run and for a normal chat, with the same words and keys.** A normal chat could have used upstream's panel for changes. That one shows by default all that is different on the branch, also what the person changed before the chat, and it does not lead to a line in an editor. Upstream's panel is still there and unchanged.
+- **In a chat, a row is a file as one answer changed it.** So its numbers and lines are exactly those of that answer, and a file that two answers changed stands there twice. The number above the list counts it once.
+- **What the server cannot know is said below the list.** Files that git ignores are missing. In a chat, what anybody else changed in the folder while the agent worked is listed too. In a run, what the person changes in the copy stands beside the step that worked last.
+- **A person who reads is not moved.** New files come last while a file is open or somebody is busy in the list, and a button puts the newest first. In the changes of a step, newer lines wait behind a button, because a comment may hang on one of them. The first lines of a new round never wait: old lines would look like those of the new round.
+- **An open file is the only one whose lines are asked for**, and it is asked for again only when that file changed. A hidden page asks nothing.
+- **A chat in a folder of its own opens no files from the panel.** The server knows only the folders of runs and projects by name, and the file of the project would be another one. The same holds for a quick chat and for files of another repository. The panel says so.
+- **A changed picture is a sentence with its sizes.** The server sends no picture yet.
+
 ## 29 December 2026: every run can be opened, and there are three ways to a new one
 
 A piece of work showed only its newest run. The older ones were saved, and nobody could reach them.
