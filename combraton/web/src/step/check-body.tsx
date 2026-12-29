@@ -3,6 +3,7 @@ import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useState } from "react";
 
 import { EndedOutput } from "../output/ended-output.tsx";
+import { useHolding } from "../output/held.ts";
 import { LiveOutput } from "../output/live-output.tsx";
 import { useCheckNow } from "../output/use-check-now.ts";
 import { CommandBox } from "../parts/command-box.tsx";
@@ -45,22 +46,31 @@ export function CheckBody({
 }) {
   const [round, setRound] = useState<number | null>(null);
   const isWorking = view.state === "working" && round === null;
-  const following = useCheckNow(runId, view.stepId, isWorking);
+  const following = useCheckNow({ runId, stepId: view.stepId, round: view.round }, isWorking);
   // The command can end a moment before the step does.
   const news = `${view.round} ${view.state} ${following.atWork === null}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
-  const command = answered.value?.command ?? null;
+  // Until the answer for a new round is here, the last one tells of the round before.
+  const isOld = isWorking && answered.value?.round !== view.round;
+  const command = isOld ? null : (answered.value?.command ?? null);
   const isLive = isWorking && (command === null || following.atWork !== null);
+  const key = `${runId} ${round ?? view.round}`;
+  const holding = useHolding(key);
+  const choose = (next: number | null) => {
+    holding.letGo(false);
+    setRound(next);
+  };
   return (
     <div className="flex min-h-64 flex-1 flex-col">
       <Head command={command?.command ?? step.command}>
         {command === null || isLive ? null : <HowItEnded exitCode={command.exitCode} />}
-        <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+        <RoundPicker rounds={view.round} chosen={round} onChoose={choose} />
       </Head>
-      {isLive ? (
-        <LiveOutput key={`${runId} ${view.round}`} following={following} />
+      {/* Who reads further up keeps their place at the end of the command, and goes on by themselves. */}
+      {isLive || holding.lines !== null ? (
+        <LiveOutput key={key} {...{ following, holding }} isOver={!isLive} />
       ) : command !== null ? (
-        <EndedOutput key={`${runId} ${round ?? view.round}`} command={command} />
+        <EndedOutput key={key} command={command} takeFocus={holding.hadKeyboard} />
       ) : (
         <div className="px-4 py-2 text-sm text-muted-foreground">
           {answered.value === null ? (

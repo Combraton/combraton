@@ -14,18 +14,29 @@ export interface Following {
 
 const nothing: Following = { atWork: null, isLost: false };
 
-/** Follows the command of a step, only while `isWanted` and while the person can see the page. */
-export function useCheckNow(runId: string, stepId: string, isWanted: boolean): Following {
+/**
+ * Follows the command of a step in this round, only while `isWanted` and while the person can see the
+ * page. A new round begins with nothing, and not with what the last one printed.
+ */
+export function useCheckNow(
+  { runId, stepId, round }: { runId: string; stepId: string; round: number },
+  isWanted: boolean,
+): Following {
   const { watchCheck } = useCalls();
   const isSeen = useIsSeen();
-  const [following, setFollowing] = useState(nothing);
+  const key = `${runId} ${stepId} ${round}`;
+  const [heard, setHeard] = useState({ key, following: nothing });
   useEffect(() => {
     if (!isWanted || !isSeen) return undefined;
     return watchCheck(
       { runId, stepId },
-      ({ atWork }) => setFollowing({ atWork, isLost: false }),
-      () => setFollowing(({ atWork }) => ({ atWork, isLost: true })),
+      ({ atWork }) => setHeard({ key, following: { atWork, isLost: false } }),
+      () =>
+        setHeard((last) => {
+          const { atWork } = last.key === key ? last.following : nothing;
+          return { key, following: { atWork, isLost: true } };
+        }),
     );
-  }, [watchCheck, runId, stepId, isWanted, isSeen]);
-  return isWanted ? following : nothing;
+  }, [watchCheck, runId, stepId, key, isWanted, isSeen]);
+  return isWanted && heard.key === key ? heard.following : nothing;
 }

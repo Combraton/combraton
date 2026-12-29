@@ -1,8 +1,8 @@
 import type { LastLines } from "@combraton/drawing/views";
 import { ArrowDownIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
+import { type Holding, useHoldingBox } from "./held.ts";
 import { linesOf, liveWords } from "./output-lines.ts";
 import type { Following } from "./use-check-now.ts";
 import { OutputBox, OutputHead, OutputLines } from "./what-it-prints.tsx";
@@ -41,30 +41,24 @@ function ToTheEnd({ words, onClick }: { readonly words: string; readonly onClick
 
 /**
  * What a command prints while it works. The newest line stays in sight. When the person scrolls up,
- * the lines stand still until they are back at the end.
+ * the lines stand still until they are back at the end, also when the command ends meanwhile.
  */
-export function LiveOutput({ following: { atWork, isLost } }: { readonly following: Following }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [held, setHeld] = useState<LastLines | null>(null);
+export function LiveOutput({
+  following: { atWork, isLost },
+  holding,
+  isOver,
+}: {
+  readonly following: Following;
+  readonly holding: Holding;
+  /** The command has ended, and only a person who reads further up still sees these lines. */
+  readonly isOver: boolean;
+}) {
   const now = atWork ?? none;
+  const held = holding.lines;
+  const { box, onScroll, followAgain } = useHoldingBox(holding, now);
   const shown = held ?? now;
   const lines = linesOf(shown.text);
-  const more = held === null ? null : newLines(held, now);
-  // After each render, because a line, the first one after a pause and a smaller box all move the end.
-  useLayoutEffect(() => {
-    if (held === null && box.current) box.current.scrollTop = box.current.scrollHeight;
-  });
-  const onScroll = () => {
-    if (!box.current) return;
-    const { scrollHeight, scrollTop, clientHeight } = box.current;
-    const isAtEnd = scrollHeight - scrollTop - clientHeight < 8;
-    if (isAtEnd) setHeld(null);
-    else if (held === null) setHeld({ text: now.text, isCut: now.isCut });
-  };
-  const followAgain = () => {
-    setHeld(null);
-    box.current?.focus({ preventScroll: true });
-  };
+  const more = isOver ? "It has ended. Go to its end" : held && newLines(held, now);
   return (
     <>
       <OutputHead words={lines.length === 0 ? null : liveWords(shown)} copied={lines.join("\n")}>
@@ -82,8 +76,8 @@ export function LiveOutput({ following: { atWork, isLost } }: { readonly followi
         {more === null ? null : <ToTheEnd words={more} onClick={followAgain} />}
       </div>
       <p className="shrink-0 border-t bg-card px-4 py-3 text-xs text-muted-foreground">
-        It passes only if the command exits with 0. You can go on with other cards. It keeps
-        running.
+        It passes only if the command exits with 0.
+        {isOver ? null : " You can go on with other cards. It keeps running."}
       </p>
     </>
   );

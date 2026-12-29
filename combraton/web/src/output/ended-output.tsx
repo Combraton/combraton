@@ -32,8 +32,11 @@ function goTo(line: HTMLElement | null) {
 /** What a command has printed: the end of it, with the failing line in sight, or all that was saved. */
 export function EndedOutput({
   command,
+  takeFocus,
 }: {
   readonly command: NonNullable<StepDetails["command"]>;
+  /** The keyboard was in the lines that stood here while the command worked. */
+  readonly takeFocus: boolean;
 }) {
   const [seen, setSeen] = useState<"end" | "all" | "failing">("end");
   const box = useRef<HTMLDivElement>(null);
@@ -42,9 +45,10 @@ export function EndedOutput({
   const isAway = useIsAway(box, line, `${seen} ${shown.failingAt}`);
   useEffect(() => {
     // The button that was pressed is gone, and the keyboard goes to the lines.
-    if (seen === "all") box.current?.focus({ preventScroll: true });
+    if (seen === "all" || (seen === "end" && takeFocus))
+      box.current?.focus({ preventScroll: true });
     if (seen === "failing") goTo(line.current);
-  }, [seen]);
+  }, [seen, takeFocus]);
   return (
     <>
       <OutputHead words={shown.words} copied={shown.lines.join("\n")}>

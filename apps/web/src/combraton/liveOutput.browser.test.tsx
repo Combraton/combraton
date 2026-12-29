@@ -1,8 +1,8 @@
 // What the command of a check prints while it works, in the panel of its step.
-import type { CheckNow } from "@combraton/drawing/views";
+import type { CheckNow, RunView, StepView } from "@combraton/drawing/views";
 import { connectionLost } from "@combraton/web";
 import { checkNow } from "@combraton/web/examples/checks.ts";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
@@ -15,12 +15,13 @@ function atWork(first: CheckNow = checkNow([])) {
   const listeners = new Set<(now: CheckNow) => void>();
   const problems = new Set<() => void>();
   let last = first;
+  let isQuiet = false;
   const live = liveExample("check-quiet", () => ({
     watchCheck: (_input, onUpdate, onProblem) => {
       const lose = () => onProblem(connectionLost());
       listeners.add(onUpdate);
       problems.add(lose);
-      onUpdate(last);
+      if (!isQuiet) onUpdate(last);
       return () => {
         listeners.delete(onUpdate);
         problems.delete(lose);
@@ -35,8 +36,18 @@ function atWork(first: CheckNow = checkNow([])) {
       listeners.forEach((listener) => listener(now));
     },
     lose: () => problems.forEach((problem) => problem()),
+    /** From now on nobody who begins to listen gets an answer. */
+    beQuiet: () => void (isQuiet = true),
   };
 }
+
+/** The run with its tests changed. */
+const testsAre =
+  (change: Partial<StepView>) =>
+  (run: RunView): RunView => ({
+    ...run,
+    steps: run.steps.map((one) => (one.stepId === "tests" ? { ...one, ...change } : one)),
+  });
 
 const boxNow = () => {
   const { scrollTop, scrollHeight, clientHeight } = printed.element();
@@ -124,14 +135,58 @@ describe("the output of a check at work", () => {
     const { live, send } = atWork(checkNow(lines(3)));
     await using screen = await live.show({ stepId: "tests" });
     await expect.element(printed.getByText("line 3.")).toBeVisible();
-    live.change((run) => ({
-      ...run,
-      steps: run.steps.map((one) => (one.stepId === "tests" ? { ...one, state: "done" } : one)),
-    }));
+    live.change(testsAre({ state: "done" }));
     send({ atWork: null });
     await expect.element(screen.getByText("It ended with exit code 0.")).toBeVisible();
     await expect.element(printed.getByText("Tests 38 passed (38)")).toBeVisible();
     await expect.element(screen.getByText("Following")).not.toBeInTheDocument();
+  });
+
+  it("leaves a person who reads further up where they are when it ends", async () => {
+    const { live, send } = atWork(checkNow(lines(100)));
+    await using screen = await live.show({ stepId: "tests" });
+    await expect.element(printed.getByText("line 100.")).toBeVisible();
+    await expect.poll(() => boxNow().left).toBeLessThan(8);
+    printed.element().scrollTop = 200;
+    await expect.element(screen.getByText("You scrolled up")).toBeVisible();
+    live.change(testsAre({ state: "done" }));
+    send({ atWork: null });
+    await expect.element(screen.getByText("It ended with exit code 0.")).toBeVisible();
+    await aMoment();
+    expect(boxNow().top).toBe(200);
+    await expect.element(printed.getByText("line 15.")).toBeInViewport();
+    await expect.element(screen.getByText(/It keeps running/)).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "It has ended. Go to its end" }).click();
+    await expect.element(printed.getByText("Tests 38 passed (38)")).toBeVisible();
+    await expect.element(printed).toHaveFocus();
+  });
+
+  it("begins a new round empty, and not with the lines of the last one", async () => {
+    const { live, beQuiet } = atWork(checkNow(lines(3)));
+    await using _screen = await live.show({ stepId: "tests" });
+    await expect.element(printed.getByText("line 3.")).toBeVisible();
+    // The step ends before the page hears that its command did.
+    live.change(testsAre({ state: "failed" }));
+    await expect.element(printed.getByText("Tests 38 passed (38)")).toBeVisible();
+    // The server takes its time with the first answer of the second round.
+    beQuiet();
+    live.change(testsAre({ state: "working", round: 2 }));
+    await expect.element(printed.getByText("No output yet.")).toBeVisible();
+    expect(printed.element().textContent).not.toContain("line 3.");
+  });
+
+  it("is not asked for while nobody looks at the page", async () => {
+    const { live, watching } = atWork(checkNow(lines(3)));
+    await using _screen = await live.show({ stepId: "tests" });
+    await expect.poll(watching).toBe(1);
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await expect.poll(watching).toBe(0);
+    // What it knew stays, for the moment when the person comes back.
+    await expect.element(printed.getByText("line 3.")).toBeVisible();
+    seen.mockRestore();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await expect.poll(watching).toBe(1);
   });
 
   it("copies what is on the screen", async () => {
