@@ -95,6 +95,18 @@ export const afterEnd = Effect.fnUntraced(function* (place: TestPlace, server: H
   return { ...work, chatId: yield* talks(place, server, work.workId) };
 });
 
+/** A run in its middle whose drawing the person changed with "Apply". */
+export const applied = Effect.fnUntraced(function* (
+  place: TestPlace,
+  server: Handlers,
+  proposed: Readonly<Record<string, unknown>> = withStyle,
+) {
+  const work = yield* afterBuild(place, server);
+  yield* readsAndProposes(work.chatId, proposed);
+  yield* server.applyProposal(yield* toPress(server, work.workId));
+  return work;
+});
+
 /** The orders to change a drawing that reached the log of a run. */
 export const changesIn = ({ log }: TestPlace, runId: string) =>
   Effect.map(log.read(runId), (events) =>

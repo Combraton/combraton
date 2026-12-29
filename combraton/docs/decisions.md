@@ -203,7 +203,8 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **A proposal cannot touch how the folder of a run is made**, or which ignored files are copied. A drawing has no place for that, and an unknown field is refused.
 - **What an agent is told or hands on is read whole**, before and after, like a command. Both are instructions, and the agent in the chat wrote them.
 - **After a run that was merged, given up or has no folder any more, a proposal is for the next run.** It changes the drawing as an edit by hand does there, and starts nothing. While a run is open or can go on it is for that run, so there is never a choice that the agent could get wrong. Once another run has begun, it can be neither applied nor taken back.
-- **"Nobody knows whether this was done" is an answer.** When the app stopped in the middle of a press and the log cannot be read, the proposal is neither open nor applied, and has no button.
+- **"Nobody knows whether this was done" is an answer.** When the app stopped in the middle of a press and the log cannot be read, the proposal is neither open nor applied. It can only be discarded, if it was open before, and a log that is read later still says what was done.
+- **What waits for less is told first.** A step that no longer waits for the person's answer, for a check or for a review looks like one moved arrow, and lets work run without them. So it stands before all other changes, also when the step came several steps later.
 - **A proposal never touches a schedule.** Applied, it can pause one, because the person said yes to another drawing, and it says so before the press. The agent can read the schedule and has nothing to change it with.
 
 ## 29 December 2026: the files of a run while it works

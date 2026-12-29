@@ -63,11 +63,14 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What an agent wrote in a proposal is never the person's words.** The change goes into the log without words and with the name of
   the agent, and it cannot change the goal of a work. Another agent, model or effort, and an agent that may now change files, are
   marked in it (`notice`), because nobody but the person knows whether they asked for that.
+- **What waits for less stands first.** A step that no longer waits for the person's answer, a check or a review, or that a loop no
+  longer covers, is told before all other changes and has its own mark in `notice` (`waits`, `loop`).
 - **"Take it back" is one more change.** It puts back what is still as the proposal left it, and leaves what was changed since. It
   is refused for a step that has begun, after the end of a run, where it would start the run again, and for a drawing that has run since.
 - **A stop of the app during the press is known afterwards.** What is sent is saved before (`sent_json`), and the event in the
-  log closes the proposal (`closeProposal`). Without that event it is still open. While the log cannot be read it is `unknown`,
-  and there is nothing to press.
+  log closes the proposal (`closeProposal`). Without that event it is still open, and what was sent is forgotten, as after a press
+  that was refused (`nothingElseWasDone`). While the log cannot be read it is `unknown`. Then it can only be discarded, if it was
+  open before, and a log that is read later still says what was done.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.

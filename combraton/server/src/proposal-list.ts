@@ -27,7 +27,7 @@ export function stateOf(
   return seen?.endedUnread === true || seen?.goingOn === true ? "unknown" : state;
 }
 
-/** What the person reads at a proposal that is "unknown". There is nothing to press then. */
+/** What the person reads at a proposal that is "unknown". One that was open before can be discarded. */
 export const nobodyKnows = {
   message: "Nobody knows whether this was done.",
   nextAction: "Look at the log.",
@@ -71,14 +71,19 @@ const told: Readonly<Record<ProposalState, string>> = {
     "The person pressed, and the log of the run cannot be read. Nobody knows whether it was done, so say that.",
 };
 
+const discardedUnread =
+  "The person discarded it. Nobody knows whether it was done before, because the log of the run could not be read, so say that.";
+
 /** What the agent of the chat is told about the newest proposal. Empty when there is none. */
 export const lastProposalText = (
   [last]: readonly ProposalLine[],
   runs: readonly RunRecord[],
-): string =>
-  last === undefined
-    ? ""
-    : `# Your last proposal\nIt was made ${last.madeAt}. ${told[stateOf(last, runs)]}`;
+): string => {
+  if (last === undefined) return "";
+  const isUnsure = last.state === "dismissed" && last.sentAs !== null;
+  const what = isUnsure ? discardedUnread : told[stateOf(last, runs)];
+  return `# Your last proposal\nIt was made ${last.madeAt}. ${what}`;
+};
 
 /**
  * Closes the proposal that this event of a run comes from. Only the log knows that a change was made, so
@@ -106,4 +111,18 @@ export const closeProposal = Effect.fnUntraced(function* (
     // Taken back, the line still says what had been applied.
     ...(as === "applied" && { done, changes, commands }),
   }));
+});
+
+/**
+ * For when nothing is on its way to the runner and the log is read: what was sent and is not in it was
+ * never done. Otherwise a log that is lost much later would put that in doubt again.
+ */
+export const nothingElseWasDone = Effect.fnUntraced(function* (run: RunRecord) {
+  const store = yield* Store;
+  const undone = (yield* store.proposalsSent(run)).filter(({ sent, state }) => sent?.as !== state);
+  yield* Effect.forEach(
+    undone,
+    ({ proposalId }) => store.changeProposal(proposalId, (one) => ({ ...one, sent: null })),
+    { discard: true },
+  );
 });

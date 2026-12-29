@@ -8,7 +8,7 @@ import { changePlanNow } from "./change-plan.ts";
 import { notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
-import { nobodyKnows, stateOf } from "./proposal-list.ts";
+import { nobodyKnows, nothingElseWasDone, stateOf } from "./proposal-list.ts";
 import { pressOf } from "./proposal-press.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
@@ -73,6 +73,12 @@ const changeWork = Effect.fnUntraced(function* (
   );
 });
 
+/** After a press that failed. While the run is marked, only its log can tell whether it was done. */
+const forgetUnheard = Effect.fnUntraced(function* (runId: string) {
+  const run = yield* (yield* Store).run(runId);
+  if (run.seen.goingOn !== true) yield* nothingElseWasDone(run);
+});
+
 /**
  * Changes the drawing of a run. What is sent is saved before, and `drawAnew` in `take-in.ts` closes the
  * proposal when the change stands in the log. So a stop of the app in between never applies it twice.
@@ -92,7 +98,7 @@ const changeRun = Effect.fnUntraced(function* (
     words: "",
     proposedBy: as === "applied" ? agent : "person",
     basedOn: number,
-  });
+  }).pipe(Effect.tapError(() => forgetUnheard(runId)));
 });
 
 /** Does what the page showed, and nothing when it would be something else by now. */
@@ -128,14 +134,17 @@ export const takeBackProposal = Effect.fn("takeBackProposal")(
   (input: CallInput<"takeBackProposal">) => press(input, { from: "applied", as: "takenBack" }),
 );
 
-/** The person does not want it. */
+/**
+ * The person does not want it. Also while nobody knows whether it was done, or it would stand there for
+ * good. A log that is read later still says what was done.
+ */
 export const dismissProposal = Effect.fn("dismissProposal")(
   ({ proposalId }: CallInput<"dismissProposal">) =>
     inItsRow(
       proposalId,
       Effect.fnUntraced(function* (proposal) {
         if (proposal.state === "dismissed") return;
-        yield* refuseUnless("open", proposal);
+        if (proposal.state !== "open") yield* refuseUnless("open", proposal);
         const decidedAt = DateTime.formatIso(yield* DateTime.now);
         yield* (yield* Store).changeProposal(proposalId, (one) => ({
           ...one,

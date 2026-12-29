@@ -33,6 +33,8 @@ step does it without asking again. Show that sentence before the run starts.
 copied text. `problemsWithValues` names the question when an answer still has a sign that nobody can see.
 
 **An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
+What no longer waits for a question, a check or a review comes first, over any number of steps (`src/change-waits.ts`), and
+`describeLostGuards` says it for each step by itself, so that a page can mark it.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
 
 **An agent that draws:** `authorPrompt` is its whole text, `correctionPrompt` sends its drawing back with the problems.
