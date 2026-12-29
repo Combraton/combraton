@@ -91,7 +91,7 @@ describe("the bar of a run", () => {
   it("leads to the step at which it is paused, and nowhere when there is none", async () => {
     {
       await using _screen = await liveExample("failed").show();
-      await button("“Notification tests”").click();
+      await button("“Notification tests” failed.").click();
       await expect.poll(openCard).toBe("tests");
     }
     await using _screen = await liveExample("prepare-failed").show();

@@ -1,68 +1,39 @@
-import type { Step } from "@combraton/drawing";
+import { asSentence, type Step } from "@combraton/drawing";
 import type { StepDetails, StepView } from "@combraton/drawing/views";
-import { useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { Part } from "./step-plan.tsx";
+import { EndedOutput } from "../output/ended-output.tsx";
+import { LiveOutput } from "../output/live-output.tsx";
+import { useCheckNow } from "../output/use-check-now.ts";
+import { CommandBox } from "../parts/command-box.tsx";
 import { useStepDetails, Waiting } from "./details.tsx";
-import { failingLine } from "./output.ts";
 import { RoundPicker } from "./rounds.tsx";
-import { WentWrong } from "./went-wrong.tsx";
 
 type Command = NonNullable<StepDetails["command"]>;
 
-const commandLook = "rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs wrap-anywhere";
-
-function howItEnded({ exitCode }: Command): string {
-  return exitCode === null
-    ? "The command did not run to its end."
-    : `It ended with exit code ${exitCode}.`;
-}
-
-// The whole output, with the line that says what failed marked and in reach of one click.
-function Ended({ command }: { readonly command: Command }) {
-  const failed = command.exitCode !== 0;
-  const at = failed ? failingLine(command.output) : null;
-  const line = useRef<HTMLSpanElement>(null);
-  const toLine = () => {
-    line.current?.scrollIntoView({ block: "center" });
-    line.current?.focus();
-  };
-  const lines = command.output === "" ? ["Nothing was printed."] : command.output.split("\n");
+function HowItEnded({ exitCode }: Pick<Command, "exitCode">) {
+  const words =
+    exitCode === null ? "It did not run to its end" : `It ended with exit code ${exitCode}`;
   return (
-    <>
-      {failed ? (
-        <WentWrong
-          sentence={howItEnded(command)}
-          // With no line to go to, the end of the output stands here: it says most.
-          output={at === null ? command.output : null}
-          go={at === null ? null : { words: "Go to the failing line", to: toLine }}
-        />
-      ) : null}
-      <Part title="Command">
-        <code className={commandLook}>{command.command}</code>
-        {failed ? null : <p className="text-xs text-muted-foreground">{howItEnded(command)}</p>}
-      </Part>
-      <Part title="Output">
-        <pre className="rounded-lg border bg-muted/48 p-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
-          {lines.map((text, index) => (
-            <span
-              // oxlint-disable-next-line react/no-array-index-key -- lines of one output never move
-              key={index}
-              ref={index === at ? line : undefined}
-              tabIndex={index === at ? -1 : undefined}
-              data-failing={index === at ? "" : undefined}
-              className={index === at ? "block bg-error/16 outline-none" : "block min-h-4"}
-            >
-              {text}
-            </span>
-          ))}
-        </pre>
-      </Part>
-    </>
+    <p className={exitCode === 0 ? "text-muted-foreground" : "font-semibold text-error"}>
+      {asSentence(words)}
+    </p>
   );
 }
 
-/** A check: its command, how it ended and what it printed, in the round the person looks at. */
+// The command stands over its lines and does not scroll with them.
+function Head({ command, children }: { readonly command: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex max-h-40 shrink-0 flex-col gap-1.5 overflow-auto px-4 pt-2.5 pb-2.5 text-xs">
+      <CommandBox>{command}</CommandBox>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A check: its command, how it ended or that it works, and what it prints, in the round looked at. */
 export function CheckBody({
   runId,
   view,
@@ -73,24 +44,32 @@ export function CheckBody({
   readonly step: Extract<Step, { kind: "check" }>;
 }) {
   const [round, setRound] = useState<number | null>(null);
-  const answered = useStepDetails(runId, view.stepId, `${view.round} ${view.state}`, round);
-  const command = answered.value?.command;
-  const running = view.state === "working" && round === null;
+  const isWorking = view.state === "working" && round === null;
+  const following = useCheckNow(runId, view.stepId, isWorking);
+  // The command can end a moment before the step does.
+  const news = `${view.round} ${view.state} ${following.atWork === null}`;
+  const answered = useStepDetails(runId, view.stepId, news, round);
+  const command = answered.value?.command ?? null;
+  const isLive = isWorking && (command === null || following.atWork !== null);
   return (
-    <>
-      <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
-      {answered.value === null ? (
-        <Waiting answered={answered} />
-      ) : command ? (
-        <Ended command={command} />
+    <div className="flex min-h-64 flex-1 flex-col">
+      <Head command={command?.command ?? step.command}>
+        {command === null || isLive ? null : <HowItEnded exitCode={command.exitCode} />}
+        <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+      </Head>
+      {isLive ? (
+        <LiveOutput key={`${runId} ${view.round}`} following={following} />
+      ) : command !== null ? (
+        <EndedOutput key={`${runId} ${round ?? view.round}`} command={command} />
       ) : (
-        <Part title="Command">
-          <code className={commandLook}>{step.command}</code>
-          <p className="text-xs text-muted-foreground">
-            {running ? "It is running." : "It did not run in this round."}
-          </p>
-        </Part>
+        <div className="px-4 py-2 text-sm text-muted-foreground">
+          {answered.value === null ? (
+            <Waiting answered={answered} />
+          ) : (
+            "It did not run in this round."
+          )}
+        </div>
       )}
-    </>
+    </div>
   );
 }

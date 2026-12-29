@@ -114,8 +114,11 @@ describe("the first line of the bar during a run", () => {
     });
   });
 
-  it("names the step at which the run is paused, because the strip says why", () => {
-    expect(firstLine(runOf("failed"))).toEqual({ words: "Paused at", links: [tests] });
+  it("names the step at which the run is paused, and of a check that it failed", () => {
+    expect(firstLine(runOf("failed"))).toEqual({
+      words: "Paused.",
+      links: [{ ...tests, words: `${tests.words} failed.` }],
+    });
     const other = {
       ...runOf("stopped"),
       steps: [step("build", "stopped"), step("read", "working")],

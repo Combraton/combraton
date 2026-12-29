@@ -3,6 +3,7 @@ import { isChatCard, showSentence, type Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
 import type { Drawing } from "../edit/drawing-store.ts";
+import { pausedStep, pausedWords } from "../errors/paused-at.ts";
 import { counted } from "../receipt/words.ts";
 import { duration } from "../step/times.ts";
 import { stepsOfNow } from "../work/reading.ts";
@@ -55,8 +56,9 @@ const sentenceAbout = (run: RunView, stepId: string | undefined): RunLine => {
  */
 export function firstLine(run: RunView): RunLine {
   if (run.pause !== null) {
-    const links = linksTo(run, run.pause.stepId === null ? [] : [run.pause.stepId]);
-    return { words: links.length === 0 ? "Paused" : "Paused at", links };
+    const { words, link } = pausedWords(run, run.pause);
+    const stepId = pausedStep(run)?.id;
+    return { words, links: link === null || !stepId ? [] : [{ stepId, words: link }] };
   }
   const { asks, works } = stepsOfNow(run);
   if (asks.length > 1) {

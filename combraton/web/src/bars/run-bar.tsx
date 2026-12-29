@@ -4,6 +4,7 @@ import { SquareIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 import { useCalls } from "../calls.ts";
+import { pausedWords, pausePlace, questionId } from "../errors/paused-at.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { useLost } from "../parts/lost.ts";
@@ -40,6 +41,32 @@ export function StopButton({ run }: { readonly run: RunView }) {
       </Button>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </>
+  );
+}
+
+/** Leads to the question of a paused run. A run that goes on has no such button. */
+export function DecideButton({
+  run,
+  onPlace,
+  isBoth = false,
+}: {
+  readonly run: RunView;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+  /** Two paths are on the screen, and both stay there. */
+  readonly isBoth?: boolean;
+}) {
+  if (run.pause === null || run.endedAt !== null) return null;
+  const decide = () => {
+    // Where the question is open already, the press brings the keyboard to it.
+    const question = document.getElementById(questionId(run));
+    if (question?.checkVisibility()) return question.focus();
+    const place = pausePlace(run);
+    onPlace(isBoth ? { ...place, paths: "both" } : place);
+  };
+  return (
+    <Button look="attention" onClick={decide}>
+      Decide what to do
+    </Button>
   );
 }
 
@@ -86,6 +113,8 @@ interface RunBarProps {
   readonly run: RunView;
   /** The name of the path, where the drawing shows two. */
   readonly path?: string | undefined;
+  /** The whole workflow stands beside the drawing, with the result of this run and its receipt. */
+  readonly isBeside: boolean;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   /** Opens a step of this run, as a click on its card does. */
   readonly onOpen: (stepId: string) => void;
@@ -97,6 +126,7 @@ interface RunBarProps {
 export function RunBar(props: RunBarProps) {
   const { run, path, onOpen, said } = props;
   const still = stillWorking(run);
+  const pausedFor = run.pause === null ? null : pausedWords(run, run.pause).says;
   const isLost = useLost() !== null && run.endedAt === null;
   return (
     <Bar
@@ -109,6 +139,7 @@ export function RunBar(props: RunBarProps) {
             {isLost ? "Last seen: " : null}
             <RunWords line={firstLine(run)} onOpen={onOpen} />
           </p>
+          {pausedFor === null ? null : <p className={barLine}>{pausedFor}</p>}
           {still ? (
             <p className={barLine}>
               <RunWords line={still} onOpen={onOpen} />
@@ -123,7 +154,7 @@ export function RunBar(props: RunBarProps) {
   );
 }
 
-function Buttons({ work, run, path, onPlace }: RunBarProps) {
+function Buttons({ work, run, path, isBeside, onPlace }: RunBarProps) {
   const { openWork } = useHost();
   const { runId } = run;
   // Beside the bar of the other path each counts its own, and only the last one leads to both.
@@ -138,10 +169,14 @@ function Buttons({ work, run, path, onPlace }: RunBarProps) {
       {work.runs.length > 1 && isLast ? (
         <Button onClick={goTo("compare")}>Compare paths</Button>
       ) : null}
-      {run.endedAt === null ? null : (
-        <Button look="main" size="big" onClick={goTo("receipt")}>
-          See the receipt
-        </Button>
+      <DecideButton run={run} onPlace={onPlace} isBoth={path !== undefined} />
+      {run.endedAt === null || isBeside ? null : (
+        <>
+          <Button onClick={goTo("receipt")}>See the receipt</Button>
+          <Button look="main" onClick={() => onPlace({ runId, whole: "result" })}>
+            See the result
+          </Button>
+        </>
       )}
       {waiting > 0 ? (
         <Button look="attention" onClick={() => onPlace({ page: "needsYou", runId })}>

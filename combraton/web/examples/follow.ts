@@ -129,12 +129,23 @@ const failedTests = [
   "",
 ].join("\n");
 
+const ended = (exitCode: number | null, output: string) => ({
+  command: "npm test -- notify",
+  exitCode,
+  output,
+  lastLines: { text: output.trimEnd(), isCut: false },
+});
+
 const testsResult = (runId: string) =>
   runId.startsWith("check-not-run")
-    ? { command: "npm test -- notify", exitCode: 127, output: "sh: npm: command not found\n" }
-    : runId.startsWith("failed")
-      ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
-      : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
+    ? ended(127, "sh: npm: command not found\n")
+    : runId.startsWith("stopped-check")
+      ? ended(null, "✓ returns an error for an unknown parcel\nYou stopped this command.\n")
+      : runId.startsWith("cut-off-check")
+        ? ended(null, "✓ returns an error for an unknown parcel\n")
+        : runId.startsWith("failed")
+          ? ended(1, failedTests)
+          : ended(0, "Tests  38 passed (38)\n");
 
 const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
   runId,

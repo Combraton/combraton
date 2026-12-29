@@ -60,6 +60,7 @@ it("opens the chat of one step from the page of the whole workflow", async () =>
   const opened: string[] = [];
   const host = { openChat: (chatId: string) => void opened.push(chatId) };
   await using screen = await liveExample("done", undefined, { host }).show({ page: "workflow" });
-  await screen.getByRole("button", { name: /^Build the retry queue/ }).click();
+  // The result names the step too, without its state.
+  await screen.getByRole("button", { name: /^Build the retry queue Finished/ }).click();
   expect(opened).toEqual(["done-chat-build"]);
 });

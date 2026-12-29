@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { type ChatProblem, ProjectContext, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
 import { PathWord } from "../drawing/path-word.tsx";
+import { PausedHere } from "../errors/pause-foot.tsx";
 import { stepPlace } from "../frame/head-words.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
@@ -94,11 +95,7 @@ function Body(props: BodyProps) {
   }
   if (run && isStarted(view) && !props.plain) {
     if (step.kind === "check") {
-      return (
-        <div className={bodyLook}>
-          <CheckBody key={step.id} runId={run.runId} view={view} step={step} />
-        </div>
-      );
+      return <CheckBody key={step.id} runId={run.runId} view={view} step={step} />;
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
@@ -280,6 +277,7 @@ export function StepPanel(props: PanelProps) {
       <ChatProblems chatId={chatId}>
         {(problems, whole) => <Content {...props} {...{ of, chatId, problems, whole }} />}
       </ChatProblems>
+      <PausedHere {...{ run, stepId }} projectId={work.projectId} />
     </SidePanel>
   );
 }

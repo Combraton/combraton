@@ -33,7 +33,7 @@ export function useKeptNote(about: About, kind: Kind) {
   const calls = useCalls();
   const notes = notesOf.get(calls) ?? createNotes(calls);
   notesOf.set(calls, notes);
-  const key = `${about.requestId} ${kind}`;
+  const key = `${about.key ?? about.requestId} ${kind}`;
   const read = () => notes.of(key);
   const words = useSyncExternalStore(notes.subscribe, read, read);
   return [words, (next: string | null) => notes.keep(key, kind, about, next)] as const;

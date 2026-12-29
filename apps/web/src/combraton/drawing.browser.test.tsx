@@ -56,9 +56,10 @@ describe("the drawing of a piece of work", () => {
 
   it("asks before it ends a paused run", async () => {
     await using screen = await show("failed");
+    await screen.getByRole("button", { name: "Decide what to do" }).click();
     await screen.getByRole("button", { name: "End the run" }).click();
     await expect.element(screen.getByRole("button", { name: "End it" })).toBeVisible();
     await screen.getByRole("button", { name: "Keep it" }).click();
-    await expect.element(screen.getByRole("button", { name: "Redo with a note" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "End the run" })).toBeVisible();
   });
 });

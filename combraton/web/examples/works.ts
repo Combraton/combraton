@@ -2,6 +2,7 @@
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
 import { changedFiles } from "./changed-files.ts";
+import { checks } from "./checks.ts";
 import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
 import { given } from "./given.ts";
@@ -27,6 +28,7 @@ export const lanes: readonly Lane[] = [
   sharedCheck,
   changedFiles,
   results,
+  checks,
 ];
 
 const all = lanes.flatMap((lane) => lane.works);

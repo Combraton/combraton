@@ -77,6 +77,9 @@ const onSeen = (listener: () => void) => {
 };
 const isSeenNow = () => document.visibilityState === "visible";
 
+/** Whether the person can see the page now, and not another tab or window over it. */
+export const useIsSeen = (): boolean => useSyncExternalStore(onSeen, isSeenNow, () => false);
+
 /**
  * The answer as it is now. It is asked for again with other `news`, only while the person can see the
  * page, and after a problem when the connection is back. The problem can come only after that, when a
@@ -84,7 +87,7 @@ const isSeenNow = () => document.visibilityState === "visible";
  */
 export function useFollowed<Value>(of: Follower<Value>, news: string): Followed<Value> {
   const now = useSyncExternalStore(of.hear, of.now, of.now);
-  const isSeen = useSyncExternalStore(onSeen, isSeenNow, () => false);
+  const isSeen = useIsSeen();
   const isConnected = use(ConnectedContext);
   const { problem } = now;
   // A problem that is there already when the page looks may be from a lost connection too.

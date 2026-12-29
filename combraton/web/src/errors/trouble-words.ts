@@ -79,7 +79,7 @@ const sentences: Readonly<Partial<Record<Trouble, string>>> = {
   runEnded: "End the run once more, or press Continue to go on where it stopped.",
   crashed: "It was started again once by itself and broke off again. Continue tries once more.",
   restarted: "Continue goes on where the agent was.",
-  agentFailed: "Open the step to see what went wrong. Continue tries again.",
+  agentFailed: "Continue tries again.",
   noResult: "Redo it with a note that says what you want back.",
   folderMissing: "Nothing can go on without it. End the run and start the work again.",
   prepareFailed: "Read what it printed. If the command is wrong, change it. If not, try again.",

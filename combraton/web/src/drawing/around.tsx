@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { AskedInChat } from "../bars/asked-in-chat.tsx";
 import { GoalLine } from "../bars/goal-line.tsx";
 import { barRoom, topRoom } from "../bars/room.ts";
-import { TroubleNote } from "../errors/trouble-note.tsx";
 import type { Frame } from "../frame/use-frame.ts";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { canGrow } from "../work/grow-chat.ts";
@@ -38,24 +37,12 @@ export interface Shown {
 }
 
 const ofChat = "A chat is a drawing with one step. Add what comes next.";
-const pathName = "self-start rounded-md bg-ground px-1.5 text-xs font-semibold";
 
-// Why a run stands still. Beside another path it says first which one it is.
-function Trouble({ run, work, paths }: Pick<DrawingProps, "work" | "paths"> & { run: RunView }) {
-  if (run.pause === null) return null;
-  return (
-    <>
-      {paths.isBoth ? <p className={pathName}>{drawnPaths[run.path]}</p> : null}
-      <TroubleNote run={run} pause={run.pause} projectId={work.projectId} />
-    </>
-  );
-}
-
-/** What there is to say over the drawing, and over a normal chat what it is for. */
-export function Over(props: DrawingProps & Shown) {
-  const { above, work, run, workflow, values, plainChat, paths } = props;
-  const { runs, isBoth } = paths;
-  const seen = runs && isBoth ? [runs.first, runs.second] : run ? [run] : [];
+/**
+ * What there is to say over the drawing, and over a normal chat what it is for. Why a run stands still
+ * is in the bar and in the panel (`errors/pause-foot.tsx`).
+ */
+export function Over({ above, workflow, values, plainChat }: DrawingProps & Shown) {
   return (
     // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
     <div data-covers className="pointer-events-none! -mx-3 -mt-2.5">
@@ -64,9 +51,7 @@ export function Over(props: DrawingProps & Shown) {
         inner={`flex flex-col gap-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto ${topRoom}`}
       >
         {above}
-        {plainChat === null ? (
-          seen.map((one) => <Trouble key={one.runId} run={one} work={work} paths={paths} />)
-        ) : (
+        {plainChat === null ? null : (
           <GoalLine
             goal={<AskedInChat {...plainChat} />}
             summary={filled(workflow.summary, workflow, values)}

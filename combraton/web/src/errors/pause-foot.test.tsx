@@ -1,5 +1,4 @@
 // oxlint-disable effecttsgo/global-date -- Plain dates with no Effect runtime.
-import { redoSentence } from "@combraton/drawing";
 import type { Pause, RunView, Trouble, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,8 +8,7 @@ import { callsOf } from "../../examples/fake-server.ts";
 import { works } from "../../examples/works.ts";
 import { CallsContext } from "../calls.ts";
 import { HostContext } from "../host.ts";
-import { RedoNote } from "./redo-note.tsx";
-import { TroubleNote } from "./trouble-note.tsx";
+import { PauseFoot } from "./pause-foot.tsx";
 import { couldNotStart, latestReset, nextSentence } from "./trouble-words.ts";
 
 const workOf = (name: string): WorkView => {
@@ -29,19 +27,22 @@ const note = (name: string) =>
   renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
       <CallsContext value={callsOf(name)}>
-        <TroubleNote {...paused(name)} projectId="fernpost" />
+        <PauseFoot {...paused(name)} projectId="fernpost" />
       </CallsContext>
     </HostContext>,
   );
 
-// The words of the buttons in their order, and which one is filled.
+// The words of the buttons in their order, and which one is filled. The first one only folds them.
 const buttons = (page: string) =>
-  [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(.*?)<\/button>/g)].map(
-    ([, look, inside]) => {
+  [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(.*?)<\/button>/g)]
+    .map(([, look, inside]) => {
       const words = (inside ?? "").replace(/<[^>]*>/g, "");
       return look?.includes("bg-primary ") ? `*${words}` : words;
-    },
-  );
+    })
+    .filter((words) => words !== "Hide");
+
+// Beside each of these its row says what it does: go on without the proof, and end the run.
+const rows = ["Go on", "End"];
 
 const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string[]]> = [
   [
@@ -54,13 +55,13 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "stopped-check",
     "youStopped",
     "The check did not finish, so nothing is proved.",
-    ["*Run the check again", "Go on without this proof", "Redo with a note", "End the run"],
+    ["*Run again", ...rows, "Send it back with this note"],
   ],
   [
     "cut-off-check",
     "restarted",
     "The check did not finish, so nothing is proved.",
-    ["*Run the check again", "Go on without this proof", "Redo with a note", "End the run"],
+    ["*Run again", ...rows, "Send it back with this note"],
   ],
   [
     "signed-out",
@@ -89,7 +90,7 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
   [
     "agent-failed",
     "agentFailed",
-    "Open the step to see what went wrong.",
+    "Continue tries again.",
     ["*Continue", "Redo with a note", "End the run"],
   ],
   [
@@ -109,13 +110,19 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "check-not-run",
     "checkFailed",
     "A program that the command needs was not found, so nothing is proved.",
-    ["*Run the check again", "Redo with a note", "Go on without this proof", "End the run"],
+    ["*Run again", ...rows, "Send it back with this note"],
   ],
   [
     "failed",
     "loopLimit",
-    "Your note goes to the agent before this check.",
-    ["*Redo with a note", "Go on without this proof", "End the run"],
+    "The last lines go with it.",
+    ["*Send it back with this note", "Run again", ...rows],
+  ],
+  [
+    "loop-disagrees",
+    "loopLimit",
+    "What the review wants goes with it.",
+    ["*Send it back with this note", "Run again", ...rows],
   ],
 ];
 
@@ -143,7 +150,7 @@ describe("why a run stands still", () => {
     const page = renderToStaticMarkup(
       <HostContext value={fakeHost(() => undefined)}>
         <CallsContext value={callsOf("signed-out")}>
-          <TroubleNote
+          <PauseFoot
             run={{ ...run, workflow: { ...run.workflow, steps } }}
             pause={pause}
             projectId="fernpost"
@@ -167,9 +174,41 @@ describe("why a run stands still", () => {
     expect(nextSentence(pause, facts)).toBe("Press Continue in a few minutes.");
   });
 
-  it("shows what a failed command printed", () => {
+  it("shows what a command printed only where no step shows it", () => {
     expect(note("prepare-failed")).toContain("npm error code ERESOLVE");
-    expect(note("check-not-run")).toContain("npm: command not found");
+    // The panel of the check shows it right above.
+    expect(note("check-not-run")).not.toContain("npm: command not found");
+  });
+
+  it("shows no key that a command or an agent printed", () => {
+    const { run, pause } = paused("prepare-failed");
+    const key = `sk-ant-${"a1B2".repeat(12)}`;
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("prepare-failed")}>
+          <PauseFoot
+            run={run}
+            pause={{ ...pause, text: `It said ${key}`, output: `KEY=${key}` }}
+            projectId="fernpost"
+          />
+        </CallsContext>
+      </HostContext>,
+    );
+    expect(page).not.toContain(key);
+  });
+
+  it("offers no note where no agent is there to get it", () => {
+    const { run, pause } = paused("failed");
+    const check = run.workflow.steps.find(({ id }) => id === pause.stepId)!;
+    const workflow = { ...run.workflow, steps: [{ ...check, after: [] }], loops: [] };
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("failed")}>
+          <PauseFoot run={{ ...run, workflow }} pause={pause} projectId="fernpost" />
+        </CallsContext>
+      </HostContext>,
+    );
+    expect(buttons(page)).toEqual(["Run again", ...rows]);
   });
 
   it("knows a command that the shell could not run, by the code it ended with", () => {
@@ -208,7 +247,7 @@ describe("why a run stands still", () => {
     return renderToStaticMarkup(
       <HostContext value={fakeHost(() => undefined)}>
         <CallsContext value={callsOf("prepare-failed")}>
-          <TroubleNote run={run} pause={pause} projectId="fernpost" />
+          <PauseFoot run={run} pause={pause} projectId="fernpost" />
         </CallsContext>
       </HostContext>,
     );
@@ -255,42 +294,5 @@ describe("why a run stands still", () => {
       "The limit has been reset. Press Continue.",
     );
     expect(at(null, reset)).toBe("Press Continue when the limit is reset.");
-  });
-});
-
-const redo = (stepId: string, why: Trouble) =>
-  redoSentence(workOf("failed").workflow?.steps ?? [], { stepId, why });
-
-describe("what another try does to the files, said before the click", () => {
-  it("warns that they go back, for a step that changes files", () => {
-    expect(redo("build", "agentFailed")).toBe(
-      "The files go back to how they were before this step. What you changed in the run's folder since then goes too.",
-    );
-  });
-
-  it("says that a check, a review and a step that only reads run on the files as they are", () => {
-    for (const stepId of ["tests", "review", "read"]) {
-      const sentence = redo(stepId, "checkFailed");
-      expect(sentence).toContain("on the files as they are");
-      expect(sentence).not.toContain("go back");
-    }
-  });
-
-  it("does not send the note to the agent before a review that did not end", () => {
-    expect(redo("review", "noResult")).toBe("The review runs again with your note.");
-  });
-
-  it("stands where the note is written, and belongs to it for a screen reader", () => {
-    const page = renderToStaticMarkup(
-      <RedoNote
-        effect={redo("build", "agentFailed")}
-        off={false}
-        onRedo={() => undefined}
-        onCancel={() => undefined}
-      />,
-    );
-    const id = /aria-describedby="([^"]+)"/.exec(page)?.[1];
-    expect(page).toContain(`<p id="${id}"`);
-    expect(page.indexOf("The files go back")).toBeLessThan(page.indexOf("Redo the step"));
   });
 });

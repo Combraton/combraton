@@ -7,12 +7,10 @@ import type { ReactNode } from "react";
 import { Bar, barLine, barTitle } from "../bars/bar.tsx";
 import { OtherPath } from "../bars/other-path.tsx";
 import { Spent } from "../bars/run-bar.tsx";
-import type { Frame } from "../frame/use-frame.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useReceipt } from "../receipt/use-receipt.ts";
-import { shownRun } from "../work/reading.ts";
 import { folderSentence, proofWords } from "./run-end-words.ts";
 
 // What the end says: about the folder, about the proof, and what the agents took.
@@ -40,17 +38,14 @@ interface RunEndProps {
   readonly path?: string | undefined;
   /** What was said about the last thing done to the drawing. */
   readonly said: ReactNode;
-  readonly place: WorkPlace;
-  /** What stands beside the drawing. */
-  readonly level: Frame["level"];
+  /** The whole workflow stands beside the drawing, with the result of this run. */
+  readonly isBeside: boolean;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }
 
 /** What a drawing that has reached its end says below, with the result and the receipt in reach. */
-export function RunEnd({ work, run, place, path, said, level, onPlace }: RunEndProps) {
+export function RunEnd({ work, run, path, said, isBeside, onPlace }: RunEndProps) {
   const { openWork } = useHost();
-  // Where the drawing shows two paths, only one of them is in the panel.
-  const isBeside = level === "workflow" && shownRun(work, place.runId)?.runId === run.runId;
   const { value: receipt, problem, again } = useReceipt(run);
   const { runId } = run;
   const sentence = folderSentence(work.runs, run, receipt?.files);
