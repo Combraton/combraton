@@ -30,6 +30,32 @@ export const ChatRound = Schema.Struct({
 });
 export type ChatRound = typeof ChatRound.Type;
 
+/**
+ * The end of what a command printed, at most 200 lines or 64 KB: as a terminal shows it, and without
+ * keys and passwords. A "…" stands for a word that may be half of a key.
+ */
+export const LastLines = Schema.Struct({
+  text: Schema.String,
+  /** Whether there was more before it. */
+  isCut: Schema.Boolean,
+});
+export type LastLines = typeof LastLines.Type;
+
+/** What the command of a check does now. It is never saved, so after a restart it begins anew. */
+export const CheckNow = Schema.Struct({
+  /** `null` when no command works in this step. How the last one ended is in `StepDetails`. */
+  atWork: Schema.NullOr(
+    Schema.Struct({
+      round: Schema.Int,
+      startedAt: Schema.String,
+      /** When it printed something last. `null` when it has printed nothing yet. */
+      printedAt: Schema.NullOr(Schema.String),
+      ...LastLines.fields,
+    }),
+  ),
+});
+export type CheckNow = typeof CheckNow.Type;
+
 /** What a click on a step shows beside its chat: what it was given, and what came out. */
 export const StepDetails = Schema.Struct({
   runId: Schema.String,

@@ -16,7 +16,7 @@ import { OpenWhere, RunFileLines, RunFiles } from "./run-files.ts";
 import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
-import { ChatRound, StepDetails } from "./step-details.ts";
+import { ChatRound, CheckNow, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
 
@@ -51,6 +51,8 @@ const textOrNull = Schema.NullOr(Schema.String);
 export const calls = {
   watchAllWork: watch({}, WorkListUpdate),
   watchWork: watch({ workId: text }, WorkUpdate),
+  /** What the command of a check prints while it works, at most once a second. Only while a page looks. */
+  watchCheck: watch({ runId: text, stepId: text }, CheckNow),
   watchTelegram: watch({}, TelegramView),
 
   createWork: operate(

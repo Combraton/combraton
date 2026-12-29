@@ -143,7 +143,7 @@ const layerAppOn = (data: string, outside: Layer.Layer<Outside>) =>
     Layer.provideMerge(
       layerDrawingRuns.pipe(
         Layer.provide(layerRunEngineInMemory),
-        Layer.provide(layerRunWork),
+        Layer.provideMerge(layerRunWork),
         Layer.provideMerge(layerRunLog),
       ),
     ),

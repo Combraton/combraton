@@ -4,6 +4,7 @@ import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
 import { layer as layerMemory, migrations as memoryMigrations } from "@combraton/memory";
 import {
+  ChecksAtWork,
   DrawingRuns,
   type RunEvent,
   RunFolders,
@@ -110,6 +111,7 @@ export interface TestPlace {
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
   readonly log: Context.Service.Shape<typeof RunLog>;
+  readonly checks: Context.Service.Shape<typeof ChecksAtWork>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** The chats of the app, and those that came only as a text. */
@@ -190,6 +192,7 @@ export const makeTestPlace = Effect.gen(function* () {
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
     log: Context.get(outside, RunLog),
+    checks: Context.get(outside, ChecksAtWork),
     ...madeUp,
     steps,
     whileOpen: (work) =>
