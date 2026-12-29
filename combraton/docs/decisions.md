@@ -223,3 +223,14 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A panel does not go by itself while words in it would be lost.** In a smaller window, or when another window hides it, it stays over the drawing until the words are sent or the person closes it. The other way was to keep the words of each form and to bring them back. That is one more store for every form, and the person would not see where their words went.
 - **"Who changed the drawing" says less where the page does not know.** The server keeps one sentence for the last change, whoever made it, and the last agent that drew. A change by hand after one by an agent, or a change that a step of a run proposed, cannot be told from others. So it says "Changed" there, without a name or a time.
 - **The path that is not on the screen is told as a button.** It says what that path does and leads to it, where its Stop is. Two Stops in one bar would need a name on each, and in a small window a third row.
+
+## 29 December 2026: what a check prints while it runs
+
+A check of ten minutes showed nothing until it ended.
+
+- **It is kept in memory only, and only its end.** When the command ends, its output is saved as before (the last 20,000 letters). After a restart the command begins anew, and so does what is shown.
+- **It is a call of its own, and each page looks once a second.** As a part of the run it would have gone to every open page, with the whole run, at each line. The command never waits for a page, and many pages cost as much as one.
+- **Keys are taken out before the cut, and half words wait.** Output comes in pieces, so a key can arrive in two of them, and nobody can tell from the first half that it is one. So a long word at the end is a "…" until it is over. A password with spaces is held back from its first quote or tag on, because only the end shows that it is one. The price is a "…" or a "[hidden]" now and then in a harmless line. This finds what looks like a key and not every secret.
+- **An ended check has the same kind of lines** (`lastLines`), beside the saved output. That one is still as the command printed it, also with a key in it.
+- **Stop keeps what the person just watched.** A command that somebody stops often hangs, and its last lines say where. So they are saved, with "You stopped this command." on a line below. The step that is done again reads them too. The pause, the receipt and Telegram do not have them.
+- **Telegram never gets what an agent said in full.** At the limit of a loop it had sent up to 800 letters of each side. Now it sends the short line of both cards, and says that the rest is in the app.

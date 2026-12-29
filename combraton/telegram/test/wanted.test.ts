@@ -125,25 +125,6 @@ describe("a command that a phone could show as another one", () => {
 });
 
 describe("a pause", () => {
-  it("shows both sides of a loop that has used its rounds, also when one is very long", () => {
-    const pause: Pause = {
-      stepId: "build",
-      why: "loopLimit",
-      text: "It still wants changes.",
-      output: null,
-      exitCode: null,
-      actions: ["continue", "redo", "end"],
-      sides: [
-        { title: "“Look” asks for this", text: `Add a third bird. ${"Please. ".repeat(900)}` },
-        { title: "“Build” said last", text: "The goal says two." },
-      ],
-    };
-    const text = waitingOf(workWith({ state: "paused", pause }))[0]?.shown.text;
-    expect(text).toContain("It still wants changes.\n\n“Look” asks for this:\nAdd a third bird. ");
-    expect(text).toContain("…\nOpen Combraton to read the rest.\n\n“Build” said last:");
-    expect(text?.endsWith("said last:\nThe goal says two.")).toBe(true);
-  });
-
   const labels = (stepId: string, why: Pause["why"]) => {
     const steps = run.workflow.steps.map((step) =>
       step.id === "build" ? ({ ...step, kind: "review", files: "reads" } as Step) : step,

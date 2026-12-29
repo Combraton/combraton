@@ -35,6 +35,7 @@ import { runAgain, startRun } from "./start-run.ts";
 import { stepDetails } from "./step-details.ts";
 import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
 import { toRunAgain } from "./to-run-again.ts";
+import { watchCheck } from "./watch-check.ts";
 import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
 /** The calls that the app answers itself, because it has the place for the key of the bot. */
@@ -108,6 +109,7 @@ type Needs = Effect.Services<
     | typeof toPullRequest
     | typeof toRunAgain
     | typeof turnMemory
+    | typeof watchCheck
   >
 >;
 
@@ -160,6 +162,7 @@ export const makeHandlers = Effect.gen(function* () {
   return {
     watchAllWork,
     watchWork,
+    watchCheck: flow(watchCheck, here, Stream.unwrap),
     createWork: (input) => toItsEnd(createWork(input)),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: flow(askForChange, toItsEnd),
