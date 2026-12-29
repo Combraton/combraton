@@ -17,6 +17,9 @@ interface OnScreen {
 
 const PageKeysContext = createContext<Set<OnScreen> | null>(null);
 
+/** Set to `true` around a part that lies under a layer of its page: its keys do nothing meanwhile. */
+export const KeysRestContext = createContext(false);
+
 const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 // These go on while they are held down. Everything else happens once.
 const heldKeys: readonly (KeyName | "arrows")[] = ["drawing.zoomIn", "drawing.zoomOut"];
@@ -71,7 +74,8 @@ export function PageKeys({ children }: { readonly children: ReactNode }) {
 /** Says what keys do while this is on the screen. Above a chat, whose message box takes them, nothing. */
 export function usePageKeys(place: KeyPlace, acts: KeyActs): void {
   const onScreen = use(PageKeysContext);
-  const now = useEffectEvent(() => acts);
+  const isResting = use(KeysRestContext);
+  const now = useEffectEvent(() => (isResting ? {} : acts));
   useEffect(() => {
     const one: OnScreen = { place, acts: () => now() };
     onScreen?.add(one);

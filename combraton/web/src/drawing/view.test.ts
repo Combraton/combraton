@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { aroundOf, coveredFor, fitted, freeGround, readable, wholeFitted, zoomed } from "./view.ts";
+import {
+  aroundOf,
+  besideZoom,
+  coveredFor,
+  fitted,
+  freeGround,
+  readable,
+  wholeFitted,
+  zoomed,
+} from "./view.ts";
 
 const drawing = { width: 600, height: 1200 };
 
@@ -65,6 +74,28 @@ describe("a column in the corner", () => {
     );
     const without = { top: 300, bottom: 80, left: 0 };
     expect(coveredFor(drawing, { width: 1200, height: 900 }, without)).toBe(without);
+  });
+});
+
+describe("the zoom buttons at the right of the bottom", () => {
+  const covered = { top: 60, bottom: 100, left: 0 };
+  const zoom = { width: 60, height: 130 };
+  const screen = { width: 624, height: 900 };
+
+  it("take no room from a drawing that does not reach under them", () => {
+    expect(besideZoom({ width: 300, height: 700 }, screen, covered, zoom)).toBe(covered);
+    // It is as wide as the ground, and ends above them.
+    expect(besideZoom({ width: 590, height: 300 }, screen, covered, zoom)).toBe(covered);
+  });
+
+  it("keep their own column beside a drawing that would lie under them", () => {
+    const wide = { width: 560, height: 700 };
+    const kept = besideZoom(wide, screen, covered, zoom);
+    expect(kept.right).toBe(60);
+    const free = freeGround(screen, kept);
+    const { x, scale } = fitted(wide, free, readable, null);
+    const rightEdge = 16 + free.width / 2 + (wide.width - x) * scale;
+    expect(rightEdge).toBeLessThanOrEqual(screen.width - zoom.width);
   });
 });
 

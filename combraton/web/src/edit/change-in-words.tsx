@@ -1,26 +1,40 @@
+// "Change the drawing" in words: the person asks in the Plan, and keeps or takes back over the drawing
+// what the agent made of it.
 import type { CallError, WorkView } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
-import { useState } from "react";
+import { use, useState } from "react";
 
+import { Strip, stripRow } from "../bars/strip.tsx";
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { smallFieldLook } from "../parts/field.tsx";
-import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
+import { KeptUnsaved } from "../parts/kept-unsaved.ts";
+import { useLost } from "../parts/lost.ts";
+import { ProblemNote } from "../parts/problem-note.tsx";
 import { asCallError } from "../problems.ts";
+import { RunPressedContext } from "../work/use-start-run.ts";
 import { bringTogether } from "./bring-together.ts";
-import type { Asked, Drawing, DrawingStore } from "./drawing-store.ts";
+import { whyNotAsk } from "./checks.ts";
+import type { Asked, DrawingStore } from "./drawing-store.ts";
+import { useDrawingEdits } from "./use-drawing-edits.ts";
+
+// What the person typed and did not send, by the work it is for. A look elsewhere loses none of it.
+const typed = new KeptUnsaved<string>();
+
+const isAnswered = (work: WorkView, asked: Asked) =>
+  (work.drawnBy?.startedAt ?? null) !== asked.drawnAt ||
+  work.lastChange !== asked.lastChange ||
+  !Equal.equals(work.workflow, asked.shown);
 
 // What the agent did, and the way back.
 function Answer({
   work,
   store,
   asked,
-  onDone,
 }: {
   readonly work: WorkView;
   readonly store: DrawingStore;
   readonly asked: Asked;
-  readonly onDone: () => void;
 }) {
   const changed = !Equal.equals(work.workflow, asked.shown);
   // The drawing as it came. Going back takes out what the agent did, and nothing that came later.
@@ -33,55 +47,79 @@ function Answer({
         say: "Back to the drawing from before you asked.",
       });
     }
-    onDone();
+    store.forget();
   };
   return (
-    <div
-      role="status"
-      className="flex basis-full flex-wrap items-center gap-2 rounded-md bg-muted/60 px-2 py-1.5"
-    >
-      <p className="min-w-0 flex-1 basis-60 font-semibold wrap-anywhere">{work.lastChange}</p>
-      <Button size="small" look="main" onClick={onDone}>
-        {changed ? "Keep it" : "OK"}
-      </Button>
-      {changed ? (
-        <Button size="small" onClick={goBack}>
-          Go back
+    <Strip>
+      <div role="status" className={stripRow}>
+        <p className="min-w-0 flex-1 basis-60 font-semibold wrap-anywhere">{work.lastChange}</p>
+        <Button size="small" look="main" onClick={() => store.forget()}>
+          {changed ? "Keep it" : "OK"}
         </Button>
-      ) : null}
-    </div>
+        {changed ? (
+          <Button size="small" onClick={goBack}>
+            Go back
+          </Button>
+        ) : null}
+      </div>
+    </Strip>
   );
 }
 
-interface AskProps {
-  readonly workId: string;
-  readonly held: string | null;
-  readonly onAsk: () => void;
-  readonly onFailed: (problem: CallError) => void;
+/** Over the drawing, once an agent has changed it as asked: what it did, and the way back. */
+export function ChangeAnswered({ work }: { readonly work: WorkView }) {
+  const { asked, store } = useDrawingEdits(work);
+  if (asked === null || !isAnswered(work, asked)) return null;
+  return <Answer {...{ work, store, asked }} />;
 }
 
-// The one field, and why nothing can be sent now.
-function Ask({ workId, held, onAsk, onFailed }: AskProps) {
+// Asks the agent of the server, and keeps the drawing of before for the way back.
+function useAsk(work: WorkView, held: string | null, words: string, onSent: () => void) {
   const { askForChange } = useCalls();
-  // Once the server has said yes, it stays off: the drawing now belongs to the agent.
-  const [isOff, setIsOff] = useState(false);
-  const [words, setWords] = useState("");
-  useWarnBeforeClose(words.trim() !== "", "Your words in “Change the drawing”");
+  const { drawing, store } = useDrawingEdits(work);
+  const { presses, giveUp } = use(RunPressedContext);
+  const [refused, setRefused] = useState<{ problem: CallError; presses: number } | null>(null);
   const ask = async () => {
-    if (held !== null || words.trim() === "") return;
-    onAsk();
-    setIsOff(true);
+    const { workId, workflow, lastChange } = work;
+    if (held !== null || words.trim() === "" || !workflow || !drawing) return;
+    setRefused(null);
+    giveUp();
+    const drawnAt = work.drawnBy?.startedAt ?? null;
+    store.ask({ before: drawing, shown: workflow, lastChange, drawnAt });
     try {
       await askForChange({ workId, words: words.trim() });
-      setWords("");
+      onSent();
     } catch (error) {
-      setIsOff(false);
-      onFailed(asCallError(error));
+      store.forget();
+      setRefused({ problem: asCallError(error), presses });
     }
   };
+  // Another press on Run since then has an answer of its own.
+  return { ask, problem: refused?.presses === presses ? refused.problem : null };
+}
+
+// The field can stand at the lower edge of the Plan, and a refusal under it would not be seen.
+const intoSight = (note: HTMLElement | null) => note?.scrollIntoView({ block: "nearest" });
+
+/** The field, and why nothing can be sent now. While an agent is asked it is off. */
+export function ChangeInWords({ work }: { readonly work: WorkView }) {
+  const edits = useDrawingEdits(work);
+  const { workId } = work;
+  const [words, setWords] = useState(() => typed.get(workId) ?? "");
+  const { asked, drawing } = edits;
+  const answer = "Say over the drawing first whether you keep the last change.";
+  const waits = asked !== null && isAnswered(work, asked) ? answer : null;
+  const lost = useLost() === null ? null : "It can be sent when this page is connected again.";
+  const held = drawing === null ? null : (lost ?? waits ?? whyNotAsk(edits, drawing));
+  const type = (next: string) => {
+    setWords(next);
+    if (next.trim() === "") typed.delete(workId);
+    else typed.set(workId, next, "Your words in “Change the drawing”");
+  };
+  const { ask, problem } = useAsk(work, held, words, () => type(""));
   return (
     <form
-      className="flex min-w-[min(12.5rem,100%)] flex-[0_1_17rem] flex-col gap-1.5 @max-xl:flex-1 @max-xl:basis-full"
+      className="flex flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         void ask();
@@ -90,63 +128,25 @@ function Ask({ workId, held, onAsk, onFailed }: AskProps) {
       <div className="flex gap-1.5">
         <input
           aria-label="What should be different?"
-          aria-description="For example: let Codex review it too"
-          placeholder="Change the drawing"
+          placeholder="For example: let Codex review it too"
           value={words}
-          onChange={(event) => setWords(event.target.value)}
+          onChange={(event) => type(event.target.value)}
           className={smallFieldLook}
         />
-        <Button type="submit" size="small" disabled={held !== null || words.trim() === "" || isOff}>
+        <Button
+          type="submit"
+          size="small"
+          disabled={held !== null || words.trim() === "" || asked !== null}
+        >
           Send
         </Button>
       </div>
       {held !== null && words.trim() !== "" ? <p className="text-xs">{held}</p> : null}
+      {problem === null ? null : (
+        <div ref={intoSight}>
+          <ProblemNote problem={problem} />
+        </div>
+      )}
     </form>
   );
-}
-
-/** "Change the drawing": an agent draws it anew, and the person keeps it or goes back. */
-export function ChangeInWords({
-  work,
-  drawing,
-  store,
-  held,
-  onProblem,
-}: {
-  readonly work: WorkView;
-  readonly drawing: Drawing;
-  readonly store: DrawingStore;
-  /** Why the agent cannot be asked now: it must get the drawing that the page shows. */
-  readonly held: string | null;
-  /** Shows why asking did not work, or clears it. The page has one place for its problems. */
-  readonly onProblem: (problem: CallError | null) => void;
-}) {
-  const [asked, setAsked] = useState(store.asked);
-  const answered =
-    asked &&
-    ((work.drawnBy?.startedAt ?? null) !== asked.drawnAt ||
-      work.lastChange !== asked.lastChange ||
-      !Equal.equals(work.workflow, asked.shown));
-  const done = () => {
-    store.forget();
-    setAsked(null);
-  };
-  const remember = () => {
-    const { workflow, lastChange } = work;
-    if (!workflow) return;
-    const drawnAt = work.drawnBy?.startedAt ?? null;
-    const before = { before: drawing, shown: workflow, lastChange, drawnAt };
-    store.ask(before);
-    setAsked(before);
-  };
-  if (asked && answered) return <Answer work={work} store={store} asked={asked} onDone={done} />;
-  const failed = (problem: CallError) => {
-    done();
-    onProblem(problem);
-  };
-  const ask = () => {
-    onProblem(null);
-    remember();
-  };
-  return <Ask workId={work.workId} held={held} onAsk={ask} onFailed={failed} />;
 }

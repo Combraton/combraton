@@ -1,25 +1,28 @@
-import type { CallError, WorkView } from "@combraton/drawing/views";
+import type { WorkView } from "@combraton/drawing/views";
 
-import type { WorkPlace } from "../host.ts";
+import { Strip } from "../bars/strip.tsx";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { DrawingNow } from "../start/drawing-now.tsx";
-import { DraftBar } from "./draft-bar.tsx";
+import { ChangeAnswered } from "./change-in-words.tsx";
 import { DrawAgain } from "./draw-again.tsx";
+import { Notices } from "./notices.tsx";
+import { useDrawingEdits } from "./use-drawing-edits.ts";
 
-/** Over a drawing that has not run yet: who is drawing it, or how to change it. */
+/**
+ * Over a drawing that has not run yet, only what cannot wait: who is drawing it, what an agent made of
+ * it, and what to decide so that it is saved. Everything else about it stands in the Plan.
+ */
 export function EditBar({
   work,
-  place,
-  onPlace,
-  onProblem,
+  isStepOpen = false,
 }: {
   readonly work: WorkView;
-  /** `stepId` is the step that is open in the `StepEditor`. */
-  readonly place: WorkPlace;
-  readonly onPlace: (place: Partial<WorkPlace>) => void;
-  /** Shows why the agent could not be asked for a change, or clears it as it is asked. */
-  readonly onProblem: (problem: CallError | null) => void;
+  /** The panel of a step says itself what to decide about saving. */
+  readonly isStepOpen?: boolean;
 }) {
+  const edits = useDrawingEdits(work);
+  const { both, failed, news, loopGone } = edits;
+  const hasNotice = both.length > 0 || failed !== null || news !== null || loopGone !== null;
   const bar =
     work.state === "drawing" ? (
       // A new drawing begins with its own clock and its own Stop.
@@ -27,11 +30,24 @@ export function EditBar({
     ) : work.state === "couldNotDraw" ? (
       <DrawAgain work={work} />
     ) : work.workflow ? (
-      <DraftBar key={work.workId} openId={place.stepId} {...{ work, onPlace, onProblem }} />
+      <>
+        <ChangeAnswered work={work} />
+        {hasNotice && !isStepOpen ? (
+          <Strip edge="waiting">
+            <div className="py-1.5">
+              <Notices edits={edits} />
+            </div>
+          </Strip>
+        ) : null}
+      </>
     ) : null;
   return (
     bar && (
-      <div ref={keepKeyboard} tabIndex={-1} className="outline-none">
+      <div
+        ref={keepKeyboard}
+        tabIndex={-1}
+        className="flex flex-col gap-1.5 outline-none empty:hidden"
+      >
         {bar}
       </div>
     )

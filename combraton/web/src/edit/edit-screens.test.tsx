@@ -11,6 +11,7 @@ import { CallsContext } from "../calls.ts";
 import { Drawing } from "../drawing/drawing.tsx";
 import { useShownPaths } from "../drawing/use-shown-paths.ts";
 import { HostContext } from "../host.ts";
+import { PlanTab } from "../plan/plan-tab.tsx";
 import { plainDrawing } from "../work/reading.ts";
 import { EditBar } from "./edit-bar.tsx";
 import { StepEditor } from "./step-editor.tsx";
@@ -27,15 +28,14 @@ function html(name: string, screen: (work: WorkView) => ReactNode): string {
   );
 }
 
-const bar = (name: string) =>
-  html(name, (work) => (
-    <EditBar work={work} place={plainDrawing} onPlace={none} onProblem={none} />
-  ));
+const bar = (name: string) => html(name, (work) => <EditBar work={work} />);
+const plan = (name: string) =>
+  html(name, (work) => <PlanTab work={work} run={null} onPlace={none} />);
 const panel = (name: string, stepId: string) =>
   html(name, (work) => <StepEditor work={work} stepId={stepId} onPlace={none} onClose={none} />);
 // The drawing without the page around it.
 const DrawingAlone = (props: Omit<ComponentProps<typeof Drawing>, "paths">) => (
-  <Drawing {...props} paths={useShownPaths(props)} />
+  <Drawing {...props} paths={useShownPaths({ ...props, isMeasured: true })} />
 );
 const drawing = (name: string) =>
   html(name, (work) => (
@@ -52,38 +52,45 @@ const drawing = (name: string) =>
   ));
 const count = (text: string, part: string) => text.split(part).length - 1;
 
-describe("over a drawing that has not run", () => {
+describe("the Plan of a drawing that has not run", () => {
   it("lists what must be fixed, with Fix it only where there is a safe way", () => {
-    const page = bar("edit-broken");
-    expect(page).toContain("3 things");
+    const page = plan("edit-broken");
+    expect(page).toMatch(/3 of \d+ rules are broken/);
     expect(count(page, ">Fix it<")).toBe(2);
     expect(count(page, ">Open the step<")).toBe(3);
   });
 
-  it("shows what only the server can find, on top and in the step", () => {
+  it("shows what only the server can find, in the list and in the step", () => {
     const told = "Worth a look: “Review the change” has the model";
-    expect(bar("edit-model")).toContain(told);
-    expect(bar("edit-model")).not.toContain("to fix before it can run");
+    expect(plan("edit-model")).toContain(told);
+    expect(plan("edit-model")).not.toContain("broken");
     expect(panel("edit-model", "review")).toContain("has the model");
     expect(panel("edit-model", "review")).toContain(">Fix it<");
     expect(panel("edit-model", "build")).not.toContain("has the model");
   });
 
-  it("asks for the answers, and shows every command whole", () => {
-    const page = bar("edit-blanks");
-    expect(page).toContain("2 things to fix before it can run.");
+  it("asks for the answers", () => {
+    const page = plan("edit-blanks");
+    expect(page).toContain("2 answers are missing");
     expect(count(page, "This still needs your answer.")).toBe(2);
     expect(count(page, ">Open the step<")).toBe(2);
     // Nothing is wrong with the drawing itself.
     expect(page).not.toContain("broken");
-    expect(page).toContain("[Which command proves that it works?]</code>");
   });
 
-  // Which of them a card shows to the end only the browser knows: the list leaves those out there.
-  it("shows every command whole before the screen is measured", () => {
-    const page = bar("edit-commands");
-    expect(page).toContain("npm run lint\ncp -R reports ../somewhere-else</code>");
-    expect(page).toContain(">npm test</code>");
+  it("names every command, and marks none that is still cut as one that can be read", () => {
+    const page = plan("edit-commands");
+    expect(page).toContain("2 commands that run on your computer");
+    expect(page).toContain("npm run lint\ncp -R reports ../somewhere-else");
+    expect(page).toContain(">npm test<");
+    expect(page).not.toContain("data-command=");
+  });
+});
+
+describe("over a drawing that has not run", () => {
+  it("says nothing while there is nothing to decide", () => {
+    expect(bar("edit")).not.toContain("<p");
+    expect(bar("edit-broken")).not.toContain("<p");
   });
 
   it("says who draws and for how long, with its chat and Stop", () => {

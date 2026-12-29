@@ -21,7 +21,7 @@ journey(
   async ({ page, folder }) => {
     await letAgentDraw(page);
     await card(page, "Add the bird.").click();
-    const step = page.getByRole("complementary");
+    const step = page.getByRole("complementary", { name: "Add the bird" });
     await expect(step).toBeVisible();
     await runFirst(page);
     await expect(step).toBeHidden();
@@ -41,6 +41,8 @@ journey(
     await expect(page.getByRole("heading", { name: "Receipt", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
+    // Beside the whole workflow there is no room for this list.
+    await press(page, "Hide this panel");
     await see(changed(page), "1 test passed");
     await see(changed(page), "1 of 1 tests failed");
     await changed(page)

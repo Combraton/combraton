@@ -1,14 +1,21 @@
+import type { ReactNode } from "react";
+
 import { useHost, type WorkPlace } from "../host.ts";
 import { usePageKeys } from "../keys/page-keys.tsx";
 import { Button, ViewSwitch } from "../parts/index.ts";
 import { nameWidth, WholeName } from "../parts/whole-name.tsx";
 import { PageLinks } from "./page-links.tsx";
 import { ProjectLink } from "./project-link.tsx";
-import { chatToShow, isOnlyPlan, shownRun } from "./reading.ts";
+import { isWorkflowPage, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
+interface HeaderProps extends WorkScreenProps {
+  /** In a small window the links are behind "More", with this `note` of the app. */
+  readonly folded: { readonly note: ReactNode } | null;
+}
+
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
-export function WorkHeader(props: WorkScreenProps) {
+export function WorkHeader(props: HeaderProps) {
   const { work, place, onPlace } = props;
   const { PageHeader } = useHost();
   const page = pageName(props);
@@ -51,20 +58,20 @@ export function WorkHeader(props: WorkScreenProps) {
 
 const between = "mx-2.25 text-line-strong";
 
-// A chat without a project has no page to lead to.
+// Only where the name of the work keeps its room. A chat without a project has no page to lead to.
 function Project({ work, plainChat }: Pick<WorkScreenProps, "work" | "plainChat">) {
   const { projectName } = useHost();
   const { projectId } = work;
   return (
     <>
       {plainChat?.inProject === false ? (
-        <span className="shrink-0 text-muted-foreground max-lg:hidden">
+        <span className="shrink-0 text-muted-foreground @max-3xl:hidden">
           {projectName(projectId)}
         </span>
       ) : (
-        <ProjectLink projectId={projectId} className="max-w-64 shrink-0 max-lg:hidden" />
+        <ProjectLink projectId={projectId} className="max-w-64 shrink-0 @max-3xl:hidden" />
       )}
-      <span aria-hidden className={`${between} max-lg:hidden`}>
+      <span aria-hidden className={`${between} @max-3xl:hidden`}>
         /
       </span>
     </>
@@ -77,16 +84,16 @@ function pageName({ work, place }: Pick<WorkScreenProps, "work" | "place">): str
   return place.page === "receipt" && shownRun(work, place.runId) !== null ? "Receipt" : null;
 }
 
-// The switch between the chat and the drawing. Before the first run the chat says what comes first.
-function Views({ work, place, onPlace }: WorkScreenProps) {
+// The switch between the drawing and the whole workflow without it. It never leads to the chat of one
+// step: only a normal chat has a chat of its own here.
+function Views({ work, place, onPlace, plainChat }: WorkScreenProps) {
   const { openChat } = useHost();
-  const chatId = chatToShow(work, place);
-  const onlyPlan = isOnlyPlan(work, place);
-  const isChat = onlyPlan && place.page === "steps";
+  const { runId } = place;
+  const isChat = isWorkflowPage(work, place);
   const go = (view: "chat" | "drawing") => {
-    if (view === "drawing") onPlace({ runId: place.runId });
-    else if (chatId !== null) openChat(chatId);
-    else if (onlyPlan) onPlace({ page: "steps" });
+    if (view === "drawing") onPlace({ runId });
+    else if (plainChat !== null) openChat(plainChat.chatId);
+    else onPlace({ page: "workflow", runId });
   };
   usePageKeys("workflowPageOpen", {
     "navigation.chatOrDrawing": () => go(isChat ? "drawing" : "chat"),
@@ -94,16 +101,15 @@ function Views({ work, place, onPlace }: WorkScreenProps) {
   return (
     <ViewSwitch
       view={isChat ? "chat" : "drawing"}
-      noChat={chatId === null && !onlyPlan ? "No agent has a chat here yet." : undefined}
       onChange={go}
       onAgain={isChat ? undefined : () => go("drawing")}
     />
   );
 }
 
-type LinkProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat">;
+type LinkProps = Pick<HeaderProps, "work" | "place" | "onPlace" | "plainChat" | "folded">;
 
-function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
+function WorkLinks({ work, place, onPlace, plainChat, folded }: LinkProps) {
   const { runId } = place;
   // The receipt and the comparison have only what every page has. Their way back is the name before.
   const isBehind = pageName({ work, place }) !== null;
@@ -122,6 +128,7 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
       projectId={plainChat?.inProject === false ? null : work.projectId}
       needsYou={place.page === "needsYou"}
       onNeedsYou={() => goTo("needsYou")}
+      folded={folded}
     >
       {isBehind ? null : (
         <>

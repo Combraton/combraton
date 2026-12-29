@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import type { Screen } from "../../../test/render";
+import { sheet } from "../liveExample";
 import { isHeldBack } from "../unsavedPlaces";
 import { logPage } from "./fixtures/logPage";
 
@@ -161,11 +162,10 @@ it("goes to what went wrong last, also when a filter hides it", async () => {
 it("gives the keyboard to the card of a step when its panel closes", async () => {
   await using screen = await logPage("done").show(steps);
   await button(screen, "Notification tests. Show it in the drawing").last().click();
-  const panel = screen.getByRole("complementary");
-  await expect.element(panel).toBeVisible();
-  (panel.getByRole("button").first().element() as HTMLElement).focus();
+  await expect.element(sheet).toBeVisible();
+  (sheet.getByRole("button").first().element() as HTMLElement).focus();
   await userEvent.keyboard("{Escape}");
-  await expect.element(panel).not.toBeInTheDocument();
+  await expect.element(sheet).not.toBeInTheDocument();
   await expect
     .poll(() => document.activeElement?.closest("[data-step]")?.textContent)
     .toContain("Notification tests");

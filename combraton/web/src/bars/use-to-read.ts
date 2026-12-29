@@ -1,0 +1,206 @@
+// Which commands of a draft are still to be read, and the ways to them.
+import type { WorkView } from "@combraton/drawing/views";
+import { type RefObject, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+
+import type { ShowCard } from "../drawing/show-card.ts";
+import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { isWholeOnCard } from "../parts/command-list.tsx";
+import { counted } from "../receipt/words.ts";
+import { bringIntoSight, isReadable, sightOf } from "./clear-sight.ts";
+import {
+  type Command,
+  commandsOf,
+  isBeingRead,
+  lookAt,
+  nextSpot,
+  outOfSight,
+  type Seen,
+  unreadOf,
+  withSight,
+} from "./read-commands.ts";
+import { useLooks } from "./use-looks.ts";
+
+/** What is left to read, for everything around a drawing. */
+export interface ToRead {
+  /** How many the person has to be led to. What is in clear sight now is not among them. */
+  readonly count: number;
+  /** Every command was in clear sight long enough, so the next press on Run starts. */
+  readonly isRead: boolean;
+  /** Leads to the first one: to its first line, and then to its last. */
+  readonly show: () => void;
+  /** Says whether all are read. If not, it opens the others in the Plan and leads to the first one. */
+  readonly askFirst: () => boolean;
+  /** What the bar says after Run was pressed too early, or `null`. */
+  readonly asked: string | null;
+  /** The steps whose command is opened in the Plan. The others stand there on one line that is cut. */
+  readonly opened: ReadonlySet<string>;
+  readonly onOpened: (stepIds: readonly string[], isOpen: boolean) => void;
+}
+
+// Where a command can be read now, if it stands there as it will run. A moment after a change the page
+// may still show the old one, and nothing can be read while a panel lies over it.
+const readableAt = (place: HTMLElement | null, { text }: Command) =>
+  place?.textContent === text && place.closest("[inert]") === null ? place : null;
+
+const inPlan = (page: Element, command: Command) =>
+  readableAt(page.querySelector(`[data-command="${CSS.escape(command.stepId)}"] code`), command);
+
+// In the list, or else on its card where that shows it whole.
+function placeOf(page: Element, command: Command): HTMLElement | null {
+  const { stepId, text } = command;
+  const listed = page.querySelector(`[data-command="${CSS.escape(stepId)}"] code`);
+  if (listed !== null || !isWholeOnCard(stepId, text)) return inPlan(page, command);
+  return readableAt(page.querySelector(`[data-command-line="${CSS.escape(stepId)}"]`), command);
+}
+
+const none: readonly Command[] = [];
+
+/** The draft whose commands are to be read. */
+export interface OfDraft {
+  readonly work: WorkView;
+  /** Nothing has run, and Run will start what is drawn. */
+  readonly isDraft: boolean;
+  /** Opens the Plan, where every command can be read whole. */
+  readonly onPlan: () => void;
+}
+
+// Which commands of the Plan are open, as long as the work is on the page.
+function useOpened() {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const onOpened: ToRead["onOpened"] = (stepIds, isOpen) =>
+    setOpened(
+      (now) =>
+        new Set([...now].filter((one) => !stepIds.includes(one)).concat(isOpen ? stepIds : [])),
+    );
+  return { opened, onOpened };
+}
+
+// Brings the next part of a command that was not read yet into sight, with the keyboard there.
+function goTo(
+  place: HTMLElement,
+  element: Element,
+  showCard: ShowCard | null,
+  command: Command,
+  seen: Seen,
+) {
+  // The drawing has its new size before anything is measured.
+  if (!isReadable(place)) flushSync(() => showCard?.(command.stepId));
+  bringIntoSight(place, element, nextSpot(command, seen));
+  // On a card its button has the keyboard.
+  const card = place.closest("[data-step]")?.querySelector("button");
+  (card ?? place).focus({ preventScroll: true });
+}
+
+// What of these commands is in clear sight now. In another tab nobody reads.
+function sightsOf(element: Element, commands: readonly Command[]) {
+  const found = document.hidden
+    ? []
+    : commands.flatMap((command) => {
+        const place = placeOf(element, command);
+        return place ? [{ command, sight: sightOf(place, element) }] : [];
+      });
+  return {
+    at: performance.now(),
+    sight: found.map(({ command, sight }) => [command, sight.lines] as const),
+    isCovered: found.some(({ sight }) => sight.isCovered),
+    isTooLow: found.some(({ sight }) => sight.isTooLow),
+  };
+}
+
+type Places = readonly [page: RefObject<HTMLElement | null>, showCard: RefObject<ShowCard | null>];
+
+// What was read of the draft so far. `look` counts what is in sight at this moment too.
+function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
+  const { drawing } = useDrawingEdits(work);
+  const [seen, setSeen] = useState<Seen>(new Map());
+  // Two looks can come before the page is drawn again, and the second goes on from the first.
+  const last = useRef({ seen, clock: { time: 0, lookedAt: 0 } });
+  // The steps that the bar speaks of: only after a look, so that nothing comes up for a moment.
+  const [named, setNamed] = useState("");
+  const [isTooLow, setTooLow] = useState(false);
+  // What the person asked for, and what is not on the page yet.
+  const wanted = useRef<Command | null>(null);
+  const canRun = isDraft && work.state === "draft" && drawing !== null;
+  const commands = canRun ? commandsOf(drawing.workflow, drawing.values) : none;
+  const unread = unreadOf(commands, seen);
+  const look = (element: Element) => {
+    const { current: asked } = wanted;
+    const { seen: before, clock } = last.current;
+    const asksFor = asked && inPlan(element, asked);
+    if (asked && asksFor) {
+      wanted.current = null;
+      goTo(asksFor, element, showCard.current, asked, before);
+    }
+    const found = sightsOf(element, unreadOf(commands, before));
+    const next = lookAt(clock, found.at);
+    const now = withSight(before, found.sight, next.time);
+    last.current = { seen: now, clock: next };
+    setSeen(now);
+    setTooLow(found.isTooLow);
+    // What is in sight right now needs no way to it, only time. Nor does what something lies over.
+    if (!document.hidden && !found.isCovered) {
+      setNamed(JSON.stringify(outOfSight(commands, now).map(({ stepId }) => stepId)));
+    }
+    return { now, isCovered: found.isCovered };
+  };
+  useLooks(page, unread.length > 0, (element) => {
+    const { now, isCovered } = look(element);
+    return isCovered || isBeingRead(now);
+  });
+  const steps = new Set<string>(named === "" ? [] : JSON.parse(named));
+  const count = unread.filter(({ stepId }) => steps.has(stepId)).length;
+  const want = (command: Command) => {
+    wanted.current = command;
+  };
+  return { commands, count, isRead: unread.length === 0, isTooLow, look, want };
+}
+
+const askedWords = (count: number, isTooLow: boolean) =>
+  isTooLow
+    ? "This window is too small to read the commands that will run. Make it larger, or its letters smaller. Then press Run again."
+    : `Read ${count === 1 ? "this command" : `these ${counted(count, "command")}`} first. Then press Run again.`;
+
+/** The commands that are to be read, and the ways to them. */
+export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]): ToRead {
+  const { onPlan } = given;
+  const { commands, count, isRead, isTooLow, look, want } = useSeen(given, [page, showCard]);
+  const { opened, onOpened } = useOpened();
+  // Said until the drawing has other commands.
+  const [said, setSaid] = useState<{ count: number; of: string } | null>(null);
+  const of = JSON.stringify(commands);
+  // Leads to the first one of those that `which` leaves, and opens `all` or only that one where it is
+  // not open.
+  const lead = (which: typeof unreadOf, find: typeof placeOf, all: boolean): number => {
+    const element = page.current;
+    if (!element) return commands.length;
+    const { now } = look(element);
+    const left = which(commands, now);
+    const [first] = left;
+    if (!first) return 0;
+    const place = find(element, first);
+    if (all || !place) onOpened(all ? left.map(({ stepId }) => stepId) : [first.stepId], true);
+    if (place) goTo(place, element, showCard.current, first, now);
+    else {
+      want(first);
+      onPlan();
+    }
+    return left.length;
+  };
+  const askFirst = () => {
+    // Only what was read before this press counts, also where a card shows it whole.
+    const left = lead(unreadOf, inPlan, true);
+    setSaid(left === 0 ? null : { count: left, of });
+    return left === 0;
+  };
+  const show = () => void lead(outOfSight, placeOf, false);
+  return {
+    count,
+    isRead,
+    show,
+    askFirst,
+    asked: said?.of === of ? askedWords(said.count, isTooLow && !isRead) : null,
+    opened,
+    onOpened,
+  };
+}

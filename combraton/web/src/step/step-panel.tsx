@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { type ChatProblem, ProjectContext, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
 import { PathWord } from "../drawing/path-word.tsx";
+import { stepPlace } from "../frame/head-words.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
@@ -26,7 +27,7 @@ import {
 } from "./agent-body.tsx";
 import { Permissions } from "./allowed.tsx";
 import { CheckBody } from "./check-body.tsx";
-import { notStartedWords } from "./facts.tsx";
+import { NotStarted } from "./facts.tsx";
 import { Failure } from "./failure.tsx";
 import { Given } from "./given.tsx";
 import { RunChanges } from "./run-changes.tsx";
@@ -248,6 +249,7 @@ export function StepPanel(props: PanelProps) {
   const from = work.startedFromChat;
   const chatId = view?.chatId ?? (from?.stepId === stepId ? from.chatId : null);
   const who = agentOf(step, plainChat);
+  const place = workflow && plainChat === null ? stepPlace(workflow, stepId) : null;
   const of = run && view ? { work, run, view, step, who, isBoth } : null;
   const agent = plainChat?.agent ?? (step && "agent" in step ? step.agent : null);
   const full =
@@ -264,9 +266,11 @@ export function StepPanel(props: PanelProps) {
         <>
           <PathWord work={work} run={run} stepId={stepId} />
           {of ? (
-            <StepAbout {...of} />
+            <StepAbout {...of} place={place} />
+          ) : chatId !== null ? (
+            <p>Done in your chat</p>
           ) : step ? (
-            <p>{chatId === null ? notStartedWords(step) : "Done in your chat"}</p>
+            <NotStarted {...{ step, place }} />
           ) : null}
         </>
       }

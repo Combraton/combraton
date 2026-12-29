@@ -66,7 +66,7 @@ export function SidebarKeeper({ windowWidth }: { readonly windowWidth: number })
   const panel = useWanted(({ panels }) => [...panels.values()].at(-1));
   const toSearch = useWanted((wanted) => wanted.toSearch);
   const box = useRef<HTMLSpanElement>(null);
-  // "folded": we did it. "theirs": the person opened it beside the panel.
+  // "folded": we did it. "theirs": the person opened it beside a panel, until they close it.
   const state = useRef<{ now: "free" | "folded" | "theirs"; wasOpen: boolean }>({
     now: "free",
     wasOpen: open,
@@ -74,8 +74,10 @@ export function SidebarKeeper({ windowWidth }: { readonly windowWidth: number })
   const keep = useEffectEvent((isOpen: boolean, isTooTight: boolean, hasPanel: boolean) => {
     const { now, wasOpen } = state.current;
     if (now === "folded" && isOpen && !wasOpen) state.current.now = "theirs";
+    // Theirs stays theirs on the next drawing too, where another panel takes the place of this one.
+    if (now === "theirs" && !isOpen) state.current.now = "free";
     state.current.wasOpen = isOpen;
-    if (!hasPanel) state.current.now = "free";
+    if (!hasPanel && state.current.now === "folded") state.current.now = "free";
     if (now === "folded" && !isOpen && !isTooTight) {
       state.current = { now: "free", wasOpen: true };
       setOpen(true, false);

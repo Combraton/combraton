@@ -13,6 +13,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
 import { nameTip } from "./NameTip";
+import { pressRun } from "./pressRun";
 
 const command = [
   "node -e '",
@@ -108,7 +109,8 @@ describe("the panel of a step", () => {
     expect(inside(allow.element())).toBe(true);
     if (status) status.scrollTop = 0;
     expect(inside(allow.element())).toBe(false);
-    (panel.getByRole("button", { name: "Close" }).element() as HTMLElement).focus();
+    // The way back stands first, and then the full chat of the step.
+    (panel.getByRole("button", { name: "Open full chat" }).element() as HTMLElement).focus();
     await userEvent.tab();
     await expect.element(allow).toHaveFocus();
     expect(inside(allow.element())).toBe(true);
@@ -261,7 +263,7 @@ describe("what was typed or changed", () => {
   it("keeps the setup question open when marked text is let go beside it", async () => {
     const live = liveExample("draft");
     await using screen = await live.show();
-    await screen.getByRole("button", { name: "Run", exact: true }).click();
+    await pressRun();
     const input = screen.getByRole("textbox", { name: "Command that makes a new copy ready" });
     await expect.element(input).toBeVisible();
     const dialog = find("dialog")();

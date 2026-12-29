@@ -5,14 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { runAt, step } from "../../examples/story.ts";
 import { works } from "../../examples/works.ts";
-import {
-  countsOf,
-  drawnBy,
-  firstLine,
-  removedStep,
-  spentWords,
-  stillWorking,
-} from "./run-words.ts";
+import { countsOf, firstLine, removedStep, spentWords, stillWorking } from "./run-words.ts";
 
 function example(name: string): WorkView {
   const work = works.get(name);
@@ -53,27 +46,6 @@ describe("what a draft holds", () => {
 
   it("leaves out the chat that is done already", () => {
     expect(countsOf(workflow, "read")).toBe("4 agents, 1 check, stops 1 time for you");
-  });
-});
-
-describe("who made the drawing", () => {
-  const by = (change: Partial<WorkView>) => drawnBy({ ...example("draft"), ...change });
-
-  it("names the one that really did", () => {
-    expect(by({ origin: { kind: "agent", agent: "codex" } })).toBe("Drawn by Codex.");
-    expect(by({ origin: { kind: "person" } })).toBe("Drawn by you.");
-    expect(by({ origin: { kind: "chat", chatId: "c" } })).toBe("Made from your chat.");
-    expect(by({ origin: { kind: "template", templateId: "t", name: "Fix a bug" } })).toBe(
-      "From the template “Fix a bug”.",
-    );
-  });
-
-  it("tells of the first drawing only that the checker sent it back", () => {
-    expect(by({ sentBack: 1 })).toBe("Drawn by Claude Code. The checker sent it back once.");
-    expect(by({ sentBack: 2 })).toBe("Drawn by Claude Code. The checker sent it back twice.");
-    // The number then belongs to a change that came later, or that failed.
-    expect(by({ sentBack: 2, lastChange: "Codex reviews too." })).toBe("Drawn by Claude Code.");
-    expect(by({ sentBack: 1, origin: { kind: "person" } })).toBe("Drawn by you.");
   });
 });
 
@@ -122,6 +94,24 @@ describe("the first line of the bar during a run", () => {
     const both = { ...run, steps: [step("errors", "working"), step("window", "needsYou")] };
     expect(firstLine(both).links).toEqual([{ stepId: "window", words: run.now }]);
     expect(stillWorking(both)).toEqual({ words: "Still working:", links: readers.slice(1) });
+  });
+
+  it("gives each step that asks its own link, in the order in which they asked", () => {
+    const run = runOf("question");
+    const [first] = run.requests;
+    if (!first) throw new Error("Nothing is asked.");
+    const asks = { ...first, requestId: "later", stepId: "read" };
+    const both = {
+      ...run,
+      now: "2 things wait for you.",
+      requests: [first, asks],
+      steps: [step("read", "needsYou"), step("window", "needsYou")],
+    };
+    const window = run.workflow.steps.find(({ id }) => id === "window");
+    expect(firstLine(both)).toEqual({
+      words: "2 things wait for you:",
+      links: [{ stepId: "window", words: `“${window?.name}”` }, readers[0]],
+    });
   });
 
   it("names the step at which the run is paused, because the strip says why", () => {

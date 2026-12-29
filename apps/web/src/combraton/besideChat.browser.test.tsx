@@ -42,8 +42,8 @@ describe("Needs you", () => {
   it.each([
     // Beside the chat while there is room, as beside a drawing.
     { width: 1440, wide: 440, beside: true },
-    { width: 1184, wide: 440, beside: true },
-    { width: 1024, wide: 440, beside: false },
+    { width: 1240, wide: 440, beside: true },
+    { width: 1184, wide: 440, beside: false },
     { width: 360, wide: 360, beside: false },
   ])("is $wide px wide at $width px, beside the chat: $beside", async (at) => {
     await using screen = await wholeApp(addressOf.chat("plain"), { ...given, width: at.width });
@@ -133,7 +133,7 @@ describe("the message box", () => {
 
   it.each([
     { width: 1440, words: true },
-    { width: 1184, words: false },
+    { width: 1240, words: false },
   ])("leaves the model its room beside the list at $width px", async ({ width, words }) => {
     await using screen = await wholeApp(addressOf.chat("plain"), { ...given, width });
     await needsYou(screen).click();

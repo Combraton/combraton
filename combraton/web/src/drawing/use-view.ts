@@ -5,6 +5,7 @@ import type { Covered } from "./stage.tsx";
 import { useDrag, useSize, useWheel } from "./use-ground.ts";
 import {
   aroundOf,
+  besideZoom,
   coveredFor,
   fitted,
   freeGround,
@@ -12,6 +13,7 @@ import {
   type Size,
   type View,
   wholeFitted,
+  zoomColumn,
   zoomed,
 } from "./view.ts";
 
@@ -20,6 +22,8 @@ interface Shown {
   /** `origin` is the middle of its first row. */
   readonly drawing: Size & { readonly origin: Point };
   readonly covered: Covered;
+  /** How large the person has made the text: 2 for twice the usual size. */
+  readonly text: number;
   /** The card to show where the drawing does not fit. */
   readonly follow: Box | null;
   /** What each step asks the person now. A note that they write on its card answers it. */
@@ -29,12 +33,28 @@ interface Shown {
 // "whole" is what the person asked for with Fit, and `null` is how a drawing opens. A view says which
 // point stands in the upper left corner of the ground, from the middle of the first row. So nothing
 // moves when the strip grows, a panel opens, or a card past an edge makes the drawing larger.
-type Chosen = View | "whole" | null;
+type Chosen = (View & { readonly heldAt?: number }) | "whole" | null;
+
+// `heldAt` is how wide the ground was when a card was taken in the hand. The person chose no view
+// then, so in another width the drawing is fitted again, and a panel cuts off none of it.
+const isLetGo = (chosen: Chosen, { width }: Size): boolean =>
+  chosen !== null && chosen !== "whole" && chosen.heldAt !== undefined && chosen.heldAt !== width;
 
 function viewOf(chosen: Chosen, { drawing, follow }: Shown, free: Size): View {
   if (chosen === null) return fitted(drawing, free, readable, follow);
   if (chosen === "whole") return wholeFitted(drawing, free);
   return { ...chosen, x: chosen.x + drawing.origin.x, y: chosen.y + drawing.origin.y };
+}
+
+// The ground that the strip, the bar, the list and the zoom buttons leave. In its middle stands the
+// point of the view until the person chooses one.
+function freeOf({ drawing, covered, text }: Shown, screen: Size) {
+  const zoom = { width: zoomColumn.width * text, height: zoomColumn.height * text };
+  const all = besideZoom(drawing, screen, coveredFor(drawing, screen, covered), zoom);
+  const { left, right = 0, top } = all;
+  const free = freeGround(screen, all);
+  const middle = { x: (left + screen.width - right) / 2, y: top + free.height / 2 };
+  return { free, middle, right };
 }
 
 // The view that has the middle of a box `at` this point of the screen.
@@ -52,13 +72,11 @@ const centred = ({ left, right, top, bottom }: Box, at: Point, scale: number, or
 export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   const { drawing, asked } = shown;
   const screen = useSize(ground);
-  const covered = coveredFor(drawing, screen, shown.covered);
-  const free = freeGround(screen, covered);
-  const { chosen, isWriting, turn, choose, write, scroll, settle } = useChosen(asked);
+  const { free, middle, right } = freeOf(shown, screen);
+  const { isWriting, turn, choose, write, scroll, settle, ...person } = useChosen(asked);
+  const chosen = isLetGo(person.chosen, screen) ? null : person.chosen;
   const view = viewOf(chosen, shown, free);
   const isChosen = chosen !== null && chosen !== "whole";
-  // The middle of the free ground, where the point of the view stands until the person chooses one.
-  const middle = { x: (covered.left + screen.width) / 2, y: covered.top + free.height / 2 };
   const seen = isChosen ? { x: 0, y: 0 } : middle;
   const around = aroundOf(view, drawing, screen, seen);
   const from = { x: around.left - seen.x, y: around.top - seen.y };
@@ -85,6 +103,8 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   return {
     view,
     screen,
+    /** How wide a column at the right belongs to the zoom buttons. */
+    right,
     around,
     zoom,
     fit: () => choose("whole"),
@@ -94,7 +114,7 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     /** As the drawing opens. */
     open: () => choose(null),
     /** Nothing is fitted by itself any more: the person has the drawing under the pointer. */
-    hold: () => (isChosen && !isWriting ? settle() : choose(now())),
+    hold: () => (isChosen && !isWriting ? settle() : choose({ ...now(), heldAt: screen.width })),
     holdStill: (stepId: string) => write(stepId, now()),
     drag: useDrag(ground),
   };

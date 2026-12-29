@@ -28,7 +28,9 @@ export function isClear(box: DOMRect, one: Element): boolean {
       box.left < left - 1 || box.right > right + 1 || box.top < top - 1 || box.bottom > bottom + 1;
     if (isCut && getComputedStyle(up).overflow !== "visible") return false;
   }
-  const over = [...document.querySelectorAll("[data-covers], [data-more], aside")];
+  // A panel lies over the bar of the drawing, or beside it. Only its own parts cover what is in it.
+  const place = one.closest("aside") ?? document;
+  const over = [...place.querySelectorAll("[data-covers], [data-more], aside")];
   return over.every((cover) => cover.contains(one) || !touches(box, coveredBy(cover)));
 }
 

@@ -24,21 +24,21 @@ const largeWidths = async (page: number, letters: string) => {
 
 describe("the panel beside the drawing", () => {
   it("needs more room for both with large letters, and never leaves the page", async () => {
-    expect(await largeWidths(1290, "150%")).toEqual({ panel: 750, drawing: 540 });
-    expect(await largeWidths(1184, "150%")).toEqual({ panel: 750, drawing: 1184 });
-    expect(await largeWidths(1184, "200%")).toEqual({ panel: 1000, drawing: 1184 });
+    expect(await largeWidths(1440, "150%")).toEqual({ panel: 750, drawing: 690 });
+    expect(await largeWidths(1184, "150%")).toEqual({ panel: 780, drawing: 1184 });
+    expect(await largeWidths(1184, "200%")).toEqual({ panel: 1040, drawing: 1184 });
     expect(await largeWidths(800, "200%")).toEqual({ panel: 800, drawing: 800 });
   });
 
   it("leaves the open card in sight wherever the page has room for both", async () => {
     expect(await widths(1144)).toEqual({ panel: 560, drawing: 584 });
     expect(await widths(1143)).toEqual({ panel: 500, drawing: 643 });
-    expect(await widths(860)).toEqual({ panel: 500, drawing: 360 });
+    expect(await widths(960)).toEqual({ panel: 500, drawing: 460 });
   });
 
   it("lies over the drawing on a narrow page, and is all there is on a phone", async () => {
-    expect(await widths(859)).toEqual({ panel: 500, drawing: 859 });
-    expect(await widths(640)).toEqual({ panel: 500, drawing: 640 });
+    expect(await widths(959)).toEqual({ panel: 520, drawing: 959 });
+    expect(await widths(640)).toEqual({ panel: 520, drawing: 640 });
     expect(await widths(639)).toEqual({ panel: 639, drawing: 639 });
   });
 });
@@ -54,7 +54,7 @@ const inSight = (stepId: string) => {
 };
 
 describe("the open card", () => {
-  it.each([1100, 860])("is not covered by its panel on a page of %i px", async (width) => {
+  it.each([1100, 960])("is not covered by its panel on a page of %i px", async (width) => {
     await using screen = await liveExample("done").show({ stepId: "read" }, width);
     await expect.element(screen.getByRole("complementary")).toBeVisible();
     await expect.poll(() => inSight("read")).toBe(true);

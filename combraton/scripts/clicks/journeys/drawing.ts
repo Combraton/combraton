@@ -109,7 +109,7 @@ journey(
     await see(page, "Done again. Codex now builds instead of Claude Code. Saved.");
     await expect(card(page, "Add the bird. Codex.")).toBeVisible();
     await press(page, "Undo");
-    await press(page, "Close");
+    await press(page, "Back to the whole workflow");
 
     await page.getByLabel("What should be different?").fill("Let Codex do it");
     await press(page, "Send");

@@ -1,0 +1,32 @@
+// The tabs of the whole workflow, in their order. A new one is a file of its own and one line here.
+import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { ComponentType } from "react";
+
+import type { WholeTab, WorkPlace } from "../host.ts";
+import { PlanTab } from "../plan/plan-tab.tsx";
+
+/** What every tab gets. The frame around it scrolls. */
+export interface WholeTabProps {
+  readonly work: WorkView;
+  /** The run on screen, or `null` before the first. */
+  readonly run: RunView | null;
+  readonly place: WorkPlace;
+  /** Goes to another place of this work, such as `{ runId, stepId }` for one of its steps. */
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}
+
+interface TabLine {
+  readonly name: WholeTab;
+  readonly label: string;
+  /** Whether it has something true to show now. A tab with nothing in it does not stand there. */
+  readonly isThere: (of: Pick<WholeTabProps, "work" | "run">) => boolean;
+  readonly Body: ComponentType<WholeTabProps>;
+}
+
+const lines: readonly TabLine[] = [
+  { name: "plan", label: "Plan", isThere: () => true, Body: PlanTab },
+];
+
+/** The tabs that this workflow has now. */
+export const tabsOf = (work: WorkView, run: RunView | null): readonly TabLine[] =>
+  lines.filter(({ isThere }) => isThere({ work, run }));

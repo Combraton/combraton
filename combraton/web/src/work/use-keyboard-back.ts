@@ -1,5 +1,5 @@
-// Where the keyboard goes when what stands beside the drawing closes while it holds it.
-import { useLayoutEffect, useRef } from "react";
+// Where the keyboard goes when a panel comes over the drawing, and when it goes while it holds it.
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import { cardInLine } from "../drawing/focus-card.ts";
 
@@ -21,4 +21,18 @@ export function useKeyboardBack(open: string | null): void {
     const back = isThere ? from : cardInLine();
     if (back instanceof HTMLElement) back.focus({ preventScroll: true });
   }, [open]);
+}
+
+/**
+ * Takes the keyboard along to the title of the panel in `box` that lies over the drawing: what opened
+ * it cannot hold it any more. `over` names that panel, `null` for none. A field in the panel that has
+ * asked for the keyboard keeps it.
+ */
+export function useKeyboardOver(box: RefObject<HTMLElement | null>, over: string | null): void {
+  useEffect(() => {
+    if (over === null) return;
+    const now = document.activeElement;
+    if (now !== null && now !== document.body && now.closest("[inert]") === null) return;
+    box.current?.querySelector<HTMLElement>("aside h2")?.focus({ preventScroll: true });
+  }, [box, over]);
 }

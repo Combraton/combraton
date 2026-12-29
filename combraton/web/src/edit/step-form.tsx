@@ -3,10 +3,11 @@ import type { Problem, Step, Workflow } from "@combraton/drawing";
 import { type ReactNode, useState } from "react";
 
 import { filledLabels } from "../drawing/words.ts";
+import { stepPlace } from "../frame/head-words.ts";
 import { ProjectContext } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { StepMark } from "../parts/step-mark.tsx";
-import { notStartedWords } from "../step/facts.tsx";
+import { NotStarted } from "../step/facts.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
@@ -101,7 +102,7 @@ export function StepForm(props: FormProps) {
     <SidePanel
       mark={step ? <StepMark agent={"agent" in step ? step.agent : null} kind={step.kind} /> : null}
       title={titleOf(drawing.workflow, drawing, stepId)}
-      about={step ? <p>{notStartedWords(step)}</p> : null}
+      about={step ? <NotStarted step={step} place={stepPlace(drawing.workflow, stepId)} /> : null}
       onClose={onClose}
     >
       <Fields {...props} step={step} />

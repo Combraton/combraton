@@ -8,9 +8,10 @@ import { useKeyHint, usePageKeys } from "./page-keys.tsx";
 
 /**
  * The two small buttons at the right end of the top line: light or dark, and the list of keys. They
- * are left out where that line is short, such as on a phone. Both are in the settings too.
+ * are left out where that line is short, such as on a phone; where it `isShort` for its links, only
+ * the list of keys. Both are in the settings too.
  */
-export function Corner() {
+export function Corner({ isShort = false }: { readonly isShort?: boolean }) {
   const { look } = useHost();
   const hint = useKeyHint();
   const [isOpen, setOpen] = useState(false);
@@ -31,15 +32,17 @@ export function Corner() {
       >
         {look.isDark ? <SunIcon aria-hidden /> : <MoonIcon aria-hidden />}
       </Button>
-      <Button
-        size="icon"
-        className={`text-sm ${button}`}
-        aria-label="Keyboard"
-        title={`Keyboard${hint("navigation.keyboard")}`}
-        onClick={() => setOpen(true)}
-      >
-        ?
-      </Button>
+      {isShort ? null : (
+        <Button
+          size="icon"
+          className={`text-sm ${button}`}
+          aria-label="Keyboard"
+          title={`Keyboard${hint("navigation.keyboard")}`}
+          onClick={() => setOpen(true)}
+        >
+          ?
+        </Button>
+      )}
       {isOpen ? <Keyboard onClose={() => setOpen(false)} /> : null}
     </>
   );

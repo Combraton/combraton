@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { pointerOn } from "./drawnExample";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const drawing = () => document.querySelector<HTMLElement>("[aria-label='The drawing']")!;
 const ground = () => drawing().parentElement!.parentElement!;
@@ -33,6 +33,7 @@ async function standsStill(screen: Awaited<ReturnType<ReturnType<typeof liveExam
 
 describe("the ground of a drawing", () => {
   it("moves with the mouse, and Fit brings the drawing back", async () => {
+    using _panel = rememberPanel("hidden");
     await using screen = await liveExample("running").show({}, 1100);
     await standsStill(screen);
     const middle = () => {
@@ -52,6 +53,7 @@ describe("the ground of a drawing", () => {
   });
 
   it("zooms with the buttons and the keys, but not while something is written", async () => {
+    using _panel = rememberPanel("hidden");
     await using screen = await liveExample("running").show({}, 1100);
     const larger = screen.getByRole("button", { name: "Zoom in" });
     await standsStill(screen);
@@ -133,11 +135,13 @@ describe("the ground of a drawing", () => {
     const last = cards.at(-1)!;
     ground().scrollBy(300, 0);
     last.querySelector("button")!.click();
-    await expect.element(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    const back = screen.getByRole("button", { name: "Back to the whole workflow" });
+    await expect.element(back).toBeVisible();
     await expect.poll(() => inSight(last.dataset.step ?? "")).toBe(true);
   });
 
   it("stands in the middle again after a panel was opened and closed", async () => {
+    using _panel = rememberPanel("hidden");
     await using screen = await liveExample("one-step").show({}, 1100);
     await standsStill(screen);
     const card = document.querySelector<HTMLElement>("[data-step]")!;
@@ -148,7 +152,7 @@ describe("the ground of a drawing", () => {
     await expect.poll(middle).toBe(0);
     for (const _again of [1, 2, 3]) {
       card.querySelector("button")!.click();
-      const close = screen.getByRole("button", { name: "Close" });
+      const close = screen.getByRole("button", { name: "Show the drawing" });
       await expect.element(close).toBeVisible();
       await expect.poll(middle).toBe(0);
       await close.click();
@@ -231,6 +235,7 @@ describe("the ground of a drawing", () => {
   });
 
   it("goes on by itself after a note was sent", async () => {
+    using _panel = rememberPanel("hidden");
     const live = liveExample("question");
     await using screen = await live.show({}, 1100);
     await standsStill(screen);

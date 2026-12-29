@@ -234,6 +234,17 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
 - **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.
 
+## 29 December 2026: the panel beside a drawing
+
+- **Run looks ready, and asks first when a command was not read.** The first press starts nothing: it opens the commands that nobody saw whole, and the bar says to press again. A grey Run with a reason was the other way. But then the person has to find what to read, and here the press shows it. A command counts as read once each of its lines was in clear sight for a second in one go, on its card or in the Plan.
+- **To be in sight is not enough.** At first it was, and then a double click on Run started a command that it had only just opened. So the press asks how long the same text stood there. A new text begins from zero, and a page in the background does not count. This is also so for a short command that its card shows whole. The bar names only what is out of sight, because a command that somebody is looking at needs no way to it.
+- **The browser says what lies over a command, not a list of ours.** A list of our windows and menus would miss the next one, and then Run could start what an agent changed behind it. So the page asks at points along each line what is on top. Our own strip, bar and soft edges are measured as well, because the pointer goes through some of them. What else lets the pointer through, such as a small tip, is not noticed.
+- **A page that hangs reads nothing.** Between two looks at most 300 ms count. A busy computer makes reading take longer, but it never begins anew for that.
+- **One place asks, before every start of a draft.** "Save and run" and a new try after the server refused go through it too. They do not ask twice, because the commands were read before.
+- **A panel does not go by itself while words in it would be lost.** In a smaller window, or when another window hides it, it stays over the drawing until the words are sent or the person closes it. The other way was to keep the words of each form and to bring them back. That is one more store for every form, and the person would not see where their words went.
+- **"Who changed the drawing" says less where the page does not know.** The server keeps one sentence for the last change, whoever made it, and the last agent that drew. A change by hand after one by an agent, or a change that a step of a run proposed, cannot be told from others. So it says "Changed" there, without a name or a time.
+- **The path that is not on the screen is told as a button.** It says what that path does and leads to it, where its Stop is. Two Stops in one bar would need a name on each, and in a small window a third row.
+
 ## 29 December 2026: a whole workflow on a schedule
 
 - **A run by the clock is the person's run without the click.** It starts the same way and has the same rights, questions and permissions. It never answers, allows or merges anything.

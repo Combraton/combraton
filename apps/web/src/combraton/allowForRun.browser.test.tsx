@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import type { Screen } from "../../test/render";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, sheet } from "./liveExample";
 
 const three = ["1Allow once", "2Don't allow", "3Allow for this run"];
 const labelsIn = (place: Element) =>
@@ -111,8 +111,8 @@ describe("a command that was allowed for the run", () => {
 
   it("keeps the keyboard in the panel when each is taken back, so that Escape closes it", async () => {
     const live = liveExample("allowed-for-run");
-    await using screen = await live.show({ stepId: "build" });
-    const panel = screen.getByRole("complementary");
+    await using _screen = await live.show({ stepId: "build" });
+    const panel = sheet;
     const button = (where: string) => panel.getByRole("button", { name: back(where) });
     const inPanel = () => panel.element().contains(document.activeElement);
     await expect.element(button("packages/notify")).toBeVisible();

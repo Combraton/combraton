@@ -1,4 +1,4 @@
-// The panel of a step beside the drawing, with the strip over it and the bar below it.
+// The panel of a step beside the drawing, with the line over the drawing and the bar below it.
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -26,9 +26,10 @@ const inSight = (name: string) =>
 // The page keeps what was changed in a drawing, so each test puts it back.
 const undo = () => page.getByRole("button", { name: "Undo", exact: true }).click();
 const card = (name: RegExp) => page.getByRole("button", { name });
+const back = page.getByRole("button", { name: "Back to the whole workflow" });
 
 describe("with the editor of a step open", () => {
-  it.each([1184, 928, 860])("Run is in sight, and Undo once, at %i px", async (width) => {
+  it.each([1184, 1028, 960])("Run is in sight, and Undo once, at %i px", async (width) => {
     await using screen = await liveExample("edit").show({ stepId: "build" }, width);
     await expect.element(screen.getByRole("complementary")).toBeVisible();
     await expect.poll(() => inSight("Run")).toBe(1);
@@ -38,7 +39,7 @@ describe("with the editor of a step open", () => {
     ).toEqual([]);
   });
 
-  it.each([859, 700, 360])(
+  it.each([959, 700, 360])(
     "Undo is in the panel that lies over the bar, at %i px",
     async (width) => {
       await using screen = await liveExample("edit").show({ stepId: "build" }, width);
@@ -61,7 +62,7 @@ describe("with the editor of a step open", () => {
     (card(/^Review the chang\./).element() as HTMLElement).focus();
     await userEvent.keyboard("{Delete}");
     await expect.element(card(/^Review the chang\./)).not.toBeInTheDocument();
-    await expect.element(panel).not.toBeInTheDocument();
+    await expect.element(back).not.toBeInTheDocument();
     expect(
       page
         .getByText(/removed/i)
@@ -74,10 +75,10 @@ describe("with the editor of a step open", () => {
   });
 
   it("Escape on a card closes the panel", async () => {
-    await using screen = await liveExample("edit").show({ stepId: "review" });
+    await using _screen = await liveExample("edit").show({ stepId: "review" });
     (card(/^Review the change\./).element() as HTMLElement).focus();
     await userEvent.keyboard("{Escape}");
-    await expect.element(screen.getByRole("complementary")).not.toBeInTheDocument();
+    await expect.element(back).not.toBeInTheDocument();
   });
 
   it("one message says that the step is gone, also from the panel", async () => {
@@ -96,9 +97,9 @@ describe("with the editor of a step open", () => {
 });
 
 it.each(["permission", "agent-failed", "done"])(
-  "no button of the strip and the bar of %s lies under the panel at 928 px",
+  "no button over the drawing and in the bar of %s lies under the panel at 960 px",
   async (name) => {
-    await using screen = await liveExample(name).show({ stepId: "build" }, 928);
+    await using screen = await liveExample(name).show({ stepId: "build" }, 960);
     await expect.element(screen.getByRole("complementary")).toBeVisible();
     await aMoment();
     const panel = screen.getByRole("complementary").element();
@@ -109,15 +110,11 @@ it.each(["permission", "agent-failed", "done"])(
   },
 );
 
-it("no card shows through the buttons beside the strip, in dark either", async () => {
+it("the line over the drawing takes its own place, and covers none of the drawing", async () => {
   await using _screen = await liveExample("edit").show({ stepId: "build" }, 1184, 800);
-  const { classList } = document.documentElement;
-  classList.add("dark");
-  try {
-    const row = page.getByRole("button", { name: "Name and summary" }).element().parentElement!;
-    // A colour that lets something through is written with its share, such as "0 0 0 / 0.3".
-    expect(getComputedStyle(row).backgroundColor).not.toMatch(/\/|rgba|transparent/);
-  } finally {
-    classList.remove("dark");
-  }
+  const line = page.getByRole("button", { name: "Read the goal" }).element().parentElement!;
+  const place = page.getByRole("group", { name: "The drawing" }).element();
+  expect(line.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    place.getBoundingClientRect().top,
+  );
 });

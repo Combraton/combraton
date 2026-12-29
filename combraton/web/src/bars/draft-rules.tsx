@@ -1,16 +1,13 @@
+// What the rules say in the strip over a template, and the hints that stand whole wherever rules do.
 import type { Problem } from "@combraton/drawing";
-import type { WorkView } from "@combraton/drawing/views";
 import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { Drawing, Edits } from "../edit/drawing-store.ts";
 import { problemKey } from "../edit/checks.ts";
-import { SaveLine } from "../edit/save-line.tsx";
-import { isReading, sortProblems, toFixWords, type Until } from "./rule-list.ts";
+import { isReading, toFixWords, type Until } from "./rule-list.ts";
 import { RulesLine } from "./rules-line.tsx";
-import { drawnBy } from "./run-words.ts";
 
-// A hint about what will run is more than a hint about words, so it stands in the strip itself.
+// A hint about what will run is more than a hint about words, so it is not only in the list.
 /** The hints about what will run, each whole. */
 export const HintsInFull = ({ problems }: { readonly problems: readonly Problem[] }) =>
   problems
@@ -57,35 +54,5 @@ export function RulesRow({
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** The first words of the strip over a draft: who drew it or what the last change did, and the rules. */
-export function DraftRules({
-  work,
-  edits,
-  drawing,
-  problems,
-  alone,
-}: {
-  readonly work: WorkView;
-  readonly edits: Edits;
-  readonly drawing: Drawing;
-  readonly problems: readonly Problem[];
-  /** No step is open. An open one says itself what was changed and saved. */
-  readonly alone: boolean;
-}) {
-  const { broken, missing, looks } = sortProblems(problems, drawing);
-  const isBroken = broken.length > 0;
-  const said = (
-    <>
-      {alone ? <SaveLine edits={edits} className="empty:hidden" /> : null}
-      {isBroken || (alone && edits.said) ? null : (
-        <span className="font-semibold">{drawnBy(work)}</span>
-      )}
-    </>
-  );
-  return (
-    <RulesRow {...{ broken, looks, said }} toFix={broken.length + missing.length} until="run" />
   );
 }

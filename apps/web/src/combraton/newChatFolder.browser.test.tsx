@@ -161,6 +161,35 @@ describe("the folder of a new chat", () => {
     expect(projectNow(screen)).toBe(garden);
     await expect.element(chosen("Workflow")).toBeVisible();
   });
+
+  it("offers another folder in the same words as the question at “New chat”", async () => {
+    using chat = newChatIn(PROJECT_ID);
+    await using _ = await wholeApp(chat.address, given);
+    await button("Change the folder").click();
+    await expect.element(page.getByRole("option", { name: "Open another folder" })).toBeVisible();
+    await expect.element(page.getByRole("option", { name: "Add project" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the head of a new workflow", () => {
+  it.each([1440, 640])("asks what to build only once, at %i wide", async (width) => {
+    using chat = newChatIn(PROJECT_ID);
+    await using _ = await wholeApp(chat.address, { ...given, width });
+    const heading = page.getByRole("heading", { name: /^What should we build/ });
+    const seen = () => heading.element().firstElementChild!.getBoundingClientRect().width;
+    await expect.element(heading).toBeVisible();
+    expect(seen()).toBeGreaterThan(50);
+    await button("Workflow").click();
+    await expect.element(page.getByRole("heading", { name: "Start a workflow" })).toBeVisible();
+    // It stays the name of the page for a screen reader. The project stands alone, without a gap.
+    await expect.poll(seen).toBeLessThanOrEqual(1);
+    const [project, middle] = [
+      page.getByRole("combobox", { name: "render" }).element().getBoundingClientRect(),
+      page.getByRole("heading", { name: "Start a workflow" }).element().getBoundingClientRect(),
+    ];
+    const centre = ({ left, right }: DOMRect) => (left + right) / 2;
+    expect(Math.abs(centre(project) - centre(middle))).toBeLessThanOrEqual(2);
+  });
 });
 
 describe("a high box over the message box", () => {

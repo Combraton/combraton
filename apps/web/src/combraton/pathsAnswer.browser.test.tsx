@@ -3,7 +3,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 type Request = RunView["requests"][number];
 
@@ -42,6 +42,7 @@ describe("the button of a path that waits", () => {
     ["New path", second, "second-command"],
     ["First path", first, "first-command"],
   ])("gives the keyboard to the request of the %s, which stands first", async (name, run, id) => {
+    using _panel = rememberPanel("hidden");
     const live = bothWait();
     await using _screen = await live.show();
     await answer(name).click();
@@ -53,6 +54,7 @@ describe("the button of a path that waits", () => {
   });
 
   it("turns the open list to the other path when its button is pressed", async () => {
+    using _panel = rememberPanel("hidden");
     const live = bothWait();
     await using _screen = await live.show();
     await answer("First path").click();
@@ -77,6 +79,7 @@ describe("the button of a path that waits", () => {
 
 describe("the other ways to what waits", () => {
   it("begin with the new path from the header of both, and with the path shown alone", async () => {
+    using _panel = rememberPanel("hidden");
     const live = bothWait();
     await using _screen = await live.show();
     await header().click();
@@ -108,6 +111,7 @@ describe("the other ways to what waits", () => {
   });
 
   it("answer for their own path from a card and from its panel", async () => {
+    using _panel = rememberPanel("hidden");
     const live = bothWait();
     await using _screen = await live.show();
     const card = page.getByRole("button", { name: /^New path\. Build the retry queue\./ });

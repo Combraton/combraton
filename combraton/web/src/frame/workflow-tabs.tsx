@@ -1,0 +1,104 @@
+// The tabs of the whole workflow and the one that is open, the same in the panel and on a page.
+import { type KeyboardEvent, type ReactNode, useId } from "react";
+
+import type { WholeTab } from "../host.ts";
+import { keepKeyboard } from "../parts/keep-keyboard.ts";
+import { tabsOf, type WholeTabProps } from "./whole-tabs.ts";
+
+// The arrow keys go from one tab to the next, as everywhere where tabs stand in a row.
+function goAlong(event: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (step === undefined) return;
+  const all = [...event.currentTarget.querySelectorAll<HTMLElement>("[role='tab']")];
+  const at = all.findIndex((one) => one === document.activeElement);
+  const next = all[(at + step + all.length) % all.length];
+  event.preventDefault();
+  next?.focus();
+  next?.click();
+}
+
+// The row of tabs. Tab reaches the one that is open, and the arrow keys the others.
+function TabRow({
+  id,
+  tabs,
+  open,
+  onTab,
+  className,
+}: {
+  readonly id: string;
+  readonly tabs: ReturnType<typeof tabsOf>;
+  readonly open: WholeTab;
+  readonly onTab: (tab: WholeTab) => void;
+  readonly className: string;
+}) {
+  return (
+    <div className="shrink-0 border-b px-3 pb-2.25">
+      <div
+        role="tablist"
+        aria-label="Parts of the workflow"
+        onKeyDown={goAlong}
+        className={`flex flex-wrap gap-0.75 ${className}`}
+      >
+        {tabs.map(({ name, label }) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`${id}-${name}`}
+            aria-selected={name === open}
+            aria-controls={`${id}-body`}
+            tabIndex={name === open ? 0 : -1}
+            onClick={() => onTab(name)}
+            className="flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-secondary aria-selected:text-foreground"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** `tab` is the one that was asked for. Where it is not there, the first one opens. */
+export function WorkflowTabs({
+  tab,
+  onTab,
+  first = null,
+  isPage = false,
+  ...props
+}: WholeTabProps & {
+  readonly tab: WholeTab | null;
+  readonly onTab: (tab: WholeTab) => void;
+  /** Stands over what the tab shows, and scrolls with it. */
+  readonly first?: ReactNode;
+  /** On a page of its own both stand in the middle, as wide as a text can be read. */
+  readonly isPage?: boolean;
+}) {
+  const id = useId();
+  const tabs = tabsOf(props.work, props.run);
+  const open = tabs.find(({ name }) => name === tab) ?? tabs[0];
+  if (!open) return null;
+  const { Body } = open;
+  const middle = isPage ? "mx-auto w-full max-w-190" : "";
+  return (
+    <>
+      <TabRow {...{ id, tabs, onTab }} open={open.name} className={middle} />
+      <div
+        ref={keepKeyboard}
+        role="tabpanel"
+        id={`${id}-body`}
+        aria-labelledby={`${id}-${open.name}`}
+        tabIndex={-1}
+        // Another tab begins at its top, and the same one stays where the person was.
+        key={open.name}
+        // In a low panel all of it scrolls, with the head and the tabs.
+        className="flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none [@container_panel_(max-height:24rem)]:overflow-visible"
+      >
+        <div className={`flex flex-1 flex-col ${middle}`}>
+          {first}
+          <Body {...props} />
+        </div>
+      </div>
+    </>
+  );
+}
