@@ -182,6 +182,7 @@ import {
   MCP_APP_RESOURCE_SCHEME,
 } from "@combraton-base/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
+import { endsWithServer } from "../../combraton/agentWatcher.ts";
 import { keepCommand, withMayAlso } from "../../combraton/wholeCommands.ts";
 import { isWorkflowChat } from "../../combraton/workflowChatIds.ts";
 import { codexOnlyAnswers, codexServersGoOff } from "../../combraton/workflowLock.ts";
@@ -2241,7 +2242,8 @@ export const openCodexAppServerClient: (
   }).pipe(Effect.provideService(AgentScope, agentScope));
   // Finalizers run in reverse order: reap detached work after terminating the app-server.
   if (unit !== undefined) yield* Scope.addFinalizer(scope, agentScope.stop(unit));
-  const handle = yield* spawner.spawn(command).pipe(
+  const watchedSpawner = endsWithServer(spawner);
+  const handle = yield* watchedSpawner.spawn(command).pipe(
     Effect.provideService(Scope.Scope, scope),
     Effect.mapError(
       (cause) =>

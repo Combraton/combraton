@@ -249,6 +249,11 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
   from `kept_changes`.
 - **A file that was moved keeps its steps** (`file-history.ts`). It is followed back through the steps, by the older name from each
   move on, and the lines of a step come with the name that the file had then.
+- **`runFilePicture` gives one side of a changed picture** (`run-file-picture.ts`), before or now, for the whole run or a step. It
+  comes out of git and never from the path that the page sent: a name that is not among the changed files gets no picture, and
+  neither does a link. The first bytes say what it is (PNG, JPEG, GIF, WebP), not its name. Above 5 MB or 40 million points, and
+  for a file in Git LFS, the answer is the reason. Nobody keeps the pictures of a removed folder. A step that moved a picture has
+  nothing "now" under the old name, and `movedFrom` beside the one before.
 - **`openInProgram` shows a file and never starts one** (`open-in-program.ts`). `inside-folder.ts` follows every link first and
   then asks whether the place lies in the folder of the run or of the project. A file outside counts only when the result of the run
   names it, and not when it or a folder on the way to it is a link. So a file in a cloud folder that is a link in the home folder
@@ -370,9 +375,13 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
   one that writes a template from words. Their copies of the project stay on the disk.
-- **When the server is killed hard or crashes, work of an agent can go on unseen**, beside the agent that begins the step anew
-  after the next start. Claude Code has a watcher that stops it then. The others have none on a Mac: they end when they notice
-  that nobody reads them. No watcher stops a command that an agent has started in a process group of its own.
+- **When the server is killed hard or crashes, a watcher stops the agents**: politely, and five seconds later for good. It is a small
+  shell beside each Claude Code, Codex and Gemini (`agentWatcher.ts` in the app). On Linux the
+  helper that starts the programs of the server already stops the agents at once, without the polite time. There the watcher is the
+  second guard, for when the helper did not start or was killed too. On Windows there is no watcher, and nobody has proved that
+  every agent ends there. An agent that does not listen to the polite stop can still write for those five seconds, also when the
+  app is back sooner and has begun the step anew. The watcher does not stop a command that an agent has started in a process
+  group of its own. That can go on unseen, beside the agent that begins the step anew after the next start.
 - `describeTemplate` draws a template from words only. It cannot change one that is there.
 - It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
   drawing without a question.

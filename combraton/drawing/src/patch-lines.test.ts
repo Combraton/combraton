@@ -1,6 +1,42 @@
 import { expect, it } from "@effect/vitest";
 
-import { firstChangedLine, linesChanged } from "./patch-lines.ts";
+import { firstChangedLine, isInLfs, lfsSumIn, linesChanged } from "./patch-lines.ts";
+
+const small = "version https://git-lfs.github.com/spec/v1";
+const [a, b] = [`oid sha256:${"a".repeat(64)}`, `oid sha256:${"b".repeat(64)}`];
+const more = [0, 1].map((at) => ` ext-${at}-foo sha256:${"c".repeat(64)}\n`).join("");
+// Git shows three lines after a change. Here nobody can see whether the file goes on after them.
+const [longer, goesOn] = [` ${small}\n${more}-${a}\n+${b}\n size 9\n`, " \n \n"];
+it.each([
+  ["a file with more in its text", `@@ -1,5 +1,5 @@\n${longer}`, true],
+  ["the middle of a longer file", `@@ -40,5 +40,5 @@\n${longer}`, false],
+  ["the middle of one that goes on", `@@ -40,7 +40,7 @@\n${longer}${goesOn}`, false],
+  ["the beginning of one that goes on", `@@ -1,7 +1,7 @@\n${longer}${goesOn}`, false],
+  ["a new file", `@@ -0,0 +1,3 @@\n+${small}\n+${a}\n+size 9\n`, true],
+  ["a file that is gone", `@@ -1,3 +0,0 @@\n-${small}\n-${a}\n-size 9\n`, true],
+  ["a changed file", `@@ -1,3 +1,3 @@\n ${small}\n-${a}\n+${b}\n size 9\n`, true],
+  ["words that went into Git LFS", `@@ -1 +1,3 @@\n-words\n+${small}\n+${a}\n+size 9\n`, false],
+  ["words that came out of it", `@@ -1,3 +1 @@\n-${small}\n-${a}\n-size 9\n+words\n`, false],
+  ["more after such a text", `@@ -0,0 +1,4 @@\n+${small}\n+${a}\n+size 9\n+rm -rf\n`, false],
+  ["more after a lone \\r", `@@ -0,0 +1,3 @@\n+${small}\n+${a}\rrm\n+size 9\n`, false],
+  ["a patch that was cut there", `@@ -0,0 +1,4 @@\n+${small}\n+${a}\n+size 9\n`, false],
+  ["a size that goes on", `@@ -0,0 +1,3 @@\n+${small}\n+${a}\n+size ${"1".repeat(2000)}\n`, false],
+  ["a second part", `@@ -1,2 +1,3 @@\n ${small}\n+${a}\n size 9\n@@ -9 +9 @@\n-a\n+b\n`, false],
+  ["a page that tells of it", `@@ -4,2 +4,3 @@\n It looks so:\n ${small}\n+More.\n`, false],
+])("knows the small text of Git LFS from %s: %s", (_what, patch, expected) => {
+  expect(isInLfs(`diff --git a/a.png b/a.png\n--- a/a.png\n+++ b/a.png\n${patch}`)).toBe(expected);
+});
+
+it("reads the sum out of each text that Git LFS writes, and out of nothing else", () => {
+  const [sum, rest] = ["a".repeat(64), `${a}\nsize 9\n`];
+  const older = "version https://hawser.github.com/spec/v1";
+  const texts = [`${small}\n${rest}`, `${older}\n${rest}`, `${small}\n${rest}\n`];
+  expect([...texts, `${small}\next-0-foo sha256:${sum}\n${rest}`].map(lfsSumIn)).toEqual(
+    Array.from({ length: 4 }, () => sum),
+  );
+  const others = [`${small}\n`, `version 2\n${rest}`, `${small}\nrm -rf /\n${rest}`];
+  expect([...others, `#\n${small}\n${rest}`].map(lfsSumIn)).toEqual([null, null, null, null]);
+});
 
 it("counts the lines that came and went, and not the head of a file", () => {
   const patch = [

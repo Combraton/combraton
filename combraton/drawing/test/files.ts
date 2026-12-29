@@ -1,14 +1,15 @@
 // The calls about the files of a run, as they go over the wire.
 import type { CallAnswer, CallInput } from "../src/views/index.ts";
 
-type ExamplesOf<Name extends "runFiles" | "runFileLines" | "openInProgram"> = {
+type Name = "runFiles" | "runFileLines" | "runFilePicture" | "openInProgram";
+type Examples = {
   readonly [One in Name]: { readonly input: CallInput<One>; readonly answer: CallAnswer<One> };
 };
 
 const run = { runId: "run-1" };
 
 /** One example of each call about files. */
-export const aboutFiles: ExamplesOf<"runFiles" | "runFileLines" | "openInProgram"> = {
+export const aboutFiles: Examples = {
   runFiles: {
     input: run,
     answer: {
@@ -50,6 +51,10 @@ export const aboutFiles: ExamplesOf<"runFiles" | "runFileLines" | "openInProgram
       bytesBefore: null,
       bytesNow: null,
     },
+  },
+  runFilePicture: {
+    input: { ...run, path: "boat ü.png", stepId: null, round: null, side: "before" },
+    answer: { type: "image/png", width: 640, height: 380, bytes: 3, data: "AAEC" },
   },
   openInProgram: {
     input: { where: { kind: "run", ...run }, path: "a.ts", editor: "vscode", line: 4 },

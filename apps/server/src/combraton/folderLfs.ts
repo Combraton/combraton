@@ -4,6 +4,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
+import { lfsSumIn, LONGEST_LFS_TEXT } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
 import { seenFrom } from "./folderDifference.ts";
@@ -100,10 +101,8 @@ export interface SmallText {
 /** The sum in the small text of a large file, or `null` when a file is no such text. */
 const sumIn = async (file: string) => {
   const found = await lookAt(file);
-  // Git LFS takes nothing longer for a text of its own.
-  if (found === null || !found.isFile() || found.size > 1024n) return null;
-  const text = await NodeFSP.readFile(file, "utf8");
-  return /^version \S+\n(?:.+\n)*?oid sha256:([0-9a-f]{64})\nsize \d+\s*$/.exec(text)?.[1] ?? null;
+  if (found === null || !found.isFile() || found.size > LONGEST_LFS_TEXT) return null;
+  return lfsSumIn(await NodeFSP.readFile(file, "utf8"));
 };
 
 const readSum = (top: string, path: string) =>

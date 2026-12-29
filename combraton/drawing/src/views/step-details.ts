@@ -9,6 +9,8 @@ export const FileChange = Schema.Struct({
   path: Schema.String,
   how: Schema.Literals(["added", "changed", "removed"]),
   patch: Schema.NullOr(Schema.String),
+  /** Without a patch, a name for what is in it before and now. With another one, it changed again. */
+  content: Schema.optionalKey(Schema.String),
 });
 export type FileChange = typeof FileChange.Type;
 

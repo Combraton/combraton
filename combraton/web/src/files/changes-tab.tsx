@@ -3,11 +3,13 @@ import type { Workflow } from "@combraton/drawing";
 import type { OpenWhere, RunFile, RunFiles, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect } from "react";
 
+import { useCalls } from "../calls.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { isOver } from "../receipt/words.ts";
+import type { PictureQuestion } from "./changed-picture.tsx";
 import { FileLines, type OpensAt } from "./file-lines.tsx";
 import { belowWords, many, openedWords, placeWords } from "./file-words.ts";
 import { type FilesHead, FilesView } from "./files-view.tsx";
@@ -65,13 +67,20 @@ function Lines({
   readonly file: RunFile;
   readonly isGone: boolean;
 }) {
-  const of = useKeptFiles(files.runId).linesOf(file.path);
-  const { how, added, removed, changedAt } = file;
+  const { runId } = files;
+  const { path, how, added, removed, changedAt } = file;
+  const { runFilePicture } = useCalls();
+  const of = useKeptFiles(runId).linesOf(path);
   // Its lines are asked for again only when this file is another one.
-  const answered = useFollowed(of, [isGone, how, added, removed, changedAt].join());
+  const news = [isGone, how, added, removed, changedAt].join();
+  const answered = useFollowed(of, news);
+  const picture: PictureQuestion = {
+    ask: (side) => runFilePicture({ runId, path, stepId: null, round: null, side }),
+    news,
+  };
   // A new file that left the list is not there any more, or has another name.
   const at = isGone && how === "added" ? "" : opensAt(files, file);
-  return <FileLines answered={answered} opensAt={at} onAgain={of.again} />;
+  return <FileLines answered={answered} opensAt={at} picture={picture} onAgain={of.again} />;
 }
 
 function Listed({

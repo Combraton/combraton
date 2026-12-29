@@ -12,6 +12,40 @@ export function firstChangedLine(patch: string): number | null {
   return Math.max(1, Number(start) + Math.max(0, around));
 }
 
+/** Git LFS takes nothing longer for a text of its own. */
+export const LONGEST_LFS_TEXT = 1024;
+
+const lfsText =
+  /^version https?:\/\/(?:git-lfs\.github\.com\/spec\/v1|hawser\.github\.com\/spec\/v1|git-media\.io\/v\/2)\n(?:ext-\d-[\w.-]+ sha256:[\da-f]{64}\n)*oid sha256:([\da-f]{64})\nsize \d+\s*$/;
+
+/**
+ * The sum of the large file when this whole text is only what git has in its place, else `null`. With
+ * one other line it is not: a file that only begins like this would hide the rest.
+ */
+export const lfsSumIn = (text: string): string | null =>
+  text.length > LONGEST_LFS_TEXT ? null : (lfsText.exec(text)?.[1] ?? null);
+
+/**
+ * Whether a patch of one file has such a text on each side that is there, and nothing else is in the
+ * file. So it begins at the first line (or at 0, where no file is), and shows the end of the file.
+ */
+export function isInLfs(patch: string): boolean {
+  const lines = patch.split("\n").filter((line) => line !== "" && !line.startsWith("\\"));
+  const begin = lines.findIndex((line) => line.startsWith("@@ "));
+  const counts = /^@@ -[01](?:,(\d+))? \+[01](?:,(\d+))? @@/.exec(lines[begin] ?? "");
+  if (counts === null) return false;
+  const shown = lines.slice(begin + 1);
+  // Git shows up to three lines after the last change. With three, the file may go on after them.
+  if (shown.slice(-3).every((line) => line.startsWith(" "))) return false;
+  const isWhole = (other: string, count = "1") => {
+    const side = shown.filter((line) => !line.startsWith(other));
+    const text = side.map((line) => line.slice(1)).join("\n");
+    // A patch that was cut has fewer lines than its head says.
+    return side.length === Number(count) && (side.length === 0 || lfsSumIn(text) !== null);
+  };
+  return isWhole("+", counts[1]) && isWhole("-", counts[2]);
+}
+
 /** How many lines a patch puts in and takes out. `null` for a text that is no patch. */
 export function linesChanged(
   patch: string,

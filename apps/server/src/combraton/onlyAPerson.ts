@@ -84,6 +84,7 @@ export const callers = {
   runResult: "anyone",
   runFiles: "anyone",
   runFileLines: "anyone",
+  runFilePicture: "anyone",
   toBranch: "anyone",
   toPullRequest: "anyone",
   listOldFolders: "anyone",

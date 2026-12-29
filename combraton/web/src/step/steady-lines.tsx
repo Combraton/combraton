@@ -9,7 +9,10 @@ type Files = StepDetails["changedFiles"];
 
 const isSame = (one: Files, other: Files) =>
   one.length === other.length &&
-  one.every(({ path, patch }, at) => other[at]?.path === path && other[at].patch === patch);
+  one.every(({ path, patch, content }, at) => {
+    const now = other[at];
+    return now?.path === path && now.patch === patch && now.content === content;
+  });
 
 // Somebody has the keyboard or the pointer in it, has begun a comment, or has scrolled.
 const isBusyIn = (box: HTMLElement) =>

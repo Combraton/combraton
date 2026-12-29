@@ -2,7 +2,7 @@
 // For tests: the changes of a step, with the app's own comments on their lines.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
-import type { LineCommentsProps } from "@combraton/web";
+import type { Host, LineCommentsProps } from "@combraton/web";
 import { RegistryContext } from "@effect/atom-react";
 import { StrictMode } from "react";
 
@@ -112,6 +112,18 @@ export async function showChanges({
     /** What the next message to the agent brings along. */
     waiting: () => waitingIn(threadRefOf(1)),
     waitingIn: (chat: number) => waitingIn(threadRefOf(chat)),
+  };
+}
+
+/** The app's own comments for the page of an example, whose step has this chat. */
+export function ownComments(chatId: string): Pick<Host, "LineComments"> {
+  const registry = withChats([ThreadId.make(chatId)], true);
+  return {
+    LineComments: (props) => (
+      <RegistryContext value={registry}>
+        <LineComments environmentId={here} {...props} />
+      </RegistryContext>
+    ),
   };
 }
 

@@ -34,6 +34,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as BackgroundPolicy from "../../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../../background/HostPowerMonitor.ts";
+import { WATCHED_AGENT_SCRIPT } from "../../combraton/agentWatcher.ts";
 import * as ServerConfig from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as AntigravityInstallation from "../AntigravityInstallation.ts";
@@ -303,9 +304,14 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         const value = environment[name];
         return Redacted.isRedacted(value) ? Redacted.value(value) : value;
       };
+      // The watcher's script, its name and the folder stand before the agent.
+      const isWatched = command.args[1] === WATCHED_AGENT_SCRIPT;
+      const [program = "", ...args] = isWatched
+        ? command.args.slice(4).map(String)
+        : [command.command, ...command.args.map(String)];
       launches.push({
-        command: command.command,
-        args: command.args.map(String),
+        command: program,
+        args,
         cwd: command.options.cwd,
         extendEnv: command.options.extendEnv,
         environment: Object.fromEntries(Object.keys(environment).map((name) => [name, env(name)])),
@@ -314,7 +320,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         credentialKeys: Object.keys(environment).filter((key) =>
           blockedCredentialKeys.has(key.toUpperCase()),
         ),
-        agent: agentExecutables.has(command.command),
+        agent: agentExecutables.has(program),
         handle,
       });
       return handle;
