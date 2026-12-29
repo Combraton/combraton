@@ -13,11 +13,15 @@ it("says why there is no picture, and nothing where no file was", () => {
   expect(noPictureWords("tooLarge")).toBe("This picture is too large to show here.");
   expect(noPictureWords("inLfs")).toContain("Git LFS");
   expect(noPictureWords("notThere")).toBe("");
-  expect(noPictureWords("damaged")).toBe("This picture is damaged.");
+  // A whole picture of another kind can have the wrong ending.
+  expect(noPictureWords("damaged")).toBe(
+    "This is no PNG, JPEG, GIF or WebP picture, or it is damaged.",
+  );
 });
 
 it("says what two pictures do not tell when they look the same", () => {
-  const picture = { type: "image/png", width: 640, height: 380, bytes: 3, data: "AAEC" } as const;
+  const [width, height, bytes] = [640, 380, 42_000];
+  const picture = { type: "image/png", width, height, bytes, data: "AAEC" } as const;
   const other = { ...picture, data: "AAED" };
   expect(alikeWords({ before: picture, now: picture }, { isMoved: false })).toBe(
     "Only the rights of this file changed. The picture is the same.",
@@ -27,12 +31,16 @@ it("says what two pictures do not tell when they look the same", () => {
   );
   const differ = "These two pictures are not the same, even where you see no difference.";
   expect(alikeWords({ before: picture, now: other }, { isMoved: false })).toBe(differ);
-  const none = { noPicture: "tooLarge", width: 640, height: 380, bytes: 3 } as const;
+  // Both say 41 KB below the picture, so the person cannot see that either.
+  const longer = { ...other, bytes: 42_010 };
+  expect(pictureSize(longer)).toBe(pictureSize(picture));
+  expect(alikeWords({ before: picture, now: longer }, { isMoved: false })).toBe(differ);
+  const none = { noPicture: "tooLarge", width, height, bytes } as const;
   for (const now of [
     none,
     { ...other, width: 641 },
     { ...other, height: 1 },
-    { ...other, bytes: 4 },
+    { ...other, bytes: 52_000 },
   ]) {
     expect(alikeWords({ before: picture, now }, { isMoved: false })).toBe("");
   }

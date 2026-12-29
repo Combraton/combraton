@@ -24,7 +24,8 @@ export function alikeWords(
     if (isMoved) return "The picture itself is the same.";
     return "Only the rights of this file changed. The picture is the same.";
   }
-  return pictureSize(before) === pictureSize(now) && before.bytes === now.bytes
+  // What stands below them counts, and not the exact bytes: nobody sees a difference of ten.
+  return pictureSize(before) === pictureSize(now)
     ? "These two pictures are not the same, even where you see no difference."
     : "";
 }
@@ -35,7 +36,7 @@ export function noPictureWords(why: NoPicture["noPicture"]): string {
     case "notPicture":
       return "Only PNG, JPEG, GIF and WebP pictures are shown here.";
     case "damaged":
-      return "This picture is damaged.";
+      return "This is no PNG, JPEG, GIF or WebP picture, or it is damaged.";
     case "tooLarge":
       return "This picture is too large to show here.";
     case "inLfs":
