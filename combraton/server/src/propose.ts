@@ -24,7 +24,7 @@ import { notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { drawingFrom } from "./proposal-input.ts";
-import { lostAnswers } from "./proposal-answers.ts";
+import { besidesDrawing } from "./proposal-answers.ts";
 import { otherSteps, placeOf } from "./proposal-place.ts";
 import { changesIn, commandsToRead } from "./proposal-words.ts";
 import { ReadyAgents } from "./ready-agents.ts";
@@ -105,7 +105,7 @@ const refuseImpossible = Effect.fnUntraced(function* (
   yield* refuseNotReady(now, proposed);
   const next = workWith(proposed, null);
   yield* refuse(next, proposed, []);
-  return [...changesIn(now, proposed), ...lostAnswers(work, next)];
+  return [...changesIn(now, proposed), ...(yield* besidesDrawing(work, next))];
 });
 
 /** The last words of the person in this chat, so that they see later what they had asked for. */

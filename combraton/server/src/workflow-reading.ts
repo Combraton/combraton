@@ -7,13 +7,17 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
+import type * as SqlClient from "effect/sql/SqlClient";
 
+import type { AppClock } from "./app-clock.ts";
 import { fromRunner, wrongInput } from "./errors.ts";
 import { partOf, theirs } from "./others-words.ts";
 import { planOf } from "./plan-changes.ts";
 import { lastProposalText } from "./proposal-list.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { eventsOf, withTaken } from "./run-past.ts";
+import { scheduleText } from "./schedule-text.ts";
+import { scheduleViewOf } from "./schedule-view.ts";
 import { layerShownDrawings, ShownDrawings } from "./shown-drawings.ts";
 import { whereDone } from "./where-done.ts";
 import { layerStore, Store } from "./store.ts";
@@ -153,7 +157,8 @@ const readings = {
     const { work, runs } = yield* workOf(chatId);
     const proposal = lastProposalText(yield* (yield* Store).proposalLines(work.workId), runs);
     const state = stateText(work, runs, { isShort: false });
-    return yield* partOf([state, proposal].filter(Boolean).join("\n\n"), how);
+    const schedule = scheduleText(yield* scheduleViewOf(work.workId, runs));
+    return yield* partOf([state, schedule, proposal].filter(Boolean).join("\n\n"), how);
   }),
   step: Effect.fn("WorkflowReading.step")(function* (chatId: string, how: Named & Part) {
     const { step, run, events, now } = yield* findStep(chatId, how);
@@ -202,7 +207,9 @@ export const layerWorkflowReading = Layer.effect(
   WorkflowReading,
   Effect.gen(function* () {
     const here = Effect.provideContext(
-      yield* Effect.context<DrawingRuns | ShownDrawings | Store | WorkflowChats>(),
+      yield* Effect.context<
+        AppClock | DrawingRuns | ShownDrawings | SqlClient.SqlClient | Store | WorkflowChats
+      >(),
     );
     return WorkflowReading.of({
       state: flow(readings.state, here),

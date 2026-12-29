@@ -1,9 +1,12 @@
-// What a person typed into the questions of a drawing, when a proposal changes it. An answer never comes
-// under another question, and none goes away without a word.
+// What a proposal does to a work besides its drawing. An answer of the person never comes under another
+// question, and nothing of theirs goes away or stops without a word.
 import { quoted, type Workflow } from "@combraton/drawing";
+import * as Effect from "effect/Effect";
 
 import type { WorkRecord } from "./records.ts";
+import { scheduleOf } from "./schedule-store.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
+import { isSameDrawing } from "./store.ts";
 
 type Values = Readonly<Record<string, string>>;
 type Filled = Pick<WorkRecord, "workflow" | "values">;
@@ -29,9 +32,22 @@ export function answersAfter(
 }
 
 /** A sentence for each answer of the person that the work has now, and not after the change. */
-export const lostAnswers = (now: Filled, after: Filled): readonly string[] =>
+const lostAnswers = (now: Filled, after: Filled): readonly string[] =>
   (now.workflow?.blanks ?? []).flatMap((blank) => {
     const answer = (now.values[blank.id] ?? "").trim();
     if (answer === "" || asks(after.workflow, blank)) return [];
     return [`Your answer ${quoted(answer)} to ${quoted(blank.ask)} is not kept.`];
   });
+
+const pausesSchedule =
+  "This pauses the schedule: nothing starts by the clock until you read the new drawing and switch it on again.";
+
+/**
+ * What else a change does to a work, in sentences: the answers that go away, and the schedule that
+ * pauses, because the person said yes to another drawing (`why-paused.ts`).
+ */
+export const besidesDrawing = Effect.fnUntraced(function* (now: WorkRecord, after: WorkRecord) {
+  const schedule = yield* scheduleOf(now.workId);
+  const isPaused = schedule !== null && schedule.paused === null && !isSameDrawing(now, after);
+  return [...lostAnswers(now, after), ...(isPaused ? [pausesSchedule] : [])];
+});

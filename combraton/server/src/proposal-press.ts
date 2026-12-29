@@ -7,7 +7,7 @@ import * as Equal from "effect/Equal";
 import * as Digest from "effect/crypto/Digest";
 
 import { notNow } from "./errors.ts";
-import { lostAnswers } from "./proposal-answers.ts";
+import { besidesDrawing } from "./proposal-answers.ts";
 import { askAgain, type Place, placeOf } from "./proposal-place.ts";
 import {
   changesIn,
@@ -62,12 +62,12 @@ const nameOf = (...parts: readonly unknown[]) =>
 const shownOf = Effect.fnUntraced(function* (
   { proposalId, agent, why, asked }: ProposalRecord,
   { on, now: before, begun, values }: Place,
-  { workflow: after, left, answers, lost }: Pressed,
+  { workflow: after, left, answers, besides }: Pressed,
 ) {
   const both = { before, after };
   const commands = commandsToRead(both, values, answers);
   const instructions = instructionsToRead(both, values, answers);
-  const changes = [...changesIn(before, after), ...lost];
+  const changes = [...changesIn(before, after), ...besides];
   const canRepeat = repeatedBy(before, after, begun);
   const steps = after.steps.map(({ id }) => id);
   const texts = [changes, commands, instructions, canRepeat];
@@ -92,8 +92,8 @@ interface Pressed {
   readonly workflow: Workflow;
   readonly left: readonly LeftStep[];
   readonly answers: Values;
-  /** The sentences about answers that go away. */
-  readonly lost: readonly string[];
+  /** What it does to the work besides its drawing, in sentences. */
+  readonly besides: readonly string[];
 }
 
 /**
@@ -123,8 +123,8 @@ export const pressOf = Effect.fn("pressOf")(function* (proposal: ProposalRecord)
   );
   // The texts of a run have the answers in them already.
   const answers = proposal.runId === null ? next.values : {};
-  const lost = lostAnswers(place.work, next);
-  const can = yield* shownOf(proposal, place, { workflow, left, answers, lost });
+  const besides = yield* besidesDrawing(place.work, next);
+  const can = yield* shownOf(proposal, place, { workflow, left, answers, besides });
   const cannot =
     left.length === 0 ? null : partly(left, partInWords(place.now, workflow, isBack), isBack);
   const hasMoved = !isBack && !Equal.equals(from, place.now);
