@@ -139,7 +139,9 @@ test(
     for (const name of ["SÜD/PAGE.TS", "Süd/Page.ts".normalize("NFD")]) {
       const isThere = yield* fs.exists(`${folder}/${name}`);
       const shown = yield* open(name);
-      if (isThere) expect(shown).toMatchObject({ place: join(folder, name) });
+      // Windows gives the spelling that the disk has, a Mac the one that was asked for.
+      const spelling = onWindows ? "Süd/Page.ts" : name;
+      if (isThere) expect(shown).toMatchObject({ place: join(folder, spelling) });
       else expect(shown).toBe(gone);
     }
   }),
