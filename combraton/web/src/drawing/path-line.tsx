@@ -35,7 +35,7 @@ export function PathLine({
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
   const { branchedFrom, workflow } = shownRun(second);
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
         <Choice
           label="Which path this drawing shows"

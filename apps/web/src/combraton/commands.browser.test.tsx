@@ -22,47 +22,35 @@ function workOf(workId: string): WorkView {
   return work;
 }
 
-// Whether the card of a step shows its command line to the end.
-const onItsCard = (stepId: string) => {
-  const line = document.querySelector(`[data-command-line="${stepId}"]`);
-  return line !== null && line.scrollHeight <= line.clientHeight + 1;
-};
-const overTheDrawing = () =>
-  [...document.querySelectorAll("li code")].map((one) => one.textContent);
+const plan = page.getByRole("complementary", { name: "The whole workflow" });
 
-// The steps whose command can be read whole nowhere.
-const hidden = (workId: string) =>
-  (workOf(workId).workflow?.steps ?? []).flatMap((step) =>
-    step.kind !== "check" || onItsCard(step.id) || overTheDrawing().includes(step.command)
-      ? []
-      : [step.id],
+// What the Plan shows of each command after its line was opened, line breaks and all.
+async function readInPlan(name: string) {
+  const checks = (workOf(name).workflow?.steps ?? []).flatMap((step) =>
+    step.kind === "check" ? [step] : [],
   );
+  for (const check of checks) {
+    const line = plan.getByRole("button", { expanded: false }).filter({ hasText: check.name });
+    await line.first().click();
+  }
+  const shown = [...document.querySelectorAll<HTMLElement>("aside code")];
+  for (const one of shown) expect(one.scrollWidth - one.clientWidth).toBeLessThanOrEqual(0);
+  return {
+    drawn: checks.map(({ command }) => command),
+    shown: shown.map((one) => one.textContent),
+  };
+}
 
 describe("the commands of a drawing that has not run", () => {
   // The page beside the sidebar, on windows of 1440, 1160 and 1024.
   it.each([1152, 872, 736])("can all be read whole, on a page %i wide", async (width) => {
     for (const name of ["edit-three", "edit-four"]) {
-      const example = liveExample(name);
-      await using _screen = await example.show({}, width);
-      await expect.element(page.getByRole("group", { name: "The drawing" })).toBeVisible();
-      await expect.poll(() => hidden(name)).toEqual([]);
+      await using _screen = await liveExample(name).show({ whole: "plan" }, width);
+      await expect.element(plan).toBeVisible();
+      const { drawn, shown } = await readInPlan(name);
+      expect(drawn.length).toBeGreaterThan(0);
+      expect(shown).toEqual(drawn);
     }
-  });
-
-  it("can be read whole with the panel open, which makes the cards narrow", async () => {
-    for (const name of ["edit-three", "edit-four"]) {
-      const example = liveExample(name);
-      await using _screen = await example.show({ stepId: "build" });
-      await expect.element(page.getByRole("button", { name: "Close" })).toBeVisible();
-      await expect.poll(() => hidden(name)).toEqual([]);
-    }
-  });
-
-  it("are not shown a second time when their card has room for them", async () => {
-    const example = liveExample("edit-three");
-    await using _screen = await example.show();
-    await expect.poll(() => onItsCard("all")).toBe(true);
-    await expect.poll(() => overTheDrawing()).not.toContain("npm test");
   });
 });
 

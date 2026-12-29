@@ -6,6 +6,7 @@ import { Fragment, type ReactNode } from "react";
 import { useCalls } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
@@ -17,14 +18,14 @@ import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.t
 const atWork = (run: RunView) =>
   run.steps.filter((step) => step.state === "working" || step.state === "needsYou");
 
-// Other steps at work make another button, which has not been pressed yet.
-const workKey = (run: RunView) =>
+/** The key of its button to stop: other steps at work make another one, not pressed yet. */
+export const workKey = (run: RunView) =>
   atWork(run)
     .map(({ stepId, startedAt }) => `${stepId} ${startedAt}`)
     .join();
 
 /** Stops every agent and command that is at work. The run then waits for the person. */
-function StopButton({ run, words }: { readonly run: RunView; readonly words: string }) {
+export function StopButton({ run }: { readonly run: RunView }) {
   const { stopStep } = useCalls();
   const sending = useSend();
   const steps = atWork(run);
@@ -34,7 +35,7 @@ function StopButton({ run, words }: { readonly run: RunView; readonly words: str
     <>
       <Button disabled={sending.off} onClick={() => void sending.send(stop)}>
         <SquareIcon aria-hidden />
-        {words}
+        {run.pause ? "Stop what still works" : "Stop"}
       </Button>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </>
@@ -48,9 +49,11 @@ export function Spent({ run }: { readonly run: RunView }) {
   return words === null ? null : <p className={barLine}>{words}</p>;
 }
 
-// The words of a line, and its links. Each belongs to its step: when another step takes its place the
-// keyboard falls back to the bar, so that the next Enter does not open what nobody chose.
-function Line({
+/**
+ * The words of a line, and its links. Each belongs to its step: when another step takes its place the
+ * keyboard falls back to the bar, so that the next Enter does not open what nobody chose.
+ */
+export function RunWords({
   line: { words, spoken, links },
   onOpen,
 }: {
@@ -93,18 +96,21 @@ interface RunBarProps {
 export function RunBar(props: RunBarProps) {
   const { run, path, onOpen, said } = props;
   const still = stillWorking(run);
+  const isLost = useLost() !== null && run.endedAt === null;
   return (
     <Bar
       path={path}
       above={said}
       words={
         <>
-          <p className={barTitle}>
-            <Line line={firstLine(run)} onOpen={onOpen} />
+          {isLost ? <p className={barTitle}>Not connected</p> : null}
+          <p className={isLost ? barLine : barTitle}>
+            {isLost ? "Last seen: " : null}
+            <RunWords line={firstLine(run)} onOpen={onOpen} />
           </p>
           {still ? (
             <p className={barLine}>
-              <Line line={still} onOpen={onOpen} />
+              <RunWords line={still} onOpen={onOpen} />
             </p>
           ) : null}
           <Spent run={run} />
@@ -125,13 +131,7 @@ function Buttons({ work, run, path, onPlace }: RunBarProps) {
   const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
   return (
     <>
-      {run.endedAt === null ? (
-        <StopButton
-          key={workKey(run)}
-          run={run}
-          words={run.pause ? "Stop what still works" : "Stop"}
-        />
-      ) : null}
+      {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       {work.runs.length > 1 && isLast ? (
         <Button onClick={goTo("compare")}>Compare paths</Button>
       ) : null}

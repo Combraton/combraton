@@ -5,6 +5,7 @@ import { card, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts
 import { buildOwl, draw, neverEnds } from "../plays.ts";
 
 const play = { drawing: [draw("claude")], "Add the bird": [neverEnds, buildOwl] };
+const lost = /^This page lost its connection at \d/;
 
 journey("a step is stopped at work, and goes on", play, async ({ page }) => {
   await letAgentDraw(page);
@@ -25,13 +26,13 @@ journey("the server is cut off in a run, and the page finds back", play, async (
   await runFirst(page);
   await card(page, "Add the bird.").click();
   await see(panel(page, "Add the bird"), "Running sleep");
-  await press(page, "Close");
+  await press(page, "Back to the whole workflow");
   await cutOff();
-  await see(page, "The connection is lost.");
+  await see(page, lost);
   await startAgain();
   // Nobody loads the page again or presses anything: the run goes on by itself.
   await see(page, "“Run the tests” passed.");
-  await expect(page.getByText("The connection is lost.")).toBeHidden();
+  await expect(page.getByText(lost)).toBeHidden();
   await card(page, "Add the bird. Claude Code. Its check passed.").click();
   await see(panel(page, "Add the bird"), "The owl is in the list now.");
 });

@@ -14,16 +14,30 @@ const kinds: Readonly<Record<Step["kind"], string>> = {
   question: "Question to you",
 };
 
-/** What kind of step it is, before it has started. */
-export const notStartedWords = (step: Step): string => `${kinds[step.kind]}, not started`;
+/** Which step it is and of what kind, before it has started. `place` is `null` where nobody counts. */
+export const NotStarted = ({
+  step,
+  place,
+}: {
+  readonly step: Step;
+  readonly place: string | null;
+}) => (
+  <p>
+    {place === null ? "" : `${place} · `}
+    {kinds[step.kind]}, not started
+  </p>
+);
 
-/** One grey line with the state of a step, how long it took, what it cost and who did it. */
+/** One grey line with the state of a step, which one it is, how long it took, its cost and who did it. */
 export function Facts({
   view,
+  place,
   who,
   state,
 }: {
   readonly view: StepView;
+  /** Such as "Step 2 of 7", or `null` for a normal chat. */
+  readonly place: string | null;
   /** The agent's name, or `null` for a command and a question. */
   readonly who: string | null;
   readonly state: StateLook;
@@ -31,6 +45,7 @@ export function Facts({
   const { startedAt, endedAt, cost, round } = view;
   const took = startedAt && endedAt ? duration(Date.parse(endedAt) - Date.parse(startedAt)) : null;
   const more = [
+    place,
     took,
     cost === null ? null : `$${cost.toFixed(2)}`,
     round > 1 ? `round ${round}` : null,

@@ -245,6 +245,13 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     .replace(/\.$/, "");
 }
 
+/** A card on a page that lost its connection at this time: what was at work may have ended since. */
+export function seenAt(card: CardModel, lost: string | null): CardModel {
+  if (lost === null || card.state?.tone !== "working") return card;
+  const says = `Last seen at work, ${lost}`;
+  return { ...card, state: { ...card.state, word: says }, says, during: null };
+}
+
 /** What to say aloud when cards change their state, or `null` when none did. */
 export function changesSentence(
   before: readonly CardModel[],

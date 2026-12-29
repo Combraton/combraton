@@ -2,7 +2,9 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { breakButtons } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { useLost } from "../parts/lost.ts";
 import { dots } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { dotTones, headWords, manySteps, stepsDone } from "./head-words.ts";
@@ -25,7 +27,9 @@ function DoneLine({ run }: { readonly run: RunView }) {
 
 // A dot for each step. The words before them say it too, and each card says its own state.
 function Dots({ work, run }: { readonly work: WorkView; readonly run: RunView | null }) {
-  const tones = dotTones(work, run);
+  const isLost = useLost() !== null;
+  // What was at work is not known without a connection, so its colour goes.
+  const tones = dotTones(work, run).map((tone) => (isLost && tone === "working" ? "quiet" : tone));
   if (tones.length >= manySteps) return run === null ? null : <DoneLine run={run} />;
   return (
     <span aria-hidden data-dots className="flex shrink-0 items-center gap-1">
@@ -49,19 +53,27 @@ export function WorkflowHead({
   readonly children: ReactNode;
 }) {
   const now = useNow(work.state === "drawing" && run === null);
+  const lost = useLost();
+  const isOver = run !== null && run.endedAt !== null;
+  const words = lost === null || isOver ? headWords(work, run, now) : `Last seen at ${lost}`;
   return (
-    <header className="flex shrink-0 items-center gap-2.75 pt-3.25 pe-3.5 pb-2.75 ps-4.5">
-      <span
-        aria-hidden
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-foreground text-card"
-      >
-        <DrawingIcon className="size-4" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 className="text-[1.0625rem] leading-5.5 font-bold tracking-tight">{workflowTitle}</h2>
-        <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] leading-4.5 text-muted-foreground">
-          <p className="min-w-0 truncate">{headWords(work, run, now)}</p>
-          <Dots work={work} run={run} />
+    // On a phone with large letters the button stands below the words.
+    <header
+      className={`flex shrink-0 flex-wrap items-center gap-2.75 pt-3.25 pe-3.5 pb-2.75 ps-4.5 ${breakButtons}`}
+    >
+      <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.75">
+        <span
+          aria-hidden
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-foreground text-card"
+        >
+          <DrawingIcon className="size-4" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="text-[1.0625rem] leading-5.5 font-bold tracking-tight">{workflowTitle}</h2>
+          <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] leading-4.5 text-muted-foreground">
+            <p className="min-w-0 truncate">{words}</p>
+            <Dots work={work} run={run} />
+          </div>
         </div>
       </div>
       {children}

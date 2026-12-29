@@ -23,7 +23,7 @@ describe("the drawing of a piece of work", () => {
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(below).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    const close = screen.getByRole("button", { name: "Close" });
+    const close = screen.getByRole("button", { name: "Back to the whole workflow" });
     await expect.element(close).toBeVisible();
     (close.element() as HTMLElement).focus();
     await userEvent.keyboard("{Escape}");

@@ -1,8 +1,9 @@
+import { rowsOf } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import { headWords } from "./head-words.ts";
+import { headWords, stepPlace } from "./head-words.ts";
 
 const example = (name: string): WorkView => {
   const work = works.get(name);
@@ -38,6 +39,27 @@ const long = (count: number, done: number, over: Partial<RunView> = {}): RunView
     ...over,
   };
 };
+
+describe("the place of a step", () => {
+  it("counts through the drawing as it is read, and not as it was saved", () => {
+    const { workflow } = run;
+    const [first, second] = rowsOf(workflow).flat();
+    const all = workflow.steps.length;
+    const turned = { ...workflow, steps: workflow.steps.toReversed() };
+    expect(stepPlace(workflow, first ?? "")).toBe(`Step 1 of ${all}`);
+    expect(stepPlace(workflow, second ?? "")).toBe(`Step 2 of ${all}`);
+    // Two beside each other follow the saved order. The last row is below them in any order.
+    const last = rowsOf(workflow).at(-1)?.at(-1) ?? "";
+    expect(stepPlace(workflow, last)).toBe(`Step ${all} of ${all}`);
+    expect(stepPlace(turned, last)).toBe(`Step ${all} of ${all}`);
+  });
+
+  it("says that there is only one, and nothing of a step that is not there", () => {
+    const one = long(1, 0).workflow;
+    expect(stepPlace(one, "step-0")).toBe("The only step");
+    expect(stepPlace(one, "gone")).toBeNull();
+  });
+});
 
 describe("the words under “The whole workflow”", () => {
   it("say of a draft how long it is", () => {

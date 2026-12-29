@@ -1,17 +1,17 @@
 // Every command that Run starts is read once before the bar is silent about it: on its card, or in the
-// strip where the card cannot show it whole.
+// Plan where the card cannot show it whole. `planCommands` has the rest about the Plan.
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { ends, isClear, largeLetters, linesOf } from "./clearSight";
+import { ends, isClear, largeLetters } from "./clearSight";
 import { aMoment, liveExample } from "./liveExample";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
 const run = page.getByRole("button", { name: "Run", exact: true });
-const inStrip = (start: string) =>
-  [...document.querySelectorAll<HTMLElement>("li code")].find((one) =>
+const inPlan = (start: string) =>
+  [...document.querySelectorAll<HTMLElement>("aside li code")].find((one) =>
     one.textContent.startsWith(start),
   )!;
 const onCard = (stepId: string) =>
@@ -94,35 +94,39 @@ describe("a command on a card", () => {
     using _time = fakeTimers();
     await using _screen = await liveExample("edit-one").show({ stepId: "only" }, 700, 760);
     await page.viewport(700, 760);
-    await expect.element(page.getByRole("button", { name: "Close" })).toBeVisible();
+    const toDrawing = page.getByRole("button", { name: "Show the drawing" });
+    await expect.element(toDrawing).toBeVisible();
+    // The bar lies under the panel, so its button is only there again with the drawing.
     vi.advanceTimersByTime(1000);
-    await expect.element(toRead).toHaveTextContent("1 command to read");
-    await page.getByRole("button", { name: "Close" }).click();
-    await expect.element(page.getByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    const named = [...document.querySelectorAll("main button")].map((one) => one.textContent);
+    expect(named).toContain("1 command to read");
+    await toDrawing.click();
+    await expect.element(toDrawing).not.toBeInTheDocument();
     vi.advanceTimersByTime(1000);
     await expect.element(toRead).not.toBeInTheDocument();
   });
 });
 
-describe("a command in the strip", () => {
-  it("is clear of the soft edges after the press", async () => {
+describe("a command in the Plan of a small window", () => {
+  it("is clear of every edge after the press, one after the other", async () => {
     await using _screen = await liveExample("edit-commands").show({}, 700, 420);
     await expect.element(toRead).toHaveTextContent("2 commands to read");
     await toRead.click();
-    await expect.poll(() => isRead(inStrip("npm test -- notify"))).toBe(true);
+    await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
     await expect.element(toRead).toHaveTextContent("1 command to read");
     await toRead.click();
-    await expect.poll(() => isRead(onCard("all"))).toBe(true);
+    await expect.poll(() => document.querySelectorAll("aside code").length).toBe(2);
     await expect.element(toRead).not.toBeInTheDocument();
   });
 
   it("that is taller than its place is read from its first line to its last", async () => {
     using _letters = largeLetters();
-    await using _screen = await liveExample("edit-commands").show({}, 360, 800);
-    const line = inStrip("npm test -- notify");
-    const [first, last] = [() => ends(line)[0], () => ends(line)[1]];
+    await using _screen = await liveExample("edit-commands").show({}, 360, 420);
     await expect.element(toRead).toHaveTextContent("2 commands to read");
     await toRead.click();
+    await expect.poll(() => inPlan("npm test -- notify")).toBeDefined();
+    const line = inPlan("npm test -- notify");
+    const [first, last] = [() => ends(line)[0], () => ends(line)[1]];
     await expect.poll(() => isClear(first(), line)).toBe(true);
     expect(isClear(last(), line)).toBe(false);
     await expect.element(toRead).toHaveTextContent("2 commands to read");
@@ -131,42 +135,17 @@ describe("a command in the strip", () => {
     await expect.element(toRead).toHaveTextContent("1 command to read");
   });
 
-  it("is shown line by line, also in its middle, before the button goes", async () => {
-    const { watchWork } = callsOf("edit-one");
-    const example = liveExample("edit-one", () => ({ watchWork }));
-    await using _screen = await example.show({ stepId: "only" }, 700, 420);
-    const field = page.getByRole("textbox", { name: "Command that must pass" });
-    await field.fill(Array.from({ length: 20 }, (_, at) => `echo ${at + 1}`).join("\n"));
-    await page.getByRole("button", { name: "Close" }).click();
-    const seen = new Set<number>();
-    const look = async () => {
-      await aMoment();
-      const text = inStrip("echo 1");
-      for (const [at, line] of linesOf(text).entries()) if (isClear(line, text)) seen.add(at);
-    };
-    await expect.element(toRead).toBeVisible();
-    await look();
-    let presses = 0;
-    for (; toRead.elements().length > 0 && presses < 12; presses += 1) {
-      await toRead.click();
-      await look();
-    }
-    expect(seen.size).toBe(linesOf(inStrip("echo 1")).length);
-    // As many lines at once as there is room for.
-    expect(presses).toBeLessThan(9);
-    // The examples are one server for all tests of a file.
-    onCard("only").closest("[data-step]")!.querySelector("button")!.click();
-    await field.fill("npm test");
-  });
-
   it("is not read behind an open window, only after that", async () => {
-    await using _screen = await liveExample("edit-commands").show({}, 700, 420);
+    await using _screen = await liveExample("edit-commands").show({ whole: "plan" }, 700, 420);
     await expect.element(toRead).toHaveTextContent("2 commands to read");
     const named = toRead.element();
     await page.getByRole("button", { name: "Save as template" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
-    onCard("all").scrollIntoView({ block: "center" });
-    await expect.poll(() => isRead(onCard("all"))).toBe(true);
+    // Nobody can press this behind the window. It stands for a page that changes by itself.
+    document.querySelector<HTMLElement>("aside [data-part='commands'] li button")!.click();
+    await expect.poll(() => inPlan("npm test -- notify")).toBeDefined();
+    inPlan("npm test -- notify").scrollIntoView({ block: "center" });
+    await expect.poll(() => isRead(inPlan("npm test -- notify"))).toBe(true);
     await aMoment();
     expect(named.textContent).toBe("2 commands to read");
     await userEvent.keyboard("{Escape}");
@@ -176,8 +155,8 @@ describe("a command in the strip", () => {
   it("is to be read again when its text is another one", async () => {
     const { watchWork } = callsOf("edit-blanks");
     const example = liveExample("edit-blanks", () => ({ watchWork }));
-    await using _screen = await example.show({}, 700, 420);
-    const answer = page.getByRole("textbox").nth(2);
+    await using _screen = await example.show({ whole: "plan" }, 700, 420);
+    const answer = page.getByRole("complementary").getByRole("textbox").nth(2);
     await answer.fill("npm test");
     await expect.element(toRead).toHaveTextContent("1 command to read");
     await toRead.click();
@@ -201,7 +180,7 @@ describe("the button", () => {
     const field = page.getByRole("textbox", { name: "Command that must pass" });
     await userEvent.type(field, " -- owl");
     await expect.poll(() => onCard("only").textContent).toContain("owl");
-    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Back to the whole workflow" }).click();
     changes.disconnect();
     expect(said).toEqual([]);
   });

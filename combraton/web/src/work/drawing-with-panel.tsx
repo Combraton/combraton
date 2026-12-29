@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 
 import { DrawingLine } from "../bars/drawing-line.tsx";
+import { RunFoot } from "../bars/run-foot.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { useArrival } from "../drawing/use-arrival.ts";
 import type { PathsOnScreen } from "../drawing/use-shown-paths.ts";
@@ -30,8 +31,26 @@ interface Props extends WorkScreenProps {
   readonly note: ReactNode;
 }
 
-/** The page of the drawing, and of the log of all steps, with its panel. */
+/**
+ * The page of the drawing, and of the log of all steps, with its panel. Where the panel lies over the
+ * drawing, and so over the bar of a run, a line below both says what waits and can stop it.
+ */
 export function DrawingWithPanel(props: Props) {
+  const { work, place, plainChat, frame, onPlace } = props;
+  const { runId } = place;
+  const run = plainChat === null ? shownRun(work, runId) : null;
+  const isCovered = frame.isNarrow && frame.level !== null;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Both {...props} />
+      {isCovered && run?.endedAt === null ? (
+        <RunFoot run={run} onOpen={(stepId) => onPlace({ runId, stepId })} />
+      ) : null}
+    </div>
+  );
+}
+
+function Both(props: Props) {
   const { work, place, plainChat, paths, frame, note, onPlace } = props;
   const { level, stepId, isNarrow } = frame;
   const start = useStartRun(work);

@@ -11,6 +11,7 @@ import { useHost } from "../host.ts";
 import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
+import { useLost } from "../parts/lost.ts";
 import { Bar, barLine, barTitle } from "./bar.tsx";
 import { CommandsToRead } from "./commands-to-read.tsx";
 import { countsOf } from "./run-words.ts";
@@ -19,7 +20,9 @@ import { countsOf } from "./run-words.ts";
 // with nothing missing.
 function useWhyOff(work: WorkView): string | null {
   const edits = useDrawingEdits(work);
+  const isLost = useLost() !== null;
   const { workflow, values, drawnBy } = work;
+  if (isLost) return "Run is off until this page is connected again.";
   if (drawnBy?.isDrawing) return `Run is off while ${agentNames[drawnBy.agent]} draws.`;
   const held = workflow ? whyNotRun(edits, { workflow, values }, work.version) : null;
   if (held !== null) return `Run is off. ${held}`;

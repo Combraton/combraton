@@ -1,5 +1,5 @@
 // What the head of the whole workflow says in a few words, and which colour each of its steps has.
-import { showSentence } from "@combraton/drawing";
+import { rowsOf, showSentence, type Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { type Tone, stepLook } from "../parts/state-word.tsx";
@@ -49,6 +49,14 @@ export function headWords(work: WorkView, run: RunView | null, now: number): str
   }
   if (run.requests.length > 0) return "Waits for your answer";
   return run.pause === null ? atWork(run) : "Paused";
+}
+
+/** Which step of how many this is, row by row as the drawing is read. `null` for one it does not have. */
+export function stepPlace(workflow: Workflow, stepId: string): string | null {
+  const ids = rowsOf(workflow).flat();
+  const at = ids.indexOf(stepId);
+  if (at === -1) return null;
+  return ids.length === 1 ? "The only step" : `Step ${at + 1} of ${ids.length}`;
 }
 
 /** The colour of each step, in the order of the drawing. A question that will come stands out. */

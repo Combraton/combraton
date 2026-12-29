@@ -3,6 +3,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { answering } from "../needs-you/answer-key.ts";
+import { useLost } from "../parts/lost.ts";
 import type { Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
@@ -56,7 +57,9 @@ const dots: Readonly<Record<Tone, string>> = {
 // Filled and grey before it has begun, an empty ring once it is over with nothing proved.
 function Dot({ card }: { readonly card: CardModel }) {
   const look = card.state === null ? "bg-line-strong" : dots[card.state.tone];
-  return <span className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${look}`} />;
+  // It beats only while the page hears from the step.
+  const still = useLost() === null ? "" : "animate-none!";
+  return <span className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${look} ${still}`} />;
 }
 
 function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {

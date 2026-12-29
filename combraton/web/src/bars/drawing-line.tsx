@@ -13,7 +13,7 @@ import { SaveLine } from "../edit/save-line.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { Frame } from "../frame/use-frame.ts";
 import type { WorkPlace } from "../host.ts";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
@@ -122,13 +122,16 @@ export function DrawingLine({
   const line = (
     <div
       // What a run does is cut, so its line stays one. The ways into the Plan of a draft go on below.
-      className={`flex min-w-0 flex-1 items-center gap-x-3.5 gap-y-1 ${run ? "" : "flex-wrap"}`}
+      className={`flex min-w-0 flex-[1_1_12rem] items-center gap-x-3.5 gap-y-1 ${run ? "" : "flex-wrap"}`}
     >
       {words}
     </div>
   );
   return (
-    <div className="flex min-h-10 shrink-0 items-center gap-x-3.5 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground">
+    // On a phone the way to the panel goes below the words, before it would cover them.
+    <div
+      className={`flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
+    >
       {runs && run ? (
         <PathLine shown={isBoth ? "both" : run.path} second={runs.second} onShow={onShow}>
           {line}

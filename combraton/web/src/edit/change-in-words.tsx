@@ -9,6 +9,7 @@ import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { smallFieldLook } from "../parts/field.tsx";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
+import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { asCallError } from "../problems.ts";
 import { bringTogether } from "./bring-together.ts";
@@ -101,7 +102,8 @@ export function ChangeInWords({ work }: { readonly work: WorkView }) {
   const { asked, drawing } = edits;
   const answer = "Say over the drawing first whether you keep the last change.";
   const waits = asked !== null && isAnswered(work, asked) ? answer : null;
-  const held = drawing === null ? null : (waits ?? whyNotAsk(edits, drawing));
+  const lost = useLost() === null ? null : "It can be sent when this page is connected again.";
+  const held = drawing === null ? null : (lost ?? waits ?? whyNotAsk(edits, drawing));
   const type = (next: string) => {
     setWords(next);
     if (next.trim() === "") typed.delete(workId);

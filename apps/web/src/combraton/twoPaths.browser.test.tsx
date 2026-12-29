@@ -8,7 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const cards = () => [...document.querySelectorAll<HTMLElement>("[data-step]")];
 const keys = () => cards().map(({ dataset }) => dataset.step);
@@ -18,6 +18,9 @@ const button = (key: string) => card(key).querySelector("button")!;
 const result = () => button("build").ariaLabel;
 const focused = () => document.activeElement?.closest<HTMLElement>("[data-step]")?.dataset.step;
 const panel = () => document.querySelector("aside")?.textContent ?? "";
+
+// Beside the whole workflow there is room for one path. Without it both stand there by themselves.
+const hiddenPanel = () => rememberPanel("hidden");
 
 const shared = ["read", "errors", "plan", "window"];
 const own = (path: string) => ["build", "review", "tests"].map((id) => `${path}:${id}`);
@@ -46,6 +49,7 @@ function Slowly({ name }: { readonly name: string }) {
 
 describe("two paths on one drawing", () => {
   it("opens on both, with every shared step once and the path said with each card", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("two-paths").show();
     await expect
       .element(screen.getByRole("button", { name: "Both", exact: true }))
@@ -58,6 +62,7 @@ describe("two paths on one drawing", () => {
   });
 
   it("opens the step of the path that was clicked, and stays on both", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("two-paths").show();
     await expect.poll(() => cards().length).toBe(10);
     button("first:build").click();
@@ -70,12 +75,21 @@ describe("two paths on one drawing", () => {
     expect(button("first:build").ariaExpanded).toBe("false");
     button("plan").click();
     await expect.poll(panel).toContain("Both paths");
-    await screen.getByRole("button", { name: "Close" }).click();
+    await screen.getByRole("button", { name: "Show the drawing" }).click();
     await expect.poll(panel).toBe("");
     expect(cards()).toHaveLength(10);
   });
 
+  it("opens on the new path beside the whole workflow, where both have no room", async () => {
+    await using screen = await liveExample("two-paths").show();
+    await expect.poll(keys).toEqual([...shared, "build", "review", "tests"]);
+    expect(result()).toContain("Added two columns");
+    await screen.getByRole("button", { name: "Both", exact: true }).click();
+    await expect.poll(() => cards().length).toBe(10);
+  });
+
   it("shows one path alone when the person chooses it, and both again", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("two-paths").show();
     const choose = (name: string) => screen.getByRole("button", { name, exact: true }).click();
     await choose("First path");
@@ -88,6 +102,7 @@ describe("two paths on one drawing", () => {
   });
 
   it("shows the chosen path also when the address changes a moment later, and both on the way back", async () => {
+    using _panel = hiddenPanel();
     const name = "two-paths";
     await using screen = await render(<Slowly name={name} />);
     await screen.getByRole("button", { name: "First path", exact: true }).click();
@@ -109,6 +124,7 @@ describe("two paths on one drawing", () => {
   });
 
   it("goes from card to card with the arrow keys as they are seen", async () => {
+    using _panel = hiddenPanel();
     await using _screen = await liveExample("two-paths").show();
     await expect.poll(() => cards().length).toBe(10);
     button("window").focus();
@@ -130,6 +146,7 @@ describe("two paths on one drawing", () => {
 
 describe("a path that needs the person", () => {
   it("shows the whole command and the answers on its card, and answers for that path", async () => {
+    using _panel = hiddenPanel();
     const live = liveExample("paths-permission");
     await using screen = await live.show();
     const command = "npm install pg-boss --save-exact --workspace packages/notifications";
@@ -148,6 +165,7 @@ describe("a path that needs the person", () => {
   });
 
   it("keeps a long answer inside its card", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("paths-question").show();
     const long = screen.getByRole("button", { name: /keep only what was planned/ });
     await expect.element(long).toBeVisible();
@@ -159,6 +177,7 @@ describe("a path that needs the person", () => {
   });
 
   it("stays where it is while a note is written on a card, and sends it for that path", async () => {
+    using _panel = hiddenPanel();
     const live = liveExample("paths-question");
     await using screen = await live.show();
     await screen.getByRole("button", { name: "Send it back with a note" }).click();
@@ -180,6 +199,7 @@ describe("a path that needs the person", () => {
   });
 
   it("offers what can be done for each path that still goes on", async () => {
+    using _panel = hiddenPanel();
     const live = liveExample("paths-both-work");
     await using screen = await live.show();
     const first = screen.getByRole("region", { name: "First path" });
@@ -191,6 +211,7 @@ describe("a path that needs the person", () => {
   });
 
   it("has two cards for a step as soon as one path does it again", async () => {
+    using _panel = hiddenPanel();
     const live = liveExample("paths-review-again");
     await using _screen = await live.show();
     await expect.poll(keys).toContain("build");
@@ -214,6 +235,7 @@ describe("what changed", () => {
   const list = () => document.querySelector<HTMLElement>("section[aria-label='What changed']");
 
   it("stands beside the drawing of one path, and opens the step it speaks of", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("done").show();
     await expect.poll(list).not.toBeNull();
     const right = list()!.getBoundingClientRect().right;
@@ -229,6 +251,7 @@ describe("what changed", () => {
   });
 
   it("keeps a long name without spaces inside its entry", async () => {
+    using _panel = hiddenPanel();
     const name = "R".repeat(60);
     const live = liveExample("done");
     live.change((run) => ({
@@ -245,6 +268,7 @@ describe("what changed", () => {
   });
 
   it("is not there on a narrower ground, before a run, or beside two paths", async () => {
+    using _panel = hiddenPanel();
     for (const [name, width] of [
       ["done", 990],
       ["draft", 1152],

@@ -185,8 +185,21 @@ nothing has run yet, and leads to the drawing. The receipt and the comparison st
 says "project / work / Receipt" there, without the switch, and the name of the work leads back. At the right it
 has only "Needs you", "Memory" and "Templates".
 
-A panel stands beside the drawing. When less than 700 px would be left for the drawing, the sidebar folds, and it
-comes back when the panel closes. What the person does with the sidebar meanwhile stays.
+A panel stands beside the drawing, and it has two levels. While no card is chosen it shows the whole workflow: its
+name, where it is, and its tabs. A card opens its step as a sheet on that, and "Back to the whole workflow" or Escape
+leads back, with the keyboard on the card. A tab stands there only when it has something true to show. "Plan" is always
+there: the goal, the name, every command that will run on this computer, the rules, and who changed the drawing and
+when. The person can hide the panel, and this browser remembers it. "Chat" at the top leads to the same tabs
+as a page. A normal chat has no level of a whole workflow.
+
+On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself. While a run
+goes on, a line below the panel keeps Stop and the way to what waits in reach.
+
+When less than 700 px would be left for the drawing beside a panel, the sidebar folds, and it comes back when the
+panel goes. What the person does with the sidebar meanwhile stays.
+
+When the page loses its connection it says since when. What it shows is from then, so nothing counts on, nothing
+beats, and what cannot be sent now is grey.
 
 ### A project, and all of them
 

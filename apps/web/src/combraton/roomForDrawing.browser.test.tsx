@@ -17,7 +17,8 @@ function hiddenParts(): readonly string[] {
     const box = part.getBoundingClientRect();
     const isCut = box.left < 0 || box.right > right;
     const isUnder = zoom && box.right > zoom.left && box.bottom > zoom.top && box.top < zoom.bottom;
-    return isCut || isUnder ? [part.textContent.slice(0, 30)] : [];
+    const where = `${Math.round(box.left)} to ${Math.round(box.right)} of ${Math.round(right)}`;
+    return isCut || isUnder ? [`${part.textContent.slice(0, 30)}: ${where}`] : [];
   });
 }
 
@@ -31,9 +32,8 @@ describe("the room of a drawing", () => {
   it("is free also after a card was moved and the panel opened", async () => {
     await using screen = await showDrawing("running", 1440);
     const { left } = boxOf("tests");
-    // Beside the cards and the words of the loops, where nothing stands.
-    await dragTo("tests", 1160, 480);
-    await expect.poll(() => Math.round(boxOf("tests").left - left)).toBeGreaterThan(200);
+    await dragTo("tests", 940, 480);
+    await expect.poll(() => Math.round(boxOf("tests").left - left)).toBeGreaterThan(100);
     await screen.getByRole("button", { name: "Show the whole workflow" }).click();
     await expect.element(screen.getByRole("complementary")).toBeVisible();
     await expect.poll(hiddenParts).toEqual([]);

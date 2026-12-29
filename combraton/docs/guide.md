@@ -58,10 +58,17 @@ over, the chat can grow again, and **Last drawing** leads back.
 The chat itself stays as it is. A chat with a folder of its own (a worktree) cannot grow: bring its changes into
 the project first. A chat with an agent that no drawing knows cannot either.
 
+## The panel beside the drawing
+
+Beside a drawing stands **The whole workflow**: its name, where it is, and the tab **Plan** with everything about
+the drawing. A click on a card opens that step in the same place. **Back to the whole workflow** or Escape leads
+back. The button at the top right hides the panel, and **Show the whole workflow** brings it back. The app remembers
+this in your browser. In a small window the panel lies over the drawing, and **Show the drawing** closes it.
+
 ## Change the drawing
 
-- Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then
-  keep the new drawing or press **Go back**.
+- In the **Plan**, write what should be different into **Change the drawing** and press **Send**. An agent draws it
+  again. Then keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. For an agent you can choose the **Model** and the **Effort**, which is how hard it thinks. The
   levels are those of the model. When the agent would not get the level that you chose, the card says so. Without a
@@ -71,15 +78,16 @@ the project first. A chat with an agent that no drawing knows cannot either.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
   A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
-- **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
-- The strip at the top says how many rules were checked. Click it to read every rule. They show that the
-  drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
+- **Name and summary** in the **Plan** changes how the drawing is called. **Save as template** keeps it for the
+  next work.
+- The line over the drawing says how many rules passed. Click it, and then **Show the rules**, to read every one.
+  They show that the drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
   deploys or deletes.
 
 You can change a drawing only before its first run. For another try, use a new path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
-the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
-your computer**. While a line of one was never in sight, large enough to read, the bar says **1 command to
+the command on each **Proof** card before you press **Run**. The **Plan** lists all of them. Open one to read it
+whole. While a line of one was never in sight, large enough to read, the bar says **1 command to
 read** and leads there. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
@@ -137,12 +145,15 @@ keyboard is, and the keyboard goes to the card of that step. Escape does not clo
 a field there. What you typed and did not send is there again when you open the step. On the receipt and under
 **Compare**, Escape leads back to the drawing.
 
-**What changed**, at the left of a wide drawing, lists what happened, the newest on top: what each step gave,
+**What changed**, at the left of a wide drawing without the panel, lists what happened, the newest on top: what each step gave,
 which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line
 about a step that changed files opens its **Changes**. The other lines open its chat.
 
-**Chat** at the top opens the chat of the agent that asks you something. When none asks, it is the one that
-works, and after that the last one that finished.
+**Chat** at the top shows the whole workflow as a page, with a list of the chats of its steps. The full chat of a
+step says whose it is, and leads back to the drawing and to the whole workflow.
+
+When the page loses its connection to the app, it says since when. What you see is from then, and the run may have
+gone on. The page tries again by itself.
 
 A small message says when a workflow finished while you are on another page of the app, and leads to the receipt.
 One that needs you, or that stopped by itself, leads to its drawing. A drawing that is there, or that could not

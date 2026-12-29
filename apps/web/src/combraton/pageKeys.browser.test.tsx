@@ -132,7 +132,8 @@ describe("the keys of a drawing", () => {
     await aMoment();
     expect(cards()).toBe(before + 1);
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Name and summary" }).click();
+    await screen.getByRole("button", { name: "Name and template" }).click();
+    await screen.getByRole("button", { name: "Change the name and the summary" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard("a");

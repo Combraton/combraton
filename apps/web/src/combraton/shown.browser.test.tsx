@@ -108,7 +108,8 @@ describe("the panel of a step", () => {
     expect(inside(allow.element())).toBe(true);
     if (status) status.scrollTop = 0;
     expect(inside(allow.element())).toBe(false);
-    (panel.getByRole("button", { name: "Close" }).element() as HTMLElement).focus();
+    // The way back stands first, and then the full chat of the step.
+    (panel.getByRole("button", { name: "Open full chat" }).element() as HTMLElement).focus();
     await userEvent.tab();
     await expect.element(allow).toHaveFocus();
     expect(inside(allow.element())).toBe(true);

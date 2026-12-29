@@ -1,5 +1,7 @@
 import type { StepState, StepView, WorkState } from "@combraton/drawing/views";
 
+import { useLost } from "./lost.ts";
+
 /** How loud a state is. Only "proved" is green, and only a command that passed gives it. */
 export type Tone = "quiet" | "working" | "needsYou" | "failed" | "proved";
 
@@ -64,7 +66,11 @@ export const StateDot = ({ tone }: Pick<StateLook, "tone">) => (
 );
 
 /** A state as a dot and its word, or as the word alone where the dot stands apart from it. */
-export function StateWord({ word, tone, dot = true }: StateLook & { readonly dot?: boolean }) {
+export function StateWord(props: StateLook & { readonly dot?: boolean }) {
+  const { dot = true } = props;
+  // Without a connection nobody knows whether it still works.
+  const isOld = useLost() !== null && props.tone === "working";
+  const { word, tone } = isOld ? { word: "Last seen at work", tone: "quiet" as const } : props;
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${words[tone]}`}
