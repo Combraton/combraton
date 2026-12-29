@@ -1,5 +1,5 @@
 // The end of what a command printed, for a page: as a terminal shows it, without keys, and short.
-import { keysHidden } from "@combraton/drawing";
+import { hidden, keysHidden } from "@combraton/drawing";
 import type { LastLines } from "@combraton/drawing/views";
 import {
   normalizeTerminalOutput,
@@ -33,6 +33,23 @@ function withoutHalfWord(text: string): string {
   const word = text.slice(begins);
   const isShown = word.length <= MOST_OF_A_WORD || !/[\p{L}\p{N}]/u.test(word);
   return isShown ? text : `${text.slice(0, begins)}…`;
+}
+
+/** What can end a value with spaces: a password in quotes, also in JSON inside a string, or in a tag. */
+const ENDS = ['"', "'", "`", '\\"', "</"];
+/** So far back is looked for its beginning: this line and the two before it. A longer one is no password. */
+const MOST_OF_A_VALUE = 2000;
+
+// A named value with spaces is known only by its end. So each end is put behind the text, and when that
+// makes the last value a secret one, it goes now and not first when its end has come.
+function withoutOpenValue(text: string): string {
+  const tail = onlyLines(`${text} `, 3).slice(-MOST_OF_A_VALUE).slice(0, -1);
+  for (const end of ENDS) {
+    const closed = keysHidden(tail + end);
+    const safe = closed.endsWith(end) ? closed.slice(0, -end.length) : closed;
+    if (safe.endsWith(hidden)) return text.slice(0, text.length - tail.length) + safe;
+  }
+  return text;
 }
 
 // Most programs clear the line before they write over it, or write as much as was there. For the others
@@ -80,7 +97,8 @@ export function lastLines({
   const isTorn = isCut || read.length < text.length;
   const shown = asTerminal(isTorn ? fromWholeWord(read) : read);
   const isOver = !goesOn || isSpace(text, text.length - 1);
-  const safe = keysHidden(isOver ? shown : withoutHalfWord(shown));
+  const known = isOver ? shown : withoutHalfWord(shown);
+  const safe = keysHidden(goesOn ? withoutOpenValue(known) : known);
   const last = onlyBytes(onlyLines(safe, MOST_LINES));
   return { text: last, isCut: isTorn || last.length < safe.length };
 }

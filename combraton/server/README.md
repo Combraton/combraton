@@ -34,7 +34,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What a command prints while it works has a call of its own**, `watchCheck`, so only a page that looks at the step pays for it.
   Each page looks once a second, and the lines are made once a second for all of them. The command waits for nobody. A page gets
   the last 200 lines or 64 KB (`last-lines.ts`), as a terminal shows them. Keys are taken out before the cut, and a word that may be
-  half of a key is a "…". This hides what looks like a key, not every secret. When the command has ended, `stepDetails` gives the same
+  half of a key is a "…". A named value whose quote or tag is still open goes whole. This hides what looks like a key, not every secret. When the command has ended, `stepDetails` gives the same
   kind of lines as `lastLines`, with how long it ran. Beside them, `output` is still what the command printed, with every key.
 - **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
   drawing as the draft, and the answer says that the run goes on with the old one.

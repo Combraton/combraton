@@ -50,6 +50,41 @@ describe("keys", () => {
     expect(atWork(`ok\nUse ${key} here`).text).toBe("ok\nUse [hidden] here");
   });
 
+  it.each([
+    ["in quotes", 'PASSWORD="', '"', "PASSWORD="],
+    ["in single quotes", "Set password: '", "'", "Set password: "],
+    ["in JSON", '{"password": "', '"}', '{"password": "'],
+    ["in JSON inside a string", '{\\"password\\": \\"', '\\"}', '{\\"password\\": '],
+    ["of an option", 'mysql -p "', '"', "mysql -p "],
+    ["in a tag", "<password>", "</password>", "<password>"],
+  ])("with spaces are not shown in part either: %s", (_what, before, after, left) => {
+    const words = "correct horse battery staple";
+    for (let end = 1; end <= words.length; end += 1) {
+      const { text } = atWork(`ok\n${before}${words.slice(0, end)}`);
+      expect(text.startsWith("ok\n"), text).toBe(true);
+      expect(text).not.toMatch(/horse|batt|stap/);
+    }
+    const { text } = atWork(`ok\n${before}${words.slice(0, 20)}`);
+    expect(text.replace(/"?\[hidden\]$/, ""), text).toBe(`ok\n${left}`.replace(/"$/, ""));
+    expect(atWork(`ok\n${before}${words}${after} done `).text).not.toContain("horse");
+  });
+
+  it("in a tag stay hidden over two line breaks, and a word in < > hides no more than that", () => {
+    const words = "correct horse";
+    expect(atWork(`<password>${words}\n`).text).toBe("<password>[hidden]");
+    expect(atWork(`<password>\n  ${words}\n`).text).toBe("<password>[hidden]");
+    expect(atWork("Usage: login <password>\none two\nthree four\nfive six\n").text).toBe(
+      "Usage: login <password>\none two\nthree four\nfive six\n",
+    );
+    expect(whole("Usage: login <password>\none two\n").text).toContain("one two");
+  });
+
+  it("do not take other words in quotes with them", () => {
+    const line = 'expected "the list of birds';
+    expect(atWork(`${line} to be`).text).toBe(`${line} to be`);
+    expect(atWork('PASSWORD="a b" ok "and more').text).toBe('PASSWORD="[hidden]" ok "and more');
+  });
+
   it("are not shown in part when their beginning is lost", () => {
     expect(torn(`${key.slice(12)} a b\nnext\n`)).toEqual({ text: "next\n", isCut: true });
     expect(torn(`${key.slice(12)} the rest`)).toEqual({ text: "the rest", isCut: true });

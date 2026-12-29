@@ -96,6 +96,15 @@ describe("a page that looks at a check", () => {
     }),
   );
 
+  timed("does not see the first half of a key whose rest has not come yet", () =>
+    Effect.gen(function* () {
+      const { print } = yield* beginCheck();
+      // Put together here, so that no file of ours holds anything that looks like a real key.
+      yield* print(`Use ${["sk", "ant", "Zq7Vn2Kd"].join("-")}`);
+      expect(yield* openPage()).toMatchObject([{ text: "Use …" }]);
+    }),
+  );
+
   timed("sees the same as another one, and both together cost one look a second", () =>
     Effect.gen(function* () {
       const { print } = yield* beginCheck();
