@@ -1561,6 +1561,9 @@ export function summarizeCombratonToolCalls(
     case "memory-note":
       label = `${done ? "Wrote" : "Tried to write"} into the project's memory`;
       break;
+    case "workflow-read":
+      label = `${done ? "Looked" : "Tried to look"} at the workflow`;
+      break;
     case "theme-read": {
       const count = selected.length;
       label = done

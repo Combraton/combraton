@@ -7,7 +7,7 @@ import {
   fileChangeOperation,
   formatSearchToolLabel,
 } from "@combraton-base/shared/toolActivity";
-import { oneLine, showSigns } from "@combraton/drawing";
+import { keysHidden, oneLine, showSigns } from "@combraton/drawing";
 
 type Item = OrchestrationV2TurnItem;
 type Edit = Extract<Item, { readonly type: "file_change" }>;
@@ -16,8 +16,11 @@ type Tool = Extract<Item, { readonly type: "dynamic_tool" }>;
 const LONGEST = 300;
 
 // The whole of it stands in the chat. A command can be a file of thousands of lines.
-const short = (words: string) =>
-  words.length > LONGEST ? `${words.slice(0, LONGEST - 1)}…` : words;
+// Keys go before the cut: nobody would know the half of one again.
+const short = (words: string) => {
+  const hidden = keysHidden(words);
+  return hidden.length > LONGEST ? `${hidden.slice(0, LONGEST - 1)}…` : hidden;
+};
 
 /** The name of a file without its folder, with every hidden sign in it to be seen. */
 const nameOf = (path: string) => showSigns(path.split(/[\\/]/).findLast(Boolean) ?? path);

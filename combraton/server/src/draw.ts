@@ -38,6 +38,7 @@ import { putOldAway } from "./put-old-away.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
+import { WorkflowCopies } from "./workflow-copies.ts";
 
 const number = new Intl.NumberFormat("en-US");
 
@@ -53,7 +54,8 @@ type Needs =
   | SqlClient.SqlClient
   | StepMemory
   | StepRunner
-  | Store;
+  | Store
+  | WorkflowCopies;
 
 /** The agents that draw right now. They go on when the page is left. */
 export class Drawings extends Context.Service<
@@ -206,6 +208,7 @@ const putAwayWith = (laterFor: LaterFor) => (workId: string) =>
   laterFor(workId)(
     Effect.gen(function* () {
       const old = yield* putOldAway(workId);
+      if (old !== null) yield* (yield* WorkflowCopies).remove(old.workId);
       if (old?.byAgent) yield* laterFor(old.workId)(removeCopies(old.workId, old.byAgent.copies));
     }),
   );

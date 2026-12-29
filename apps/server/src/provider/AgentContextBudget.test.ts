@@ -16,6 +16,7 @@ import { McpSchema, McpServer } from "effect/ai";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { layerEmptyMemory } from "../combraton/memoryTestkit.ts";
+import { layerWithKeys, onlyReadsItsWork } from "../combraton/workflowGateTestkit.ts";
 import * as AssetSigner from "../assets/AssetSigner.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
@@ -310,6 +311,17 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
   Layer.provide(layerEmptyMemory),
+);
+
+it.live("in the chat about a workflow an agent has only the tools that read it", () =>
+  onlyReadsItsWork(
+    McpHttpServer.layer.pipe(
+      Layer.provide(layerWithKeys),
+      Layer.provide(PullRequestSyncReactor.layer),
+      Layer.provide(layerPeersAndHandoff),
+      Layer.provide(layerEmptyMemory),
+    ),
+  ),
 );
 
 const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf8");

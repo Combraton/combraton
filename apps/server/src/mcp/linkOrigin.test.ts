@@ -769,6 +769,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
     { chat: "thread:live-question-agent-answer", answers: "recorded" },
     { chat: "drawing:live-question-agent-answer", answers: "refused" },
     { chat: "drawing-copy:live-question-agent-answer", answers: "refused" },
+    { chat: "workflow-chat:live-question-agent-answer", answers: "refused" },
   ])("an agent's answer to a live question in $chat is $answers", ({ chat, answers }) =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -870,7 +871,8 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       });
       // Not in the chat of a step: its question goes to the person.
       if (answers === "refused") {
-        assert.include(JSON.stringify(answered.content), "Only the person answers");
+        // Into the chat about a workflow no agent writes at all, so there it is refused earlier.
+        assert.match(JSON.stringify(answered.content), /Only the person (answers|writes)/);
         const { messages } = yield* projections.getThreadProjection(threadId);
         assert.isFalse(messages.some((message) => message.role === "user"));
         return;

@@ -97,10 +97,12 @@ export const commandEvent = (
   command: string,
   startedAt: DateTime.Utc,
   completedAt: DateTime.Utc | null,
+  end: { readonly exitCode?: number; readonly output?: string } = {},
 ): Event => ({
   type: "turn_item.updated",
   driver,
   turnItem: {
+    ...end,
     ...about(input),
     id: TurnItemId.make(`command:${input.attemptId}:${command}`),
     nodeId: input.rootNodeId,

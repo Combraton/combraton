@@ -22,6 +22,7 @@ import { folderToRunIn, refuseWithoutProject } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
+import { WorkflowCopies } from "./workflow-copies.ts";
 import { writtenAfter, writtenAtStart } from "./written.ts";
 
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
@@ -102,6 +103,7 @@ export const createWork = Effect.fn("createWork")(function* (
     written: chatId === null ? writtenAtStart(asked, now) : null,
     changedByHand: false,
     replaces: input.replaces ?? null,
+    workflowChat: null,
     archived: false,
     createdAt: now,
     updatedAt: now,
@@ -185,5 +187,6 @@ export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<
   // Not while a run of it is about to start.
   yield* (yield* Following).oneByOne(workId)(change);
   yield* (yield* Live).refresh(workId);
+  if (archived) yield* (yield* WorkflowCopies).remove(workId);
   return {};
 });

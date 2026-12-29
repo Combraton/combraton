@@ -65,6 +65,7 @@ import {
   type McpProviderSessionTools,
 } from "@combraton-base/provider-core/server/mcpSession";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { isWorkflowChat } from "../combraton/workflowChatIds.ts";
 import * as McpGateway from "../mcp/McpGateway.ts";
 import { agentTools, resolveAgentTools } from "../mcp/resolveAgentTools.ts";
 import {
@@ -589,6 +590,14 @@ export const layerWithOptions = (
           );
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
         function* (threadId: ThreadId) {
+          // The agent there reads what others wrote, so it gets nothing that acts for the person.
+          if (isWorkflowChat(threadId))
+            return {
+              mcpProject: undefined,
+              browser: false,
+              device: false,
+              tools: EMPTY_MCP_PROVIDER_SESSION_TOOLS,
+            };
           if (Option.isNone(serverSettings))
             return {
               mcpProject: undefined,

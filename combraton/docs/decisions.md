@@ -174,6 +174,21 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **When another model did the work, that one is named.** An organization may not allow the newest model yet, or it was too busy, and Claude Code then takes another. Its answers say which. That is known only at the end of a step (`workedWith`), so while it works the card still names the model that was asked for.
 - **A list never turns a level into another one.** Sonnet 4.6 with "Max" was started with high, and Opus 4.5 offered a "Max" that it does not have. A test compares each level that we offer with Anthropic's page, and with what Claude Code is started with.
 
+## 29 December 2026: the chat about a workflow
+
+- **It is safe because of what its agent does not have, not because of what it is told.** The agent reads what other agents wrote, and a text can try to give it orders. So it gets five tools that read its own work and no other tool of ours, and its program can write nowhere. Texts of others are marked as such too, but nothing hangs on that.
+- **A list in a test names all that it has.** It goes through every tool of the server. A tool that is added later is hidden in this chat, and one that is added to it turns the test red until somebody decides.
+- **The lock does not look at the mode of the chat.** A person can switch any chat to full access, and in this one that changes nothing. A change to a workflow will be proposed there and applied by a button.
+- **Only Claude Code, Codex and MiniMax answer.** What another program does with "read only, and ask for nothing", nobody has looked at. Gemini is out until somebody has tried it: its program asks before each thing, and nothing but our "no" would hold it.
+- **Claude Code reads files, Codex only our tools.** Claude Code has `Read`, `Glob` and `Grep`, and none that writes. The sandbox of Codex is no wall: a command that the person allowed for ever, in a rule of their own, runs outside of it, also when the chat only reads. So Codex gets no commands here, and with them it loses the files. Its tool for patches cannot be taken away, but the sandbox refuses every patch. It also gets no other agents, plugins, hooks or web.
+- **Hooks of the person do not run in it.** They are commands too. Of the settings in the launch arguments of Claude Code only the variables count, because MiniMax needs them. What an administrator has set for a whole computer can still apply.
+- **What cannot be switched off ends in a refusal.** When Codex cannot read its settings, or a server of the person has a dot in its name, the chat does not start and says why.
+- **No agent of another chat writes into it.** It would speak there as if it were the person. It cannot stop, rename or set up the chat either, and it cannot change, start or delete a timer that the person made for it.
+- **It reads a copy that is made at the first question, and is told when.** The folder of a run would show half done work, and the project is the person's. The agent is also told which run Combraton merged before the copy was made, and that a run "may be in it" when it was merged in that very moment. Of a merge outside of the app nobody tells it anything. A copy whose time is not known is made anew. What changed since is in the answers of the tools, not in the copy.
+- **The person's own chat has no end there.** When a run began in a chat of the person, this agent sees nothing from before the run, but all that the person wrote there after it, also about other things.
+- **An answer has at most about 9,500 bytes.** A program may cut a longer one without a word, as that of Gemini does, and then an agent would think it had read everything. A long text comes in parts, and each part says how many there are and which are missing. Of a chat the last part comes first.
+- **What the person asks there is told to no step and is not remembered.** It is a question about the work. As a word to a step it would change what the next agent does.
+
 ## 29 December 2026: the files of a run while it works
 
 - **Names first, lines when asked.** One call gives the names of all changed files, and another the lines of one. With 1,000 files, all lines at once are 2 MB for each look, the names 150 KB.

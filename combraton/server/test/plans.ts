@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 
 import { changePlan } from "../src/change-plan.ts";
 import { layerFollowing } from "../src/following.ts";
-import { ChatSteps, layer } from "../src/index.ts";
+import { ChatSteps, layer, WorkflowReading } from "../src/index.ts";
 import { layerLive } from "../src/live.ts";
 import { layerStore } from "../src/store.ts";
 import { workflow } from "./examples.ts";
@@ -41,9 +41,9 @@ const layerPlans = Layer.effect(
 export const layerWithPlans = Layer.merge(layer, layerPlans);
 
 /** What a test may use of the open server, besides its calls. */
-export type InServer = ProjectMemory | StepMemory | ChatSteps | Plans;
+export type InServer = ProjectMemory | StepMemory | ChatSteps | Plans | WorkflowReading;
 /** Takes these out of the server that a test has built. */
-export const inServer = Context.pick(ProjectMemory, StepMemory, ChatSteps, Plans);
+export const inServer = Context.pick(ProjectMemory, StepMemory, ChatSteps, Plans, WorkflowReading);
 
 /** A step that no drawing of these tests has at first. */
 export const lint = {
