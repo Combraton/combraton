@@ -7,6 +7,7 @@ export {
   fillBlanks,
   fillText,
 } from "./blanks.ts";
+export { type Carry, carryOver, type LeftStep } from "./carry-over.ts";
 export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
