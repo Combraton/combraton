@@ -36,6 +36,8 @@ export type PathInList = typeof PathInList.Type;
 export const RunInList = Schema.Struct({
   number: Schema.Int,
   from: Schema.optionalKey(BegunFrom),
+  /** The due time for which the schedule started it. Missing when a person or a program did. */
+  dueAt: Schema.optionalKey(Schema.String),
   paths: Schema.Array(PathInList),
 });
 export type RunInList = typeof RunInList.Type;

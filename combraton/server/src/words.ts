@@ -148,6 +148,12 @@ function finishedNow(progress: Progress, proof: Proof): string {
   return `Finished. ${isOpen ? "Not everything was checked. " : ""}${proofNow(progress, proof)}`;
 }
 
+/** "1 minute", or "60 minutes". */
+export const inMinutes = (minutes: number) => (minutes === 1 ? "1 minute" : `${minutes} minutes`);
+
+/** How a sentence begins about a run that the app ended, because its schedule allows no more. */
+export const afterLimit = (minutes: number) => `After ${inMinutes(minutes)} of work`;
+
 /** What a run says that was ended while its log could not be read. */
 export const nobodyKnows = "Its log cannot be read, so nobody knows how far it came.";
 

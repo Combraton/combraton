@@ -17,7 +17,9 @@ export class Store extends Context.Service<
   Store,
   {
     /** Saves all that these steps change, or nothing when one of them fails or the app stops. */
-    readonly inOneGo: <A>(steps: Answer<A>) => Answer<A>;
+    readonly inOneGo: <A, R>(
+      steps: Effect.Effect<A, CallError, R>,
+    ) => Effect.Effect<A, CallError, R>;
     /** All of them, the newest first. */
     readonly works: Answer<readonly WorkRecord[]>;
     /** Whether a project has any work, archived or not, also when its row cannot be read. */
@@ -84,7 +86,7 @@ const readEach = <A, E>(
 /** Changes a row in one go, or not at all. */
 const inOneGo =
   (sql: SqlClient.SqlClient) =>
-  <A>(steps: Answer<A>): Answer<A> =>
+  <A, R>(steps: Effect.Effect<A, CallError, R>): Effect.Effect<A, CallError, R> =>
     sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
 
 type Drawn = Pick<WorkRecord, "workflow" | "values">;

@@ -106,7 +106,7 @@ const aboutFiles = (server: EnvironmentId) => ({
   openInProgram: ask(server, "openInProgram"),
 });
 
-// All runs of a piece of work, one more, and a copy.
+// All runs of a piece of work, one more, a copy, and those that a clock starts.
 const aboutMoreRuns = (server: EnvironmentId) => ({
   listRuns: ask(server, "listRuns"),
   showRun: ask(server, "showRun"),
@@ -115,6 +115,10 @@ const aboutMoreRuns = (server: EnvironmentId) => ({
   startPlaces: ask(server, "startPlaces"),
   startFromStep: ask(server, "startFromStep"),
   copyWork: ask(server, "copyWork"),
+  toSchedule: ask(server, "toSchedule"),
+  saveSchedule: ask(server, "saveSchedule"),
+  pauseSchedule: ask(server, "pauseSchedule"),
+  removeSchedule: ask(server, "removeSchedule"),
 });
 
 const aboutTelegram = (server: EnvironmentId) => ({

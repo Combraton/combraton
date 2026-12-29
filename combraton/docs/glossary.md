@@ -32,6 +32,8 @@ it.
 | hint              | A note that you have not confirmed. It is no order for an agent                                 |                                                                            |
 | template          | A drawing saved for reuse, with a name, "use it when" and blanks                                |                                                                            |
 | blank             | A part of a template that you fill in before a run                                              |                                                                            |
+| schedule          | The times at which a work starts a run by itself, with a limit. A chat has scheduled tasks      | `schedule`                                                                 |
+| due time          | One time of a schedule. It starts a run, is skipped or is missed, and one line says which       | `dueAt`                                                                    |
 | archive           | To put a piece of work away. "Unarchive" brings it back                                         |                                                                            |
 
 The person using the app is "you" on screen and "the person" in documents.

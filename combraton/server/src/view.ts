@@ -11,7 +11,14 @@ import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
 import { pathsHidden } from "./told-paths.ts";
-import { approvedLine, nobodyKnows, nowSentence, waitingLine, workingLine } from "./words.ts";
+import {
+  afterLimit,
+  approvedLine,
+  nobodyKnows,
+  nowSentence,
+  waitingLine,
+  workingLine,
+} from "./words.ts";
 
 /** What of a saved run its view is made from. */
 export type RunFacts = Pick<
@@ -191,6 +198,13 @@ export function progressOf(
 const branchedFromOf = ({ branchedFrom, plan }: RunFacts): RunView["branchedFrom"] =>
   branchedFrom && plan.given ? { ...branchedFrom, changes: plan.given.changes } : branchedFrom;
 
+// How a run came to its end, where only the server knows that and not its events.
+function endedNow({ state, endingAnswer }: Progress, { endedAtLimit, endedUnread }: Seen) {
+  const isCut = state === "ended" && endingAnswer === null && endedAtLimit !== undefined;
+  const cut = isCut ? `${afterLimit(endedAtLimit)} the schedule ended this run.` : null;
+  return endedUnread ? `${cut ?? "You ended this run."} ${nobodyKnows}` : cut;
+}
+
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
   const { progress, proof } = progressOf(run, events);
@@ -213,9 +227,7 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     state: stateOf(progress),
     now: isPreparing
       ? "Getting a separate folder ready for this run."
-      : run.seen.endedUnread
-        ? `You ended this run. ${nobodyKnows}`
-        : nowSentence(progress, proof),
+      : (endedNow(progress, run.seen) ?? nowSentence(progress, proof)),
     steps: stepsOf(progress, run.seen),
     loops: loopsOf(progress),
     requests: requestsOf(progress, run.folder),

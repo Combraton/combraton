@@ -12,6 +12,7 @@ export * from "./run-files.ts";
 export * from "./run-list.ts";
 export * from "./run-log.ts";
 export * from "./run-view.ts";
+export * from "./schedule.ts";
 export * from "./step-details.ts";
 export * from "./telegram-view.ts";
 export * from "./work-view.ts";

@@ -30,6 +30,7 @@ import {
   layerRunEngineInMemory,
 } from "@combraton/runner/testing";
 import {
+  type AppClock,
   type ChatNow,
   type Chats,
   CombratonServer,
@@ -52,12 +53,14 @@ import * as Stream from "effect/Stream";
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerOnlyLooks } from "./branchLookTestkit.ts";
+import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
 import { layerChatsOf, layerNobodyAsks, layerNoneReady } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
+const projectId = "project-1";
 
 /** What a test can use while the app is open. */
 export interface OpenApp {
@@ -74,6 +77,7 @@ export interface OpenApp {
 }
 
 type Outside =
+  | AppClock
   | Chats
   | CommandEnvironment
   | Programs
@@ -83,8 +87,6 @@ type Outside =
   | StepMemory
   | StepRunner
   | WorkflowChats;
-
-const projectId = "project-1";
 
 /** A normal chat in which an agent worked in the project's own folder. */
 export const theChat = "a normal chat";
@@ -185,6 +187,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
   const chatsAtWork = new Set<string>();
+  const clock = makeTurnedClock();
   const obey: FakeAgent = (step, chat) => {
     told.push(step);
     const agent = agents[step.title] ?? (() => Effect.succeed({ result: `Did ${step.title}` }));
@@ -196,9 +199,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
       Layer.provide(NodeServices.layer),
     ),
   );
-  const folderOf = Effect.fnUntraced(function* () {
-    return yield* Effect.succeed(project.folder);
-  });
+  const folderOf = () => Effect.succeed(project.folder);
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf, placeOf }),
@@ -206,10 +207,12 @@ export const makePlace = Effect.fn("makePlace")(function* (
     layerChatsOf(chats, chatsAtWork),
     layerNobodyAsks,
     layerNoMemory,
+    layerTurnedClock(clock),
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
-  return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
+  const open = openerOf(layerAppOn(data, outside));
+  return { project, data, told, chats, chatsAtWork, clock, open };
 });
 
 const watchIn =

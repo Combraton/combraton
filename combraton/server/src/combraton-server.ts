@@ -7,6 +7,7 @@ import { layerFollowing } from "./following.ts";
 import { type Handlers, makeHandlers } from "./handlers.ts";
 import { layerLive } from "./live.ts";
 import { layerRunLooks } from "./run-looks.ts";
+import { layerSchedules } from "./run-on-schedule.ts";
 import { layerStore } from "./store.ts";
 import { layerWorkflowCopies } from "./workflow-copies.ts";
 
@@ -17,9 +18,11 @@ export class CombratonServer extends Context.Service<CombratonServer, Handlers>(
 
 /**
  * The one server of the app. All connected pages share it. It needs our database, the projects of
- * the app, and the runner with its folders, and goes on with every run that was open.
+ * the app, its clock, and the runner with its folders. It goes on with every run that was open, and
+ * starts the work that has a schedule.
  */
 export const layer = Layer.effect(CombratonServer, makeHandlers).pipe(
+  Layer.merge(layerSchedules),
   Layer.provide(layerDrawings),
   Layer.provide(layerWorkflowCopies),
   Layer.provide(layerFollowing),

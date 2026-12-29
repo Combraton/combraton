@@ -14,6 +14,7 @@ import { inBranch } from "./in-branch.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
+import { aboutSchedules } from "./schedule.ts";
 import { watching } from "./watching.ts";
 
 type Examples = {
@@ -42,12 +43,7 @@ const examples: Examples = {
     answer: { workId: "work-1" },
   },
   changeWorkflow: {
-    input: {
-      workId: "work-1",
-      basedOn: 3,
-      workflow,
-      values: { test_command: "npm test" },
-    },
+    input: { workId: "work-1", basedOn: 3, workflow, values: { test_command: "npm test" } },
     answer: {
       problems: [problem],
       canRun: false,
@@ -64,6 +60,7 @@ const examples: Examples = {
   },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   ...moreRuns,
+  ...aboutSchedules,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -245,6 +242,7 @@ describe("the list of calls", () => {
       "watchWork",
       "watchCheck",
       "watchTelegram",
+      "toSchedule",
       "listRuns",
       "showRun",
       "toRunAgain",

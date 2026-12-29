@@ -57,6 +57,13 @@ describe("the lines of a run", () => {
     expect(wordsOf(goesOn)).toContain("You let the run go on.");
   });
 
+  it("say who ended the run: you, or its schedule at the limit", () => {
+    const byLimit = (atLimit: number) => wordsOf({ type: "ended", atLimit }).trim();
+    expect(wordsOf({ type: "ended" }).trim()).toBe("You ended the run.");
+    expect(byLimit(60)).toBe("After 60 minutes of work the schedule ended the run.");
+    expect(byLimit(1)).toBe("After 1 minute of work the schedule ended the run.");
+  });
+
   it("name a command that the app allowed by itself, and not as something that you said", () => {
     const yes = {
       type: "allowedByItself",
