@@ -36,15 +36,16 @@ A person can ask about a whole piece of work in one chat. Its agent reads what o
 orders. So nothing hangs on what it wants: **it has nothing that changes a drawing, a run or a file.** The app knows such a chat
 by its id alone (`workflowChatIds.ts`), and each of these places asks for itself:
 
-- `workflowTools.ts`: our server gives it five tools that read its own work, one that saves a proposal, and nothing else. No other
+- `workflowTools.ts`: our server gives it six tools that read its own work, one that saves a proposal, and nothing else. No other
   chat has them. A new tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
 - `onlyAPerson.ts`: applying, taking back and dismissing a proposal are calls for a person. No tool leads there and no program's
   key does, and `onlyAPersonCode.test.ts` turns red when another file of the server gets a way to them.
 - `workflowLock.ts`: it works in a copy of the project, reads only, and asks for nothing, whatever mode the chat is set to. Only
   programs for which that was looked at may answer: Claude Code (also with MiniMax) and Codex. Gemini is out until it was tried.
 - Claude Code gets `Read`, `Glob` and `Grep`, no hooks, and of the person's launch arguments only the variables in the settings.
-- Codex gets no commands, because a saved rule of the person lets one run outside the sandbox. So it cannot open files and knows only
-  what our tools tell. It has no other agents, plugins, hooks, web or servers of the person. A server that cannot be switched off
+- Codex gets no commands, because a saved rule of the person lets one run outside the sandbox. So it reads the files
+  of its copy with `workflow_file` (`workflow-file.ts` in `combraton/server`), one at a time.
+  It has no other agents, plugins, hooks, web or servers of the person. A server that cannot be switched off
   ends in a refusal (`codexServersGoOff`).
 - `workflowChatWriters.ts`: no agent of another chat writes into it, stops it or changes it, and none changes, starts or deletes a
   timer that the person made for it. `McpToolAccess.writesThreads` and the tools for timers ask there.

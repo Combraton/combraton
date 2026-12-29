@@ -65,8 +65,8 @@ describe("what the agent is told about its copy of the project", () => {
           const text = place.agents.talk.begun[0]?.text ?? "";
           expect(text).toMatch(madeAt);
           expect(text).toContain(noneBefore);
-          // Codex gets no tool for files, because a saved rule can let its commands out of the sandbox.
-          expect(text).toContain("In Codex you have no tool that opens a file");
+          // A saved rule can let a command of Codex out of the sandbox, so it reads files with a tool of ours.
+          expect(text).toContain("Codex has none: use workflow_file there");
 
           yield* merge;
           const later = yield* (yield* WorkflowReading).state(chat, {});

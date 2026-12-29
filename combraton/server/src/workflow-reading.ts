@@ -5,8 +5,10 @@ import type { CallError, PathName } from "@combraton/drawing/views";
 import type { DrawingRuns } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import type * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
+import type * as Path from "effect/Path";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 import type { AppClock } from "./app-clock.ts";
@@ -23,6 +25,7 @@ import { whereDone } from "./where-done.ts";
 import { layerStore, Store } from "./store.ts";
 import { shownRuns, workView } from "./work-view.ts";
 import { type ChatEntry, WorkflowChats } from "./workflow-chats.ts";
+import { copiedText } from "./workflow-file.ts";
 import { filesText, idOf, stateText, stepText, workflowText } from "./workflow-texts.ts";
 
 /** Which part of a long text. */
@@ -47,6 +50,8 @@ export class WorkflowReading extends Context.Service<
     readonly drawing: Read<OnPath>;
     /** The names of the changed files. */
     readonly files: Read<OnPath>;
+    /** One file of the copy of the project, or the names in one folder. Without a name, the top one. */
+    readonly file: Read<Part & { readonly file?: string | undefined }>;
   }
 >()("@combraton/server/workflow-reading/WorkflowReading") {}
 
@@ -200,6 +205,14 @@ const readings = {
     if (run === null) return yield* partOf("No run has begun.", how);
     return yield* partOf(filesText(run, withTaken(run, yield* eventsOf(run))), how);
   }),
+  file: Effect.fn("WorkflowReading.file")(function* (
+    chatId: string,
+    { file, part }: Part & { readonly file?: string | undefined },
+  ) {
+    const { made, text } = yield* copiedText((yield* workOf(chatId)).work, file);
+    // Before each part, so also one who reads only the third knows how old it is.
+    return `${made}\n\n${yield* partOf(text, { part })}`;
+  }),
 };
 
 /** Reads from the runs and the chats of this app. */
@@ -208,7 +221,14 @@ export const layerWorkflowReading = Layer.effect(
   Effect.gen(function* () {
     const here = Effect.provideContext(
       yield* Effect.context<
-        AppClock | DrawingRuns | ShownDrawings | SqlClient.SqlClient | Store | WorkflowChats
+        | AppClock
+        | DrawingRuns
+        | FileSystem.FileSystem
+        | Path.Path
+        | ShownDrawings
+        | SqlClient.SqlClient
+        | Store
+        | WorkflowChats
       >(),
     );
     return WorkflowReading.of({
@@ -217,6 +237,7 @@ export const layerWorkflowReading = Layer.effect(
       stepChat: flow(readings.stepChat, here),
       drawing: flow(readings.drawing, here),
       files: flow(readings.files, here),
+      file: flow(readings.file, here),
     });
   }),
 ).pipe(Layer.provide([layerStore, layerShownDrawings]));

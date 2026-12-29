@@ -21,6 +21,7 @@ import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts
 const allThatItHas = [
   "propose_change",
   "workflow_drawing",
+  "workflow_file",
   "workflow_files",
   "workflow_state",
   "workflow_step",
@@ -67,6 +68,7 @@ const layerNoWork = Layer.merge(
     stepChat: nothing,
     drawing: nothing,
     files: nothing,
+    file: nothing,
   }),
   Layer.succeed(WorkflowProposing, { guide: nothing, propose: nothing }),
 );
