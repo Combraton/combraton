@@ -2,6 +2,9 @@
 import { Workflow } from "@combraton/drawing";
 import { AgreedTo, ScheduleTimes, WhyPaused } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+import { RunPlan } from "./records.ts";
 
 const textOrNull = Schema.NullOr(Schema.String);
 const json = Schema.fromJsonString;
@@ -16,6 +19,10 @@ export const ScheduleRecord = Schema.Struct({
   agreed: json(AgreedTo),
   /** The drawing of `agreed.version` with its blanks filled, to say later what is different. */
   workflow: json(Workflow),
+  /** What a run takes from the chat that the work began in, as it was at the yes. */
+  fromChat: Schema.NullOr(
+    json(RunPlan.mapFields(Struct.pick(["workflow", "reused", "continueChats"]))),
+  ),
   agreedAt: Schema.String,
   /** From which moment "hours" are counted. `null` for "days". */
   first: textOrNull,
@@ -30,6 +37,7 @@ export const ScheduleRecord = Schema.Struct({
     times: "times_json",
     agreed: "agreed_json",
     workflow: "workflow_json",
+    fromChat: "from_chat_json",
     agreedAt: "agreed_at",
     first: "first_at",
     paused: "paused_json",

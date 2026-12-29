@@ -46,6 +46,8 @@ export const AgreedTo = Schema.Struct({
     }),
   ),
   copyFiles: Schema.Array(Schema.String),
+  /** What each run is told to reach. Of a drawing of a chat it is what the chat said at the yes. */
+  goal: Schema.optionalKey(Schema.String),
 });
 export type AgreedTo = typeof AgreedTo.Type;
 

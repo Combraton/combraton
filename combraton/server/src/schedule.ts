@@ -9,12 +9,13 @@ import * as Equal from "effect/Equal";
 import { AppClock } from "./app-clock.ts";
 import { notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { fromChat } from "./from-chat.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import { savedSetup } from "./project-setup.ts";
 import type { ScheduleRecord } from "./schedule-records.ts";
 import { removeRecord, saveRecord, scheduleOf } from "./schedule-store.ts";
-import { checkProject, workToRun } from "./start-run.ts";
+import { checkProject, goalToRun, workToRun } from "./start-run.ts";
 
 const press = "switch the schedule on";
 
@@ -23,6 +24,7 @@ export const agreementOf = (
   version: number,
   workflow: Workflow,
   setup: ProjectSetup | null,
+  goal: string | undefined,
 ): AgreedTo => {
   const prepare = setup?.prepareCommand ?? null;
   return {
@@ -34,6 +36,7 @@ export const agreementOf = (
       ),
     ],
     copyFiles: setup?.copyFiles ?? [],
+    ...(goal !== undefined && { goal }),
   };
 };
 
@@ -44,8 +47,10 @@ const toAgree = Effect.fnUntraced(function* (workId: string) {
   // The card of a chat is done already, as in every run.
   const { startedFromStep: stepId } = work;
   yield* checkModels({ workflow, reused: stepId === null ? [] : [{ stepId }] });
-  const agree = agreementOf(work.version, workflow, yield* savedSetup(work.projectId));
-  return { agree, workflow };
+  const goal = yield* goalToRun(work, press);
+  const taken = yield* fromChat(work, workflow, press);
+  const agree = agreementOf(work.version, workflow, yield* savedSetup(work.projectId), goal);
+  return { agree, workflow, fromChat: work.startedFromChat === null ? null : taken };
 });
 
 /** The first due time from now on. */
@@ -68,7 +73,7 @@ export const toSchedule = Effect.fn("toSchedule")(function* ({
 /** The record that this input makes. One that goes on with the same times misses none of them. */
 const recordFrom = Effect.fnUntraced(function* (
   { workId, times, minutes, agree }: CallInput<"saveSchedule">,
-  workflow: Workflow,
+  agreedTo: Pick<ScheduleRecord, "workflow" | "fromChat">,
 ) {
   const before = yield* scheduleOf(workId);
   const now = DateTime.formatIso(yield* (yield* AppClock).now);
@@ -79,7 +84,7 @@ const recordFrom = Effect.fnUntraced(function* (
     times,
     minutes,
     agreed: agree,
-    workflow,
+    ...agreedTo,
     agreedAt: now,
     first: times.kind === "days" ? null : (same?.first ?? first),
     paused: null,
@@ -93,14 +98,14 @@ const recordFrom = Effect.fnUntraced(function* (
 export const saveSchedule = Effect.fn("saveSchedule")(function* (input: CallInput<"saveSchedule">) {
   const { workId } = input;
   const save = Effect.gen(function* () {
-    const { agree, workflow } = yield* toAgree(workId);
+    const { agree, ...agreedTo } = yield* toAgree(workId);
     if (!Equal.equals(agree, input.agree)) {
       return yield* notNow(
-        "The drawing or a command has changed since you read it, so nothing was switched on.",
+        "The drawing, its goal or a command has changed since you read it, so nothing was switched on.",
         `Read it again, then ${press}.`,
       );
     }
-    yield* saveRecord(yield* recordFrom(input, workflow));
+    yield* saveRecord(yield* recordFrom(input, agreedTo));
   });
   yield* (yield* Following).evenUnread(workId)(save);
   yield* (yield* Live).refresh(workId);

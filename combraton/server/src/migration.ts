@@ -159,6 +159,7 @@ const schedules = Effect.gen(function* () {
       minutes INTEGER NOT NULL,
       agreed_json TEXT NOT NULL,
       workflow_json TEXT NOT NULL,
+      from_chat_json TEXT,
       agreed_at TEXT NOT NULL,
       first_at TEXT,
       paused_json TEXT,

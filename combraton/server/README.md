@@ -76,6 +76,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   drawing that the person agreed to, and gets no other rights. Nothing in it answers, allows or merges. `run.plan.dueAt` says the due time.
 - **It starts only what the person agreed to** (`why-paused.ts`): that number of the drawing, its commands, the command that gets a
   folder ready and the files that are copied. Is one of them another, the schedule pauses and says what is different.
+  The goal, and what a run takes from the chat that the work began in, are kept with the schedule. New words there pause nothing
+  and reach no run before a new yes.
 - **One due time gives one line, and at most one run.** The line, the run and its limit are saved in one go, and the line has the
   work and the due time as its key. A run that is open skips the time. More than ten minutes late, a time is missed, and one line
   counts all that were missed in a row (`due-times.ts`).

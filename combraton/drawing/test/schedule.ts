@@ -12,6 +12,7 @@ const agree = {
     { stepId: "tests", command: "npm test" },
   ],
   copyFiles: [".env"],
+  goal: "Look for broken links",
 };
 
 /** One example for each of these calls. */

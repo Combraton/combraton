@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import { AppClock } from "./app-clock.ts";
 import { isInTime } from "./due-times.ts";
 import { notNow } from "./errors.ts";
-import { fromChat } from "./from-chat.ts";
+import { chatBefore, fromChat } from "./from-chat.ts";
 import { untilRead } from "./going-on.ts";
 import { stepsToDo } from "./models.ts";
 import { ReadyAgents } from "./ready-agents.ts";
@@ -79,15 +79,33 @@ const refuseNotReady = Effect.fnUntraced(function* (
   );
 });
 
+/**
+ * What the run takes from the chat that the work began in: what the person said yes to, and nothing
+ * that was written there later. Their own start reads the chat anew.
+ */
+const chatAsAgreed = Effect.fnUntraced(function* (
+  { fromChat: kept }: ScheduleRecord,
+  work: WorkRecord,
+  workflow: Workflow,
+) {
+  // Read all the same: it refuses while an agent still works there.
+  const now = yield* fromChat(work, workflow, press);
+  if (kept === null) return now;
+  if ((yield* chatBefore(work.startedFromChat)) !== null) return kept;
+  // It was deleted. What it said is still told, but no agent can go on in a copy of it.
+  const reused = kept.reused.map((one) => ({ ...one, chatId: null }));
+  return { ...kept, reused, continueChats: [] };
+});
+
 /** The same as the person's own start, with the due time in the run and with its limit. */
 const begin = Effect.fnUntraced(function* (record: ScheduleRecord, due: DateTime.Utc) {
   const { workId, agreed, minutes } = record;
   yield* untilRead(workId);
   const { work, workflow } = yield* workToRun(workId, press, agreed.version);
   yield* refuseNotReady(work, workflow);
-  const goal = yield* goalToRun(work, press);
+  const goal = agreed.goal ?? (yield* goalToRun(work, press));
   const dueAt = DateTime.formatIso(due);
-  const about = { ...(yield* fromChat(work, workflow, press)), goal, dueAt };
+  const about = { ...(yield* chatAsAgreed(record, work, workflow)), goal, dueAt };
   const beside = Effect.fnUntraced(function* (runId: string) {
     const now = yield* (yield* AppClock).now;
     // A slow drive or a sleeping computer can hold back all that came before this.

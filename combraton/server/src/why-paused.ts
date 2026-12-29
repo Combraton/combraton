@@ -53,7 +53,8 @@ export const whyPaused = Effect.fn("whyPaused")(function* (record: ScheduleRecor
     return pause("drawingChanged", yield* drawingChanged(work, record));
   }
   const setup = yield* savedSetup(work.projectId);
-  const now = agreementOf(work.version, record.workflow, setup);
+  // The goal is kept as it was at the yes, so new words in the chat pause nothing.
+  const now = agreementOf(work.version, record.workflow, setup, record.agreed.goal);
   return Equal.equals(now, record.agreed)
     ? null
     : pause("folderSetupChanged", setupChanged(record.agreed, now));
