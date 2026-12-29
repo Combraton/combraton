@@ -40,6 +40,11 @@ const typedWords = "use the short form";
 const field = (name: string) => page.getByRole("textbox", { name });
 const note = "What should be different this time?";
 
+async function openTemplate() {
+  await button("Save as template").click();
+  await button("Make a template of it").click();
+}
+
 interface Form {
   readonly example: string;
   readonly open: () => Promise<void>;
@@ -57,11 +62,14 @@ const forms: Readonly<Record<string, Form>> = {
     open: async () => undefined,
     name: "What should be different?",
   },
-  "“Save as template”": {
+  // The Plan of a draft comes by itself. So only what is open and typed in it keeps it.
+  "“Save as template” of a draft": { example: "edit-commands", open: openTemplate, name: "Name" },
+  // A run opens on its changes, and a tab that the person chose stays anyway.
+  "“Save as template” of a run": {
     example: "done",
     open: async () => {
-      await button("Save as template").click();
-      await button("Make a template of it").click();
+      await page.getByRole("tab", { name: "Plan", exact: true }).click();
+      await openTemplate();
     },
     name: "Name",
   },
