@@ -120,7 +120,12 @@ export function DrawingLine({
     <OfDraft {...{ work, frame }} />
   );
   const line = (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">{words}</div>
+    <div
+      // What a run does is cut, so its line stays one. The ways into the Plan of a draft go on below.
+      className={`flex min-w-0 flex-1 items-center gap-x-3.5 gap-y-1 ${run ? "" : "flex-wrap"}`}
+    >
+      {words}
+    </div>
   );
   return (
     <div className="flex min-h-10 shrink-0 items-center gap-x-3.5 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground">

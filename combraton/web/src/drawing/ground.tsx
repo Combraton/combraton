@@ -11,15 +11,12 @@ import {
 import type { Layout } from "./places.ts";
 import { type Covered, groundDots } from "./stage.tsx";
 import type { useView } from "./use-view.ts";
-import type { Around, View } from "./view.ts";
+import { type Around, type View, zoomColumn } from "./view.ts";
 import { Zoom } from "./zoom.tsx";
 
-// The column of the three zoom buttons with some room around it, at the usual size of the text.
-const zoomHeight = 130;
-
 // A card that comes into sight keeps clear of what lies over the ground.
-const clearOf = ({ top, bottom, left }: Covered) =>
-  `${top + 12}px 16px ${bottom + 12}px ${left + 16}px`;
+const clearOf = ({ top, bottom, left }: Covered, right: number) =>
+  `${top + 12}px ${right + 16}px ${bottom + 12}px ${left + 16}px`;
 
 interface GroundProps {
   readonly ground: RefObject<HTMLDivElement | null>;
@@ -50,7 +47,7 @@ export function Ground(props: GroundProps) {
       <Dotted {...props} />
       <Zoom
         bottom={covered.bottom + 14}
-        flat={free < zoomHeight * text}
+        flat={free < zoomColumn.height * text}
         seen={seen}
         beside={beside}
       />
@@ -96,7 +93,7 @@ function Dotted({ ground, root, layout, seen, covered, onEmpty, children }: Grou
       onClick={({ target }) => {
         if (!(target as Element).closest("[data-step], [role='button'], button")) onEmpty?.();
       }}
-      style={{ scrollPadding: clearOf(covered) }}
+      style={{ scrollPadding: clearOf(covered, seen.right) }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
       <div className={`relative select-none ${groundDots}`} style={size}>

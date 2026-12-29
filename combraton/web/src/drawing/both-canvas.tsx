@@ -46,7 +46,7 @@ export function BothCanvas(props: BothCanvasProps) {
     both.cards.map(({ key, card }) => [key, card.requests.map((one) => one.requestId).join(" ")]),
   );
   const follow = cardToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked });
+  const seen = useView(ground, { drawing: layout, covered, text, follow, asked });
   const roving = useRoving(root, layout, {
     first: both.cards.find(({ card }) => card.loud)?.key ?? layout.order[0],
     openId: openKey,

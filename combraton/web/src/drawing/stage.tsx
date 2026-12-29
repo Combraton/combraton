@@ -5,6 +5,8 @@ export interface Covered {
   readonly top: number;
   readonly bottom: number;
   readonly left: number;
+  /** A column at the right that stays free, in a drawing that would lie under the zoom buttons. */
+  readonly right?: number;
   /** Where only a corner at the left is covered down to `top`: how wide it is, and `top` beside it. */
   readonly corner?: { readonly right: number; readonly top: number } | null | undefined;
 }

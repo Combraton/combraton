@@ -8,6 +8,7 @@ import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
 import { Button } from "../parts/button.tsx";
 import { waitingForYou } from "../sidebar/rows.ts";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
+import { MoreLinks } from "./more-links.tsx";
 
 const pages: readonly (readonly [ProjectPage, string, KeyName])[] = [
   ["memory", "Memory", "navigation.memory"],
@@ -61,9 +62,32 @@ function useAppKeys(leadsTo: string | null, projectId: string | null, onNeedsYou
   });
 }
 
+// The number is counted here, from all work together, so that no two pages can say a different one.
+function NeedsYouLink({
+  isOpen,
+  onPress,
+}: {
+  readonly isOpen: boolean;
+  readonly onPress: () => void;
+}) {
+  const rows = useAllWork().state;
+  const hint = useKeyHint();
+  return (
+    <Button
+      look="quiet"
+      size="small"
+      aria-pressed={isOpen}
+      title={`Needs you${hint("navigation.needsYou")}`}
+      onClick={onPress}
+    >
+      Needs you
+      <Count value={rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0)} />
+    </Button>
+  );
+}
+
 /**
- * The links at the right of the top line, the same above a drawing and above a chat. The number is
- * counted here, from all work together, so that no two pages can say a different one. Their keys, and
+ * The links at the right of the top line, the same above a drawing and above a chat. Their keys, and
  * those that go elsewhere in the app, work on our pages and not above a chat.
  */
 export function PageLinks({
@@ -74,6 +98,7 @@ export function PageLinks({
   needsYou,
   onNeedsYou,
   className = "",
+  folded = null,
   children,
 }: {
   /** What these links are of, for screen readers. */
@@ -88,31 +113,26 @@ export function PageLinks({
   readonly needsYou: boolean;
   readonly onNeedsYou: () => void;
   readonly className?: string;
+  /** In a small window only what waits stays in sight. The rest, and this `note`, are behind "More". */
+  readonly folded?: { readonly note: ReactNode } | null;
   /** The links of a piece of work alone. */
   readonly children?: ReactNode;
 }) {
-  const rows = useAllWork().state;
-  const hint = useKeyHint();
   useAppKeys(shown === "work" ? null : projectId, projectId, onNeedsYou);
-  const waiting = rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0);
+  const links = (
+    <>
+      {children}
+      {projectId === null ? null : <ProjectLinks {...{ projectId, shown, inTemplate }} />}
+    </>
+  );
   return (
     <nav
       aria-label={label}
-      className={`-ms-2.5 flex min-w-0 items-center gap-1 overflow-x-auto ${className}`}
+      className={`-ms-2.5 flex min-w-0 items-center gap-1 ${folded ? "" : "overflow-x-auto"} ${className}`}
     >
-      <Button
-        look="quiet"
-        size="small"
-        aria-pressed={needsYou}
-        title={`Needs you${hint("navigation.needsYou")}`}
-        onClick={onNeedsYou}
-      >
-        Needs you
-        <Count value={waiting} />
-      </Button>
-      {children}
-      {projectId === null ? null : <ProjectLinks {...{ projectId, shown, inTemplate }} />}
-      <Corner />
+      <NeedsYouLink isOpen={needsYou} onPress={onNeedsYou} />
+      {folded ? <MoreLinks note={folded.note}>{links}</MoreLinks> : links}
+      <Corner isShort={folded !== null} />
     </nav>
   );
 }

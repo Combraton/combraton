@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { useHost, type WorkPlace } from "../host.ts";
 import { usePageKeys } from "../keys/page-keys.tsx";
 import { Button, ViewSwitch } from "../parts/index.ts";
@@ -7,8 +9,13 @@ import { ProjectLink } from "./project-link.tsx";
 import { isWorkflowPage, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
+interface HeaderProps extends WorkScreenProps {
+  /** In a small window the links are behind "More", with this `note` of the app. */
+  readonly folded: { readonly note: ReactNode } | null;
+}
+
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
-export function WorkHeader(props: WorkScreenProps) {
+export function WorkHeader(props: HeaderProps) {
   const { work, place, onPlace } = props;
   const { PageHeader } = useHost();
   const page = pageName(props);
@@ -100,9 +107,9 @@ function Views({ work, place, onPlace, plainChat }: WorkScreenProps) {
   );
 }
 
-type LinkProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat">;
+type LinkProps = Pick<HeaderProps, "work" | "place" | "onPlace" | "plainChat" | "folded">;
 
-function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
+function WorkLinks({ work, place, onPlace, plainChat, folded }: LinkProps) {
   const { runId } = place;
   // The receipt and the comparison have only what every page has. Their way back is the name before.
   const isBehind = pageName({ work, place }) !== null;
@@ -121,6 +128,7 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
       projectId={plainChat?.inProject === false ? null : work.projectId}
       needsYou={place.page === "needsYou"}
       onNeedsYou={() => goTo("needsYou")}
+      folded={folded}
     >
       {isBehind ? null : (
         <>

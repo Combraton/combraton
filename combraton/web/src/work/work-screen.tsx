@@ -34,7 +34,8 @@ export function WorkScreen(
   useCloseChanges(work);
   const frame = useFrame({ ...given, place: paths.place }, isNarrow, box);
   const place = { ...paths.place, stepId: frame.stepId };
-  const props = { ...given, place, paths, frame, note };
+  // In a small window what the app asks stands behind "More", and takes no line from the page.
+  const props = { ...given, place, paths, frame, note: frame.isNarrow ? null : note };
   const run = shownRun(work, place.runId);
   useEscape(box, frame.close, frame.leave);
   const isWorkflow = isWorkflowPage(work, place);
@@ -42,9 +43,9 @@ export function WorkScreen(
   return (
     <PageKeys>
       <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-        <WorkHeader {...props} />
+        <WorkHeader {...props} folded={frame.isNarrow ? { note } : null} />
         {/* Over the drawing it does not stand over the panel too. */}
-        {isBehind ? note : null}
+        {isBehind ? props.note : null}
         <ArchivedNote workId={work.workId} />
         <Wrong {...{ problem, onRetry }} />
         {place.page === "compare" ? (

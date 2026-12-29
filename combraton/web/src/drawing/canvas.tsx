@@ -98,7 +98,7 @@ function useCanvas(props: CanvasProps) {
     cards.map(({ step, requests }) => [step.id, requests.map((one) => one.requestId).join(" ")]),
   );
   const follow = cardsToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked });
+  const seen = useView(ground, { drawing: layout, covered, text, follow, asked });
   const first = cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout, { first, openId });
   const hands = useHands({ ...placed, edits, seen, ground, root, openId }, roving.focus);

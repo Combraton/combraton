@@ -7,7 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { port } from "./drawnExample";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const build = { name: /^Build the retry queue\. / };
 const panel = page.getByRole("complementary", { name: "Build the retry queue" });
@@ -153,6 +153,8 @@ describe("Show it in the drawing, from the chat of a step", () => {
   });
 
   it("finds the card also where both paths are drawn", async () => {
+    // Both have room only while the panel of the whole workflow is hidden.
+    using _hidden = rememberPanel("hidden");
     const place = await backFromChat("two-paths", "two-paths-chat-build");
     await using _ = await liveExample("two-paths").show(place);
     const card = () => document.activeElement?.closest<HTMLElement>("[data-step]")?.dataset.step;

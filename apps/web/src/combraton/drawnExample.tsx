@@ -1,7 +1,7 @@
 // An example that a test draws on, and where its cards, handles and arrows are on the page.
 import { expect } from "vite-plus/test";
 
-import { liveExample } from "./liveExample";
+import { liveExample, rememberPanel } from "./liveExample";
 
 /** Everything is saved at once, and each test has a server of its own. */
 const saves = async ({ basedOn }: { readonly basedOn: number }) => ({
@@ -17,13 +17,24 @@ export function showDrawing(name = "edit", width?: number) {
   return showAgain(name, width);
 }
 
-/** Shows an example whose server keeps every change. */
+/**
+ * Shows an example whose server keeps every change. The panel of the whole workflow is hidden, so
+ * that the drawing has the page for itself until a step is opened.
+ */
 export async function showAgain(name = "edit", width?: number) {
   const example = liveExample(name, () => ({ changeWorkflow: (input) => saves(input) }));
+  const remembered = rememberPanel("hidden");
   const screen = await example.show({}, width);
   await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
-  // `changeWork` is what another window or an agent does to it meanwhile.
-  return Object.assign(screen, { changeWork: example.changeWork });
+  const leave = screen[Symbol.asyncDispose];
+  return Object.assign(screen, {
+    // What another window or an agent does to it meanwhile.
+    changeWork: example.changeWork,
+    [Symbol.asyncDispose]: async () => {
+      remembered[Symbol.dispose]();
+      await leave();
+    },
+  });
 }
 
 /** As `showDrawing`, on a computer where these cards of it were moved. */
