@@ -45,7 +45,21 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
   agent always changes the newest drawing, also when it was asked from an old page.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
-  not remembered. Its agent only reads, always about its own work, and each answer says what it left out.
+  not remembered. Its agent reads only its own work, and each answer says what it left out.
+- **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal
+  goes through the same checks as every other drawing and through `hasBegun` of the runner. It is made against the drawing that the
+  server showed the agent last (`shown-drawings.ts`): the agent never says which one that was. After a start of the app it has to
+  read the drawing again. There is at most one open proposal for each work, and a new one takes its place.
+- **One press does what the page showed, or nothing.** `showProposal` works out what "Apply" would do now, with every new command,
+  and gives it a name (`seen`). When it would be something else by the press, nothing happens. When a step has begun meanwhile,
+  `can` is the part that can still be done, if that part is a whole drawing by itself, and `cannot` says why the rest stays.
+- **What an agent wrote in a proposal is never the person's words.** The change goes into the log without words and with the name of
+  the agent, and it cannot change the goal of a work. Another agent, model or effort, and an agent that may now change files, are
+  marked in it (`notice`), because nobody but the person knows whether they asked for that.
+- **"Take it back" is one more change.** It puts back what is still as the proposal left it, and leaves what was changed since. It
+  is refused for a step that has begun, after the end of a run, where it would start the run again, and for a draft that has run.
+- **A stop of the app during the press is known afterwards.** What is sent is saved before (`sent_json`), and the event in the
+  log closes the proposal (`closeProposal`). Without that event it is still open.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
@@ -73,7 +87,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   of the app try it, and let the runner end it too.
 - **A change is refused** (`change-plan.ts`) for a run that was merged, archived, given up or has no folder any more, when there is
   a newer run, and when the other path is in the person's folder. `RunView` says the number of the drawing (`plan`) and which steps
-  have begun (`begun`). No call of the page reaches this yet.
+  have begun (`begun`). Of the calls of the page only those about a proposal reach this.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
@@ -369,6 +383,10 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   what the app has to do for it. Gemini does not answer there yet.
   `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts`. `src/others-words.ts` takes keys
   out of what others wrote, marks it as theirs and cuts it into parts.
+- `src/propose.ts`: the agent in that chat proposes a change. `src/proposal-input.ts` makes a whole drawing of what it wrote, and
+  `src/shown-drawings.ts` knows which drawing it read. `src/show-proposal.ts` and `src/proposal-list.ts`: what the page and that agent see.
+  `src/proposal-press.ts` is what a press would do now, from `src/proposal-place.ts` (where it goes) and `src/proposal-words.ts` (what
+  to read before it). `src/decide-proposal.ts`: apply, take back, dismiss. `src/store-proposals.ts` is the table.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
 - `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.

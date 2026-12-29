@@ -176,9 +176,9 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 
 ## 29 December 2026: the chat about a workflow
 
-- **It is safe because of what its agent does not have, not because of what it is told.** The agent reads what other agents wrote, and a text can try to give it orders. So it gets five tools that read its own work and no other tool of ours, and its program can write nowhere. Texts of others are marked as such too, but nothing hangs on that.
+- **It is safe because of what its agent does not have, not because of what it is told.** The agent reads what other agents wrote, and a text can try to give it orders. So it gets five tools that read its own work, one that saves a proposal, and no other tool of ours, and its program can write nowhere. Texts of others are marked as such too, but nothing hangs on that.
 - **A list in a test names all that it has.** It goes through every tool of the server. A tool that is added later is hidden in this chat, and one that is added to it turns the test red until somebody decides.
-- **The lock does not look at the mode of the chat.** A person can switch any chat to full access, and in this one that changes nothing. A change to a workflow will be proposed there and applied by a button.
+- **The lock does not look at the mode of the chat.** A person can switch any chat to full access, and in this one that changes nothing. A change to a workflow is proposed there and applied by a button.
 - **Only Claude Code, Codex and MiniMax answer.** What another program does with "read only, and ask for nothing", nobody has looked at. Gemini is out until somebody has tried it: its program asks before each thing, and nothing but our "no" would hold it.
 - **Claude Code reads files, Codex only our tools.** Claude Code has `Read`, `Glob` and `Grep`, and none that writes. The sandbox of Codex is no wall: a command that the person allowed for ever, in a rule of their own, runs outside of it, also when the chat only reads. So Codex gets no commands here, and with them it loses the files. Its tool for patches cannot be taken away, but the sandbox refuses every patch. It also gets no other agents, plugins, hooks or web.
 - **Hooks of the person do not run in it.** They are commands too. Of the settings in the launch arguments of Claude Code only the variables count, because MiniMax needs them. What an administrator has set for a whole computer can still apply.
@@ -188,6 +188,19 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **The person's own chat has no end there.** When a run began in a chat of the person, this agent sees nothing from before the run, but all that the person wrote there after it, also about other things.
 - **An answer has at most about 9,500 bytes.** A program may cut a longer one without a word, as that of Gemini does, and then an agent would think it had read everything. A long text comes in parts, and each part says how many there are and which are missing. Of a chat the last part comes first.
 - **What the person asks there is told to no step and is not remembered.** It is a question about the work. As a word to a step it would change what the next agent does.
+
+## 29 December 2026: a proposal in the chat about a workflow
+
+- **The tool saves, the person applies.** The tool has nothing in its hands that changes a drawing or a run. The three calls that decide are a person's, refused to every program's key, and one file of the server leads to them. A test reads our code and names it.
+- **The server knows which drawing the agent saw.** It notes the last one that the agent read in all its parts. An agent that could name it could also claim to know one that it never read. The note is not saved, so after a start of the app the agent reads once more.
+- **The page never works out what a press does.** `showProposal` gives the drawing after it, each new command as a shell gets it, which steps run and which can be repeated, and one name for all of that. The press sends the name back.
+- **When only a part can be done, the server makes the part.** It must pass the checker as a whole drawing by itself, and a new step whose only input was refused is left out with it. When nothing can stand alone, there is no button.
+- **"Take it back" does not go back in the log.** It is a new change of the person with what is still as the proposal left it. After the end of a run it is refused, because any change there lets the run go on.
+- **A change that an agent proposed goes into the log without words.** The words of a change count as the person's own, for later steps and in the memory. What they wrote in the chat about the workflow is shown beside the proposal and told to no step.
+- **After such a change none of the person's older words is quoted**, as after a change by hand: nobody can tell which of them still hold.
+- **What an agent may write only when it was asked for is marked, not refused.** That is another agent, model or effort, and an agent that may now change files. The server cannot tell what the person meant, but they can.
+- **A proposal cannot touch how the folder of a run is made**, or which ignored files are copied. A drawing has no place for that, and an unknown field is refused.
+- **Nothing is proposed for a run that was merged, given up or has no folder any more.** The person can run the work again.
 
 ## 29 December 2026: the files of a run while it works
 

@@ -185,7 +185,7 @@ above, can change at any time: it is read anew with each move.
   only agents said.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run.
-- `src/drawing-runs.ts`: the orders of the person. `src/change-plan.ts`: the one that changes the drawing or goes on after the end.
+- `src/drawing-runs.ts`: the orders of the person. `src/change-plan.ts`: the one that changes the drawing or goes on after the end. `planEventFor` there says without doing it whether a change would be taken.
 - `src/run-engine.ts`: `RunEngine`, and how a part of a run starts in it.
 - `src/plan.ts`: what has begun, and the run with another drawing.
 - `src/run-drawing.ts`: the small loop inside the engine.
