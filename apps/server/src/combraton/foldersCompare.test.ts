@@ -4,6 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -125,11 +126,17 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { folders, folder } = yield* begin;
-      write(folder, "[a]*.txt", "a star\n");
-      write(folder, "a.txt", "no star\n");
+      // Windows allows no star in a name.
+      const names = ["[a].txt", ...(onWindows ? [] : ["[a]*.txt"])];
+      for (const name of names) write(folder, name, "a pattern\n");
+      write(folder, "a.txt", "found by it\n");
       write(folder, ".env", "SECRET=2\n");
       const linesOf = (path: string) => folders.linesOf({ folder, from: "start", to: "now", path });
-      expect((yield* linesOf("[a]*.txt"))?.patch).not.toContain("no star");
+      for (const name of names) {
+        const patch = (yield* linesOf(name))?.patch;
+        expect(patch, name).toContain("+a pattern\n");
+        expect(patch, name).not.toContain("found by it");
+      }
       for (const path of ["*", ":/", ".env", "../a.txt", "--stat", ""]) {
         expect(yield* linesOf(path), path).toBe(null);
       }

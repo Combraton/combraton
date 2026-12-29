@@ -5,9 +5,10 @@ import type { Between, FileDifference, FileLines, Moment } from "@combraton/runn
 import * as Effect from "effect/Effect";
 
 import { changesBetween, type KeptFile, keptFile, seenFrom } from "./folderDifference.ts";
-import { askGit, failed, git, gitNames, objectsIn, type Place } from "./folderGit.ts";
-import { copiedInto, countedIn, openPoint, treeOfNow } from "./folderPoints.ts";
-import { runOf } from "./folderRepository.ts";
+import { askGit, failed, git, gitNames, type Place } from "./folderGit.ts";
+import { type Looks, makeLooks, readingLooks } from "./folderLooks.ts";
+import { copiedInto, countedIn, openPoint } from "./folderPoints.ts";
+import { runOf, type RunRepository } from "./folderRepository.ts";
 
 /** Git calls a file over this size binary here. Nobody reads the lines of such a file. */
 const largest = 10 * 1024 * 1024;
@@ -27,12 +28,15 @@ const plain = [
 const isState = (text: string) => /^[0-9a-f]{40}([0-9a-f]{24})?$/.test(text);
 
 /** Two moments as git names them, and what git needs to read both. */
-const openBoth = Effect.fnUntraced(function* ({ folder, from, to }: Between) {
-  const run = yield* runOf(folder);
+const openBoth = Effect.fnUntraced(function* (
+  looks: Looks,
+  run: RunRepository,
+  { from, to }: Between,
+) {
   const sources: string[] = [];
   const nameOf = Effect.fnUntraced(function* (moment: Moment) {
     if (moment === "start") return run.start;
-    if (moment === "now") return yield* treeOfNow(run);
+    if (moment === "now") return yield* looks.now(run);
     if ("state" in moment) {
       return isState(moment.state) ? moment.state : yield* failed("This is no name of files.");
     }
@@ -41,8 +45,7 @@ const openBoth = Effect.fnUntraced(function* ({ folder, from, to }: Between) {
     return commit;
   });
   const [before, after] = [yield* nameOf(from), yield* nameOf(to)];
-  const env = sources.length === 0 ? {} : yield* objectsIn(run.objects, sources);
-  return { run, before, after, env };
+  return { run, before, after, env: yield* readingLooks(run, sources) };
 });
 
 type Opened = Effect.Success<ReturnType<typeof openBoth>>;
@@ -113,10 +116,7 @@ const shown = (run: Place, file: Found): FileDifference => ({
 });
 
 /** How the files differ between two moments, by name and number. */
-export const compareFiles = Effect.fn("combraton.folders.compareFiles")(function* (
-  between: Between,
-) {
-  const opened = yield* openBoth(between);
+const compareFiles = Effect.fn("combraton.folders.compareFiles")(function* (opened: Opened) {
   const { run, after, env } = opened;
   const args = ["rev-parse", "--verify", `${after}^{tree}`];
   const state = (yield* git({ cwd: run.top, env, args })).trim();
@@ -149,11 +149,10 @@ const readPatch = Effect.fnUntraced(function* (opened: Opened, { path, movedFrom
 });
 
 /** The lines of one file, or why there are none. `null` when the file is not different. */
-export const linesOfFile = Effect.fn("combraton.folders.linesOfFile")(function* ({
-  path,
-  ...between
-}: Between & { readonly path: string }) {
-  const opened = yield* openBoth(between);
+const linesOfFile = Effect.fn("combraton.folders.linesOfFile")(function* (
+  opened: Opened,
+  path: string,
+) {
   const file = (yield* findAll(opened)).find((one) => seenFrom(opened.run, one.path) === path);
   if (file === undefined) return null;
   const sizes = yield* sizesOf(opened, file);
@@ -169,9 +168,27 @@ export const linesOfFile = Effect.fn("combraton.folders.linesOfFile")(function* 
 });
 
 /** The patches of all files between two moments. */
-export const patchesOfAll = Effect.fn("combraton.folders.patchesOfAll")(function* (
-  between: Between,
-) {
-  const { run, before, after, env } = yield* openBoth(between);
+const patchesOfAll = Effect.fn("combraton.folders.patchesOfAll")(function* (opened: Opened) {
+  const { run, before, after, env } = opened;
   return yield* changesBetween(run, before, after, yield* countedIn(run), env);
+});
+
+/** The three questions about two moments of a run. They share the looks at its folder. */
+export const makeComparing = Effect.gen(function* () {
+  const looks = yield* makeLooks;
+  const between = Effect.fnUntraced(function* <A, E, R>(
+    both: Between,
+    ask: (opened: Opened) => Effect.Effect<A, E, R>,
+  ) {
+    const run = yield* runOf(both.folder);
+    const answer = Effect.flatMap(openBoth(looks, run, both), ask);
+    // The next look takes away what this one found, so it has to wait.
+    return yield* both.from === "now" || both.to === "now" ? looks.alone(run, answer) : answer;
+  });
+  return {
+    compare: (both: Between) => between(both, compareFiles),
+    linesOf: ({ path, ...both }: Between & { readonly path: string }) =>
+      between(both, (opened) => linesOfFile(opened, path)),
+    patchesBetween: (both: Between) => between(both, patchesOfAll),
+  };
 });
