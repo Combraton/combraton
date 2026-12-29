@@ -77,7 +77,13 @@ export const StepDetails = Schema.Struct({
     Schema.Struct({
       command: Schema.String,
       exitCode: Schema.NullOr(Schema.Int),
+      /** As it was saved, also with a key that the command printed. */
       output: Schema.String,
+      /** What to show of it. An older app does not send it. */
+      lastLines: Schema.optionalKey(LastLines),
+      /** Both or none. None when the app was stopped in the middle, so nobody saw the end. */
+      startedAt: Schema.optionalKey(Schema.String),
+      endedAt: Schema.optionalKey(Schema.String),
     }),
   ),
   changedFiles: Schema.Array(FileChange),
