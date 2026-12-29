@@ -55,10 +55,14 @@ export interface FilesHead {
 function Head({
   head: { count, added, removed, isOver, note, button },
   isLooking,
+  onSort,
 }: {
   readonly head: FilesHead;
   readonly isLooking: boolean;
+  /** `null` while no new file stands at the end. In a long list nobody sees it there. */
+  readonly onSort: (() => void) | null;
 }) {
+  const hasNews = !isLooking && onSort !== null;
   return (
     <div className="border-b pt-3.25 pb-1 ps-4.5 pe-3.5">
       <div className="relative flex flex-wrap items-center gap-x-2.5 gap-y-2">
@@ -74,9 +78,20 @@ function Head({
       </div>
       <p className="pt-1.5 text-[0.8125rem] text-muted-foreground">{note}</p>
       {/* It has its room from the start, so that nothing moves when it comes and goes. */}
-      <p role="status" className="min-h-4 text-xs text-soft">
-        {isLooking ? "Looking at the changed files…" : ""}
-      </p>
+      <div className="flex min-h-4 flex-wrap gap-x-2 text-xs text-soft">
+        <p role="status">
+          {isLooking ? "Looking at the changed files…" : hasNews ? "New files came last." : ""}
+        </p>
+        {hasNews ? (
+          <button
+            type="button"
+            onClick={onSort}
+            className="relative cursor-pointer rounded-sm underline decoration-input underline-offset-3 outline-none after:absolute after:-inset-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Put them first
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -148,9 +163,14 @@ export function FilesView<File extends ListedFile>({
   const { place, shown, order, putNewestFirst } = useSteadyFiles(files, kept);
   const isFresh = useIsFresh(at);
   const ids = new Set(files.map(idOf));
+  const hasNewLast = isNewestFirst && order === "newCameLast";
   return (
     <div ref={place.ref} className="[overflow-anchor:none]">
-      <Head head={head} isLooking={useLasts(isAsking, 1000)} />
+      <Head
+        head={head}
+        isLooking={useLasts(isAsking, 1000)}
+        onSort={hasNewLast ? putNewestFirst : null}
+      />
       {shown.length === 0 ? <p className="px-4.5 pt-4 text-sm">{empty}</p> : null}
       <ul aria-label="Changed files" onKeyDown={goAlong} className="empty:hidden">
         {shown.map((file) => {

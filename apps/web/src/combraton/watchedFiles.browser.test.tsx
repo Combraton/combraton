@@ -85,6 +85,31 @@ describe("somebody who only watches", () => {
   });
 });
 
+describe("somebody whose pointer rests on the list", () => {
+  it.each([1152, 360])(
+    "sees at %i px that new files came last, and nothing moves",
+    async (width) => {
+      const example = following(many);
+      await using _screen = await example.show(changes, width);
+      await expect.poll(names).toHaveLength(40);
+      await row("file-12.ts").hover();
+      const before = topOf("file-12.ts");
+      example.tell([first, ...many]);
+      await expect.poll(() => names().at(-1)).toBe("first.ts");
+      const button = workflow.getByRole("button", { name: "Put them first" });
+      await expect
+        .element(workflow.getByText("New files came last.", { exact: true }))
+        .toBeInViewport();
+      await expect.element(button).toBeInViewport({ ratio: 1 });
+      expect([topOf("file-12.ts"), box().scrollTop]).toEqual([before, 0]);
+      await button.click();
+      await expect.poll(() => names()[0]).toBe("first.ts");
+      await expect.element(button).not.toBeInTheDocument();
+      expect(box().scrollTop).toBe(0);
+    },
+  );
+});
+
 describe("somebody who scrolled", () => {
   it("keeps the place, with new files last, until they are at the top again", async () => {
     const example = following(many);
