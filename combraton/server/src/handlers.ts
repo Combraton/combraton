@@ -13,6 +13,9 @@ import { compare } from "./compare.ts";
 import { Live } from "./live.ts";
 import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
 import { merge, toMerge } from "./merge.ts";
+import { applyProposal, dismissProposal, takeBackProposal } from "./decide-proposal.ts";
+import { listProposals } from "./proposal-list.ts";
+import { showProposal } from "./show-proposal.ts";
 import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { projectWork } from "./project-work.ts";
@@ -58,6 +61,11 @@ type Needs = Effect.Services<
   ReturnType<
     | typeof answer
     | typeof takeBackPermission
+    | typeof applyProposal
+    | typeof takeBackProposal
+    | typeof dismissProposal
+    | typeof listProposals
+    | typeof showProposal
     | typeof archiveWork
     | typeof askForChange
     | typeof askWorkflow
@@ -140,6 +148,15 @@ const forProject = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => 
   turnMemory: flow(turnMemory, toItsEnd),
 });
 
+/** The calls about what the agent in the chat about a workflow proposed. None of them proposes. */
+const forProposals = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
+  listProposals: flow(listProposals, here),
+  showProposal: flow(showProposal, here),
+  applyProposal: flow(applyProposal, toItsEnd),
+  takeBackProposal: flow(takeBackProposal, toItsEnd),
+  dismissProposal: flow(dismissProposal, toItsEnd),
+});
+
 /** The calls about all runs of a piece of work, and about one more. */
 const forMoreRuns = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
   copyWork: flow(copyWork, toItsEnd),
@@ -167,6 +184,7 @@ export const makeHandlers = Effect.gen(function* () {
     archiveWork: flow(archiveWork, toItsEnd),
     askWorkflow: flow(askWorkflow, toItsEnd),
 
+    ...forProposals(ways),
     ...forMoreRuns(ways),
     answer: flow(answer, toItsEnd),
     takeBackPermission: flow(takeBackPermission, toItsEnd),

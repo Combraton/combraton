@@ -42,6 +42,10 @@ export const callers = {
   changeWorkflow: "person",
   // What is written there stands in the chat as the person's question.
   askWorkflow: "person",
+  // An agent proposes them, and could have been talked into it by a text that it read.
+  applyProposal: "person",
+  takeBackProposal: "person",
+  dismissProposal: "person",
   // An account that is allowed answers for the person.
   connectTelegram: "person",
   allowTelegramAccount: "person",
@@ -53,6 +57,8 @@ export const callers = {
   stopDrawing: "anyone",
   archiveWork: "anyone",
   startRun: "anyone",
+  listProposals: "anyone",
+  showProposal: "anyone",
   listRuns: "anyone",
   showRun: "anyone",
   toRunAgain: "anyone",

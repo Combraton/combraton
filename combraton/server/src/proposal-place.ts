@@ -1,0 +1,106 @@
+// The drawing that a proposal changes, as it is at this moment: that of a run, or a draft.
+import { checkWorkflow, type Problem, type Workflow } from "@combraton/drawing";
+import type { PressOfProposal } from "@combraton/drawing/views";
+import { planEventFor } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+
+import { openForChange, refuseWorkers } from "./change-plan.ts";
+import { cannotRun, fromRunner, isBeingDrawn, notNow } from "./errors.ts";
+import { goalOf } from "./goal.ts";
+import { checkModels } from "./models.ts";
+import type { WorkRecord } from "./records.ts";
+import { Store } from "./store.ts";
+
+/** Where a proposal belongs: to a run, or to the draft of a work that has not run. */
+export interface Target {
+  readonly workId: string;
+  readonly runId: string | null;
+}
+
+/** The drawing of now, and what may become of it. */
+export interface Place {
+  readonly on: PressOfProposal["on"];
+  readonly now: Workflow;
+  /** The answers in its blanks. A run has them in its texts already. */
+  readonly values: Readonly<Record<string, string>>;
+  /** The number that a change has to name. */
+  readonly number: number;
+  readonly begun: readonly string[];
+}
+
+/** What the person can do when a proposal does not fit any more. */
+export const askAgain = "Ask the agent in the chat again, or discard this proposal.";
+
+const mustFix = (workflow: Workflow, author: "agent" | "person") =>
+  checkWorkflow(workflow, author).problems.filter(({ level }) => level === "mustFix");
+
+/** What is wrong with a drawing and with none of those `before`. */
+export const newProblems = (
+  before: readonly Workflow[],
+  after: Workflow,
+  author: "agent" | "person",
+): readonly Problem[] => {
+  const known = before.flatMap((one) => mustFix(one, author));
+  return mustFix(after, author).filter(
+    (problem) => !known.some((other) => Equal.equals(problem, other)),
+  );
+};
+
+/** The steps of a drawing that are not the same in another one. */
+export const otherSteps = (before: Workflow, after: Workflow) =>
+  after.steps.filter((step) => !before.steps.some((old) => Equal.equals(old, step)));
+
+const placeOfRun = Effect.fnUntraced(function* (runId: string) {
+  const open = yield* openForChange(runId);
+  const place: Place = {
+    on: open.run.endedAt === null ? "run" : "afterEnd",
+    now: open.run.plan.workflow,
+    values: {},
+    number: open.plan,
+    begun: open.begun,
+  };
+  const refuse = Effect.fnUntraced(function* (workflow: Workflow) {
+    yield* refuseWorkers(open, workflow);
+    const how = { workflow, words: "", proposedBy: "person", basedOn: open.plan } as const;
+    // The same rule that holds at the press, without a second copy of it.
+    yield* planEventFor({ ...how, input: open.input }, open.events).pipe(Effect.catch(fromRunner));
+  });
+  return { ...place, refuse };
+});
+
+// Who types no goal has it in the first blank, or in the name. An agent must not write it for them.
+const refuseOtherGoal = Effect.fnUntraced(function* (work: WorkRecord, workflow: Workflow) {
+  if (goalOf({ ...work, workflow }) === goalOf(work)) return;
+  return yield* cannotRun(
+    "This would give the work another goal, and only the person sets that.",
+    "Keep the first blank and the name as they are.",
+  );
+});
+
+const placeOfDraft = Effect.fnUntraced(function* (workId: string) {
+  const store = yield* Store;
+  const work = yield* store.work(workId);
+  const { workflow: now, values, version } = work;
+  if (work.archived) return yield* notNow("This work is in the archive.", "Unarchive it first.");
+  if (work.drawingState === "drawing") return yield* isBeingDrawn();
+  if (now === null) return yield* notNow("There is no drawing yet.", "Ask for one first.");
+  if ((yield* store.runsOf(workId)).length > 0) {
+    return yield* notNow("A run of this work has begun since.", askAgain);
+  }
+  const place: Place = { on: "draft", now, values, number: version, begun: [] };
+  const refuse = Effect.fnUntraced(function* (workflow: Workflow, wasThere: readonly Workflow[]) {
+    const [problem] = newProblems([now, ...wasThere], workflow, "person");
+    if (problem !== undefined) return yield* cannotRun(problem.text, askAgain);
+    yield* refuseOtherGoal(work, workflow);
+    yield* checkModels({ workflow: { ...workflow, steps: otherSteps(now, workflow) }, reused: [] });
+  });
+  return { ...place, refuse };
+});
+
+/**
+ * The drawing that a proposal changes, or why nothing can be changed there now. `refuse` says why it
+ * cannot become another one. `wasThere` are drawings that the person had, with all that is wrong in them.
+ */
+export const placeOf = ({ workId, runId }: Target) =>
+  runId === null ? placeOfDraft(workId) : placeOfRun(runId);

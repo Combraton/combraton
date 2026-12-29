@@ -126,25 +126,29 @@ export const longestDrawingRules = 4000;
 
 const realCommands = `Every command must work in this project as it is written. Take it from what you are told about the project or from the project's own files, and never guess a script or a program. When nothing there can prove the work, let an earlier step write the test, and say in its brief which command will run it. A proof is lost when files change after it, so put a command that formats or changes files before the command that proves the work.`;
 
-/** The whole text for an agent that draws a workflow for a goal. */
-export function authorPrompt(order: DrawingOrder): string {
+/** How to draw in this project, whether an agent draws anew or proposes a change of a drawing. */
+export function drawingGuide(order: Omit<DrawingOrder, "goal" | "memoryText">): string {
   const agents = order.agents.length > 0 ? order.agents : agentsOfTemplates;
-  return `You draw workflows for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
-You only draw. Do not do the work itself, and do not change any file. Nobody can answer you now, so decide yourself what is not clear, or let the drawing ask the person.
-
-${onlyJson}
-
-${standard(agents)}
+  return `${standard(agents)}
 ${aboutModels(agents, order.models)}
 Use a blank only for what the person must tell you. What you know from below, write into the step.
 ${realCommands}${part(
     "The person's rules for every drawing in this project. Follow them, unless they break a rule above.",
     order.drawingRules,
-  )}${part("About the project", fromFiles(order.projectFacts))}${part(
+  )}${part("About the project", fromFiles(order.projectFacts))}`;
+}
+
+/** The whole text for an agent that draws a workflow for a goal. */
+export const authorPrompt = (order: DrawingOrder): string =>
+  `You draw workflows for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
+You only draw. Do not do the work itself, and do not change any file. Nobody can answer you now, so decide yourself what is not clear, or let the drawing ask the person.
+
+${onlyJson}
+
+${drawingGuide(order)}${part(
     "What is known from earlier work. It may be out of date.",
     order.memoryText,
   )}${part("The goal", order.goal)}`;
-}
 
 /** What an agent needs to know to change a drawing. */
 export interface ChangeOrder {

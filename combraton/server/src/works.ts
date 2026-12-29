@@ -145,10 +145,11 @@ const edited = Effect.fnUntraced(function* (
   return next;
 });
 
-/** Saves an edit by hand, also one with mistakes: the person mends them later. */
-export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
-  input: CallInput<"changeWorkflow">,
-) {
+/**
+ * Saves another drawing of a work, also one with mistakes: the person mends them later. The pages hear
+ * of it with `Live.refresh`, which cannot be called before a transaction around this is over.
+ */
+export const saveEdit = Effect.fn("saveEdit")(function* (input: CallInput<"changeWorkflow">) {
   const { workId, basedOn } = input;
   const values = cleanAnswers(input.values);
   const store = yield* Store;
@@ -165,8 +166,16 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   const { version } = yield* store.changeWork(workId, (work) =>
     edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence }),
   );
-  yield* (yield* Live).refresh(workId);
   return { problems, canRun, change: sentence === null ? null : { sentence }, version };
+});
+
+/** Saves an edit by hand. */
+export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
+  input: CallInput<"changeWorkflow">,
+) {
+  const saved = yield* saveEdit(input);
+  yield* (yield* Live).refresh(input.workId);
+  return saved;
 });
 
 /**

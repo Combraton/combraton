@@ -1,0 +1,51 @@
+// One proposal as the person reads it before they press. Reading it changes nothing.
+import type { CallError, CallInput, Proposal } from "@combraton/drawing/views";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+
+import { untilRead } from "./going-on.ts";
+import { inList } from "./proposal-list.ts";
+import { pressOf } from "./proposal-press.ts";
+import type { ProposalRecord } from "./store-proposals.ts";
+import { Store } from "./store.ts";
+
+/** Whether the drawing is another one by now than the agent saw. */
+const hasMoved = Effect.fnUntraced(function* ({ workId, runId, state, before }: ProposalRecord) {
+  if (state !== "open") return false;
+  const store = yield* Store;
+  const { workflow } = runId === null ? yield* store.work(workId) : (yield* store.run(runId)).plan;
+  return !Equal.equals(workflow, before);
+});
+
+// What broke of ours is no answer about the proposal.
+const asReason = (error: CallError) =>
+  error.reason === "failed"
+    ? Effect.fail(error)
+    : Effect.succeed({
+        can: null,
+        cannot: { message: error.message, nextAction: error.nextAction },
+      });
+
+/** One proposal with what a press on it would do now, or why nothing can be done. */
+export const showProposal = Effect.fn("showProposal")(function* ({
+  proposalId,
+}: CallInput<"showProposal">) {
+  const store = yield* Store;
+  const { workId } = yield* store.proposal(proposalId);
+  // Until the log of a changed run is read, nobody knows its drawing, nor whether this was applied.
+  const unread = yield* untilRead(workId).pipe(Effect.as(null), Effect.catch(asReason));
+  const proposal = yield* store.proposal(proposalId);
+  const { state, before, workflow: after } = proposal;
+  const isPressed = state === "open" || state === "applied";
+  const { can, cannot } = !isPressed
+    ? { can: null, cannot: null }
+    : (unread ?? (yield* pressOf(proposal).pipe(Effect.catch(asReason))));
+  return {
+    ...inList(proposal, yield* store.work(workId)),
+    before,
+    after,
+    hasMoved: yield* hasMoved(proposal),
+    can,
+    cannot,
+  } satisfies Proposal;
+});

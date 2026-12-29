@@ -150,6 +150,30 @@ const chatsAboutWorkflows = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN workflow_chat_json TEXT`;
 });
 
+const proposedChanges = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE proposals (
+      proposal_id TEXT PRIMARY KEY,
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      run_id TEXT,
+      agent TEXT NOT NULL,
+      before_json TEXT NOT NULL,
+      workflow_json TEXT NOT NULL,
+      why TEXT NOT NULL,
+      asked TEXT,
+      made_at TEXT NOT NULL,
+      state TEXT NOT NULL,
+      decided_at TEXT,
+      sent_json TEXT,
+      done_json TEXT
+    )
+  `;
+  yield* sql`CREATE INDEX proposals_of_work ON proposals (work_id)`;
+  // The person decides about one at a time.
+  yield* sql`CREATE UNIQUE INDEX open_proposal ON proposals (work_id) WHERE state = 'open'`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -163,4 +187,6 @@ export const migrations = {
   "0009_words_before_runs": wordsBeforeRuns,
   "0010_new_goals": newGoals,
   "0011_chats_about_workflows": chatsAboutWorkflows,
+  // 0012 belongs to the schedules.
+  "0013_proposals": proposedChanges,
 };

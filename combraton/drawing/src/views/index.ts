@@ -6,6 +6,7 @@ export * from "./given.ts";
 export * from "./memory-view.ts";
 export * from "./project.ts";
 export * from "./project-work.ts";
+export * from "./proposal.ts";
 export * from "./publish.ts";
 export * from "./receipt.ts";
 export * from "./run-files.ts";

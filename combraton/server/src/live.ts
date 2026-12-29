@@ -21,6 +21,7 @@ import { notFound } from "./errors.ts";
 import { makeFileNews } from "./file-news.ts";
 import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
+import { openProposalOf } from "./proposal-list.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
@@ -85,8 +86,15 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
   return { kept: yield* (yield* Store).chatsOf(workId), closed: closed.flat() };
 });
 
-const viewOf = (work: WorkRecord, runs: readonly RunRecord[], goal: string | null) =>
-  Effect.map(modelHints(work), (hints) => workView({ ...work, goal: goal ?? "" }, runs, hints));
+const viewOf = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  runs: readonly RunRecord[],
+  goal: string | null,
+) {
+  const view = workView({ ...work, goal: goal ?? "" }, runs, yield* modelHints(work));
+  const proposal = yield* openProposalOf(work);
+  return { ...view, ...(proposal && { proposal }) } satisfies WorkView;
+});
 
 /** The goal to show: of the run that goes on, or else what the next run would get. */
 const goalToShow = Effect.fnUntraced(function* (

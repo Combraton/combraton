@@ -13,6 +13,7 @@ import { aboutFiles } from "./files.ts";
 import { inBranch } from "./in-branch.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
+import { proposals } from "./proposals.ts";
 import { runResult } from "./run-result.ts";
 
 type Examples = {
@@ -63,6 +64,7 @@ const examples: Examples = {
     input: { workId: "work-1", words: "Is it done?", by: { agent: "codex", model: null } },
     answer: { chatId: "workflow-chat:1" },
   },
+  ...proposals,
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   ...moreRuns,
   answer: {
@@ -245,6 +247,8 @@ describe("the list of calls", () => {
       "watchAllWork",
       "watchWork",
       "watchTelegram",
+      "listProposals",
+      "showProposal",
       "listRuns",
       "showRun",
       "toRunAgain",

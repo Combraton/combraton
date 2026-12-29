@@ -1,0 +1,133 @@
+// The person decides about a change that an agent proposed. This is the only way from a proposal to a
+// drawing, and only a call of a person leads here: `onlyAPerson.ts` in the app's server sees to it.
+import type { CallInput, ProposalState } from "@combraton/drawing/views";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { changePlanNow } from "./change-plan.ts";
+import { notNow } from "./errors.ts";
+import { Following } from "./following.ts";
+import { Live } from "./live.ts";
+import { pressOf } from "./proposal-press.ts";
+import type { ProposalRecord } from "./store-proposals.ts";
+import { Store } from "./store.ts";
+import { saveEdit } from "./works.ts";
+
+const lookAgain = "Look at it once more, then press again.";
+
+const closed: Readonly<Record<ProposalState, string>> = {
+  open: "This proposal was not applied yet.",
+  replaced: "A newer proposal took the place of this one.",
+  applied: "You applied this proposal already.",
+  dismissed: "You discarded this proposal.",
+  takenBack: "You took this proposal back.",
+};
+const refuseClosed = ({ state }: ProposalRecord) =>
+  notNow(closed[state], "Look at what stands there now.");
+
+/** One decision about a proposal, in the row of its work and with the proposal as it is by then. */
+const inItsRow = Effect.fnUntraced(function* <A, E, R>(
+  proposalId: string,
+  decide: (proposal: ProposalRecord) => Effect.Effect<A, E, R>,
+) {
+  const store = yield* Store;
+  const { workId } = yield* store.proposal(proposalId);
+  const now = Effect.flatMap(store.proposal(proposalId), decide);
+  yield* (yield* Following).oneByOne(workId)(now);
+  yield* (yield* Live).refresh(workId);
+  return {};
+});
+
+type Press = Effect.Success<ReturnType<typeof pressOf>>;
+
+/** Changes the drawing of a work that has not run, with the proposal in one go. */
+const changeDraft = Effect.fnUntraced(function* (
+  { proposalId, workId, done: before }: ProposalRecord,
+  as: "applied" | "takenBack",
+  { can, number, values, answers }: Press,
+) {
+  const store = yield* Store;
+  const decidedAt = DateTime.formatIso(yield* DateTime.now);
+  const done = as === "applied" ? { before: can.before, workflow: can.after, values } : before;
+  const edit = { workId, basedOn: number, workflow: can.after, values: answers };
+  yield* store.inOneGo(
+    saveEdit(edit).pipe(
+      Effect.andThen(
+        store.changeProposal(proposalId, (one) => ({ ...one, state: as, decidedAt, done })),
+      ),
+      Effect.provideService(Store, store),
+    ),
+  );
+});
+
+/**
+ * Changes the drawing of a run. What is sent is saved before, and `drawAnew` in `take-in.ts` closes the
+ * proposal when the change stands in the log. So a stop of the app in between never applies it twice.
+ */
+const changeRun = Effect.fnUntraced(function* (
+  { proposalId, runId, agent }: ProposalRecord & { readonly runId: string },
+  as: "applied" | "takenBack",
+  { can, number, values }: Press,
+) {
+  const sent = { as, before: can.before, workflow: can.after, values };
+  yield* (yield* Store).changeProposal(proposalId, (one) => ({ ...one, sent }));
+  yield* changePlanNow({
+    runId,
+    workflow: can.after,
+    // They count as the person's own everywhere, and what the agent wrote never may.
+    words: "",
+    proposedBy: as === "applied" ? agent : "person",
+    basedOn: number,
+  });
+});
+
+/** Does what the page showed, and nothing when it would be something else by now. */
+const press = (
+  { proposalId, seen }: CallInput<"applyProposal">,
+  { from, as }: { readonly from: ProposalState; readonly as: "applied" | "takenBack" },
+) =>
+  inItsRow(
+    proposalId,
+    Effect.fnUntraced(function* (proposal) {
+      // The second of two presses, perhaps in another window. The first one did it.
+      if (proposal.state === as) return;
+      if (proposal.state !== from) return yield* refuseClosed(proposal);
+      const now = yield* pressOf(proposal);
+      if (now.can.seen !== seen) {
+        if (now.cannot !== null) return yield* notNow(now.cannot.message, now.cannot.nextAction);
+        const what = now.hasMoved ? "This workflow" : "This proposal";
+        return yield* notNow(`${what} has changed since you looked at it.`, lookAgain);
+      }
+      const { runId } = proposal;
+      if (runId === null) return yield* changeDraft(proposal, as, now);
+      yield* changeRun({ ...proposal, runId }, as, now);
+    }),
+  );
+
+/** The person applies a proposal, or the part of it that can still be done. */
+export const applyProposal = Effect.fn("applyProposal")((input: CallInput<"applyProposal">) =>
+  press(input, { from: "open", as: "applied" }),
+);
+
+/** The person takes back what a proposal changed, as one more change. Nothing in the log goes away. */
+export const takeBackProposal = Effect.fn("takeBackProposal")(
+  (input: CallInput<"takeBackProposal">) => press(input, { from: "applied", as: "takenBack" }),
+);
+
+/** The person does not want it. */
+export const dismissProposal = Effect.fn("dismissProposal")(
+  ({ proposalId }: CallInput<"dismissProposal">) =>
+    inItsRow(
+      proposalId,
+      Effect.fnUntraced(function* (proposal) {
+        if (proposal.state === "dismissed") return;
+        if (proposal.state !== "open") return yield* refuseClosed(proposal);
+        const decidedAt = DateTime.formatIso(yield* DateTime.now);
+        yield* (yield* Store).changeProposal(proposalId, (one) => ({
+          ...one,
+          state: "dismissed",
+          decidedAt,
+        }));
+      }),
+    ),
+);

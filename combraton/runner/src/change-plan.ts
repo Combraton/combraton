@@ -27,7 +27,11 @@ const newProblem = (now: Workflow, next: Workflow) => {
   return mustFix(next).find((one) => !known.some((other) => Equal.equals(one, other)));
 };
 
-const eventFor = Effect.fnUntraced(function* (
+/**
+ * The event that gives a run its new drawing after these events, or why it cannot have that one. The
+ * server asks the same before the person presses anything, so there is one rule for both.
+ */
+export const planEventFor = Effect.fnUntraced(function* (
   { input, workflow, words, proposedBy, basedOn }: NewPlan,
   events: readonly NumberedRunEvent[],
 ) {
@@ -55,7 +59,7 @@ export const changePlan = Effect.fn("DrawingRuns.changePlan")(function* (how: Ne
   const { input } = how;
   let goesOn = false;
   yield* (yield* RunLog).decide(input.runId, (events) =>
-    Effect.map(eventFor(how, events), (event) => {
+    Effect.map(planEventFor(how, events), (event) => {
       goesOn = event.type === "wentOn";
       return [event];
     }),

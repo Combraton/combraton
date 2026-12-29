@@ -4,6 +4,7 @@ import * as Struct from "effect/Struct";
 
 import { Problem } from "../check.ts";
 import { AgentId, Workflow } from "../workflow.ts";
+import { OpenProposal } from "./proposal.ts";
 import { RunState, RunView, StepState, StepView } from "./run-view.ts";
 
 /** Where a piece of work is. "drawing" means that an agent is drawing it right now. */
@@ -124,6 +125,8 @@ export const WorkView = Schema.Struct({
   lastChange: Schema.NullOr(Schema.String),
   /** The chat about this whole workflow. Missing before the person wrote the first words there. */
   workflowChatId: Schema.optionalKey(Schema.String),
+  /** What the agent of that chat proposed and nobody decided yet. Missing when there is nothing. */
+  proposal: Schema.optionalKey(OpenProposal),
   /**
    * The newest run with the path "first", and the "second" that came from it if there is one. The
    * calls `listRuns` and `showRun` give the older ones.

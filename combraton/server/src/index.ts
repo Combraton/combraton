@@ -6,6 +6,7 @@ export { migrations } from "./migration.ts";
 export { layerProjectContents, ProjectContents } from "./project-contents.ts";
 export * from "./programs.ts";
 export * from "./projects.ts";
+export { type ProposedChange, WorkflowProposing } from "./propose.ts";
 export * from "./ready-agents.ts";
 export * from "./run-branches.ts";
 export { layerStepMemory } from "./step-memory.ts";

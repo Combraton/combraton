@@ -1,4 +1,3 @@
-import type { CallError } from "@combraton/drawing/views";
 import type { FolderChanges } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -7,10 +6,10 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { broken, notFound } from "./errors.ts";
+import { notFound } from "./errors.ts";
 import { KeptChanges, RunRecord, WorkRecord } from "./records.ts";
-
-type Answer<A> = Effect.Effect<A, CallError>;
+import { type ProposalRows, storeProposals } from "./store-proposals.ts";
+import { type Answer, cannotRead, cannotSave, inOneGo, readEach } from "./store-rows.ts";
 
 /** Work and runs in our database, which is the one truth about both. */
 export class Store extends Context.Service<
@@ -53,7 +52,7 @@ export class Store extends Context.Service<
     readonly chatsOf: (workId: string) => Answer<readonly string[]>;
     /** Remembers chats that were started for a work. One that is known already stays as it is. */
     readonly keepChats: (workId: string, chatIds: readonly string[]) => Answer<void>;
-  }
+  } & ProposalRows
 >()("@combraton/server/store") {}
 
 const readWork = Schema.decodeUnknownEffect(WorkRecord);
@@ -63,29 +62,6 @@ const writeRun = Schema.encodeEffect(RunRecord);
 
 const readChanges = Schema.decodeUnknownEffect(KeptChanges);
 const writeChanges = Schema.encodeEffect(KeptChanges);
-
-const cannotRead = broken("Combraton could not read its own data.");
-const cannotSave = broken("Combraton could not save its own data.");
-
-/** Reads what can be read. One broken row must not hide all the others. */
-const readEach = <A, E>(
-  rows: readonly object[],
-  read: (row: unknown) => Effect.Effect<A, E>,
-): Effect.Effect<readonly A[]> =>
-  Effect.forEach(rows, (row) =>
-    read(row).pipe(
-      Effect.map((record) => [record]),
-      Effect.catch((cause) =>
-        Effect.logError("A saved row cannot be read", { cause }).pipe(Effect.as([])),
-      ),
-    ),
-  ).pipe(Effect.map((found) => found.flat()));
-
-/** Changes a row in one go, or not at all. */
-const inOneGo =
-  (sql: SqlClient.SqlClient) =>
-  <A>(steps: Answer<A>): Answer<A> =>
-    sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
 
 type Drawn = Pick<WorkRecord, "workflow" | "values">;
 /** Whether two drawings and the answers in them are the same. */
@@ -217,5 +193,6 @@ export const layerStore = Layer.effect(
     ...storeRuns(sql),
     ...storeChanges(sql),
     ...storeChats(sql),
+    ...storeProposals(sql),
   })),
 );

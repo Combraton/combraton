@@ -25,8 +25,10 @@ export const isPlanEvent = (event: RunEvent): event is PlanEvent =>
 export function takePlan(run: RunRecord, event: RunEvent): RunRecord {
   if (!isPlanEvent(event)) return run;
   const { wroteBefore, ...plan } = run.plan;
-  // What the person changed by hand may take their older words back, and nobody can tell which.
-  const isKnown = event.proposedBy !== "person" && plan.given === undefined;
+  // What the person changed by hand may take their older words back, and nobody can tell which. Behind a
+  // change without words stand some of theirs that only the chat about the workflow has.
+  const hasWords = event.proposedBy !== "person" && event.words.trim() !== "";
+  const isKnown = hasWords && plan.given === undefined;
   return {
     ...run,
     plan: { ...withPlan(plan, event.workflow), ...(isKnown && wroteBefore && { wroteBefore }) },

@@ -1,0 +1,130 @@
+// A change of a drawing that the agent in the chat about a workflow proposed. Only a person applies it.
+import * as Schema from "effect/Schema";
+
+import { Problem } from "../check.ts";
+import { AgentId, Workflow } from "../workflow.ts";
+import { operate, read } from "./call.ts";
+
+const text = Schema.String;
+const textOrNull = Schema.NullOr(Schema.String);
+
+/** What became of a proposal. A newer one of the same work takes the place of an open one. */
+export const ProposalState = Schema.Literals([
+  "open",
+  "replaced",
+  "applied",
+  "dismissed",
+  "takenBack",
+]);
+export type ProposalState = typeof ProposalState.Type;
+
+/** The open proposal of a piece of work, as small as a page needs it to show that there is one. */
+export const OpenProposal = Schema.Struct({
+  proposalId: text,
+  /** The run whose drawing it changes. `null` for a drawing that has not run yet. */
+  runId: textOrNull,
+  agent: AgentId,
+  madeAt: text,
+  /** What would be different, each in one plain sentence of ours. */
+  changes: Schema.Array(text),
+  /** How many new or changed commands the person has to read. */
+  commands: Schema.Int,
+});
+export type OpenProposal = typeof OpenProposal.Type;
+
+/** A proposal as a line of the log, also an old one. */
+export const ProposalInList = Schema.Struct({
+  ...OpenProposal.fields,
+  state: ProposalState,
+  /** When it was applied, taken back, dismissed or replaced. */
+  decidedAt: textOrNull,
+  /** The person's last words in the chat before it. `null` when they cannot be read. */
+  asked: textOrNull,
+  /** Why the agent wants this. These are the agent's words and never ours. */
+  why: text,
+});
+export type ProposalInList = typeof ProposalInList.Type;
+
+/** A new or changed command, with the person's answers in its blanks, as a shell would get it. */
+export const CommandToRead = Schema.Struct({
+  stepId: text,
+  name: text,
+  command: text,
+  /** What stood there before. `null` for a new step. */
+  before: textOrNull,
+});
+export type CommandToRead = typeof CommandToRead.Type;
+
+/** Something an agent may only write when the person asked for it. Nobody but the person knows that. */
+export const ToNotice = Schema.Struct({
+  stepId: text,
+  about: Schema.Literals(["files", "agent", "model", "effort"]),
+  text,
+});
+export type ToNotice = typeof ToNotice.Type;
+
+/** A part of a proposal that cannot be done, and why. */
+export const LeftOut = Schema.Struct({
+  stepId: text,
+  name: text,
+  what: Schema.Literals(["added", "changed", "removed"]),
+  why: text,
+});
+export type LeftOut = typeof LeftOut.Type;
+
+/** What one press does now: "Apply" for an open proposal, "Take it back" for an applied one. */
+export const PressOfProposal = Schema.Struct({
+  /** The drawing of now, and the one after the press. */
+  before: Workflow,
+  after: Workflow,
+  /** "draft" starts nothing. "run" goes on with it, and "afterEnd" lets a finished run go on. */
+  on: Schema.Literals(["draft", "run", "afterEnd"]),
+  changes: Schema.Array(text),
+  commands: Schema.Array(CommandToRead),
+  notice: Schema.Array(ToNotice),
+  /** The steps of the run that work after the press and have not begun. Empty for a draft. */
+  toRun: Schema.Array(text),
+  /** The steps that have begun and that a new or changed loop can send work back to. */
+  canRepeat: Schema.Array(text),
+  /** What the checker finds only before the press, and what it still finds after it. */
+  mends: Schema.Array(Problem),
+  stillWrong: Schema.Array(Problem),
+  /** What of the proposal is not in it. Empty when it is all of it. */
+  left: Schema.Array(LeftOut),
+  /** The name of all this. The press sends it back, and does nothing when it is another one by now. */
+  seen: text,
+});
+export type PressOfProposal = typeof PressOfProposal.Type;
+
+/** All of a proposal. */
+export const Proposal = Schema.Struct({
+  ...ProposalInList.fields,
+  /** The drawing that the agent saw, and the one that it proposed. */
+  before: Workflow,
+  after: Workflow,
+  /** Whether the drawing is another one by now than the agent saw. Only for an open proposal. */
+  hasMoved: Schema.Boolean,
+  /**
+   * What the press would do. With `cannot` it is only a part of the proposal. `null` when no part can
+   * be done, and for a proposal on which there is nothing to press any more.
+   */
+  can: Schema.NullOr(PressOfProposal),
+  /** Why not all of it can be done, and what the person can do. */
+  cannot: Schema.NullOr(Schema.Struct({ message: text, nextAction: text })),
+});
+export type Proposal = typeof Proposal.Type;
+
+const nothing = Schema.Struct({});
+const press = { proposalId: text, seen: text };
+
+/** The calls about proposals. None makes one: only the agent in the chat about a workflow does. */
+export const proposalCalls = {
+  /** All proposals of a piece of work, the newest first. */
+  listProposals: read({ workId: text }, Schema.Struct({ proposals: Schema.Array(ProposalInList) })),
+  showProposal: read({ proposalId: text }, Proposal),
+  /** Does what `showProposal` showed. `seen` is the one in its `can`. */
+  applyProposal: operate(press, nothing),
+  /** Makes one more change, which puts back what the proposal changed and nobody changed since. */
+  takeBackProposal: operate(press, nothing),
+  dismissProposal: operate({ proposalId: text }, nothing),
+};

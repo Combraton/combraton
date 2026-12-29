@@ -84,6 +84,7 @@ it("the list names every call of ours, and these are for a person", () => {
   expect(forAPerson.toSorted()).toEqual([
     "allowTelegramAccount",
     "answer",
+    "applyProposal",
     "askForChange",
     "askWorkflow",
     "branchFrom",
@@ -93,6 +94,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "continueRun",
     "copyWork",
     "decideMemory",
+    "dismissProposal",
     "keepBranch",
     "merge",
     "openInProgram",
@@ -102,6 +104,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "saveDrawingRules",
     "saveMemory",
     "startFromStep",
+    "takeBackProposal",
   ]);
 });
 
@@ -124,6 +127,9 @@ it.live.each([
   ["askForChange", '{"workId":"w","words":"t"}'],
   ["askWorkflow", '{"workId":"w","words":"t","by":null}'],
   ["changeWorkflow", `{"workId":"w","basedOn":1,"workflow":${workflow},"values":{}}`],
+  ["applyProposal", '{"proposalId":"p","seen":"s"}'],
+  ["takeBackProposal", '{"proposalId":"p","seen":"s"}'],
+  ["dismissProposal", '{"proposalId":"p"}'],
   ["connectTelegram", '{"botKey":"none"}'],
   ["allowTelegramAccount", '{"accountId":"1","allowed":true}'],
 ])("a key of `auth session issue` cannot call %s", ([name, payload]) =>

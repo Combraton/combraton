@@ -52,6 +52,9 @@ function partsFromStart(text: string): readonly string[] {
   return [...parts, part.join("\n")];
 }
 
+/** In how many parts `partOf` gives a text. */
+export const countParts = (text: string): number => partsFromStart(text).length;
+
 const turned = (text: string) => text.split("\n").toReversed().join("\n");
 
 /** The same from the end on, so that the last part is a full one and never only a line or two. */
