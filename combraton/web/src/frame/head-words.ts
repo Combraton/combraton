@@ -2,7 +2,8 @@
 import { rowsOf, showSentence, type Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
-import { type Tone, stepLook } from "../parts/state-word.tsx";
+import { cardsOf } from "../drawing/cards.ts";
+import type { Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
 import { duration } from "../step/times.ts";
 import { shownWorkflow, stepsOfNow } from "../work/reading.ts";
@@ -61,12 +62,10 @@ export function stepPlace(workflow: Workflow, stepId: string): string | null {
   return ids.length === 1 ? "The only step" : `Step ${at + 1} of ${ids.length}`;
 }
 
-/** The colour of each step, in the order of the drawing. A question that will come stands out. */
-export function dotTones(work: WorkView, run: RunView | null): readonly Tone[] {
-  const steps = shownWorkflow(work, run)?.steps ?? [];
-  return steps.map(({ id, kind }) => {
-    const view = run?.steps.find(({ stepId }) => stepId === id);
-    if (view && view.state !== "waiting") return stepLook(view).tone;
-    return kind === "question" && !run?.endedAt ? "needsYou" : "quiet";
-  });
+/** The state of each step as its card shows it, in the order of the drawing. `null` has not begun. */
+export function dotTones(work: WorkView, run: RunView | null): readonly (Tone | null)[] {
+  const workflow = shownWorkflow(work, run);
+  if (workflow === null) return [];
+  const cards = cardsOf({ ...work, workflow, run, plainChat: null });
+  return cards.map(({ state }) => state?.tone ?? null);
 }

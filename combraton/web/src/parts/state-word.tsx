@@ -52,6 +52,15 @@ export const dots: Readonly<Record<Tone, string>> = {
   proved: "bg-success",
 };
 
+/**
+ * The dot of a step, on its card and in a row of all steps. It is filled and grey before the step has
+ * begun (`null`), and an empty ring once it is over with nothing proved.
+ */
+export function stepDot(tone: Tone | null): string {
+  if (tone === null) return "bg-line-strong";
+  return tone === "quiet" ? "border-2 border-line-loud" : dots[tone];
+}
+
 const words: Readonly<Record<Tone, string>> = {
   quiet: "text-muted-foreground",
   working: "text-info-foreground",

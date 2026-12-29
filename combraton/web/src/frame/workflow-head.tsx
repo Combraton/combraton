@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { breakButtons } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useLost } from "../parts/lost.ts";
-import { dots } from "../parts/state-word.tsx";
+import { stepDot } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { dotTones, headWords, manySteps, stepsDone } from "./head-words.ts";
 
@@ -28,14 +28,14 @@ function DoneLine({ run }: { readonly run: RunView }) {
 // A dot for each step. The words before them say it too, and each card says its own state.
 function Dots({ work, run }: { readonly work: WorkView; readonly run: RunView | null }) {
   const isLost = useLost() !== null;
-  // What was at work is not known without a connection, so its colour goes.
-  const tones = dotTones(work, run).map((tone) => (isLost && tone === "working" ? "quiet" : tone));
+  // What was at work is not known without a connection: it is neither at work nor done.
+  const tones = dotTones(work, run).map((tone) => (isLost && tone === "working" ? null : tone));
   if (tones.length >= manySteps) return run === null ? null : <DoneLine run={run} />;
   return (
     <span aria-hidden data-dots className="flex shrink-0 items-center gap-1">
       {tones.map((tone, at) => (
         // oxlint-disable-next-line react/no-array-index-key -- the dots are the places of the steps
-        <span key={at} className={`size-2 rounded-full ${dots[tone]}`} />
+        <span key={at} className={`size-2 rounded-full ${stepDot(tone)}`} />
       ))}
     </span>
   );

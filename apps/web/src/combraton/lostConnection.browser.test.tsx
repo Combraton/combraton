@@ -62,6 +62,10 @@ describe("a page that lost its connection", () => {
     expect(card?.textContent).toMatch(new RegExp(`Last seen at work, ${clock}`));
     // Its edge has no longer the colour of a step at work.
     expect(document.querySelectorAll("[data-loud='working']")).toHaveLength(0);
+    // Nobody knows whether it is done, so in the head it is no ring.
+    const first = document.querySelector("aside [data-dots] > *");
+    if (first === null) throw new Error("The head has no dots.");
+    expect(getComputedStyle(first).borderTopWidth).toBe("0px");
     live.back();
     await expect.element(stop).toBeEnabled();
     await expect

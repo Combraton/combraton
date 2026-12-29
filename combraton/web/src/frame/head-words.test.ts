@@ -3,7 +3,7 @@ import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import { headWords, stepPlace } from "./head-words.ts";
+import { dotTones, headWords, stepPlace } from "./head-words.ts";
 
 const example = (name: string): WorkView => {
   const work = works.get(name);
@@ -18,7 +18,8 @@ const inState = (states: Readonly<Record<string, StepView["state"]>>): RunView =
   ...run,
   steps: run.steps.map((step) => ({ ...step, state: states[step.stepId] ?? "waiting" })),
 });
-const noOne = { ...run, pause: null, requests: [] };
+const noRequests = { pause: null, requests: [] };
+const noOne = { ...run, ...noRequests };
 const now = Date.parse("2026-12-24T10:01:20.000Z");
 const wordsOf = (of: RunView | null, work = running) => headWords(work, of, now);
 
@@ -58,6 +59,57 @@ describe("the place of a step", () => {
     const one = long(1, 0).workflow;
     expect(stepPlace(one, "step-0")).toBe("The only step");
     expect(stepPlace(one, "gone")).toBeNull();
+  });
+});
+
+describe("the dot of each step", () => {
+  const ranAs = (change: Partial<StepView>): RunView => ({
+    ...noOne,
+    steps: run.steps.map((step) => ({ ...step, ...change })),
+  });
+
+  it("tells one that has not begun from one that is done, as the cards do", () => {
+    const { steps } = run.workflow;
+    expect(steps.map(({ kind }) => kind)).toEqual([
+      "agent",
+      "agent",
+      "agent",
+      "question",
+      "agent",
+      "review",
+      "check",
+    ]);
+    const inTheMiddle = { read: "done", errors: "stopped", plan: "working" } as const;
+    expect(dotTones(running, { ...inState(inTheMiddle), ...noRequests })).toEqual([
+      "quiet",
+      "quiet",
+      "working",
+      "needsYou",
+      null,
+      null,
+      null,
+    ]);
+    expect(dotTones(example("draft"), null)).toEqual([
+      null,
+      null,
+      null,
+      "needsYou",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("is green only for a command that passed here", () => {
+    const passed = dotTones(running, ranAs({ state: "done", proved: true, reused: false }));
+    expect(passed.at(-1)).toBe("proved");
+    const taken = dotTones(running, ranAs({ state: "done", proved: true, reused: true }));
+    expect(new Set(taken)).toEqual(new Set(["quiet"]));
+  });
+
+  it("says that a question will not come any more once the run is over", () => {
+    const over = { ...inState({ read: "done" }), endedAt: run.startedAt };
+    expect(dotTones(running, over).slice(0, 4)).toEqual(["quiet", null, null, null]);
   });
 });
 

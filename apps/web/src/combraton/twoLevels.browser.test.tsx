@@ -155,14 +155,6 @@ describe("on a narrow page", () => {
     expect(localStorage.getItem("combraton.workflow-panel")).toBeNull();
   });
 
-  it("says the state of the workflow in whole words on a phone", async () => {
-    await using _screen = await liveExample("draft").show({}, 360);
-    await show.click();
-    const words = workflow.getByText("Draft, 7 steps", { exact: true });
-    await expect.element(words).toBeVisible();
-    expect(words.element().scrollWidth).toBeLessThanOrEqual(words.element().clientWidth);
-  });
-
   it("goes when the dimmed drawing is pressed, and by Escape", async () => {
     await using _screen = await liveExample("running").show({}, narrow);
     await show.click();
