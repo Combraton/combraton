@@ -50,10 +50,11 @@ import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { layerOnlyLooks } from "./branchLookTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf, layerNoneReady, layerNoWayOut } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNoneReady, layerNoPrograms } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
 
@@ -202,7 +203,8 @@ export const makePlace = Effect.fn("makePlace")(function* (
     layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
-    layerNoWayOut,
+    layerNoPrograms,
+    layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
   return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };

@@ -44,11 +44,11 @@ export const layerChatsOf = (
     doing: () => Stream.never,
   });
 
-/**
- * No branch, no pull request, and no program of the computer that the test runs on. A test that makes
- * a branch brings its own.
- */
-export const layerNoWayOut = Layer.merge(Layer.mock(RunBranches, {}), Layer.mock(Programs, {}));
+/** No program of the computer that the test runs on. */
+export const layerNoPrograms = Layer.mock(Programs, {});
+
+/** No branch, no pull request and no program either. A test that makes a branch brings its own. */
+export const layerNoWayOut = Layer.merge(Layer.mock(RunBranches, {}), layerNoPrograms);
 
 /** No agent is ready, and nobody knows one model from another. */
 export const layerNoneReady = Layer.succeed(ReadyAgents, {

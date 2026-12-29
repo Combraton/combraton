@@ -133,7 +133,7 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   refuses `git switch` to that branch there.
 - A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
   the branch, `git status` shows the files of that commit as changed.
-- `onlyAPerson.test.ts` holds the rule that no tool of an agent, no step and no message starts any of this.
+- `onlyAPerson.test.ts` and `onlyAPersonCode.test.ts` hold the rule that no tool of an agent, no step and no message starts any of this.
 
 ## Only a person
 

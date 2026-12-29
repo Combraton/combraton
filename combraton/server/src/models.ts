@@ -97,6 +97,6 @@ export const checkModels = Effect.fn("checkModels")(function* (
     problem.text,
     isHere
       ? "Choose another model for this step."
-      : "Change the model in the drawing, then start a new run.",
+      : "Change the model in the drawing, then press “Run it again”.",
   );
 });

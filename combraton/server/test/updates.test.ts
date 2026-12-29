@@ -15,31 +15,17 @@ import type { WorkRecord } from "../src/records.ts";
 import { rowUpdates, workUpdates } from "../src/updates.ts";
 import { runView } from "../src/view.ts";
 import { workRow, workView } from "../src/work-view.ts";
-import { checked, numbered, reviewed, runRecord, started, workflow } from "./examples.ts";
+import {
+  checked,
+  numbered,
+  reviewed,
+  runRecord,
+  started,
+  workflow,
+  workRecord as work,
+} from "./examples.ts";
 import { makeTestPlace, projectId, watchUntil } from "./testkit.ts";
 
-const work: WorkRecord = {
-  workId: "work-1",
-  projectId,
-  goal: "",
-  title: "Mend the login",
-  origin: { kind: "person" },
-  drawingState: "draft",
-  byAgent: null,
-  startedFromChat: null,
-  startedFromStep: null,
-  workflow,
-  values: {},
-  version: 1,
-  sentBack: 0,
-  lastChange: null,
-  written: [],
-  changedByHand: false,
-  replaces: null,
-  archived: false,
-  createdAt: "2026-12-24T09:00:00.000Z",
-  updatedAt: "2026-12-24T09:00:00.000Z",
-};
 const after = (events: readonly RunEvent[], change: Partial<WorkRecord> = {}): WorkView => {
   const run = runRecord();
   return workView({ ...work, ...change }, [{ ...run, view: runView(run, numbered(events)) }]);

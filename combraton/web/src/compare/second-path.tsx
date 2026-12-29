@@ -90,7 +90,7 @@ const whyClosed = ({ mergedAt, folderRemoved }: RunView): string | null => {
     return "The first path is in your folder already, so another one could never go there.";
   }
   return folderRemoved
-    ? "You removed the folder of this run, so nothing can start from it. Start a new run."
+    ? "You removed the folder of this run, so nothing can start from it. Press “Run it again”."
     : null;
 };
 

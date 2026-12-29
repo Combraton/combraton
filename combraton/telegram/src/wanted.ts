@@ -75,8 +75,15 @@ function waitingFor(
   };
 }
 
-/** The event of a run that has reached its end. */
-export const finished = "finished";
+/**
+ * The event of a run that has reached its end. It can go on after that with another plan, and then
+ * its next end has another name.
+ */
+export const finishedOf = ({ plan = 0 }: Pick<RunView, "plan">) =>
+  plan === 0 ? "finished" : `finished:${plan}`;
+
+/** Whether an event is the end of a run. */
+export const isFinished = (event: string) => /^finished(?::|$)/.test(event);
 
 /** The first line of each message: which work it is about. */
 export const heading = (work: WorkView, run: RunView) => ({

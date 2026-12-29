@@ -226,5 +226,6 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     endedAt: progress.endedAt,
     mergedAt: run.mergedAt,
     ...planOf(run, events),
+    ...(run.plan.begunFrom && { begunFrom: run.plan.begunFrom }),
   };
 }

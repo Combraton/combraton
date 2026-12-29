@@ -77,7 +77,7 @@ const answers: Readonly<Record<string, Answers>> = {
   "branch-refused": {
     branchPlaces: fails(
       "The folder of this run is gone, so nothing can start from it.",
-      "Start a new run.",
+      "Press “Run it again”: that run starts from your files as they are then.",
       "notNow",
     ),
   },

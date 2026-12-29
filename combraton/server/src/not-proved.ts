@@ -6,9 +6,11 @@ import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
 import { someNames } from "./words.ts";
 
-/** A run so far, with what it took over from a first path. */
+/** A run so far, with what it took over. */
 export interface Past {
   readonly isOver: boolean;
+  /** Where that was done, such as "on the first path". */
+  readonly takenWhere: string;
   readonly steps: readonly { readonly step: Step; readonly view: StepView }[];
   readonly rounds: readonly EndedRound[];
   readonly proof: Proof;
@@ -45,12 +47,12 @@ const stepProblem = (past: Past, one: OneStep): string | null => {
   }
 };
 
-const checkProblem = ({ proof }: Past, { step, view }: OneStep): string | null => {
+const checkProblem = ({ proof, takenWhere }: Past, { step, view }: OneStep): string | null => {
   if (step.kind !== "check" || proof.counts.has(step.id)) return null;
   if (view.reused) {
     return proof.passed.has(step.id)
-      ? "ran only on the first path, not here"
-      : "did not pass on the first path, and it did not run here";
+      ? `ran only ${takenWhere}, not here`
+      : `did not pass ${takenWhere}, and it did not run here`;
   }
   const command = proof.passed.get(step.id);
   switch (command?.standing) {

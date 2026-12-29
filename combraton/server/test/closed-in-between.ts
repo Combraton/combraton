@@ -15,6 +15,18 @@ export const end = { type: "finished" } as const;
 /** What everything answers that needs a log which cannot be read. */
 export const lost = new RunnerError({ why: "failed", message: "The log cannot be read." });
 
+/** Takes the log of a run away, and gives what puts it back. The runner needs it for an end too. */
+export const withoutLog = ({ log, runs }: TestPlace, runId: string, answer = Effect.fail(lost)) => {
+  const { read } = log;
+  const { endRun } = runs;
+  Object.assign(log, { read: (id: string) => (id === runId ? answer : read(id)) });
+  Object.assign(runs, { endRun: () => answer });
+  return () => {
+    Object.assign(log, { read });
+    Object.assign(runs, { endRun });
+  };
+};
+
 /** Says of a run that its drawing was to change, and that nobody read what came of it. */
 export const mark = (sql: SqlClient.SqlClient, runId: string) =>
   sql`UPDATE runs SET seen_json = json_set(seen_json, '$.goingOn', json('true'))

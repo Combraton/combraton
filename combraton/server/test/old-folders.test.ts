@@ -169,7 +169,7 @@ describe("removing a folder", () => {
     "closes the chats of every run of the work, also of one that is not shown any more",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId } = yield* finish(place, server);
-      const again = yield* server.startRun({ workId, seen: 1 });
+      const again = yield* server.runAgain({ workId, seen: 1, number: 2 });
       const step = { stepId: "build", round: 1, brief: "", filesBefore: null } as const;
       yield* pushAll(place, again.runId, [
         { type: "stepStarted", chatId: "chat-again", ...step },

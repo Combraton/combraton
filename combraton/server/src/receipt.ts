@@ -20,6 +20,7 @@ import {
 } from "./run-past.ts";
 import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
+import { whereTaken } from "./taken-over.ts";
 import { runView } from "./view.ts";
 import { nobodyKnows } from "./words.ts";
 
@@ -43,6 +44,13 @@ const allowedIn = ({ workflow, allowedByItself = [] }: RunView): Partial<Receipt
   return allowed.length === 0 ? {} : { allowedByItself: allowed };
 };
 
+const provedIn = (steps: Past["steps"]): Receipt["proved"] =>
+  steps.flatMap(({ step, view: { proved, line, warning } }) => {
+    if (step.kind !== "check" || !proved) return [];
+    const { name, command } = step;
+    return [{ name, command, line: [line, warning].filter(Boolean).join(" ") }];
+  });
+
 /** The account of a run, made only from its drawing, what happened and the files that differ. */
 export function receiptOf(
   run: RunRecord,
@@ -56,10 +64,11 @@ export function receiptOf(
     const step = run.plan.workflow.steps.find(({ id }) => id === one.stepId);
     return step ? [{ step, view: one }] : [];
   });
-  // What a second path took over cost nothing here, and its notes are on the first receipt.
+  // What a run took over cost nothing here, and its notes are on the receipt of the other one.
   const rounds = endedRounds(run, events);
   const past: Past = {
     isOver: view.endedAt !== null,
+    takenWhere: whereTaken(run.plan.begunFrom),
     steps,
     rounds: endedRounds(run, withTaken(run, events)),
     proof: proofOf(run, events, view.steps),
@@ -73,17 +82,7 @@ export function receiptOf(
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
       .map(({ step, view: { line } }) => ({ name: step.name, line }))
       .concat(planLines(run, events)),
-    proved: steps.flatMap(({ step, view: { proved, line, warning } }) =>
-      step.kind === "check" && proved
-        ? [
-            {
-              name: step.name,
-              command: step.command,
-              line: [line, warning].filter(Boolean).join(" "),
-            },
-          ]
-        : [],
-    ),
+    proved: provedIn(steps),
     // Without its log, the steps say nothing true.
     notProved: run.seen.endedUnread ? [nobodyKnows] : notProved(past, older),
     ...allowedIn(view),
