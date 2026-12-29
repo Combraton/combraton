@@ -214,8 +214,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
   result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
 - **How long an agent worked never goes down.** `noteWorked` adds up `worked` of a step from the events, over all its rounds
-  and tries. While a step waits for the person, or was stopped, its time stands still. A run that ended before the app
-  did this has only the times of the last round, and the page then says "At least".
+  and tries. While a step waits for the person, or was stopped, its time stands still. Of an agent that was lost while the
+  app was closed, only the time up to the last event before that counts, and `atLeast` says so from then on. A run that
+  ended before the app did this has only the times of the last round. In both cases the page says "At least".
 - **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks (the last one along the arrows), the
   files outside that agents told of, and what is open. It is worked out from the saved events with each call, so old runs have one
   too. A branch, a pull request and Telegram are written from the receipt and the view of a run, and neither holds that answer.

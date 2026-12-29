@@ -58,9 +58,14 @@ export const StepView = Schema.Struct({
   /**
    * How long its agent worked in all rounds and tries of this run, and since when it works now. To wait
    * for the person is no work. Missing before it began, and on a run that ended before the app added it up.
+   * `atLeast` says that it worked longer and nobody knows how long, as when the app was closed meanwhile.
    */
   worked: Schema.optionalKey(
-    Schema.Struct({ milliseconds: Schema.Finite, since: Schema.NullOr(Schema.String) }),
+    Schema.Struct({
+      milliseconds: Schema.Finite,
+      since: Schema.NullOr(Schema.String),
+      atLeast: Schema.optionalKey(Schema.Boolean),
+    }),
   ),
 });
 export type StepView = typeof StepView.Type;

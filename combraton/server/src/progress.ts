@@ -52,6 +52,10 @@ export interface Progress {
   readonly cutOff: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
+  /** When the last event happened, for the time of an agent that was lost after it. */
+  lastAt: string | null;
+  /** The longest silence before an agent was lost, for each step whose agent worked through it. */
+  readonly silences: Map<string, { readonly from: string; readonly milliseconds: number }>;
   endedAt: string | null;
 }
 
@@ -91,6 +95,8 @@ export const newProgress = (workflow: Workflow): Progress => ({
   letThrough: new Set(),
   cutOff: new Set(),
   approved: new Map(),
+  lastAt: null,
+  silences: new Map(),
   endedAt: null,
 });
 
@@ -142,26 +148,6 @@ export function noteAsking({ requests, askingSince }: Progress, event: number): 
   const asking = new Set(requests.map(({ stepId }) => stepId));
   for (const stepId of askingSince.keys()) if (!asking.has(stepId)) askingSince.delete(stepId);
   for (const stepId of asking) if (!askingSince.has(stepId)) askingSince.set(stepId, event);
-}
-
-/**
- * Has to be told of each event after it was taken in: adds up how long each agent worked, over all its
- * rounds. While a step waits for the person its time stands still, as that of a schedule does. When a
- * helper of its agent works on meanwhile, the time is a little too small.
- */
-export function noteWorked(progress: Progress, at: string): void {
-  for (const { id, kind } of progress.workflow.steps) {
-    const step = progress.steps.get(id);
-    if (!step || step.reused || (kind !== "agent" && kind !== "review")) continue;
-    const { milliseconds, since } = step.worked ?? { milliseconds: 0, since: null };
-    const isAtWork = step.state === "working";
-    if (isAtWork === (since !== null)) continue;
-    const passed = since === null ? 0 : Date.parse(at) - Date.parse(since);
-    // A time that cannot be read adds nothing: what is not a number could not be saved.
-    const more = passed > 0 ? passed : 0;
-    const worked = { milliseconds: milliseconds + more, since: isAtWork ? at : null };
-    change(progress, id, { worked });
-  }
 }
 
 /** The person decided, so every loop may go back as often as at the start. */

@@ -226,6 +226,15 @@ describe("time and cost", () => {
     expect(says({ ...again, ...worked(20_000, "nothing") })).toBe("At least 20s of agent time");
   });
 
+  it("says at least when the app was closed while an agent worked", () => {
+    const worked = { milliseconds: 20_000, since: null, atLeast: true };
+    const lost = ended("read", 0, 40, { cost: null, worked });
+    expect(spentWords(withSteps([lost]), now)).toBe("At least 20s of agent time");
+    // It stays so after the agent works again.
+    const again = { ...lost, worked: { ...worked, since: at(80) } };
+    expect(spentWords(withSteps([again]), now)).toBe("At least 40s of agent time");
+  });
+
   it("counts nothing that was taken over, and says nothing before an agent began", () => {
     expect(spentWords(withSteps([ended("read", 0, 40, { reused: true })]), now)).toBeNull();
     expect(spentWords(withSteps([step("read", "waiting")]), now)).toBeNull();

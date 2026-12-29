@@ -3,6 +3,7 @@ import type { RunView } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 
+import type { RunRecord } from "../src/records.ts";
 import { runView } from "../src/view.ts";
 import {
   allowsForRun,
@@ -23,6 +24,20 @@ const workedOf = ({ steps }: RunView, stepId: string) =>
 /** The time on the clock at an event of `numbered`, which are a minute apart. */
 const at = (event: number) =>
   `2026-12-24T${10 + Math.floor(event / 60)}:${String(event % 60).padStart(2, "0")}:00.000Z`;
+
+const clock = (day: string, hour: number, minutes: number) =>
+  `2026-12-${day}T${String(hour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00.000Z`;
+/** The view of events at these times. */
+const viewAt = (
+  events: readonly (readonly [at: string, event: RunEvent])[],
+  change: Partial<RunRecord> = {},
+) =>
+  runView(
+    runRecord(change),
+    events.map(([at, event], index) => ({ number: index + 1, at, event })),
+  );
+/** Something that happens in the run and changes nothing of the time. */
+const nothing: RunEvent = { type: "permissionTakenBack", requestId: "request-0" };
 
 const stop: readonly RunEvent[] = [
   ended("build", { outcome: "stopped", why: "youStopped" }),
@@ -87,6 +102,63 @@ describe("how long the agent of a step worked", () => {
       const worked = workedOf(runView(runRecord(), read), "build");
       expect(worked).toEqual({ milliseconds: 0, since: null });
     }
+  });
+
+  it("counts no night in which the app was closed, and says from then on that it is not all", () => {
+    const evening = [
+      [clock("23", 18, 0), started("build")],
+      [clock("23", 18, 5), permission],
+      [clock("23", 18, 6), allowsForRun("request-1")],
+      [clock("23", 18, 10), nothing],
+    ] as const;
+    const cutOff = ended("build", { outcome: "failed", why: "restarted" });
+    const known = { milliseconds: 9 * minute, atLeast: true };
+    const stopped = [...evening, [clock("24", 9, 0), cutOff]] as const;
+    expect(workedOf(viewAt(stopped), "build")).toEqual({ ...known, since: null });
+    // A second agent goes on from there, and its end is all of what it did.
+    const again: RunEvent = { type: "agentRestarted", stepId: "build", round: 1, chatId: "chat-2" };
+    const goesOn = [...evening, [clock("24", 9, 0), again]] as const;
+    const since = clock("24", 9, 0);
+    expect(workedOf(viewAt(goesOn), "build")).toEqual({ ...known, since });
+    const over = viewAt([...goesOn, [clock("24", 9, 5), ended("build")]]);
+    expect(workedOf(over, "build")).toEqual({
+      milliseconds: 14 * minute,
+      since: null,
+      atLeast: true,
+    });
+  });
+
+  it("counts no night for any of two agents that worked side by side", () => {
+    const [build, ...others] = workflow.steps;
+    const beside = { ...build!, id: "beside" };
+    const both = { ...workflow, steps: [build!, beside, ...others] };
+    const lost = { outcome: "failed", why: "restarted" } as const;
+    const view = viewAt(
+      [
+        [clock("23", 18, 0), started("build")],
+        [clock("23", 18, 1), started("beside")],
+        [clock("23", 18, 10), nothing],
+        [clock("24", 9, 0), ended("build", lost)],
+        // The end of the first agent is no sign that the second one worked until then.
+        [clock("24", 9, 1), ended("beside", lost)],
+      ],
+      { plan: { ...runRecord().plan, workflow: both } },
+    );
+    const known = { since: null, atLeast: true };
+    expect(workedOf(view, "build")).toEqual({ milliseconds: 10 * minute, ...known });
+    expect(workedOf(view, "beside")).toEqual({ milliseconds: 9 * minute, ...known });
+  });
+
+  it("counts up to the last sign of a run that the server had to end", () => {
+    const events = [
+      [clock("23", 18, 0), started("build")],
+      [clock("23", 18, 10), nothing],
+    ] as const;
+    expect(workedOf(viewAt(events, { endedAt: clock("24", 9, 0) }), "build")).toEqual({
+      milliseconds: 10 * minute,
+      since: null,
+      atLeast: true,
+    });
   });
 
   it("never goes down in a run, whatever happens in it", () => {

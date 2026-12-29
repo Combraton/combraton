@@ -91,13 +91,15 @@ const dollars = (cost: number) =>
 type Step = RunView["steps"][number];
 const isAtWork = ({ state }: Step) => state === "working" || state === "needsYou";
 
-// How long a step worked, and whether that is all of it. A run from before the app added it up has only
-// the times of the last round. Without its end a step must not go on counting for ever.
+// How long a step worked, and whether that is all of it. It is not when the app was closed meanwhile. A
+// run from before the app added it up has only the times of the last round. Without its end a step must
+// not go on counting for ever.
 function workedOf(step: Step, now: number): { readonly time: number; readonly isAll: boolean } {
   const { worked, startedAt, endedAt, round } = step;
   if (worked !== undefined) {
     const running = worked.since === null ? 0 : tookBetween(worked.since, now);
-    return { time: worked.milliseconds + (running ?? 0), isAll: running !== null };
+    const isAll = running !== null && !worked.atLeast;
+    return { time: worked.milliseconds + (running ?? 0), isAll };
   }
   const isCutOff = endedAt === null && !isAtWork(step);
   const time = isCutOff ? null : tookBetween(startedAt, endedAt ?? now);
