@@ -124,8 +124,6 @@ describe("the lines of a file", () => {
 
   it.each([
     ["old-parcels.csv", "This file has 48,210 changed lines. That is too many to show here."],
-    ["parcel.png", "This is a picture, so there are no lines to show."],
-    ["parcel.png", "It had 41 KB and has 38 KB now."],
     ["parcels.db", "This file is too large to look at here."],
     ["retry.ts", "Its name was src/notify/again.ts."],
     ["retry.ts", "Its text is the same as at the start."],

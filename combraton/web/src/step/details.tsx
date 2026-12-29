@@ -1,3 +1,4 @@
+import { isInLfs } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 import { useMemo } from "react";
 
@@ -52,15 +53,18 @@ function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
   );
 }
 
-type RenderOpen = LineCommentsProps["renderOpen"];
+/** What stands beside a file, and in place of its lines when there are none. */
+type FileParts = Pick<LineCommentsProps, "renderOpen" | "renderPicture">;
+
+// Nobody wrote the small text that git has for a file in Git LFS, so its lines say nothing.
+const withoutSmallText = (file: StepDetails["changedFiles"][number]) =>
+  file.patch !== null && isInLfs(file.patch) ? { ...file, patch: null } : file;
 
 function Difference({
   file,
   renderOpen,
-}: {
-  readonly file: StepDetails["changedFiles"][number];
-  readonly renderOpen: RenderOpen;
-}) {
+  renderPicture,
+}: FileParts & { readonly file: StepDetails["changedFiles"][number] }) {
   const { Patch } = useHost();
   return (
     <section className="flex shrink-0 flex-col gap-1">
@@ -71,7 +75,9 @@ function Difference({
         {renderOpen?.(file)}
       </div>
       {file.patch === null ? (
-        <p className="text-xs text-muted-foreground">There are no lines to show.</p>
+        (renderPicture?.(file) ?? (
+          <p className="text-xs text-muted-foreground">There are no lines to show.</p>
+        ))
       ) : (
         <Patch patch={file.patch} />
       )}
@@ -84,13 +90,12 @@ export function Changes({
   files,
   earlier = false,
   isWorking = false,
-  renderOpen,
-}: {
+  ...parts
+}: FileParts & {
   readonly files: StepDetails["changedFiles"];
   readonly earlier?: boolean;
   /** Its agent is still at it, so more can come. */
   readonly isWorking?: boolean;
-  readonly renderOpen?: RenderOpen;
 }) {
   if (earlier) return <Names files={files} />;
   if (files.length === 0) {
@@ -100,7 +105,7 @@ export function Changes({
       </p>
     );
   }
-  return files.map((file) => <Difference key={file.path} {...{ file, renderOpen }} />);
+  return files.map((file) => <Difference key={file.path} file={file} {...parts} />);
 }
 
 /** The tab "Changes" of a step: the same, with comments on the lines. */
@@ -110,8 +115,8 @@ export function ChangesTab({
   earlier,
   isWorking,
   comments,
-  renderOpen,
-}: {
+  ...parts
+}: FileParts & {
   readonly answered: AnsweredDetails;
   /** The round that the person looks at. */
   readonly round: number;
@@ -119,12 +124,12 @@ export function ChangesTab({
   readonly isWorking: boolean;
   /** Where the comments go. `null` for a step that has no chat of its own here. */
   readonly comments: Pick<LineCommentsProps, "chatId" | "step" | "canSend" | "onChat"> | null;
-  readonly renderOpen?: RenderOpen;
 }) {
   const { LineComments } = useHost();
   const { problem } = answered;
-  const { box, files, isOld, showNewest } = useSteadyLines(answered, round);
-  const shown = files === null ? null : <Changes {...{ files, earlier, isWorking, renderOpen }} />;
+  const { box, files: steady, isOld, showNewest } = useSteadyLines(answered, round);
+  const files = useMemo(() => steady?.map(withoutSmallText) ?? null, [steady]);
+  const shown = files === null ? null : <Changes {...{ files, earlier, isWorking }} {...parts} />;
   const isWaiting = files === null && problem === null;
   return (
     <SteadyBox {...{ box, isOld }} onNewest={showNewest}>
@@ -133,7 +138,7 @@ export function ChangesTab({
         shown
       ) : (
         // Also without a line to show: a comment that was begun on one still stands there.
-        <LineComments {...comments} files={earlier ? [] : (files ?? [])} renderOpen={renderOpen}>
+        <LineComments {...comments} files={earlier ? [] : (files ?? [])} {...parts}>
           {shown}
         </LineComments>
       )}

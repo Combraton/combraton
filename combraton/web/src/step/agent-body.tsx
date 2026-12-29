@@ -9,6 +9,7 @@ import { ChatTools } from "./chat-tools.tsx";
 import { ChangesTab, useStepDetails, Waiting } from "./details.tsx";
 import { OpenChanged } from "./open-changed.tsx";
 import { RoundPicker } from "./rounds.tsx";
+import { pictureOfStep } from "./step-picture.tsx";
 import { Tabs } from "./tabs.tsx";
 
 /** Which part of an agent's step the person is looking at. */
@@ -257,6 +258,7 @@ export function Recorded({
           // A step taken over from the first path has its chat there.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
           renderOpen={canOpen ? (file) => <OpenChanged {...{ runId, file }} /> : undefined}
+          renderPicture={pictureOfStep({ runId, stepId: view.stepId, news })}
         />
       ) : details === null ? (
         <Waiting answered={answered} />
