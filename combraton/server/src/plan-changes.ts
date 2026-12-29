@@ -71,6 +71,9 @@ function changesIn(
   });
 }
 
+const asProposed = ({ proposedBy }: PlanEvent) =>
+  proposedBy === "person" ? "" : ` as ${agentNames[proposedBy]} proposed`;
+
 /** The line of the log for the last of these events, which brought another drawing. */
 export function planLineOf(
   run: Pick<RunRecord, "plan" | "seen">,
@@ -79,7 +82,7 @@ export function planLineOf(
   const change = changesIn(run, events).at(-1);
   if (change === undefined) return null;
   const { event, what } = change;
-  const by = event.proposedBy === "person" ? "" : ` as ${agentNames[event.proposedBy]} proposed`;
+  const by = asProposed(event);
   const changed = event.type === "planChanged" ? "Changed the workflow" : null;
   const wentOn = `Went on after the end${what === null ? "" : " and changed the workflow"}`;
   const did = changed ?? wentOn;
@@ -95,6 +98,6 @@ export const planLines = (
   events: readonly NumberedRunEvent[],
 ): Receipt["done"] =>
   changesIn(run, events).map(({ event, what }) => ({
-    name: event.type === "wentOn" ? "You went on after the end" : "You changed the workflow",
+    name: `${event.type === "wentOn" ? "You went on after the end" : "You changed the workflow"}${asProposed(event)}`,
     line: what ?? "",
   }));

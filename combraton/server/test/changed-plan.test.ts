@@ -77,7 +77,7 @@ describe("a run whose drawing changed", () => {
     // The receipt can be given to others, so what the person said is not on it.
     expect(planLines(run, events)).toEqual([
       { name: "You changed the workflow", line: question },
-      { name: "You changed the workflow", line: command },
+      { name: "You changed the workflow as Codex proposed", line: command },
       { name: "You went on after the end", line: "" },
     ]);
   });
