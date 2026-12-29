@@ -126,10 +126,15 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
     ]),
   ].reduce((latest, at) => (at > latest ? at : latest));
 
+/** The path that work speaks of when both are over: the one in the person's folder, else the newest. */
+export const pathThatCounts = (runs: readonly RunView[]): RunView | undefined =>
+  runs.find(({ mergedAt }) => mergedAt !== null) ?? runs.at(-1);
+
 const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
   const drawing = drawingWords(work);
   if (state === "drawing") return drawing;
-  const now = (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
+  const counts = state === "done" ? pathThatCounts(runs) : undefined;
+  const now = (counts ?? runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
   // An agent can change the drawing while a run goes on with the old one.
   return work.drawingState === "drawing" ? `${now} ${drawing}` : now;
 };

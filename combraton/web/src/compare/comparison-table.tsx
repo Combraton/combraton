@@ -6,6 +6,8 @@ import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import { branchWords, costWords, counted, isOver, pathNames, thePath } from "../receipt/words.ts";
+import { Point } from "../result/not-checked.tsx";
+import type { OpenPoint } from "../result/open-points.ts";
 import {
   type CheckCell,
   type CheckRow,
@@ -114,25 +116,35 @@ function checkRow({ stepId, name, cells }: CheckRow) {
 
 // What only this path has to own up to comes first. What both have is said to be on both.
 function NotProved({ path, other }: { readonly path: Path; readonly other: Path }) {
-  const items = path.receipt.notProved;
-  const onBoth = items.filter((item) => other.receipt.notProved.includes(item));
-  const own = items.filter((item) => !onBoth.includes(item));
-  const isProved = path.receipt.proved.length > 0;
-  if (items.length === 0 && !isProved) {
-    return <p className="text-muted-foreground">No command checked this work.</p>;
-  }
+  const { open, outside, result } = path;
+  const isOnBoth = ({ words, source }: OpenPoint) =>
+    words !== outside?.words &&
+    words !== commandLimit &&
+    other.open.some((one) => one.words === words && one.source === source);
+  const both = open
+    .filter(isOnBoth)
+    .map(({ words, source }) => ({ words: `${words} (on both paths)`, source }));
+  const items = [...open.filter((item) => !isOnBoth(item)), ...both];
   return (
-    <ul className="flex flex-col gap-1">
-      {own.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-      {onBoth.map((item) => (
-        <li key={item} className="text-muted-foreground">
-          {item} (on both paths)
-        </li>
-      ))}
-      {isProved ? <li className="text-muted-foreground">{commandLimit}</li> : null}
-    </ul>
+    <div className="flex flex-col gap-1.5">
+      {open.length === 0 ? (
+        <p className="text-muted-foreground">No command checked this work.</p>
+      ) : null}
+      <ul className="flex flex-col gap-1.5 empty:hidden">
+        {items.map((item, at) => (
+          // An agent can write the same line twice.
+          // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
+          <Point key={at} {...item} />
+        ))}
+      </ul>
+      {result === "read" ? null : (
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
+          {result === "reading"
+            ? "Reading the rest…"
+            : "The result of this path could not be read, so this may not be all."}
+        </p>
+      )}
+    </div>
   );
 }
 

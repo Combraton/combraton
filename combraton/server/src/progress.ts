@@ -144,6 +144,23 @@ export function noteAsking({ requests, askingSince }: Progress, event: number): 
   for (const stepId of asking) if (!askingSince.has(stepId)) askingSince.set(stepId, event);
 }
 
+/**
+ * Has to be told of each event after it was taken in: adds up how long each agent worked, over all its
+ * rounds. A step that waits for an answer counts on, and one that you stopped stands still.
+ */
+export function noteWorked(progress: Progress, at: string): void {
+  for (const { id, kind } of progress.workflow.steps) {
+    const step = progress.steps.get(id);
+    if (!step || step.reused || (kind !== "agent" && kind !== "review")) continue;
+    const { milliseconds, since } = step.worked ?? { milliseconds: 0, since: null };
+    const isAtWork = step.state === "working" || step.state === "needsYou";
+    if (isAtWork === (since !== null)) continue;
+    const more = since === null ? 0 : Math.max(0, Date.parse(at) - Date.parse(since));
+    const worked = { milliseconds: milliseconds + more, since: isAtWork ? at : null };
+    change(progress, id, { worked });
+  }
+}
+
 /** The person decided, so every loop may go back as often as at the start. */
 export function countFromStart({ timesBack }: Progress): void {
   for (const loop of timesBack.keys()) timesBack.set(loop, 0);

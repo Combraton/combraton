@@ -60,11 +60,18 @@ export function PageTop({
 }
 
 /** The buttons at the end of a page. They stay in sight at the lower edge while the page scrolls. */
-export function PageButtons({ children }: { readonly children: ReactNode }) {
+export function PageButtons({
+  underSheet = false,
+  children,
+}: {
+  /** With the same room at its sides as the sheet above it. */
+  readonly underSheet?: boolean;
+  readonly children: ReactNode;
+}) {
   return (
     <div
       ref={keepClear}
-      className={`sticky bottom-0 z-10 flex flex-wrap items-start gap-2 border-t bg-ground py-3 ${breakButtons}`}
+      className={`sticky bottom-0 z-10 flex flex-wrap items-start gap-x-6 gap-y-2 border-t bg-ground ${underSheet ? "px-4 @2xl/page:px-8" : "px-3.5"} py-3 ${breakButtons}`}
     >
       {children}
     </div>

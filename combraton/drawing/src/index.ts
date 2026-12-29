@@ -46,6 +46,7 @@ export {
   capital,
   goingOn,
   listed,
+  notAllChecked,
   redoSentence,
   stoppedHalfway,
   thePath,

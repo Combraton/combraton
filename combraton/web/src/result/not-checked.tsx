@@ -97,8 +97,9 @@ export function NotChecked({
   const isLong = points.length > first;
   const seen = isOpen ? points : points.slice(0, first);
   const more = points.length - seen.length;
+  // Two paths stand side by side, with room for one line each.
   const where = path === null ? "" : ` on ${path}`;
-  const title = `Not checked${where}${canMerge ? ", before you merge" : ""}`;
+  const title = canMerge && path === null ? "Not checked, before you merge" : `Not checked${where}`;
   return (
     <section
       data-result="notChecked"

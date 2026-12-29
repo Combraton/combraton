@@ -5,7 +5,7 @@ import { use, useId } from "react";
 import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { EffortSelect } from "../parts/effort-select.tsx";
-import { useModelName } from "../parts/model-name.ts";
+import { agentWith, useModelName } from "../parts/model-name.ts";
 
 /** How a field of the forms of a new path looks. */
 export const pathField =
@@ -46,12 +46,13 @@ function useChoices(value: Who | null) {
     ...models.map(({ model }) => ({
       agent,
       model,
-      words: `${agentNames[agent]}, ${nameOf(agent, model)}`,
+      words: agentWith(agent, nameOf(agent, model)),
     })),
   ]);
   if (value === null || ready.some((one) => isSame(one, value))) return ready;
   // One that was chosen before and is not ready now is still what would be sent, so it shows.
-  const words = `${agentNames[value.agent]}, ${value.model === null ? "its usual model" : nameOf(value.agent, value.model)}`;
+  const { agent, model } = value;
+  const words = agentWith(agent, model === null ? "its usual model" : nameOf(agent, model));
   return [...ready, { ...value, words }];
 }
 

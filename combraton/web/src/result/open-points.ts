@@ -56,13 +56,25 @@ function seenByApp(
     });
 }
 
+/** The files outside of the project that agents told of, as one line, or `null` without any. */
+export const outsidePoint = (
+  { workflow }: OfRun,
+  { files }: Pick<RunResult, "files">,
+): OpenPoint | null =>
+  files.length === 0
+    ? null
+    : {
+        words: `${many(files.length, "file")} outside the project.`,
+        source: toldSource(workflow, files),
+      };
+
 /** Everything that is open after a run: the words of agents first, then what the app saw. */
-export function openPoints(run: OfRun, { open, files }: RunResult): readonly OpenPoint[] {
+export function openPoints(run: OfRun, result: RunResult): readonly OpenPoint[] {
   const notes = written(run);
-  const outside = `${many(files.length, "file")} outside the project.`;
+  const outside = outsidePoint(run, result);
   return [
     ...notes.map(({ point }) => point),
-    ...seenByApp(open, notes),
-    ...(files.length === 0 ? [] : [{ words: outside, source: toldSource(run.workflow, files) }]),
+    ...seenByApp(result.open, notes),
+    ...(outside === null ? [] : [outside]),
   ];
 }

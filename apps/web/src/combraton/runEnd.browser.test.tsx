@@ -1,4 +1,4 @@
-// What a finished drawing says when its receipt cannot be read.
+// What a finished drawing says when its changed files cannot be read.
 import { expect, it } from "vite-plus/test";
 
 import { liveExample } from "./liveExample";
@@ -6,12 +6,14 @@ import { liveExample } from "./liveExample";
 it("never says Finished without a word about the folder, and reads again when asked", async () => {
   let isLost = true;
   const live = liveExample("done", (base) => ({
-    receipt: (input) => (isLost ? Promise.reject(new Error("no answer")) : base.receipt(input)),
+    runFiles: (input) => (isLost ? Promise.reject(new Error("no answer")) : base.runFiles(input)),
   }));
   await using screen = await live.show();
-  await expect.element(screen.getByText("Something went wrong.")).toBeVisible();
+  // The bar says it, and the result beside it too. Another try at one place mends both.
+  const drawing = screen.getByRole("main");
+  await expect.element(drawing.getByText("Something went wrong.")).toBeVisible();
   isLost = false;
-  await screen.getByRole("button", { name: "Try again" }).click();
+  await drawing.getByRole("button", { name: "Try again" }).click();
   const said = screen.getByText("Finished. Not in your folder yet.");
   await expect.element(said).toBeVisible();
   await expect.element(said).toHaveAttribute("role", "status");

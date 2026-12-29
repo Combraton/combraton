@@ -7,25 +7,28 @@ import type { ReactNode } from "react";
 import { Bar, barLine, barTitle } from "../bars/bar.tsx";
 import { OtherPath } from "../bars/other-path.tsx";
 import { Spent } from "../bars/run-bar.tsx";
+import { useKeptFiles, useRunFiles } from "../files/run-files.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { useReceipt } from "../receipt/use-receipt.ts";
-import { folderSentence, proofWords } from "./run-end-words.ts";
+import { useResult } from "../result/kept-result.ts";
+import { endWords, folderSentence } from "./run-end-words.ts";
 
-// What the end says: about the folder, about the proof, and what the agents took.
+// What the end says: about the folder or the answer, about the proof, and what the agents took.
 function Words({ run, sentence }: { readonly run: RunView; readonly sentence: string | null }) {
+  const { value: result, problem } = useResult(run);
   // What the run says holds names that an agent wrote.
   const now = showSentence(run.now);
-  const proof = sentence ? proofWords(now) : "";
+  const isRead = result !== null || problem !== null;
+  const { title, line } = endWords(sentence, now, isRead ? Boolean(result?.answer) : null);
   return (
     <>
-      {sentence === null ? <p className={barTitle}>{now}</p> : null}
+      {title === null ? <p className={barTitle}>{now}</p> : null}
       {/* There before its words are, so that they are read aloud when they come. */}
       <p role="status" className={barTitle}>
-        {sentence}
+        {title}
       </p>
-      {proof === "" ? null : <p className={barLine}>{proof}</p>}
+      {line === "" ? null : <p className={barLine}>{line}</p>}
       <Spent run={run} />
     </>
   );
@@ -46,9 +49,12 @@ interface RunEndProps {
 /** What a drawing that has reached its end says below, with the result and the receipt in reach. */
 export function RunEnd({ work, run, path, said, isBeside, onPlace }: RunEndProps) {
   const { openWork } = useHost();
-  const { value: receipt, problem, again } = useReceipt(run);
   const { runId } = run;
-  const sentence = folderSentence(work.runs, run, receipt?.files);
+  // The same list as in the result beside it, so that both say the same about the files.
+  const { value: files, problem } = useRunFiles(run);
+  const { again } = useKeptFiles(runId).list;
+  const paths = files?.files.map(({ path: file }) => file);
+  const sentence = folderSentence(work.runs, run, paths);
   const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
   return (
     <Bar

@@ -6,8 +6,11 @@ import type { PathSummary, Receipt, RunView } from "@combraton/drawing/views";
 
 const showSentence = (text: string) => plainly(keysHidden(text));
 
-/** A text of several lines as the screens show it. It keeps its lines. */
-export const shownLines = (text: string) => linesOf(text).map(showSentence).join("\n");
+/**
+ * A text of several lines as the screens show it. It keeps its lines. Keys are hidden first, in the
+ * whole text: a line of a long key looks like nothing when it stands alone.
+ */
+export const shownLines = (text: string) => linesOf(keysHidden(text)).map(plainly).join("\n");
 
 /** A line of what was done as the screens show it. */
 export const shownLine = <Line extends { readonly name: string; readonly line: string }>(

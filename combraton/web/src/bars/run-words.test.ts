@@ -36,7 +36,8 @@ describe("what a draft holds", () => {
     });
     expect(countsOf(only(["agent"]), null)).toBe("4 agents, no check");
     expect(countsOf(only(["review"]), null)).toBe("1 agent, no check");
-    expect(countsOf(only(["check"]), null)).toBe("no agent, 1 check");
+    // It stands there like a title.
+    expect(countsOf(only(["check"]), null)).toBe("No agent, 1 check");
     const two = { ...workflow, steps: workflow.steps.map((one) => ({ ...one })) };
     const question = two.steps.find(({ kind }) => kind === "question");
     if (!question) throw new Error("The draft asks nothing.");
@@ -207,6 +208,20 @@ describe("time and cost", () => {
     expect(spentWords(withSteps([again, errors]), now)).toBe(
       "At least 40s of agent time, at least $0.50",
     );
+  });
+
+  it("counts every round and try that the server added up, so that the time never goes down", () => {
+    const worked = (milliseconds: number, since: string | null = null) => ({
+      worked: { milliseconds, since },
+    });
+    const says = (change: Partial<StepView>) =>
+      spentWords(withSteps([{ ...ended("read", 0, 40, { cost: null }), ...change }]), now);
+    expect(says(worked(20_000))).toBe("20s of agent time");
+    // It works again, and its own clock began anew.
+    const again = { state: "working", startedAt: at(80), endedAt: null, round: 2 } as const;
+    expect(says({ ...again, ...worked(20_000, at(80)) })).toBe("40s of agent time");
+    const waits = { state: "waiting", startedAt: null, endedAt: null, round: 0 } as const;
+    expect(says({ ...waits, ...worked(20_000) })).toBe("20s of agent time");
   });
 
   it("counts nothing that was taken over, and says nothing before an agent began", () => {

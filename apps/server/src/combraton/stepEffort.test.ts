@@ -129,6 +129,9 @@ describe.skipIf(onWindows)("the command line of Claude Code", () => {
       const selection = yield* openedWith(agent, how);
       expect(selection.model).toBe(how.model);
       expect(yield* commandLine(selection)).toBe(expected);
+      // The page names the same, also when nobody chose it.
+      const { worksWith } = yield* startedWith(agent, how);
+      expect(worksWith?.effort ? `--effort=${worksWith.effort}` : "no effort").toBe(expected);
     }),
   );
 });
@@ -157,7 +160,9 @@ describe("the message that starts a turn of Codex", () => {
 describe("what a started step says that it works with", () => {
   it.live.each<[Agent, Pick<StartStep, "model" | "effort">, object]>([
     ["claude", { effort: "high" }, { model: "claude-opus-5-6", effort: "high" }],
-    ["claude", {}, { model: "claude-opus-5-6" }],
+    ["claude", {}, { model: "claude-opus-5-6", effort: "medium" }],
+    // Codex is told no level then, so nobody can say which one it takes.
+    ["codex", { model: "gpt-6-luna" }, { model: "gpt-6-luna" }],
     ["codex", { model: "gpt-6-luna", effort: "max" }, { model: "gpt-6-luna" }],
     ["codex", { model: "gpt-6-luna", effort: "low" }, { model: "gpt-6-luna", effort: "low" }],
     ["gemini", { model: "gemini-4-neon", effort: "high" }, { model: "gemini-4-neon" }],

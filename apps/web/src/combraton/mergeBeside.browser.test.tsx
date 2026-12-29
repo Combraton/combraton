@@ -51,9 +51,39 @@ describe("what nobody checked", () => {
     await using screen = await liveExample("two-paths").show({ page: "compare" });
     for (const path of ["the new path", "the first path"]) {
       await expect
-        .element(screen.getByRole("heading", { name: `Not checked on ${path}, before you merge` }))
+        .element(screen.getByRole("heading", { name: `Not checked on ${path}` }))
         .toBeVisible();
     }
+  });
+
+  it("is the same in the table of the comparison as beside its buttons", async () => {
+    let answer = () => {};
+    const isAsked = new Promise<void>((resolve) => (answer = resolve));
+    const live = liveExample("two-paths", ({ runResult }) => ({
+      runResult: async (input) => {
+        await isAsked;
+        return runResult(input);
+      },
+    }));
+    const note = "I did not try a parcel without a phone number";
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map((step) =>
+        step.stepId === "build" ? { ...step, notChecked: [note] } : step,
+      ),
+    }));
+    await using screen = await live.show({ page: "compare" });
+    const row = screen.getByRole("row").filter({ hasText: "Not proved" });
+    const told = () => row.element().textContent;
+    await expect.poll(told).toContain("Reading the rest…");
+    expect(told()).toContain(`“${note}”`);
+    answer();
+    await expect.poll(told).toContain("2 files outside the project.");
+    expect(told()).not.toContain("Reading the rest…");
+    expect(told()).toContain("Codex wrote this in “Build the retry queue”.");
+    const list = screen.getByRole("list", { name: "Not checked" }).last();
+    await expect.poll(() => list.element().textContent).toContain(`“${note}”`);
+    expect(list.element().textContent).toContain("2 files outside the project.");
   });
 
   it("is known before anything can be pressed, and is asked again when it did not come", async () => {
@@ -66,8 +96,12 @@ describe("what nobody checked", () => {
     await expect.element(screen.getByRole("button", { name: "Keep as a branch" })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Try again" }).last()).toBeVisible();
     await expect.element(merge).not.toBeInTheDocument();
+    // No result lists the changed files now, so they stand under what was done.
+    const done = screen.getByRole("region", { name: "Done", exact: true });
+    await expect.poll(() => done.element().textContent).toMatch(/\d files changed/);
     isLost = false;
     await screen.getByRole("button", { name: "Try again" }).last().click();
     await expect.element(merge).toBeVisible();
+    await expect.poll(() => done.element().textContent).not.toMatch(/files changed/);
   });
 });

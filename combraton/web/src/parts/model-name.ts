@@ -16,6 +16,10 @@ export function useModelName(): (agent: AgentId, model: string) => string {
     modelNameAmong(model, agents.find((one) => one.agent === agent)?.models ?? []);
 }
 
+/** An agent and its model in one breath: "Claude Code, Opus 5.5", without a second "Claude". */
+export const agentWith = (agent: AgentId, name: string): string =>
+  `${agentNames[agent]}, ${agent === "claude" ? name.replace(/^Claude (?=\S)/, "") : name}`;
+
 /** Who works, with the model and the effort that it gets: "Codex, GPT-6 Luna, effort Low". */
 export const workerName = (
   {
@@ -28,8 +32,7 @@ export const workerName = (
   nameOf: (agent: AgentId, model: string) => string = (_agent, id) => modelName(id),
 ): string =>
   [
-    agentNames[agent],
-    model ? nameOf(agent, model) : null,
+    model ? agentWith(agent, nameOf(agent, model)) : agentNames[agent],
     effort ? `effort ${effortName(effort)}` : null,
     fast ? "fast" : null,
     ultracode ? "Ultracode" : null,

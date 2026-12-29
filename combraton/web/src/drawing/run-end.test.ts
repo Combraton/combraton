@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import { folderSentence, proofWords } from "./run-end-words.ts";
+import { endWords, folderSentence, proofWords } from "./run-end-words.ts";
 
 const work = works.get("done");
 const run = work?.runs.at(-1);
@@ -43,6 +43,22 @@ describe("what a finished drawing says about the person's folder", () => {
     for (const state of ["running", "needsYou", "paused", "ended"] as const) {
       expect(folderSentence(work.runs, { ...run, state }, files)).toBeNull();
     }
+  });
+
+  it("says that there is an answer when no file was changed, and keeps what nobody checked", () => {
+    const none = folderSentence(work.runs, run, []);
+    const now = "Finished. Not everything was checked. No command proved it.";
+    const proof = "Not everything was checked. No command proved it.";
+    expect(endWords(none, now, true)).toEqual({
+      title: "Finished. You have an answer.",
+      line: `Nothing to merge. ${proof}`,
+    });
+    expect(endWords(none, now, false)).toEqual({ title: none, line: proof });
+    // The result is still being read, so the run's own sentence stands there.
+    expect(endWords(none, now, null)).toEqual({ title: null, line: "" });
+    // Where files wait for a merge, that is said, with or without an answer.
+    const waits = folderSentence(work.runs, run, files);
+    expect(endWords(waits, now, true)).toEqual({ title: waits, line: proof });
   });
 
   it("keeps what the run said about its proof, without a second Finished", () => {

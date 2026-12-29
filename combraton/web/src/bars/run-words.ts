@@ -17,7 +17,7 @@ export function countsOf({ steps }: Workflow, doneStepId: string | null): string
   const checks = ahead.filter(({ kind }) => kind === "check").length;
   const stops = ahead.filter(({ kind }) => kind === "question").length;
   return [
-    agents === 0 ? "no agent" : counted(agents, "agent"),
+    agents === 0 ? "No agent" : counted(agents, "agent"),
     checks === 0 ? "no check" : counted(checks, "check"),
     ...(stops === 0 ? [] : [`stops ${counted(stops, "time")} for you`]),
   ].join(", ");
@@ -91,17 +91,25 @@ const dollars = (cost: number) =>
 type Step = RunView["steps"][number];
 const isAtWork = ({ state }: Step) => state === "working" || state === "needsYou";
 
-// The time of the steps whose clock is known. A step that was cut off can lack its end, and must not
-// go on counting for ever. One that waits to be done again has lost its times.
+// How long a step worked, and whether that is all of it. A run from before the app added it up has only
+// the times of the last round. Without its end a step must not go on counting for ever.
+function workedOf(step: Step, now: number): { readonly time: number; readonly isAll: boolean } {
+  const { worked, startedAt, endedAt, round } = step;
+  const from = (since: string, to: number) => Math.max(0, to - Date.parse(since));
+  if (worked !== undefined) {
+    const running = worked.since === null ? 0 : from(worked.since, now);
+    return { time: worked.milliseconds + running, isAll: true };
+  }
+  if (startedAt === null || (endedAt === null && !isAtWork(step))) return { time: 0, isAll: false };
+  const time = from(startedAt, endedAt === null ? now : Date.parse(endedAt));
+  return { time, isAll: round <= 1 };
+}
+
 function timeOf(steps: readonly Step[], now: number): string | null {
-  const timed = steps.flatMap((step) => {
-    const { startedAt, endedAt } = step;
-    if (startedAt === null || (endedAt === null && !isAtWork(step))) return [];
-    return Math.max(0, (endedAt === null ? now : Date.parse(endedAt)) - Date.parse(startedAt));
-  });
-  if (timed.length === 0) return null;
-  const isMore = timed.length < steps.length || steps.some(({ round }) => round > 1);
-  return `${isMore ? "At least " : ""}${duration(timed.reduce((sum, one) => sum + one, 0))}`;
+  const all = steps.map((step) => workedOf(step, now));
+  if (all.every(({ time, isAll }) => time === 0 && !isAll)) return null;
+  const isMore = all.some(({ isAll }) => !isAll);
+  return `${isMore ? "At least " : ""}${duration(all.reduce((sum, { time }) => sum + time, 0))}`;
 }
 
 // What the steps cost, all their rounds together. One at work tells it only at its end.
@@ -113,14 +121,14 @@ function costOf(steps: readonly Step[]): string | null {
 }
 
 /**
- * How long the agents worked, added up, and what they cost, or `null` before one began. "At least"
- * wherever something is not known: a step tells only the times of its last round.
+ * How long the agents worked in all rounds, added up, and what they cost, or `null` before one began.
+ * "At least" wherever something is not known.
  */
 export function spentWords(run: RunView, now: number): string | null {
   const agents = new Set(run.workflow.steps.filter(isAgent).map(({ id }) => id));
   const begun = run.steps.filter(
-    ({ stepId, reused, startedAt, cost, round }) =>
-      agents.has(stepId) && !reused && (startedAt !== null || cost !== null || round > 0),
+    ({ stepId, reused, startedAt, cost, round, worked }) =>
+      agents.has(stepId) && !reused && (startedAt !== null || cost !== null || round > 0 || worked),
   );
   const [time, cost] = [timeOf(begun, now), costOf(begun)];
   if (time !== null) return `${time} of agent time${cost === null ? "" : `, ${cost}`}`;

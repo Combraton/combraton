@@ -16,6 +16,9 @@ export const thePath: Readonly<Record<PathName, string>> = {
   second: "the new path",
 };
 
+/** Stands in the sentence of a finished run when an agent named something that it did not check. */
+export const notAllChecked = "Not everything was checked.";
+
 /** The same words with a capital first letter, to begin a sentence. */
 export const capital = (words: string): string =>
   `${words.charAt(0).toUpperCase()}${words.slice(1)}`;

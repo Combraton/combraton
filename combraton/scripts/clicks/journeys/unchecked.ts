@@ -68,8 +68,8 @@ journey(
     const approved = "Approved, but not everything was checked: The table looks right";
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, "Finished. No file was changed in this project's folder.");
-    await see(page, "Not everything was checked. No command proved it.");
+    await see(page, "Finished. You have an answer.");
+    await see(page, "Nothing to merge. Not everything was checked. No command proved it.");
     await see(page, "Wrote plan.md");
 
     await card(page, "Review the plan. Codex.").click();

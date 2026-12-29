@@ -60,6 +60,14 @@ describe("the log of a run", () => {
     expect(most).toMatchObject({ missing: 0, cutOff: true });
   });
 
+  it("hides a key before it cuts the output, so that no half of one is left", () => {
+    const begins = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG\n";
+    const rest = Array.from({ length: 45 }, () => "qLmNoPq==").join("\n");
+    const key = `${begins}${rest}\n-----END PRIVATE KEY-----`;
+    const [after] = told(started("tests"), checked(1, `${key}\nfailed`));
+    expect(after).toMatchObject({ type: "check", output: "[hidden]\nfailed" });
+  });
+
   it("sends the whole output of a check that ran again in the same round", () => {
     // `stepDetails` could bring only the output of the last one.
     const long = Array.from({ length: 90 }, (_, line) => `line ${line}`).join("\n");

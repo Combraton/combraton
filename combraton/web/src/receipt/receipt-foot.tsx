@@ -45,7 +45,7 @@ export function ReceiptFoot(props: FootProps) {
     </>
   );
   return (
-    <PageButtons>
+    <PageButtons underSheet>
       {canTake ? (
         <TakeBeside key={run.runId} {...{ run, paths, onTaken }}>
           {others}
