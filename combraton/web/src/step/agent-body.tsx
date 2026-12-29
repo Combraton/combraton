@@ -229,8 +229,7 @@ export function Recorded({
   const news = `${view.round} ${view.state} ${tab}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
-  const { chatId } = view;
-  const step = stepInRun(runId, view);
+  const [chatId, step] = [view.chatId, stepInRun(runId, view)];
   return (
     <div className={bodyLook}>
       {failure}
@@ -242,6 +241,7 @@ export function Recorded({
         <ChangesTab
           answered={answered}
           earlier={round !== null}
+          isWorking={view.state === "working"}
           // A step taken over from the first path has its chat there.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
         />

@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
 import { type Call, operate, read, watch } from "./call.ts";
+import { RequestAnswer, StartFrom } from "./call-input.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
@@ -11,6 +12,7 @@ import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt, RunResult } from "./receipt.ts";
+import { OpenWhere, RunFileLines, RunFiles } from "./run-files.ts";
 import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
@@ -41,42 +43,6 @@ export class CallError extends Schema.TaggedError<CallError>()("CallError", {
   /** What the app can do for the person now, as a button beside the sentence. */
   offer: Schema.optionalKey(Schema.Literal("openFolder")),
 }) {}
-
-/** How a new piece of work gets its drawing: an agent draws it, or it is there already. */
-export const StartFrom = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("agent"),
-    agent: AgentId,
-    model: Schema.NullOr(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("template"),
-    templateId: Schema.String,
-    values: Schema.Record(Schema.String, Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("workflow"),
-    workflow: Workflow,
-    /** What the person filled into its blanks before. */
-    values: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-  }),
-]);
-export type StartFrom = typeof StartFrom.Type;
-
-/**
- * The person's answer to an open request. `index` counts the answers of a question from 0. "say" are
- * their own words instead of one of these, for a question with `canSay`: the work goes on with them.
- * "allowForRun" fits only a permission with `canAllowForRun`.
- */
-export const RequestAnswer = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("choose"), index: Schema.Int }),
-  Schema.Struct({ kind: Schema.Literal("say"), text: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("sendBack"), note: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("allow") }),
-  Schema.Struct({ kind: Schema.Literal("allowForRun") }),
-  Schema.Struct({ kind: Schema.Literal("refuse") }),
-]);
-export type RequestAnswer = typeof RequestAnswer.Type;
 
 const nothing = Schema.Struct({});
 const text = Schema.String;
@@ -206,6 +172,21 @@ export const calls = {
   receipt: read({ runId: text }, Receipt),
   /** What came out of a run, also of an old one. Each call looks anew at the files outside its folder. */
   runResult: read({ runId: text }, RunResult),
+  /** Which files a run changed until now, by name. Ask again when `filesNews` of the run is another. */
+  runFiles: read({ runId: text }, RunFiles),
+  /** What the whole run or one step changed in one of them. Without `round` it is the step's last one. */
+  runFileLines: read(
+    { runId: text, path: text, stepId: textOrNull, round: Schema.NullOr(Schema.Int) },
+    RunFileLines,
+  ),
+  /**
+   * Shows a file in a program on the computer of the server, or the folder when `path` is `null`. Only
+   * for a person who sits there. `editor` is one of the programs that the app found, by its id.
+   */
+  openInProgram: operate(
+    { where: OpenWhere, path: textOrNull, editor: text, line: Schema.NullOr(Schema.Int) },
+    nothing,
+  ),
 
   /** What a branch with the changes of a path would hold. Only a person asks for one: no agent can. */
   toBranch: read({ runId: text }, ToBranch),

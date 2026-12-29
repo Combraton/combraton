@@ -35,6 +35,7 @@ import {
   type Chats,
   CombratonServer,
   layer,
+  type Programs,
   Projects,
   type ReadyAgents,
   type RunBranches,
@@ -55,7 +56,7 @@ import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf, layerNobodyReady } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNoneReady, layerNoPrograms } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
 
@@ -77,6 +78,7 @@ type Outside =
   | AppClock
   | Chats
   | CommandEnvironment
+  | Programs
   | Projects
   | ReadyAgents
   | RunBranches
@@ -196,15 +198,14 @@ export const makePlace = Effect.fn("makePlace")(function* (
       Layer.provide(NodeServices.layer),
     ),
   );
-  const folderOf = Effect.fnUntraced(function* () {
-    return yield* Effect.succeed(project.folder);
-  });
+  const folderOf = () => Effect.succeed(project.folder);
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf, placeOf }),
-    layerNobodyReady,
+    layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
+    layerNoPrograms,
     layerTurnedClock(clock),
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),

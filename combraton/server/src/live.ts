@@ -20,6 +20,7 @@ import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import { Chats } from "./chats.ts";
 import { makeDoing } from "./doing.ts";
 import { notFound } from "./errors.ts";
+import { makeFileNews } from "./file-news.ts";
 import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
@@ -46,6 +47,8 @@ export class Live extends Context.Service<
     readonly work: (workId: string) => Effect.Effect<WorkView, CallError>;
     /** All work of a project that is not in the archive, the newest first. */
     readonly worksOf: (projectId: string) => readonly WorkView[];
+    /** When the pages were told last that files of this run may have changed, or `null`. */
+    readonly filesNewsOf: (runId: string) => number | null;
     readonly watchWork: (input: {
       readonly workId: string;
     }) => Stream.Stream<WorkUpdate, CallError>;
@@ -63,6 +66,10 @@ const worksIn = ({ rows, works }: Shown, projectId: string): readonly WorkView[]
   [...rows.values()]
     .filter((row) => row.projectId === projectId && !row.archived)
     .flatMap(({ workId }) => works.get(workId) ?? []);
+
+const findWork = Effect.fnUntraced(function* (read: () => Shown, workId: string) {
+  return read().works.get(workId) ?? (yield* notFound("work"));
+});
 
 /** The chats of a work, and those that cannot go on because the folder they worked in is removed. */
 const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunRecord[]) {
@@ -148,7 +155,14 @@ function withOne(
 // What agents do now is laid over what a page is sent. The rows and what is kept are made without it.
 const listenTo = Effect.fnUntraced(function* ({ works }: Shown, news: PubSub.PubSub<void>) {
   const { doing } = yield* Chats;
-  const now = yield* makeDoing({ doing, tell: PubSub.publish(news, undefined) });
+  const tell = PubSub.publish(news, undefined);
+  const files = yield* makeFileNews(tell);
+  const agents = yield* makeDoing({ doing, tell, acts: files.agentActs });
+  const now = {
+    follow: (work: WorkView) => Effect.andThen(agents.follow(work), files.follow(work)),
+    over: (work: WorkView) => files.over(agents.over(work)),
+    filesNewsOf: files.lastOf,
+  };
   yield* Effect.forEach(works.values(), now.follow, { discard: true });
   return now;
 });
@@ -206,9 +220,7 @@ const make = Effect.gen(function* () {
   const now = yield* listenTo(shown, news);
   const merges = makeMerges();
 
-  const work = Effect.fnUntraced(function* (workId: string) {
-    return shown.works.get(workId) ?? (yield* notFound("work"));
-  });
+  const work = (workId: string) => findWork(() => shown, workId);
   // One at a time: otherwise an older reading could take the place of a newer one.
   const refresh = Effect.fn("Live.refresh")(
     function* (workId: string) {
@@ -227,6 +239,7 @@ const make = Effect.gen(function* () {
   return Live.of({
     work,
     worksOf: (projectId) => worksIn(shown, projectId),
+    filesNewsOf: now.filesNewsOf,
     refresh,
     whileMerging:
       ({ runId, workId }) =>

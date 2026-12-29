@@ -1,7 +1,14 @@
 import { calls } from "@combraton/drawing/views";
 import { layerNoMemory, RunnerError } from "@combraton/runner";
 import { layerFakeStepRunner } from "@combraton/runner/testing";
-import { type ChatNow, Chats, CombratonServer, ReadyAgents, RunBranches } from "@combraton/server";
+import {
+  type ChatNow,
+  Chats,
+  CombratonServer,
+  Programs,
+  ReadyAgents,
+  RunBranches,
+} from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -39,8 +46,14 @@ export const layerChatsOf = (
     doing: () => Stream.never,
   });
 
-/** No agent is ready, and nobody knows anything about their models. */
-export const layerNobodyReady = Layer.succeed(ReadyAgents, {
+/** No program of the computer that the test runs on. */
+export const layerNoPrograms = Layer.mock(Programs, {});
+
+// No branch, no pull request and no program either. A test that makes a branch brings its own.
+const layerNoWayOut = Layer.merge(Layer.mock(RunBranches, {}), layerNoPrograms);
+
+/** No agent is ready, and nobody knows one model from another. */
+export const layerNoneReady = Layer.succeed(ReadyAgents, {
   list: Effect.succeed([]),
   offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
   modelsOf: Effect.fn("ReadyAgents.modelsOf")(() => Effect.succeed({ models: [], isWhole: false })),
@@ -50,13 +63,12 @@ export const layerNobodyReady = Layer.succeed(ReadyAgents, {
 
 /** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
 export const layerNoAgents = Layer.mergeAll(
-  layerNobodyReady,
+  layerNoneReady,
   layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
+  layerNoWayOut,
   layerTurnedClock(makeTurnedClock()),
-  // A test that makes a branch or a pull request brings its own.
-  Layer.mock(RunBranches, {}),
 );
 
 const everyCall = Object.fromEntries(

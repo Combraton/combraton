@@ -39,11 +39,14 @@ import {
   migrations,
   Projects,
   type SaidInChat,
+  type ToShow,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
 import { layerChats } from "./fake-chats.ts";
 import { type FakeClock, layerClockOf, makeClock } from "./fake-clock.ts";
+import { layerFakePrograms } from "./fake-programs.ts";
+import { layerFakeProjects } from "./fake-projects.ts";
 import { type FakeReady, layerReadyOf } from "./fake-ready.ts";
 import { makeAsked } from "./note-asked.ts";
 import { type InServer, inServer, layerWithPlans } from "./plans.ts";
@@ -73,12 +76,6 @@ const layerWithMemory = layerWithPlans.pipe(
   Layer.provideMerge(layerChatSteps),
   Layer.provideMerge(layerMemory),
 );
-
-const layerProjects = (folder: string) =>
-  Layer.succeed(Projects, {
-    folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
-    placeOf: () => Effect.succeed({ name: "~/code/my project", kind: "own" }),
-  });
 
 /** A project folder with a lock file and a secret, and a database file beside it. */
 const makePlace = Effect.gen(function* () {
@@ -123,6 +120,7 @@ export interface TestPlace {
   readonly asText: Set<string>;
   readonly branches: FakeBranches;
   readonly clock: FakeClock;
+  readonly shown: ToShow[]; // What a program was told to show, the first one first.
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -168,7 +166,7 @@ const layerOutside = (
   Layer.mergeAll(
     layerFakeDrawingRuns,
     layerFakeBranches(branches).pipe(Layer.provideMerge(layerFakeRunFolders)),
-    layerProjects(project),
+    layerFakeProjects(projectId, project),
     layerClockOf(clock),
     layerReadyOf(agents),
     layerChats(agents, chats, asText),
@@ -183,8 +181,10 @@ export const makeTestPlace = Effect.gen(function* () {
   const agents = makeAgents();
   const branches = makeBranches();
   const asked = makeAsked(agents);
-  const madeUp = { agents, chats, asText, branches, clock: makeClock() };
-  const outside = yield* Layer.build(layerOutside(project, madeUp, asked.agent));
+  const madeUp = { agents, chats, asText, branches, clock: makeClock(), shown: [] };
+  const outside = yield* Layer.build(
+    Layer.merge(layerOutside(project, madeUp, asked.agent), layerFakePrograms(madeUp.shown)),
+  );
   const steps = Context.get(outside, StepRunner);
   asked.noteIn(steps);
   yield* endWithTest(Context.get(outside, RunFolders));

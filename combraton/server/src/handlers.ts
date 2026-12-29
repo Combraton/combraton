@@ -16,9 +16,12 @@ import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { projectWork } from "./project-work.ts";
 import { keepBranch, toBranch } from "./keep-branch.ts";
+import { openInProgram } from "./open-in-program.ts";
 import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
+import { runFileLines } from "./run-file-lines.ts";
+import { runFiles } from "./run-files.ts";
 import { copyWork } from "./copy-work.ts";
 import { listRuns, showRun } from "./run-list.ts";
 import { runLog } from "./run-log.ts";
@@ -77,11 +80,14 @@ type Needs = Effect.Services<
     | typeof listRuns
     | typeof listTemplates
     | typeof merge
+    | typeof openInProgram
     | typeof openPullRequest
     | typeof projectWork
     | typeof receipt
     | typeof removeOldFolder
     | typeof removeTemplate
+    | typeof runFileLines
+    | typeof runFiles
     | typeof runAgain
     | typeof runLog
     | typeof runResult
@@ -185,6 +191,9 @@ export const makeHandlers = Effect.gen(function* () {
     merge: flow(merge, toItsEnd),
     receipt: flow(receipt, here),
     runResult: flow(runResult, here),
+    runFiles: flow(runFiles, here),
+    runFileLines: flow(runFileLines, here),
+    openInProgram: flow(openInProgram, toItsEnd),
     toBranch: flow(toBranch, here),
     keepBranch: flow(keepBranch, toItsEnd),
     toPullRequest: flow(toPullRequest, here),
