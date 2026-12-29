@@ -8,13 +8,17 @@ import { operate, read } from "./call.ts";
 const text = Schema.String;
 const textOrNull = Schema.NullOr(Schema.String);
 
-/** What became of a proposal. A newer one of the same work takes the place of an open one. */
+/**
+ * What became of a proposal. A newer one of the same work takes the place of an open one. "unknown": the
+ * person pressed, and the log cannot be read. "Nobody knows whether this was done. Look at the log."
+ */
 export const ProposalState = Schema.Literals([
   "open",
   "replaced",
   "applied",
   "dismissed",
   "takenBack",
+  "unknown",
 ]);
 export type ProposalState = typeof ProposalState.Type;
 
@@ -55,6 +59,18 @@ export const CommandToRead = Schema.Struct({
 });
 export type CommandToRead = typeof CommandToRead.Type;
 
+/** What an agent is told anew, whole and with the person's answers in its blanks. An agent wrote it. */
+export const InstructionToRead = Schema.Struct({
+  stepId: text,
+  name: text,
+  /** "brief" is its task, and "gives" is what it has to hand on. */
+  what: Schema.Literals(["brief", "gives"]),
+  text,
+  /** What stood there before. `null` for a new step. */
+  before: textOrNull,
+});
+export type InstructionToRead = typeof InstructionToRead.Type;
+
 /** Something an agent may only write when the person asked for it. Nobody but the person knows that. */
 export const ToNotice = Schema.Struct({
   stepId: text,
@@ -81,6 +97,7 @@ export const PressOfProposal = Schema.Struct({
   on: Schema.Literals(["draft", "run", "afterEnd"]),
   changes: Schema.Array(text),
   commands: Schema.Array(CommandToRead),
+  instructions: Schema.Array(InstructionToRead),
   notice: Schema.Array(ToNotice),
   /** The steps of the run that work after the press and have not begun. Empty for a draft. */
   toRun: Schema.Array(text),

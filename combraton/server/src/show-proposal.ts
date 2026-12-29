@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
 import { untilRead } from "./going-on.ts";
-import { inList } from "./proposal-list.ts";
+import { inList, nobodyKnows } from "./proposal-list.ts";
 import { pressOf } from "./proposal-press.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
@@ -35,13 +35,17 @@ export const showProposal = Effect.fn("showProposal")(function* ({
   // Until the log of a changed run is read, nobody knows its drawing, nor whether this was applied.
   const unread = yield* untilRead(workId).pipe(Effect.as(null), Effect.catch(asReason));
   const proposal = yield* store.proposal(proposalId);
-  const { state, before, workflow: after } = proposal;
-  const isPressed = state === "open" || state === "applied";
-  const { can, cannot } = !isPressed
-    ? { can: null, cannot: null }
-    : (unread ?? (yield* pressOf(proposal).pipe(Effect.catch(asReason))));
+  const { before, workflow: after, sent } = proposal;
+  const line = inList({ ...proposal, sentAs: sent?.as ?? null }, yield* store.runsOf(workId));
+  const press = Effect.gen(function* () {
+    if (unread !== null) return unread;
+    if (line.state === "unknown") return { can: null, cannot: nobodyKnows };
+    if (line.state !== "open" && line.state !== "applied") return { can: null, cannot: null };
+    return yield* pressOf(proposal).pipe(Effect.catch(asReason));
+  });
+  const { can, cannot } = yield* press;
   return {
-    ...inList(proposal, yield* store.work(workId)),
+    ...line,
     before,
     after,
     hasMoved: yield* hasMoved(proposal),

@@ -8,6 +8,7 @@ import { changePlanNow } from "./change-plan.ts";
 import { notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
+import { nobodyKnows, stateOf } from "./proposal-list.ts";
 import { pressOf } from "./proposal-press.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
@@ -15,15 +16,23 @@ import { saveEdit } from "./works.ts";
 
 const lookAgain = "Look at it once more, then press again.";
 
-const closed: Readonly<Record<ProposalState, string>> = {
+const closed: Readonly<Record<Exclude<ProposalState, "unknown">, string>> = {
   open: "This proposal was not applied yet.",
   replaced: "A newer proposal took the place of this one.",
   applied: "You applied this proposal already.",
   dismissed: "You discarded this proposal.",
   takenBack: "You took this proposal back.",
 };
-const refuseClosed = ({ state }: ProposalRecord) =>
-  notNow(closed[state], "Look at what stands there now.");
+
+/** Refuses a decision about a proposal that is not in this state any more, or perhaps not. */
+const refuseUnless = Effect.fnUntraced(function* (from: ProposalState, proposal: ProposalRecord) {
+  const { sent, workId } = proposal;
+  const runs = yield* (yield* Store).runsOf(workId);
+  const state = stateOf({ ...proposal, sentAs: sent?.as ?? null }, runs);
+  if (state === from) return;
+  if (state === "unknown") return yield* notNow(nobodyKnows.message, nobodyKnows.nextAction);
+  return yield* notNow(closed[state], "Look at what stands there now.");
+});
 
 /** One decision about a proposal, in the row of its work and with the proposal as it is by then. */
 const inItsRow = Effect.fnUntraced(function* <A, E, R>(
@@ -42,19 +51,23 @@ type Press = Effect.Success<ReturnType<typeof pressOf>>;
 
 /** Changes the drawing of a work that has not run, with the proposal in one go. */
 const changeDraft = Effect.fnUntraced(function* (
-  { proposalId, workId, done: before }: ProposalRecord,
+  { proposalId, workId, agent }: ProposalRecord,
   as: "applied" | "takenBack",
   { can, number, values, answers }: Press,
 ) {
   const store = yield* Store;
   const decidedAt = DateTime.formatIso(yield* DateTime.now);
-  const done = as === "applied" ? { before: can.before, workflow: can.after, values } : before;
+  const isBack = as === "takenBack";
+  const did = {
+    done: { before: can.before, workflow: can.after, values },
+    changes: can.changes,
+    commands: can.commands.length,
+  };
+  const close = (one: ProposalRecord) => ({ ...one, state: as, decidedAt, ...(!isBack && did) });
   const edit = { workId, basedOn: number, workflow: can.after, values: answers };
   yield* store.inOneGo(
-    saveEdit(edit).pipe(
-      Effect.andThen(
-        store.changeProposal(proposalId, (one) => ({ ...one, state: as, decidedAt, done })),
-      ),
+    saveEdit(edit, isBack ? "person" : agent).pipe(
+      Effect.andThen(store.changeProposal(proposalId, close)),
       Effect.provideService(Store, store),
     ),
   );
@@ -69,7 +82,8 @@ const changeRun = Effect.fnUntraced(function* (
   as: "applied" | "takenBack",
   { can, number, values }: Press,
 ) {
-  const sent = { as, before: can.before, workflow: can.after, values };
+  const drawings = { before: can.before, workflow: can.after, values };
+  const sent = { as, ...drawings, changes: can.changes, commands: can.commands.length };
   yield* (yield* Store).changeProposal(proposalId, (one) => ({ ...one, sent }));
   yield* changePlanNow({
     runId,
@@ -91,7 +105,7 @@ const press = (
     Effect.fnUntraced(function* (proposal) {
       // The second of two presses, perhaps in another window. The first one did it.
       if (proposal.state === as) return;
-      if (proposal.state !== from) return yield* refuseClosed(proposal);
+      yield* refuseUnless(from, proposal);
       const now = yield* pressOf(proposal);
       if (now.can.seen !== seen) {
         if (now.cannot !== null) return yield* notNow(now.cannot.message, now.cannot.nextAction);
@@ -121,7 +135,7 @@ export const dismissProposal = Effect.fn("dismissProposal")(
       proposalId,
       Effect.fnUntraced(function* (proposal) {
         if (proposal.state === "dismissed") return;
-        if (proposal.state !== "open") return yield* refuseClosed(proposal);
+        yield* refuseUnless("open", proposal);
         const decidedAt = DateTime.formatIso(yield* DateTime.now);
         yield* (yield* Store).changeProposal(proposalId, (one) => ({
           ...one,

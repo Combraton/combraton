@@ -29,6 +29,15 @@ const proposal: Proposal = {
     on: "run",
     changes: inList.changes,
     commands: [{ stepId: "style", name: "Check the style", command: "npm run lint", before: null }],
+    instructions: [
+      {
+        stepId: "fix",
+        name: "Mend it",
+        what: "brief",
+        text: "Mend it, and its style.",
+        before: "Mend it.",
+      },
+    ],
     notice: [{ stepId: "fix", about: "effort", text: "“Mend it” gets the effort “High”." }],
     toRun: ["style"],
     canRepeat: [],

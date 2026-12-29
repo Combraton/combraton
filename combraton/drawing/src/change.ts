@@ -1,6 +1,7 @@
 import { describeStepChanges } from "./change-steps.ts";
 import { describeOrderChanges } from "./change-order.ts";
 import { isWriter, canProve, stepsBefore } from "./order.ts";
+import { describeTextChanges } from "./change-texts.ts";
 import { pairSteps, type Said } from "./change-words.ts";
 import { asSentence } from "./words.ts";
 import type { Workflow } from "./workflow.ts";
@@ -34,9 +35,14 @@ function allSaid(before: Workflow, after: Workflow): readonly Said[] {
   return said;
 }
 
-/** All that an edit changes for the person, each in a sentence of its own. Empty as `describeChange`. */
-export const describeChanges = (before: Workflow, after: Workflow): readonly string[] =>
-  allSaid(before, after).map(({ sentence }) => asSentence(sentence));
+/**
+ * All that is different in another drawing, each in a sentence of its own, also in its names and texts.
+ * Empty when only the order of the list is another one, or the spaces in a text.
+ */
+export const describeChanges = (before: Workflow, after: Workflow): readonly string[] => [
+  ...allSaid(before, after).map(({ sentence }) => asSentence(sentence)),
+  ...describeTextChanges(before, after),
+];
 
 /**
  * What an edit changes for the person, in one plain sentence such as "Codex now checks before Claude

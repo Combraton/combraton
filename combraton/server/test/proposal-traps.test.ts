@@ -7,6 +7,7 @@ import type { Workflow } from "@combraton/drawing";
 import { WorkflowReading } from "../src/index.ts";
 import { ended, paused, started, workflow } from "./examples.ts";
 import { again, onServer } from "./more-runs.ts";
+import { inDatabase } from "./old-folders.ts";
 import { change } from "./plans.ts";
 import {
   afterBuild,
@@ -20,10 +21,11 @@ import {
   style,
   talks,
   toPress,
+  withRealChanges,
   withStyle,
 } from "./proposals.ts";
 import { order } from "./talk-about-work.ts";
-import { createWork, projectId, pushAll, watchUntil } from "./testkit.ts";
+import { createWork, nowHas, projectId, pushAll, setup, watchUntil } from "./testkit.ts";
 
 const keep = (...steps: readonly string[]) => steps.map((id) => ({ id }));
 const withCommand = (command: string): Workflow => ({
@@ -94,6 +96,29 @@ describe("a proposal that something in the project told the agent to make", () =
     }),
   );
 
+  onServer("never counts as an edit by hand, also when only an agent is another", (place, server) =>
+    Effect.gen(function* () {
+      withRealChanges(place);
+      yield* server.saveProjectSetup({ projectId, setup });
+      const { workId } = yield* createWork(server);
+      const chatId = yield* talks(place, server, workId);
+      yield* reads(chatId, {});
+      const other = { id: "review", agent: "codex" };
+      yield* proposes(chatId, { steps: [...keep("build"), other, ...keep("tests", "decide")] });
+      yield* server.applyProposal(yield* toPress(server, workId));
+      yield* server.startRun({ workId, seen: 2 });
+      yield* watchUntil(server, workId, nowHas("The next step starts"));
+      const start = (yield* place.runner.orders).findLast((one) => one.order === "start");
+      // The person asked for it in the chat, so this list would not be all that they wrote.
+      expect(start?.order === "start" && start.input).not.toHaveProperty("wroteBefore");
+      const rows = yield* inDatabase(
+        place,
+        (sql) => sql`SELECT changed_by_hand, written_json FROM works WHERE work_id = ${workId}`,
+      );
+      expect(rows).toEqual([{ changed_by_hand: 0, written_json: null }]);
+    }),
+  );
+
   onServer("cannot give a work another goal, also when it has only a name", (place, server) =>
     Effect.gen(function* () {
       const from = { kind: "workflow", workflow } as const;
@@ -108,7 +133,7 @@ describe("a proposal that something in the project told the agent to make", () =
       yield* reads(inOther, {});
       yield* proposes(inOther, { name: "Mend the login well" });
       expect((yield* newest(server, other)).can).toMatchObject({
-        changes: ["Only words on the drawing are different."],
+        changes: ["The drawing is now called “Mend the login well”."],
       });
     }),
   );

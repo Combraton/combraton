@@ -96,6 +96,9 @@ function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly 
   if (old.brief.trim() !== step.brief.trim()) {
     said.push(say(40, `${agentNames[step.agent]} now gets a different task in ${name}`));
   }
+  if (old.gives.trim() !== step.gives.trim()) {
+    said.push(say(38, `${name} now hands on ${quoted(step.gives)}`));
+  }
   return said;
 }
 

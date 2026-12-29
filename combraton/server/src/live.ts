@@ -92,7 +92,7 @@ const viewOf = Effect.fnUntraced(function* (
   goal: string | null,
 ) {
   const view = workView({ ...work, goal: goal ?? "" }, runs, yield* modelHints(work));
-  const proposal = yield* openProposalOf(work);
+  const proposal = yield* openProposalOf(work.workId, runs);
   return { ...view, ...(proposal && { proposal }) } satisfies WorkView;
 });
 

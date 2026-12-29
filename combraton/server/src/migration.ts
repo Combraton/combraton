@@ -165,6 +165,8 @@ const proposedChanges = Effect.gen(function* () {
       made_at TEXT NOT NULL,
       state TEXT NOT NULL,
       decided_at TEXT,
+      changes_json TEXT NOT NULL,
+      commands INTEGER NOT NULL,
       sent_json TEXT,
       done_json TEXT
     )

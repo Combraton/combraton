@@ -7,8 +7,16 @@ import * as Equal from "effect/Equal";
 import * as Digest from "effect/crypto/Digest";
 
 import { notNow } from "./errors.ts";
-import { askAgain, otherSteps, type Place, placeOf } from "./proposal-place.ts";
-import { changesIn, commandsToRead, noticesIn, problemsIn, repeatedBy } from "./proposal-words.ts";
+import { lostAnswers } from "./proposal-answers.ts";
+import { askAgain, type Place, placeOf } from "./proposal-place.ts";
+import {
+  changesIn,
+  commandsToRead,
+  instructionsToRead,
+  noticesIn,
+  problemsIn,
+  repeatedBy,
+} from "./proposal-words.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 
 type Values = Readonly<Record<string, string>>;
@@ -19,36 +27,30 @@ const wayOf = ({ done, before, workflow }: ProposalRecord) =>
     ? { from: before, to: workflow, isBack: false }
     : { from: done.workflow, to: done.before, isBack: true };
 
-/**
- * The answers after the press. One stays only where its question is the same: under another question it
- * would be something that the person never said. A question that comes back brings its old answer.
- */
-function answersAfter({ now, values }: Place, after: Workflow, { done }: ProposalRecord): Values {
-  const isIn = (one: Workflow, blank: Workflow["blanks"][number]) =>
-    one.blanks.some((other) => other.id === blank.id && other.ask === blank.ask);
-  const entries = after.blanks.flatMap((blank) => {
-    const old = done !== null && isIn(done.before, blank) ? done.values[blank.id] : undefined;
-    const value = isIn(now, blank) ? values[blank.id] : old;
-    return value === undefined ? [] : [[blank.id, value] as const];
+/** What a part does with each step that it touches. It never removes one: see `carry-part.ts`. */
+const partInWords = (now: Workflow, after: Workflow, isBack: boolean) => {
+  const waysBack = ({ loops }: Workflow, id: string) => loops.filter(({ from }) => from === id);
+  const [added, changed] = isBack ? ["comes back", "is as before"] : ["is added", "is changed"];
+  const said = after.steps.flatMap((step) => {
+    const old = now.steps.find(({ id }) => id === step.id);
+    if (old === undefined) return [`${quoted(step.name)} ${added}`];
+    const isSame =
+      Equal.equals(old, step) && Equal.equals(waysBack(now, step.id), waysBack(after, step.id));
+    return isSame ? [] : [`${quoted(step.name)} ${changed}`];
   });
-  return Object.fromEntries(entries);
-}
-
-const stepNames = (place: Place, after: Workflow) => {
-  const gone = place.now.steps.filter(({ id }) => !after.steps.some((step) => step.id === id));
-  return listed([...otherSteps(place.now, after), ...gone].map(({ name }) => quoted(name)));
+  return listed(said);
 };
 
 /** Why it is not all of the proposal, and what can be done all the same. */
-const partly = (left: readonly LeftStep[], names: string | null, isBack: boolean) => {
+const partly = (left: readonly LeftStep[], part: string | null, isBack: boolean) => {
   const why = left.map((one) => one.why).join(" ");
-  if (names === null) {
+  if (part === null) {
     const rest = `No part of it can be ${isBack ? "taken back" : "done"} by itself.`;
     const next = isBack ? "Change the drawing yourself, or ask in the chat for it." : askAgain;
     return { message: `${why} ${rest}`, nextAction: next };
   }
   const can = isBack ? "This can still be taken back" : "This part can still be done";
-  return { message: why, nextAction: `${can}: ${names}.` };
+  return { message: why, nextAction: `${can}: ${part}.` };
 };
 
 const written = (parts: readonly unknown[]) => new TextEncoder().encode(JSON.stringify(parts));
@@ -60,24 +62,29 @@ const nameOf = (...parts: readonly unknown[]) =>
 const shownOf = Effect.fnUntraced(function* (
   { proposalId, agent, why, asked }: ProposalRecord,
   { on, now: before, begun, values }: Place,
-  { workflow: after, left, answers }: Pressed,
+  { workflow: after, left, answers, lost }: Pressed,
 ) {
-  const commands = commandsToRead({ before, after }, values, answers);
+  const both = { before, after };
+  const commands = commandsToRead(both, values, answers);
+  const instructions = instructionsToRead(both, values, answers);
+  const changes = [...changesIn(before, after), ...lost];
   const canRepeat = repeatedBy(before, after, begun);
   const steps = after.steps.map(({ id }) => id);
+  const texts = [changes, commands, instructions, canRepeat];
   return {
     before,
     after,
     on,
-    changes: changesIn(before, after),
+    changes,
     commands,
+    instructions,
     notice: yield* noticesIn(before, after),
     toRun: on === "draft" ? [] : steps.filter((id) => !begun.includes(id)),
     canRepeat,
     ...problemsIn(before, after),
     left,
     // Not which steps have begun: one that the change does not touch may begin while the person reads.
-    seen: yield* nameOf(proposalId, agent, why, asked, on, before, after, commands, canRepeat),
+    seen: yield* nameOf(proposalId, agent, why, asked, on, before, after, texts),
   } satisfies PressOfProposal;
 });
 
@@ -85,6 +92,8 @@ interface Pressed {
   readonly workflow: Workflow;
   readonly left: readonly LeftStep[];
   readonly answers: Values;
+  /** The sentences about answers that go away. */
+  readonly lost: readonly string[];
 }
 
 /**
@@ -105,15 +114,19 @@ export const pressOf = Effect.fn("pressOf")(function* (proposal: ProposalRecord)
     const all = isBack ? "All of this was changed back since." : "The drawing has all of this now.";
     return yield* notNow(all, isBack ? "There is nothing to take back." : "Discard this proposal.");
   }
-  yield* place.refuse(workflow, isBack ? [to] : []).pipe(
+  const next = place.workWith(workflow, proposal.done);
+  yield* place.refuse(next, workflow, isBack ? [to] : []).pipe(
     // Then the sentence about the part that stays says more than the checker.
     Effect.mapError((error) =>
       left.length > 0 && error.reason !== "failed" ? notNow(none.message, none.nextAction) : error,
     ),
   );
-  const answers = answersAfter(place, workflow, proposal);
-  const can = yield* shownOf(proposal, place, { workflow, left, answers });
-  const cannot = left.length === 0 ? null : partly(left, stepNames(place, workflow), isBack);
+  // The texts of a run have the answers in them already.
+  const answers = proposal.runId === null ? next.values : {};
+  const lost = lostAnswers(place.work, next);
+  const can = yield* shownOf(proposal, place, { workflow, left, answers, lost });
+  const cannot =
+    left.length === 0 ? null : partly(left, partInWords(place.now, workflow, isBack), isBack);
   const hasMoved = !isBack && !Equal.equals(from, place.now);
   return { can, cannot, hasMoved, number: place.number, values: place.values, answers };
 });

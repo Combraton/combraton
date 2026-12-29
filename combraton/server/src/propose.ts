@@ -24,8 +24,9 @@ import { notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { drawingFrom } from "./proposal-input.ts";
-import { otherSteps, type Place, placeOf } from "./proposal-place.ts";
-import { changesIn } from "./proposal-words.ts";
+import { lostAnswers } from "./proposal-answers.ts";
+import { otherSteps, placeOf } from "./proposal-place.ts";
+import { changesIn, commandsToRead } from "./proposal-words.ts";
 import { ReadyAgents } from "./ready-agents.ts";
 import { ShownDrawings } from "./shown-drawings.ts";
 import { Store } from "./store.ts";
@@ -86,9 +87,9 @@ const refuseNotReady = Effect.fnUntraced(function* (now: Workflow, proposed: Wor
   }
 });
 
-/** Refuses a change that could not be applied as a whole, at this moment. */
+/** What a change does, in sentences. It refuses one that could not be applied as a whole now. */
 const refuseImpossible = Effect.fnUntraced(function* (
-  { now, begun, refuse }: Place & Effect.Success<ReturnType<typeof placeOf>>,
+  { now, begun, work, workWith, refuse }: Effect.Success<ReturnType<typeof placeOf>>,
   proposed: Workflow,
 ) {
   if (Equal.equals(now, proposed)) {
@@ -102,7 +103,9 @@ const refuseImpossible = Effect.fnUntraced(function* (
     );
   }
   yield* refuseNotReady(now, proposed);
-  yield* refuse(proposed, []);
+  const next = workWith(proposed, null);
+  yield* refuse(next, proposed, []);
+  return [...changesIn(now, proposed), ...lostAnswers(work, next)];
 });
 
 /** The last words of the person in this chat, so that they see later what they had asked for. */
@@ -139,7 +142,9 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
   const check = Effect.gen(function* () {
     const { target, place } = yield* shownTo(chatId);
     const proposed = yield* drawingFrom(place.now, workflow);
-    yield* refuseImpossible(place, proposed);
+    const changes = yield* refuseImpossible(place, proposed);
+    const answers = target.runId === null ? place.workWith(proposed, null).values : {};
+    const both = { before: place.now, after: proposed };
     yield* store.addProposal({
       ...target,
       proposalId,
@@ -151,10 +156,12 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
       madeAt: DateTime.formatIso(yield* DateTime.now),
       state: "open",
       decidedAt: null,
+      changes,
+      commands: commandsToRead(both, place.values, answers).length,
       sent: null,
       done: null,
     });
-    return saved(changesIn(place.now, proposed));
+    return keysHidden(saved(changes));
   });
   // In the row of the decisions, so that no press on an older one stands between the check and this.
   const answer = yield* (yield* Following).oneByOne(work.workId)(check);

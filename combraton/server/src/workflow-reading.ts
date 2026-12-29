@@ -151,7 +151,7 @@ const chatOfStep = Effect.fnUntraced(function* (chatId: string, named: Named) {
 const readings = {
   state: Effect.fn("WorkflowReading.state")(function* (chatId: string, how: Part) {
     const { work, runs } = yield* workOf(chatId);
-    const proposal = lastProposalText(yield* (yield* Store).proposalsOf(work.workId));
+    const proposal = lastProposalText(yield* (yield* Store).proposalLines(work.workId), runs);
     const state = stateText(work, runs, { isShort: false });
     return yield* partOf([state, proposal].filter(Boolean).join("\n\n"), how);
   }),
@@ -176,6 +176,7 @@ const readings = {
     if (run !== null) {
       const text = workflowText(run.plan.workflow);
       const answer = yield* partOf(text, how);
+      // Only the events that this record has taken in, so the number is that of the drawing in it.
       const { plan } = planOf(run, yield* eventsOf(run));
       note(chatId, { runId: run.runId, number: plan }, text, how.part);
       return answer;

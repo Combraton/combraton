@@ -11,7 +11,7 @@ import {
   stepsAfter,
   type Workflow,
 } from "@combraton/drawing";
-import type { CommandToRead, ToNotice } from "@combraton/drawing/views";
+import type { CommandToRead, InstructionToRead, ToNotice } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
@@ -22,7 +22,9 @@ type Values = Readonly<Record<string, string>>;
 /** What becomes different, in sentences of ours. It is never empty. */
 export const changesIn = (before: Workflow, after: Workflow): readonly string[] => {
   const said = describeChanges(before, after);
-  return said.length > 0 ? said : ["Only words on the drawing are different."];
+  return said.length > 0
+    ? said
+    : ["Everything stays as it is. Only its order in the list changes."];
 };
 
 const stepWith = ({ steps }: Workflow, id: string) => steps.find((step) => step.id === id);
@@ -39,6 +41,23 @@ export const commandsToRead = (
     const was = old?.kind === "check" ? fillText(old.command, now) : null;
     const command = fillText(step.command, then);
     return was === command ? [] : [{ stepId: step.id, name: step.name, command, before: was }];
+  });
+
+/** All that an agent is told anew: its task, and what it has to hand on. Whole, as the agent gets it. */
+export const instructionsToRead = (
+  { before, after }: { readonly before: Workflow; readonly after: Workflow },
+  now: Values,
+  then: Values = now,
+): readonly InstructionToRead[] =>
+  after.steps.flatMap((step) => {
+    if (!("agent" in step)) return [];
+    const old = stepWith(before, step.id);
+    const { id: stepId, name } = step;
+    return (["brief", "gives"] as const).flatMap((what) => {
+      const was = old !== undefined && "agent" in old ? fillText(old[what], now) : null;
+      const text = fillText(step[what], then);
+      return was === text ? [] : [{ stepId, name, what, text, before: was }];
+    });
   });
 
 /** What an agent may only choose when the person asked for it. We cannot know that, so we show it. */

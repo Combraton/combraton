@@ -122,7 +122,7 @@ describe("the person's press on Apply", () => {
 
       const refused = yield* Effect.flip(server.applyProposal(whole));
       expect(refused.message).toBe("“Review the change” has begun already, so it stays as it is.");
-      expect(refused.nextAction).toBe("This part can still be done: “Login tests”.");
+      expect(refused.nextAction).toBe("This part can still be done: “Login tests” is changed.");
       const { can, cannot } = yield* newest(server, workId);
       expect(can).toMatchObject({
         left: [{ stepId: "review", what: "changed" }],
@@ -154,6 +154,27 @@ describe("the person's press on Apply", () => {
       const { can, cannot } = yield* newest(server, workId);
       expect(can).toBeNull();
       expect(cannot?.message).toContain("No part of it can be done by itself.");
+    }),
+  );
+
+  onServer("never takes the check and the question away without the new ones", (place, server) =>
+    Effect.gen(function* () {
+      const { workId, runId, chatId } = yield* afterBuild(place, server);
+      const [, , tests, decide] = workflow.steps;
+      const others = [
+        { ...tests, id: "all-tests", name: "All the tests" },
+        { ...decide, id: "keep", name: "Keep the work", after: ["all-tests"] },
+      ];
+      const review = { id: "review", brief: "Look for slow code too." };
+      yield* readsAndProposes(chatId, { steps: [{ id: "build" }, review, ...others], loops: [] });
+      const press = yield* toPress(server, workId);
+      yield* pushAll(place, runId, [started("review")]);
+      yield* watchUntil(server, workId, ({ runs }) => runs[0]?.steps[1]?.state === "working");
+      const { can, cannot } = yield* newest(server, workId);
+      expect(can).toBeNull();
+      expect(cannot?.message).toContain("No part of it can be done by itself.");
+      yield* Effect.flip(server.applyProposal(press));
+      expect(yield* changesIn(place, runId)).toEqual([]);
     }),
   );
 

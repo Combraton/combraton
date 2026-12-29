@@ -1,8 +1,9 @@
 // The agent in the chat about a workflow proposes a change. It is checked and saved, and does nothing.
 import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 
-import { WorkflowProposing } from "../src/index.ts";
+import { WorkflowProposing, WorkflowReading } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 import { onServer } from "./more-runs.ts";
 import { change, withLint } from "./plans.ts";
@@ -80,6 +81,45 @@ describe("a proposal of the agent in the chat about a workflow", () => {
       const late = yield* Effect.flip(proposes(chatId, withStyle));
       expect(late.message).toBe("This workflow has changed since you looked at it.");
       expect((yield* server.listProposals({ workId })).proposals).toEqual([]);
+    }),
+  );
+
+  onServer("needs all parts of a long drawing", (place, server) =>
+    Effect.gen(function* () {
+      const { runId, chatId } = yield* afterBuild(place, server);
+      const { drawing } = yield* WorkflowReading;
+      const long = "Look at this file too, and say what is wrong in it.\n".repeat(400);
+      const steps = workflow.steps.map((step) =>
+        step.kind === "review" ? { ...step, brief: long } : step,
+      );
+      yield* change(runId, { workflow: { ...workflow, steps } });
+      const first = yield* drawing(chatId, { path: "first" });
+      const count = Number(/^This is part 1 of (\d+)\./u.exec(first)?.[1]);
+      expect(count).toBeGreaterThan(2);
+      for (let part = 2; part <= count; part += 1) {
+        const early = yield* Effect.flip(proposes(chatId, withStyle));
+        expect(early.message).toBe("You have not read the drawing of now.");
+        yield* drawing(chatId, { path: "first", part });
+      }
+      expect(yield* proposes(chatId, withStyle)).toContain("Your proposal is saved.");
+    }),
+  );
+
+  onServer("never has the number of a change that the agent did not read", (place, server) =>
+    Effect.gen(function* () {
+      const { runId, chatId } = yield* afterBuild(place, server);
+      const { events } = place.runs;
+      const event = { type: "planChanged", workflow: withLint, words: "", proposedBy: "person" };
+      // The log has the change already, and the saved run does not.
+      const ahead = { number: 3, at: "2026-12-29T10:00:00.000Z", event };
+      Object.assign(place.runs, {
+        events: (id: string) => Stream.concat(events(id), Stream.make(ahead)),
+      });
+      expect(yield* reads(chatId)).not.toContain("npm run lint");
+      Object.assign(place.runs, { events });
+      yield* change(runId, { workflow: withLint });
+      const late = yield* Effect.flip(proposes(chatId, withStyle));
+      expect(late.message).toBe("This workflow has changed since you looked at it.");
     }),
   );
 

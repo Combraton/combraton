@@ -236,7 +236,7 @@ describe("describeChange", () => {
 
   it("has nothing to say when the same will happen", () => {
     const words = { ...good, name: "Other", summary: "Other", useWhen: "Other" };
-    const renamed = changeStep(words, "build", { name: "Make it", gives: "the work" });
+    const renamed = changeStep(words, "build", { name: "Make it" });
     const turned = { ...renamed, steps: renamed.steps.toReversed() };
     const longWay = changeStep(turned, "decide", { after: ["proof", "build"] });
     expect(describeChange(good, good)).toBeNull();

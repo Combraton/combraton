@@ -4,9 +4,9 @@ import { describe, expect, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 
-import type { Handlers } from "../src/index.ts";
+import { type Handlers, WorkflowReading } from "../src/index.ts";
 import { started, workflow } from "./examples.ts";
-import { mark } from "./closed-in-between.ts";
+import { mark, withoutLog } from "./closed-in-between.ts";
 import { onServer } from "./more-runs.ts";
 import { inDatabase } from "./old-folders.ts";
 import { change } from "./plans.ts";
@@ -20,7 +20,7 @@ import {
   toPress,
   withStyle,
 } from "./proposals.ts";
-import { makeTestPlace, pushAll, type TestPlace, watchUntil } from "./testkit.ts";
+import { makeTestPlace, pushAll, runStateIs, type TestPlace, watchUntil } from "./testkit.ts";
 
 const all = ["build", "review", "tests", "decide"];
 const slower = [
@@ -77,7 +77,7 @@ describe("the person's press on Take it back", () => {
       const { can, cannot } = yield* newest(server, workId);
       expect(cannot).toEqual({
         message: "“Login tests” was changed since, so it stays as it is now.",
-        nextAction: "This can still be taken back: “Review the change”.",
+        nextAction: "This can still be taken back: “Review the change” is as before.",
       });
       expect(can?.left).toMatchObject([{ stepId: "tests" }]);
       yield* server.takeBackProposal(yield* toPress(server, workId));
@@ -95,7 +95,7 @@ describe("the person's press on Take it back", () => {
       yield* watchUntil(server, workId, ({ runs }) => runs[0]?.steps[1]?.state === "working");
       const refused = yield* Effect.flip(server.takeBackProposal(press));
       expect(refused.message).toBe("“Review the change” has begun already, so it stays as it is.");
-      expect(refused.nextAction).toBe("This can still be taken back: “Login tests”.");
+      expect(refused.nextAction).toBe("This can still be taken back: “Login tests” is as before.");
       expect(yield* changesIn(place, runId)).toHaveLength(1);
     }),
   );
@@ -128,7 +128,8 @@ const stopsWhile = Effect.fnUntraced(function* (
     place,
     (sql) => sql`
       UPDATE proposals SET sent_json = json_object('as', ${as}, 'values', json('{}'),
-        'before', json(${sql(`${before}_json`)}), 'workflow', json(${sql(`${after}_json`)}))
+        'changes', json(changes_json), 'commands', commands,
+'before', json(${sql(`${before}_json`)}), 'workflow', json(${sql(`${after}_json`)}))
     `,
   );
   yield* inDatabase(place, (sql) => mark(sql, runId));
@@ -186,6 +187,54 @@ describe("a stop of the app in the middle of a press", () => {
           expect(yield* newest(server, workId)).toMatchObject({ state: "open" });
           yield* server.applyProposal(press);
           expect(yield* changesIn(place, runId)).toHaveLength(1);
+        }),
+      );
+    }),
+  );
+
+  restarts("leaves nobody knowing, as long as the log cannot be read", (place) =>
+    Effect.gen(function* () {
+      const { workId, runId, chatId, press } = yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const work = yield* afterBuild(place, server);
+          yield* readsAndProposes(work.chatId, withStyle);
+          return { ...work, press: yield* toPress(server, work.workId) };
+        }),
+      );
+      yield* stopsWhile(place, runId, { as: "applied", isDone: true });
+      const putBack = withoutLog(place, runId);
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          yield* watchUntil(server, workId, runStateIs("paused"));
+          yield* server.endRun({ runId });
+          const view = yield* watchUntil(server, workId, runStateIs("ended"));
+          expect(view.proposal).toBeUndefined();
+          const cannot = {
+            message: "Nobody knows whether this was done.",
+            nextAction: "Look at the log.",
+          };
+          expect(yield* newest(server, workId)).toMatchObject({
+            state: "unknown",
+            can: null,
+            cannot,
+          });
+          const { proposalId } = press;
+          for (const pressed of [
+            server.applyProposal(press),
+            server.dismissProposal({ proposalId }),
+          ]) {
+            expect(yield* Effect.flip(pressed)).toMatchObject(cannot);
+          }
+          const { state } = yield* WorkflowReading;
+          expect(yield* state(chatId, {})).toContain("Nobody knows whether it was done");
+        }),
+      );
+      // Once the log is there again, it says what was done.
+      putBack();
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          yield* watchUntil(server, workId, ({ workflow: now }) => now?.steps.length === 5);
+          expect((yield* newest(server, workId)).state).toBe("applied");
         }),
       );
     }),
