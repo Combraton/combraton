@@ -70,8 +70,8 @@ export function WorkflowHead({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 className="text-[1.0625rem] leading-5.5 font-bold tracking-tight">{workflowTitle}</h2>
-          <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] leading-4.5 text-muted-foreground">
-            <p className="min-w-0 truncate">{words}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] leading-4.5 text-muted-foreground">
+            <p className="min-w-0 wrap-anywhere">{words}</p>
             <Dots work={work} run={run} />
           </div>
         </div>

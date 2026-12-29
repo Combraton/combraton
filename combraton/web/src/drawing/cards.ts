@@ -249,7 +249,7 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
 export function seenAt(card: CardModel, lost: string | null): CardModel {
   if (lost === null || card.state?.tone !== "working") return card;
   const says = `Last seen at work, ${lost}`;
-  return { ...card, state: { ...card.state, word: says }, says, during: null };
+  return { ...card, state: { ...card.state, word: says }, loud: null, says, during: null };
 }
 
 /** What to say aloud when cards change their state, or `null` when none did. */

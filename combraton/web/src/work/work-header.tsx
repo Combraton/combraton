@@ -58,20 +58,20 @@ export function WorkHeader(props: HeaderProps) {
 
 const between = "mx-2.25 text-line-strong";
 
-// A chat without a project has no page to lead to.
+// Only where the name of the work keeps its room. A chat without a project has no page to lead to.
 function Project({ work, plainChat }: Pick<WorkScreenProps, "work" | "plainChat">) {
   const { projectName } = useHost();
   const { projectId } = work;
   return (
     <>
       {plainChat?.inProject === false ? (
-        <span className="shrink-0 text-muted-foreground max-lg:hidden">
+        <span className="shrink-0 text-muted-foreground @max-3xl:hidden">
           {projectName(projectId)}
         </span>
       ) : (
-        <ProjectLink projectId={projectId} className="max-w-64 shrink-0 max-lg:hidden" />
+        <ProjectLink projectId={projectId} className="max-w-64 shrink-0 @max-3xl:hidden" />
       )}
-      <span aria-hidden className={`${between} max-lg:hidden`}>
+      <span aria-hidden className={`${between} @max-3xl:hidden`}>
         /
       </span>
     </>

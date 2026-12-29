@@ -59,6 +59,24 @@ it("closes the rest of the links when the person presses elsewhere", async () =>
   await expect.element(more).toHaveAttribute("aria-expanded", "false");
 });
 
+it.each([
+  { width: 900, isThere: true },
+  { width: 640, isThere: false },
+])("names the project at $width where there is room: $isThere", async ({ width, isThere }) => {
+  await page.viewport(width, 640);
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+      <CallsContext value={callsOf("running")}>
+        <WorkPage workId="running" place={drawing} />
+      </CallsContext>
+    </HostContext>,
+  );
+  const name = screen.getByRole("heading", { level: 1 });
+  await expect.element(name).toBeVisible();
+  expect(name.element().scrollWidth).toBeLessThanOrEqual(name.element().clientWidth);
+  expect(screen.getByRole("button", { name: "Fernpost" }).elements()).toHaveLength(isThere ? 1 : 0);
+});
+
 // What is left beside the sidebar in a window of 900, and in one of 1440.
 it.each([
   { width: 644, lines: 1 },

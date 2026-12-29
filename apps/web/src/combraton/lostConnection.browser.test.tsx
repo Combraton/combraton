@@ -58,8 +58,10 @@ describe("a page that lost its connection", () => {
     await expect.element(screen.getByText(/^Last seen: /)).toBeVisible();
     const panel = screen.getByRole("complementary");
     await expect.element(panel.getByText(new RegExp(`^Last seen at ${clock}$`))).toBeVisible();
-    const card = document.querySelector("[data-step][data-loud='working']");
+    const card = document.querySelector("[data-step='read']");
     expect(card?.textContent).toMatch(new RegExp(`Last seen at work, ${clock}`));
+    // Its edge has no longer the colour of a step at work.
+    expect(document.querySelectorAll("[data-loud='working']")).toHaveLength(0);
     live.back();
     await expect.element(stop).toBeEnabled();
     await expect
