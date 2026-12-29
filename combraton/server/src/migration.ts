@@ -157,6 +157,7 @@ const proposedChanges = Effect.gen(function* () {
       proposal_id TEXT PRIMARY KEY,
       work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
       run_id TEXT,
+      last_run_id TEXT,
       agent TEXT NOT NULL,
       before_json TEXT NOT NULL,
       workflow_json TEXT NOT NULL,

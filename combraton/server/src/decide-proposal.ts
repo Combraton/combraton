@@ -49,8 +49,8 @@ const inItsRow = Effect.fnUntraced(function* <A, E, R>(
 
 type Press = Effect.Success<ReturnType<typeof pressOf>>;
 
-/** Changes the drawing of a work that has not run, with the proposal in one go. */
-const changeDraft = Effect.fnUntraced(function* (
+/** Changes the drawing of a work, for its first or its next run, with the proposal in one go. */
+const changeWork = Effect.fnUntraced(function* (
   { proposalId, workId, agent }: ProposalRecord,
   as: "applied" | "takenBack",
   { can, number, values, answers }: Press,
@@ -113,7 +113,7 @@ const press = (
         return yield* notNow(`${what} has changed since you looked at it.`, lookAgain);
       }
       const { runId } = proposal;
-      if (runId === null) return yield* changeDraft(proposal, as, now);
+      if (runId === null) return yield* changeWork(proposal, as, now);
       yield* changeRun({ ...proposal, runId }, as, now);
     }),
   );

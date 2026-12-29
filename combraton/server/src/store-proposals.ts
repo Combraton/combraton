@@ -25,7 +25,7 @@ const SentAs = Schema.Literals(["applied", "takenBack"]);
 const line = {
   proposalId: Schema.String,
   workId: Schema.String,
-  /** The run whose drawing it changes. `null` for the drawing of a work that has not run. */
+  /** The run whose drawing it changes. `null` for the drawing of the work, which the next run takes. */
   runId: textOrNull,
   agent: AgentId,
   /** The agent's words. */
@@ -58,6 +58,8 @@ export type ProposalLine = typeof ProposalLine.Type;
 /** One change of a drawing that an agent proposed. */
 export const ProposalRecord = Schema.Struct({
   ...line,
+  /** The newest run of the work by then, or `null`. After another one, the drawing of the work is taken. */
+  lastRunId: textOrNull,
   /** The drawing that the agent saw. */
   before: json(Workflow),
   workflow: json(Workflow),
@@ -73,6 +75,7 @@ export const ProposalRecord = Schema.Struct({
 }).pipe(
   Schema.encodeKeys({
     ...lineKeys,
+    lastRunId: "last_run_id",
     before: "before_json",
     workflow: "workflow_json",
     sent: "sent_json",

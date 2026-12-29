@@ -195,12 +195,16 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **The server knows which drawing the agent saw.** It notes the last one that the agent read in all its parts. An agent that could name it could also claim to know one that it never read. The note is not saved, so after a start of the app the agent reads once more.
 - **The page never works out what a press does.** `showProposal` gives the drawing after it, each new command as a shell gets it, which steps run and which can be repeated, and one name for all of that. The press sends the name back.
 - **When only a part can be done, the server makes the part.** It must pass the checker as a whole drawing by itself, and a new step whose only input was refused is left out with it. When nothing can stand alone, there is no button.
+- **A part takes nothing away.** The server cannot tell what replaces what: a removed check may have been safe to remove only because of the new one that is left out. So as soon as anything is left out, no step and no way back is removed, no check, review or question becomes another one while a new step is missing, and no command runs earlier than now. The person loses a little of the proposal, and never a guard.
 - **"Take it back" does not go back in the log.** It is a new change of the person with what is still as the proposal left it. After the end of a run it is refused, because any change there lets the run go on.
 - **A change that an agent proposed goes into the log without words.** The words of a change count as the person's own, for later steps and in the memory. What they wrote in the chat about the workflow is shown beside the proposal and told to no step.
 - **After such a change none of the person's older words is quoted**, as after a change by hand: nobody can tell which of them still hold.
 - **What an agent may write only when it was asked for is marked, not refused.** That is another agent, model or effort, and an agent that may now change files. The server cannot tell what the person meant, but they can.
 - **A proposal cannot touch how the folder of a run is made**, or which ignored files are copied. A drawing has no place for that, and an unknown field is refused.
-- **Nothing is proposed for a run that was merged, given up or has no folder any more.** The person can run the work again.
+- **What an agent is told or hands on is read whole**, before and after, like a command. Both are instructions, and the agent in the chat wrote them.
+- **After a run that was merged, given up or has no folder any more, a proposal is for the next run.** It changes the drawing as an edit by hand does there, and starts nothing. While a run is open or can go on it is for that run, so there is never a choice that the agent could get wrong. Once another run has begun, it can be neither applied nor taken back.
+- **"Nobody knows whether this was done" is an answer.** When the app stopped in the middle of a press and the log cannot be read, the proposal is neither open nor applied, and has no button.
+- **A proposal never touches a schedule.** Applied, it can pause one, because the person said yes to another drawing, and it says so before the press. The agent can read the schedule and has nothing to change it with.
 
 ## 29 December 2026: the files of a run while it works
 

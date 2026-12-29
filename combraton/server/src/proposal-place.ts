@@ -1,24 +1,27 @@
-// The drawing that a proposal changes, as it is at this moment: that of a run, or a draft.
+// The drawing that a proposal changes, as it is at this moment: that of a run, or the one of the work,
+// before its first run or for the next one.
 import { checkWorkflow, type Problem, type Workflow } from "@combraton/drawing";
 import type { PressOfProposal } from "@combraton/drawing/views";
 import { planEventFor } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
-import { openForChange, refuseWorkers } from "./change-plan.ts";
+import { noneGoesOn, openForChange, refuseWorkers } from "./change-plan.ts";
 import { cannotRun, fromRunner, isBeingDrawn, notNow } from "./errors.ts";
 import { followRun } from "./follow-run.ts";
 import { goalOf } from "./goal.ts";
 import { checkModels } from "./models.ts";
 import { answersAfter } from "./proposal-answers.ts";
-import type { WorkRecord } from "./records.ts";
+import type { RunRecord, WorkRecord } from "./records.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
 
-/** Where a proposal belongs: to a run, or to the draft of a work that has not run. */
+/** Where a proposal belongs: to a run, or to the drawing of the work, which the next run takes. */
 export interface Target {
   readonly workId: string;
   readonly runId: string | null;
+  /** The newest run of the work when it was proposed, or `null` when there was none. */
+  readonly lastRunId: string | null;
 }
 
 /** The drawing of now, and what may become of it. */
@@ -93,18 +96,23 @@ const placeOfRun = Effect.fnUntraced(function* (runId: string) {
   return { ...place, refuse };
 });
 
-const placeOfDraft = Effect.fnUntraced(function* (workId: string) {
+/** The id of the newest run of a work. `runs` are all of that work. */
+export const lastIdOf = (runs: readonly RunRecord[]) => runs.at(-1)?.runId ?? null;
+
+const placeOfWork = Effect.fnUntraced(function* ({ workId, lastRunId }: Target) {
   const store = yield* Store;
   const work = yield* store.work(workId);
   const { workflow: now, values, version } = work;
   if (work.archived) return yield* notNow("This work is in the archive.", "Unarchive it first.");
   if (work.drawingState === "drawing") return yield* isBeingDrawn();
   if (now === null) return yield* notNow("There is no drawing yet.", "Ask for one first.");
-  if ((yield* store.runsOf(workId)).length > 0) {
+  const runs = yield* store.runsOf(workId);
+  if (lastIdOf(runs) !== lastRunId) {
     return yield* notNow("A run of this work has begun since.", askAgain);
   }
+  if (!noneGoesOn(runs)) return yield* notNow("A run of this work can still go on.", askAgain);
   const place: Place = {
-    on: "draft",
+    on: runs.length === 0 ? "draft" : "nextRun",
     now,
     values,
     number: version,
@@ -133,5 +141,5 @@ const placeOfDraft = Effect.fnUntraced(function* (workId: string) {
  * The drawing that a proposal changes, or why nothing can be changed there now. `refuse` says why it
  * cannot become another one. `wasThere` are drawings that the person had, with all that is wrong in them.
  */
-export const placeOf = ({ workId, runId }: Target) =>
-  runId === null ? placeOfDraft(workId) : placeOfRun(runId);
+export const placeOf = (target: Target) =>
+  target.runId === null ? placeOfWork(target) : placeOfRun(target.runId);

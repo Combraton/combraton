@@ -10,7 +10,7 @@ import {
   quoted,
   type Workflow,
 } from "@combraton/drawing";
-import type { CallError } from "@combraton/drawing/views";
+import type { CallError, PressOfProposal } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -19,15 +19,17 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
+import { noneGoesOn } from "./change-plan.ts";
 import { guideFor } from "./drawing-prompt.ts";
 import { notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { drawingFrom } from "./proposal-input.ts";
 import { besidesDrawing } from "./proposal-answers.ts";
-import { otherSteps, placeOf } from "./proposal-place.ts";
+import { lastIdOf, otherSteps, placeOf } from "./proposal-place.ts";
 import { changesIn, commandsToRead } from "./proposal-words.ts";
 import { ReadyAgents } from "./ready-agents.ts";
+import type { RunRecord } from "./records.ts";
 import { ShownDrawings } from "./shown-drawings.ts";
 import { Store } from "./store.ts";
 import { WorkflowChats } from "./workflow-chats.ts";
@@ -52,19 +54,24 @@ export class WorkflowProposing extends Context.Service<
   }
 >()("@combraton/server/propose/WorkflowProposing") {}
 
-const readAgain = (hasRuns: boolean) =>
-  `Read all parts of workflow_drawing${hasRuns ? ' with the "path" of the run' : ""}, then propose again.`;
+/** Which drawing a proposal is a change of, for the agent. */
+const whichOne = (runs: readonly RunRecord[]) =>
+  noneGoesOn(runs) ? 'without a "path"' : 'with the "path" of the run';
 
 /** The drawing that this agent read last, as it is now. Nobody asks the agent which one that was. */
 const shownTo = Effect.fnUntraced(function* (chatId: string) {
   const { work, runs } = yield* workOf(chatId);
   const shown = (yield* ShownDrawings).lastOf(chatId);
-  const next = readAgain(runs.length > 0);
+  const next = `Read all parts of workflow_drawing ${whichOne(runs)}, then propose again.`;
   if (shown === null) return yield* notNow("You have not read the drawing of now.", next);
-  if (shown.runId === null && runs.length > 0) {
+  if (shown.runId === null && !noneGoesOn(runs)) {
     return yield* notNow("You read the drawing for the next run, and not that of a run.", next);
   }
-  const target = { workId: work.workId, runId: shown.runId };
+  if (shown.runId !== null && noneGoesOn(runs)) {
+    const why = "This run does not go on any more, so a change is for the next run.";
+    return yield* notNow(why, next);
+  }
+  const target = { workId: work.workId, runId: shown.runId, lastRunId: lastIdOf(runs) };
   const place = yield* placeOf(target);
   if (place.number !== shown.number) {
     return yield* notNow("This workflow has changed since you looked at it.", next);
@@ -122,10 +129,19 @@ const askedIn = Effect.fnUntraced(
   ),
 );
 
-const saved = (changes: readonly string[]) =>
+const onceApplied: Readonly<Record<PressOfProposal["on"], string>> = {
+  draft: "Applied, it starts nothing: this work has not run yet.",
+  run: "Applied, the run goes on with it.",
+  afterEnd: "Applied, the finished run goes on with it.",
+  nextRun:
+    "Applied, it starts nothing. It is for the next run, which begins when the person presses “Run it again”.",
+};
+
+const saved = (changes: readonly string[], on: PressOfProposal["on"]) =>
   [
     "Your proposal is saved. Nothing is changed and nothing has started. Only the person can apply it, at the drawing, and they read there what it does:",
     ...changes.map((change) => `- ${change}`),
+    onceApplied[on],
     "Tell them in one or two sentences what you propose. Do not say that it is done.",
   ].join("\n");
 
@@ -161,7 +177,7 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
       sent: null,
       done: null,
     });
-    return keysHidden(saved(changes));
+    return keysHidden(saved(changes, place.on));
   });
   // In the row of the decisions, so that no press on an older one stands between the check and this.
   const answer = yield* (yield* Following).oneByOne(work.workId)(check);
@@ -171,8 +187,8 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
 }, Effect.uninterruptible);
 
 const guide = Effect.fn("WorkflowProposing.guide")(function* (chatId: string) {
-  const { work } = yield* workOf(chatId);
-  return `Nothing is saved yet. In "workflow", write only what becomes different. "steps" is then the whole list in its order: a step that stays needs only its "id", one that changes its "id" and the changed fields, and one that you leave out is removed. "loops" and "blanks" are whole lists too, when you write them. What has begun cannot be changed any more.\n\nThis is what a whole drawing looks like, and what every one keeps to:\n\n${yield* guideFor(work.projectId)}`;
+  const { work, runs } = yield* workOf(chatId);
+  return `Nothing is saved yet. Read workflow_drawing ${whichOne(runs)} first: a proposal is a change of that drawing. In "workflow", write only what becomes different. "steps" is then the whole list in its order: a step that stays needs only its "id", one that changes its "id" and the changed fields, and one that you leave out is removed. "loops" and "blanks" are whole lists too, when you write them. What has begun cannot be changed any more.\n\nThis is what a whole drawing looks like, and what every one keeps to:\n\n${yield* guideFor(work.projectId)}`;
 });
 
 type Needs = Effect.Services<ReturnType<typeof guide | typeof propose>>;

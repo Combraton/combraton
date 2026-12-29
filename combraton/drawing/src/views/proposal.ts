@@ -93,13 +93,16 @@ export const PressOfProposal = Schema.Struct({
   /** The drawing of now, and the one after the press. */
   before: Workflow,
   after: Workflow,
-  /** "draft" starts nothing. "run" goes on with it, and "afterEnd" lets a finished run go on. */
-  on: Schema.Literals(["draft", "run", "afterEnd"]),
+  /**
+   * "draft" is before the first run and starts nothing. "run" goes on with it, and "afterEnd" lets a
+   * finished run go on. "nextRun" starts nothing: the person presses "Run it again" for it.
+   */
+  on: Schema.Literals(["draft", "run", "afterEnd", "nextRun"]),
   changes: Schema.Array(text),
   commands: Schema.Array(CommandToRead),
   instructions: Schema.Array(InstructionToRead),
   notice: Schema.Array(ToNotice),
-  /** The steps of the run that work after the press and have not begun. Empty for a draft. */
+  /** The steps of the run that work after the press and have not begun. Empty without a run. */
   toRun: Schema.Array(text),
   /** The steps that have begun and that a new or changed loop can send work back to. */
   canRepeat: Schema.Array(text),

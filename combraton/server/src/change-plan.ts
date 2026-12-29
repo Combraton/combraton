@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 
 import { fromRunner, mayBeMerged, notNow, runItAgain } from "./errors.ts";
-import { refuseOtherMerged } from "./family.ts";
+import { refuseOtherMerged, relativesOf } from "./family.ts";
 import { Following } from "./following.ts";
 import { checkModels } from "./models.ts";
 import { isOfNewest } from "./new-run.ts";
@@ -15,6 +15,7 @@ import { inputOf, type RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { refuseAtWork } from "./still-at-work.ts";
 import { Store } from "./store.ts";
+import { shownRuns } from "./work-view.ts";
 
 /** Refuses a run that others have left behind: what it does now could never be merged, or be seen. */
 const refuseLeftBehind = Effect.fnUntraced(function* (run: RunRecord) {
@@ -49,6 +50,18 @@ const folderToGoOnIn = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.folder !== null) return run.folder;
   return yield* notNow("The folder of this run is not ready yet.", "Try again in a moment.");
 });
+
+/**
+ * Whether no run of a work goes on any more, by the rules above, also when there is none. Then a change
+ * of its drawing is for the next run. `runs` are all of that work.
+ */
+export const noneGoesOn = (runs: readonly RunRecord[]) =>
+  shownRuns(runs).every((run) => {
+    const isMerged = [run, ...relativesOf(run, runs)].some(({ mergedAt }) => mergedAt !== null);
+    // A folder with the mark "begun" may turn out to be whole.
+    const isOver = isMerged || run.folderRemoved === "done" || run.view?.state !== "done";
+    return run.endedAt !== null && !run.seen.merging && isOver;
+  });
 
 /** A run that could not start says so within a moment. */
 const SOON = Schedule.spaced("50 millis");

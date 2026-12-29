@@ -60,7 +60,7 @@ const nameOf = (...parts: readonly unknown[]) =>
 
 /** All that the person reads before the press, with its name. */
 const shownOf = Effect.fnUntraced(function* (
-  { proposalId, agent, why, asked }: ProposalRecord,
+  { proposalId, runId, agent, why, asked }: ProposalRecord,
   { on, now: before, begun, values }: Place,
   { workflow: after, left, answers, besides }: Pressed,
 ) {
@@ -79,7 +79,7 @@ const shownOf = Effect.fnUntraced(function* (
     commands,
     instructions,
     notice: yield* noticesIn(before, after),
-    toRun: on === "draft" ? [] : steps.filter((id) => !begun.includes(id)),
+    toRun: runId === null ? [] : steps.filter((id) => !begun.includes(id)),
     canRepeat,
     ...problemsIn(before, after),
     left,

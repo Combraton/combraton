@@ -91,19 +91,21 @@ describe("the person's press on Apply", () => {
     }),
   );
 
-  onServer("is not possible after the merge, and nothing can be proposed there", (place, server) =>
-    Effect.gen(function* () {
-      const { workId, runId, chatId } = yield* afterEnd(place, server);
-      yield* readsAndProposes(chatId, withStyle);
-      const press = yield* toPress(server, workId);
-      yield* mergeIt(server, runId);
-      const refused = yield* Effect.flip(server.applyProposal(press));
-      expect(refused.message).toContain("is in your folder already");
-      expect(yield* newest(server, workId)).toMatchObject({ state: "open", can: null });
-      const { message } = yield* Effect.flip(readsAndProposes(chatId, withStyle));
-      expect(message).toContain("is in your folder already");
-      expect(yield* changesIn(place, runId)).toEqual([]);
-    }),
+  onServer(
+    "is not possible after the merge, and that run gets no other proposal",
+    (place, server) =>
+      Effect.gen(function* () {
+        const { workId, runId, chatId } = yield* afterEnd(place, server);
+        yield* readsAndProposes(chatId, withStyle);
+        const press = yield* toPress(server, workId);
+        yield* mergeIt(server, runId);
+        const refused = yield* Effect.flip(server.applyProposal(press));
+        expect(refused.message).toContain("is in your folder already");
+        expect(yield* newest(server, workId)).toMatchObject({ state: "open", can: null });
+        const { message } = yield* Effect.flip(readsAndProposes(chatId, withStyle));
+        expect(message).toContain("This run does not go on any more");
+        expect(yield* changesIn(place, runId)).toEqual([]);
+      }),
   );
 
   onServer("does only the part that was shown, when a step has begun meanwhile", (place, server) =>
