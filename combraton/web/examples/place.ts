@@ -3,6 +3,7 @@ import {
   plainDrawing,
   type ProjectPage,
   type TemplatePlace,
+  wholeTabs,
   type WorkPlace,
 } from "../src/index.ts";
 import { pages as named } from "./works.ts";
@@ -20,7 +21,7 @@ export type Shown =
   | { readonly kind: "start"; readonly example: string }
   | { readonly kind: "parts" };
 
-const pages = ["drawing", "steps", "needsYou", "compare", "receipt"] as const;
+const pages = ["drawing", "workflow", "steps", "needsYou", "compare", "receipt"] as const;
 
 /** The example that an address names. It decides how the fake server answers. */
 export const exampleOf = (address: string): string =>
@@ -40,11 +41,13 @@ export function readAddress(address: string): Shown {
   if (example === "parts") return { kind: "parts" };
   if (example === "chat") return { kind: "chat", chatId: query.get("chat") ?? "running-chat-read" };
   const paths = (["both", "one"] as const).find((one) => one === query.get("paths"));
+  const whole = wholeTabs.find((one) => one === query.get("whole"));
   const place: WorkPlace = {
     page: pages.find((one) => one === query.get("page")) ?? plainDrawing.page,
     runId: query.get("run"),
     stepId: query.get("step"),
     ...(paths ? { paths } : {}),
+    ...(whole ? { whole } : {}),
   };
   return { kind: "work", workId: example, place };
 }

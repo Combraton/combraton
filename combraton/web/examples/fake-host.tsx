@@ -98,6 +98,7 @@ export function fakeHost(go: (address: string) => void): Host {
           run: place.runId ?? null,
           step: place.stepId ?? null,
           paths: place.paths ?? null,
+          whole: place.whole ?? null,
         }),
       ),
     openProject: (_projectId, page, template) => {

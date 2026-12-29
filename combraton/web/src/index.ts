@@ -23,6 +23,7 @@ export {
   type ReadyAgent,
   type TemplatePlace,
   useHost,
+  wholeTabs,
   type WorkPlace,
 } from "./host.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
