@@ -12,6 +12,7 @@ import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
 import { openRequests } from "../work/reading.ts";
 import { Bar, barLine, barTitle } from "./bar.tsx";
+import { OtherPath } from "./other-path.tsx";
 import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.ts";
 
 // What can be stopped: what works, and what waits for an answer.
@@ -131,6 +132,8 @@ function Buttons({ work, run, path, onPlace }: RunBarProps) {
   const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
   return (
     <>
+      {/* With a name of its own this bar stands beside that of the other path. */}
+      {path === undefined ? <OtherPath work={work} run={run} /> : null}
       {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       {work.runs.length > 1 && isLast ? (
         <Button onClick={goTo("compare")}>Compare paths</Button>

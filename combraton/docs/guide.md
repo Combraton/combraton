@@ -265,7 +265,8 @@ receipt and the comparison name it.
 
 The drawing then opens and shows both: the steps they share on top, and below them the first path in grey beside the
 **New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window
-opens on the new path. A check among the shared steps passed only on the first path. It proves nothing for the
+opens on the new path. While the path that you do not see goes on, a button at the bottom says so, such as
+**The first path is working**, and shows it. A check among the shared steps passed only on the first path. It proves nothing for the
 new one.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.

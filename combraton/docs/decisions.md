@@ -215,3 +215,11 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
 - **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
 - **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.
+
+## 29 December 2026: the panel beside a drawing
+
+- **Run looks ready, and asks first when a command was not read.** The first press starts nothing: it opens the commands that nobody saw whole, and the bar says to press again. A grey Run with a reason was the other way. But then the person has to find what to read, and here the press shows it. A command counts as read once each of its lines was in clear sight, on its card or in the Plan.
+- **One place asks, before every start of a draft.** "Save and run" and a new try after the server refused go through it too. They do not ask twice, because the commands were read before.
+- **A panel does not go by itself while words in it would be lost.** In a smaller window, or when another window hides it, it stays over the drawing until the words are sent or the person closes it. The other way was to keep the words of each form and to bring them back. That is one more store for every form, and the person would not see where their words went.
+- **"Who changed the drawing" says less where the page does not know.** The server keeps one sentence for the last change, whoever made it, and the last agent that drew. A change by hand after one by an agent, or a change that a step of a run proposed, cannot be told from others. So it says "Changed" there, without a name or a time.
+- **The path that is not on the screen is told as a button.** It says what that path does and leads to it, where its Stop is. Two Stops in one bar would need a name on each, and in a small window a third row.

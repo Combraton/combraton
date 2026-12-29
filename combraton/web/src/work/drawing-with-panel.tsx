@@ -40,7 +40,6 @@ interface Props extends WorkScreenProps {
 export function DrawingWithPanel(props: Props) {
   const { work, place, plainChat, frame, onPlace } = props;
   const { runId } = place;
-  const run = plainChat === null ? shownRun(work, runId) : null;
   const isOver = frame.isNarrow && frame.level !== null;
   const draft = plainChat === null && work.runs.length === 0;
   // The panel makes room, so that the person sees the whole drawing begin.
@@ -51,9 +50,7 @@ export function DrawingWithPanel(props: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Both {...{ ...props, start, draft, isOver }} />
-      {isOver && run?.endedAt === null ? (
-        <RunFoot run={run} onOpen={(stepId) => onPlace({ runId, stepId })} />
-      ) : null}
+      {isOver && plainChat === null ? <RunFoot {...{ work, place, onPlace }} /> : null}
       {isOver && draft && work.state === "draft" ? (
         <DraftFoot work={work} starting={start.starting} onRun={() => void start.run()} />
       ) : null}
@@ -69,6 +66,10 @@ interface BothProps extends Props {
   readonly isOver: boolean;
 }
 
+// With very large letters the line over the drawing can be higher than its room. Under a panel it must
+// not reach over the line at the bottom.
+const mainLook = "flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-hidden";
+
 function Both(props: BothProps) {
   const { work, place, plainChat, paths, frame, note, start, draft, isOver } = props;
   const { level, stepId } = frame;
@@ -80,7 +81,7 @@ function Both(props: BothProps) {
   useArrival(work.runs, paths.width > 0);
   return (
     <div ref={box} className="@container/work relative flex min-h-0 flex-1">
-      <main inert={isOver} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main inert={isOver} className={mainLook}>
         <KeysRestContext value={isOver}>
           {note}
           {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}

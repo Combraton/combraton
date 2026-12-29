@@ -1,6 +1,7 @@
 // The whole workflow on a page of its own, where "Chat" in the switch at the top leads.
 import type { WorkView } from "@combraton/drawing/views";
 
+import { RunFoot } from "../bars/run-foot.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -35,9 +36,13 @@ function StepChats({ work, runId }: { readonly work: WorkView; readonly runId: s
         The chats of its steps
       </h3>
       <p className="text-muted-foreground">
-        {begun.length === 0
-          ? "Nothing has run yet. The chat of each agent stands here once it begins."
-          : "Each agent has a chat of its own. What you write there goes to that agent alone."}
+        {begun.length > 0
+          ? "Each agent has a chat of its own. What you write there goes to that agent alone."
+          : run === null
+            ? "Nothing has run yet. The chat of each agent stands here once it begins."
+            : run.endedAt === null
+              ? "No agent has a chat yet. The chat of each one stands here once it begins."
+              : "No agent has a chat in this run."}
       </p>
       <ul className="flex flex-col gap-1.5 empty:hidden">
         {from && !isListed ? (
@@ -97,6 +102,7 @@ export function WorkflowPage({
         tab={frame.tab}
         onTab={(whole) => onPlace({ page: "workflow", runId, whole })}
       />
+      <RunFoot {...{ work, place, onPlace }} />
     </main>
   );
 }

@@ -117,12 +117,7 @@ export function DraftFoot({ work, ...starts }: Starts) {
   // Words take a line of their own where the buttons leave them too little. Without any there is none.
   const words = off === null && asked === null ? "flex-1" : "flex-[1_1_14rem]";
   return (
-    <section
-      ref={keepKeyboard}
-      tabIndex={-1}
-      aria-label="This drawing"
-      className={`flex-wrap justify-end ${footLook}`}
-    >
+    <section ref={keepKeyboard} tabIndex={-1} aria-label="This drawing" className={footLook}>
       <div id="why-not-run-here" className={`min-w-0 wrap-anywhere ${words}`}>
         <ReadFirst>{off === null ? asked : null}</ReadFirst>
         {off === null ? null : <p>{off}</p>}
