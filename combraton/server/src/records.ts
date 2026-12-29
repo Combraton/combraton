@@ -190,6 +190,11 @@ export const Seen = Schema.Struct({
   ),
   /** The drawing that the run began with. Missing when it was never changed. */
   begunWith: Schema.optionalKey(Workflow),
+  /**
+   * The number of the last event with a changed drawing that the work was told of. The log can be read
+   * again, and the person may have drawn something else since. Missing when there was none.
+   */
+  followed: Schema.optionalKey(Schema.Int),
   /** The person changed the drawing, and nobody read yet whether the run went on after its end. */
   goingOn: Schema.optionalKey(Schema.Boolean),
   /** The person ended the run while its log could not be read, and it was not read since. */

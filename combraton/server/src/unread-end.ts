@@ -45,7 +45,7 @@ const catchUp = Effect.fnUntraced(function* (runId: string) {
   yield* askToEnd(runId);
   const events = yield* readLog(runId);
   const last = events.findLast(({ event }) => isPlanEvent(event));
-  if (last !== undefined) yield* drawAnew(yield* (yield* Store).run(runId), last);
+  if (last !== undefined) yield* drawAnew(runId, last);
   yield* remake(new Map([[runId, events]]), runId, (run) => {
     const { endedUnread, ...seen } = run.seen;
     // Another call has read it meanwhile.

@@ -70,16 +70,32 @@ const tellWhileAsking = Effect.fnUntraced(
 export const isLast = ({ event }: NumberedRunEvent) =>
   event.type === "finished" || event.type === "ended";
 
-/** Gives the work of a run the drawing that this event gave the run. `run` is the one before it. */
+/**
+ * Gives the work of a run the drawing that this event is about to give the run. Only the first time:
+ * when the log is read again, the work may have another one by now, or another number for this one.
+ */
 export const drawAnew = Effect.fnUntraced(function* (
-  run: RunRecord,
-  { event, at }: NumberedRunEvent,
+  runId: string,
+  { event, at, number }: NumberedRunEvent,
 ) {
   if (!isPlanEvent(event)) return;
   const store = yield* Store;
-  // The log of an older run can be read late. The person has begun another one from this drawing then.
-  if (!isOfNewest(run, yield* store.runsOf(run.workId))) return;
-  yield* store.changeWork(run.workId, (work) => Effect.succeed(followRun(work, run, event, at)));
+  const tell = Effect.gen(function* () {
+    const run = yield* store.run(runId);
+    if (number <= (run.seen.followed ?? 0)) return;
+    // The log of an older run can be read late. The person has begun another one from this drawing then.
+    if (isOfNewest(run, yield* store.runsOf(run.workId))) {
+      yield* store.changeWork(run.workId, (work) =>
+        Effect.succeed(followRun(work, run, event, at)),
+      );
+    }
+    yield* store.changeRun(runId, (saved) => ({
+      ...saved,
+      seen: { ...saved.seen, followed: number },
+    }));
+  });
+  // Together, or a stop of the app in between would lose the event for the work, or count it twice.
+  yield* store.inOneGo(tell);
 });
 
 /** Saves what a run is after the newest of its events, and tells the pages. */
@@ -93,7 +109,7 @@ const saveNewest = Effect.fnUntraced(function* (
   const endedAt = isLast(event) ? event.at : null;
   const run = yield* (yield* Store).run(runId);
   // Before the run is saved, or a stop of the app in between would leave the work behind for good.
-  yield* drawAnew(run, event);
+  yield* drawAnew(runId, event);
   const seen = yield* whatIsSeen(run, event).pipe(
     Effect.catchTags({
       RunnerError: ({ message, cause }) =>
