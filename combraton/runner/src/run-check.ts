@@ -67,10 +67,15 @@ const whyNot = (command: string, { message }: PlatformError) =>
 /**
  * Runs the command of a check with the shell in a run's folder. It gets no input, so a question of
  * the command ends it. The check ends with the command: what it left running is stopped then, and
- * also when the effect is interrupted.
+ * also when the effect is interrupted. `print` hears each piece of its output as it comes.
  */
 export const runCommand = Effect.fn("runCommand")(
-  function* (command: string, folder: string, env: Environment) {
+  function* (
+    command: string,
+    folder: string,
+    env: Environment,
+    print: (piece: string) => Effect.Effect<void> = () => Effect.void,
+  ) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const options = { cwd: folder, env, stdin: "ignore", forceKillAfter: "3 seconds" } as const;
     const isWindows = yield* HostProcess.isWindows;
@@ -81,7 +86,12 @@ export const runCommand = Effect.fn("runCommand")(
     const output = yield* Ref.make("");
     const reading = yield* running.all.pipe(
       Stream.decodeText,
-      Stream.runForEach((text) => Ref.update(output, (before) => keepEnd(before + text))),
+      Stream.runForEach((text) =>
+        Effect.andThen(
+          Ref.update(output, (before) => keepEnd(before + text)),
+          print(text),
+        ),
+      ),
       Effect.forkScoped,
     );
     const status = yield* running.exitStatus;
