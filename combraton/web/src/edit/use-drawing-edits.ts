@@ -37,8 +37,8 @@ export function useDrawingEdits(work: WorkView) {
   }, [store, workflow, values, version]);
   const { mends, startedAt } = work.drawnBy ?? {};
   useEffect(() => {
-    const { before, after, isIn } = mends ?? {};
-    if (!before || !after || !isIn || startedAt === undefined) return;
+    const { before, after } = mends ?? {};
+    if (!before || !after || startedAt === undefined) return;
     store.didForThem(startedAt, (now) => takeWordsBack(now, { before, after }));
   }, [store, mends, startedAt]);
   const drawing: Drawing | null = edits.mine ?? (workflow ? { workflow, values } : null);

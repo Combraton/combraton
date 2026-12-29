@@ -89,6 +89,7 @@ describe("a command in the panel of its check", () => {
   it("stands there once, in its field, as long as the field shows all of it", async () => {
     await using _screen = await liveExample("edit").show({ stepId: "tests" });
     await expect.element(field).toHaveValue("npm test -- notify");
+    expect(document.querySelector("aside")?.textContent).toContain("Check·Step 7 of 7·Draft");
     expect(shown()).toBeUndefined();
     // Made small by hand, it hides a part.
     await field.fill("npm test\nnpm run lint\nnpm run build");
@@ -102,9 +103,11 @@ describe("a command in the panel of its check", () => {
 
   it("is read in the field after a second in clear sight, and then Run starts", async () => {
     using _time = fakeTimers();
-    const { began, show } = draftWith(long);
+    // More lines than a card shows, and none of them too long for the field.
+    const lines = "npm test\nnpm run lint\nnpm run build\nnpm run pack";
+    const { began, show } = draftWith(lines);
     await using _screen = await show({ stepId: "tests" });
-    await expect.element(field).toHaveValue(long);
+    await expect.element(field).toHaveValue(lines);
     expect(shown()).toBeUndefined();
     await press.button();
     await startedNothing(began);
@@ -125,22 +128,26 @@ describe("a command in the panel of its check", () => {
     await startedNothing(began);
   });
 
-  it("is not read while it is typed and not saved, and has its second after that", async () => {
-    using _time = fakeTimers();
-    const { began, saves, show } = savingDraft();
-    await using _screen = await show({ stepId: "tests" });
-    await field.fill(long);
-    await expect.poll(() => (goesBy(100), saves.length)).toBe(1);
-    aSecond();
-    aSecond();
-    saves[0]!();
-    await expect.element(run).toBeEnabled();
-    await press.button();
-    await startedNothing(began);
-    aSecond();
-    await press.button();
-    await expect.poll(() => began.length).toBe(1);
-  });
+  // The first is read in the field, and the second below it.
+  it.each(["npm test\nnpm run lint\nnpm run build\nnpm run pack", long])(
+    "is not read before it is saved, and has its second after that: %j",
+    async (command) => {
+      using _time = fakeTimers();
+      const { began, saves, show } = savingDraft();
+      await using _screen = await show({ stepId: "tests" });
+      await field.fill(command);
+      await expect.poll(() => (goesBy(100), saves.length)).toBe(1);
+      aSecond();
+      aSecond();
+      saves[0]!();
+      await expect.element(run).toBeEnabled();
+      await press.button();
+      await startedNothing(began);
+      aSecond();
+      await press.button();
+      await expect.poll(() => began.length).toBe(1);
+    },
+  );
 
   it("is not read in a field that hides a part of it, long or made small", async () => {
     using _time = fakeTimers();

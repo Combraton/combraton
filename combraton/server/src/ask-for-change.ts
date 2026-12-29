@@ -1,7 +1,7 @@
 import { CallError, type CallInput } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
-import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
+import { Drawings, isMeant, newByAgent, wordsForAgent } from "./draw.ts";
 import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
@@ -10,7 +10,7 @@ import { folderToRunIn } from "./project-setup.ts";
 import { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
-import { stepToWrite, withoutWriting } from "./written-step.ts";
+import { stepToWrite, withDecision } from "./written-step.ts";
 
 /** Says that the model is gone, and forgets it, so that the next try takes the usual one. */
 const refuseGone = Effect.fnUntraced(function* (workId: string, model: string) {
@@ -106,16 +106,20 @@ export const askForChange = Effect.fn("askForChange")(function* (input: CallInpu
 
 /**
  * Stops the agent that draws, also while a run goes on. A drawing that was there before stays. Where
- * nobody draws, the person has decided on what an agent wrote into a step, or nothing happens.
+ * nobody draws, the person has decided on what an agent wrote into a step, or nothing happens. A page
+ * that is behind stops and decides nothing, and gets the state of now.
  */
 export const stopDrawing = Effect.fn("stopDrawing")(function* ({
   workId,
+  seen,
 }: CallInput<"stopDrawing">) {
-  yield* (yield* Drawings).stop(workId);
-  const store = yield* Store;
-  if ((yield* store.work(workId)).byAgent?.mends?.after !== undefined) {
-    yield* store.changeWork(workId, (now) => Effect.succeed(withoutWriting(now)));
-    yield* (yield* Live).refresh(workId);
-  }
+  yield* (yield* Drawings).stop(workId, seen);
+  // Looked at in the moment of the change: another agent can have begun since.
+  yield* (yield* Store).changeWork(workId, (now) =>
+    Effect.succeed(
+      isMeant(now, seen) && now.byAgent?.mends?.after !== undefined ? withDecision(now) : now,
+    ),
+  );
+  yield* (yield* Live).refresh(workId);
   return {};
 });

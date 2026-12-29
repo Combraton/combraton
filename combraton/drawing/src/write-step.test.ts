@@ -3,13 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { command, fixture, reader, writer } from "../test/fixtures.ts";
 import { checkWorkflow } from "./check.ts";
 import type { Step, Workflow } from "./workflow.ts";
-import {
-  hasWrittenWords,
-  isWrittenTwice,
-  missingWords,
-  putWrittenWords,
-  readWrittenStep,
-} from "./write-step.ts";
+import { missingWords, readWrittenStep } from "./write-step.ts";
 
 const drawing = (...steps: readonly Step[]): Workflow => ({
   ...fixture("sonnet-bug"),
@@ -100,32 +94,4 @@ it("a rule that other words do not mend needs no agent at the step", () => {
   expect(missingWords(problemsOf(twice), "queue")).toEqual([]);
   expect(missingWords(problemsOf(empty), "queue")).toHaveLength(1);
   expect(missingWords(problemsOf(empty), "code")).toEqual([]);
-});
-
-describe("words for a step that the person changed meanwhile", () => {
-  const written = { before: build, after: wrote };
-
-  it("go in beside what the person changed elsewhere in it", () => {
-    const now = { ...build, name: "Build the line", effort: "high" };
-    expect(isWrittenTwice(now, written)).toBe(false);
-    expect(putWrittenWords(drawing(read, now, tests), written)).toEqual(
-      drawing(read, { ...now, brief: wrote.brief }, tests),
-    );
-  });
-
-  it("are written twice where the person wrote at the same place", () => {
-    expect(isWrittenTwice({ ...build, brief: "My own words." }, written)).toBe(true);
-    expect(isWrittenTwice(wrote, written)).toBe(false);
-  });
-
-  it("are known as the agent's until somebody changes them", () => {
-    expect(hasWrittenWords({ ...wrote, name: "Build the line" }, written)).toBe(true);
-    expect(hasWrittenWords({ ...wrote, brief: "Build it all." }, written)).toBe(false);
-    expect(hasWrittenWords(build, written)).toBe(false);
-  });
-
-  it("go nowhere when the step is gone", () => {
-    const gone = drawing(read, tests);
-    expect(putWrittenWords(gone, written)).toEqual(gone);
-  });
 });

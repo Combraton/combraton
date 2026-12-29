@@ -1,4 +1,5 @@
-import type { Step } from "@combraton/drawing";
+import { fieldsInSentence, type Step, type WrittenField } from "@combraton/drawing";
+import type { WorkView } from "@combraton/drawing/views";
 import { CheckIcon, PencilIcon, SquareIcon } from "lucide-react";
 
 import { useCalls } from "../calls.ts";
@@ -7,9 +8,8 @@ import { Button } from "../parts/button.tsx";
 import { NoteBox } from "../parts/note-box.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
-import { mainText } from "./clash-words.ts";
 import type { Changes } from "./store-state.ts";
-import { takeWords, takeWordsBack, type WritingNow } from "./writing.ts";
+import { aboutAgent, takeWords, takeWordsBack, type WritingNow } from "./writing.ts";
 
 type State<Name extends WritingNow["state"]> = Extract<WritingNow, { readonly state: Name }>;
 
@@ -48,15 +48,25 @@ function Writing({
   );
 }
 
-const isEmpty = (text: string) => text.trim() === "";
+const isEmpty = ({ was }: WrittenField) => was.trim() === "";
 
-function wasBefore(before: Step): string {
-  if (isEmpty(mainText(before))) return "Your text was empty before.";
-  return isEmpty(before.name) ? "The step had no name before." : "Another text was here before.";
+// What the agent wrote, and what stood there before. The name can be far from this box, and what a step
+// hands on stands in a closed line, so more than one field is named.
+function whatItWrote(fields: readonly WrittenField[]): string {
+  const [first] = fields;
+  if (first === undefined) return "";
+  const wrote = `It wrote ${fieldsInSentence(fields, "the step")}.`;
+  if (fields.length > 1) {
+    const isNew = fields.every(isEmpty);
+    return `${wrote} ${isNew ? "All of that was empty before." : "“Go back” brings back what stood there."}`;
+  }
+  if (first.field === "name" && isEmpty(first)) return "The step had no name before.";
+  if (first.field === "gives" || first.field === "answers") return wrote;
+  return isEmpty(first) ? "Your text was empty before." : "Another text was here before.";
 }
 
 function Written({
-  now: { agent, words },
+  now: { agent, words, fields },
   store,
   decided,
   isOff,
@@ -81,26 +91,26 @@ function Written({
         </>
       }
     >
-      <p>{wasBefore(words.before)} The rule passes now.</p>
+      <p>{whatItWrote(fields)} The rule passes now.</p>
     </NoteBox>
   );
 }
 
-const wholeText = (step: Step) =>
-  step.kind === "question"
-    ? [step.question, ...step.answers.map(({ say }) => say)].join("\n")
-    : mainText(step);
+const nameOfField: Readonly<Record<WrittenField["field"], string>> = {
+  name: "Name",
+  brief: "What it is told",
+  gives: "What it hands on",
+  command: "Command that must pass",
+  question: "What you are asked",
+  answers: "Answers",
+};
 
 function Twice({
-  now: { agent, words },
+  now: { agent, words, fields },
   store,
   decided,
   isOff,
 }: Decides & { readonly now: State<"twice">; readonly store: Changes }) {
-  const take = () => {
-    store.change((drawing) => takeWords(drawing, words));
-    decided();
-  };
   return (
     <NoteBox
       look="needsYou"
@@ -111,34 +121,40 @@ function Twice({
           <Button size="small" look="main" disabled={isOff} onClick={decided}>
             Keep mine
           </Button>
-          <Button size="small" disabled={isOff} onClick={take}>
-            Take this one
+          {/* The server knows with the change itself that this is decided. */}
+          <Button size="small" onClick={() => store.change((now) => takeWords(now, words))}>
+            {fields.length === 1 ? "Take this one" : "Take these"}
           </Button>
         </>
       }
     >
-      <p className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere">
-        {wholeText(words.after)}
-      </p>
+      <dl className="flex max-h-60 flex-col gap-1.5 overflow-auto">
+        {fields.map(({ field, is }) => (
+          <div key={field}>
+            <dt className="font-semibold">{nameOfField[field]}</dt>
+            <dd className="whitespace-pre-wrap wrap-anywhere">{is}</dd>
+          </div>
+        ))}
+      </dl>
     </NoteBox>
   );
 }
 
 /** What an agent writes, or wrote, into the open step, and what the person says to that. */
 export function WritingBox({
-  workId,
+  work,
   now,
   step,
   store,
 }: {
-  readonly workId: string;
+  readonly work: WorkView;
   readonly now: Exclude<WritingNow, { readonly state: "failed" }>;
   readonly step: Step;
   readonly store: Changes;
 }) {
   const { stopDrawing } = useCalls();
   const { off, problem, send } = useSend();
-  const decides = { decided: () => void send(() => stopDrawing({ workId })), isOff: off };
+  const decides = { decided: () => void send(() => stopDrawing(aboutAgent(work))), isOff: off };
   return (
     <>
       <div role="status">

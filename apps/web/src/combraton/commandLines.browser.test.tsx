@@ -3,8 +3,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { fakeTimers } from "../../test/render";
 import { largeLetters } from "./clearSight";
-import { draftWith, inPlan } from "./oneCommand";
+import { aMoment } from "./liveExample";
+import { aSecond, draftWith, goesBy, inPlan, press, startedNothing } from "./oneCommand";
 
 const command =
   "npm test -- notify && npm run test:twice -- --reporter=verbose --max-old-space-size=4096 --no-file-parallelism";
@@ -51,6 +53,40 @@ async function opened() {
   await expect.poll(inPlan).not.toBeNull();
   return inPlan()!;
 }
+
+const inPanel = () => document.querySelector<HTMLElement>("aside [data-command] code");
+const field = page.getByRole("textbox", { name: "Command that must pass" });
+
+describe("the lines of a command in the panel of its check", () => {
+  // The field breaks this one after a hyphen, as every browser does.
+  it.each([
+    [1440, "100%"],
+    [390, "100%"],
+    [1440, "200%"],
+  ])("end at a space below the field, %i wide with letters of %s", async (width, size) => {
+    using _letters = largeLetters(size);
+    using _time = fakeTimers();
+    const { began, show } = draftWith(command);
+    await using _screen = await show({ stepId: "tests" }, width);
+    await expect.element(field).toHaveValue(command);
+    await expect.poll(() => (goesBy(100), inPanel()?.textContent)).toBe(command);
+    await expect.element(page.getByText("This runs", { exact: true })).toBeVisible();
+    expect(cutWords(inPanel()!)).toEqual([]);
+    expect(copied(inPanel()!)).toBe(command);
+    // Whoever saw only the field has not read it.
+    document.querySelector<HTMLElement>("aside [data-command]")!.style.display = "none";
+    aSecond();
+    await press.key();
+    await startedNothing(began);
+  });
+
+  it.each([1440, 390])("stand once where no line is broken, %i wide", async (width) => {
+    await using _screen = await draftWith("npm test -- orders").show({ stepId: "tests" }, width);
+    await expect.element(field).toHaveValue("npm test -- orders");
+    await aMoment();
+    expect(inPanel()).toBeNull();
+  });
+});
 
 describe("the lines of a command", () => {
   it.each([1440, 1152, 1000])("end at a space in the Plan, %i wide", async (width) => {

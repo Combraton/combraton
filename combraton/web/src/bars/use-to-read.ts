@@ -61,10 +61,11 @@ function placeOf(page: Element, command: Command): HTMLElement | null {
   return readableAt(page.querySelector(`[data-command-line="${CSS.escape(stepId)}"]`), command);
 }
 
-// While the server does not have what is typed, it is not what Run would start.
+// While the server does not have what is typed, it is not what Run would start. So nothing counts in
+// the panel where it is typed, neither in the field nor below it.
 function placeOfSaved(page: Element, command: Command): HTMLElement | null {
   const place = placeOf(page, command);
-  return place && isField(place) ? null : place;
+  return place?.closest("[data-typed]") ? null : place;
 }
 
 const none: readonly Command[] = [];

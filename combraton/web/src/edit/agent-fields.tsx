@@ -41,10 +41,15 @@ function useWho(step: Worked, change: Change) {
     const { levels } = levelsOf(agent, model);
     const offers = (effort: string | undefined) => levels.some((one) => one.effort === effort);
     const who = model === null ? agentNames[agent] : nameOf(agent, model);
+    const why = (effort: string) =>
+      // Without a list nobody knows what it offers.
+      levels.length === 0
+        ? "does not say which efforts it has"
+        : `does not offer the effort ${effortName(effort)}`;
     setLost(
       step.effort === undefined || offers(step.effort)
         ? null
-        : `${who} does not offer the effort ${effortName(step.effort)}. It works with its usual one now.`,
+        : `${who} ${why(step.effort)}. It works with its usual one now.`,
     );
     change(field, ({ model: _, effort, ...now }) => ({
       ...now,

@@ -185,7 +185,7 @@ export function StepHelp(props: HelpProps) {
   return (
     <div className="flex flex-col gap-3 empty:hidden">
       {work && now && now.state !== "failed" ? (
-        <WritingBox workId={work.workId} now={now} step={step} store={store} />
+        <WritingBox work={work} now={now} step={step} store={store} />
       ) : null}
       {missing.length > 0 ? (
         // Another try has a button of its own.

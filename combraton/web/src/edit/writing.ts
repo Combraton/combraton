@@ -2,13 +2,17 @@
 import {
   type AgentId,
   agentNames,
-  hasWrittenWords,
   putWrittenWords,
   showSentence,
   type Step,
+  takeWrittenWords,
+  wordsNotIn,
+  wordsWritten,
   type Workflow,
+  type WrittenField,
+  type WrittenStep,
 } from "@combraton/drawing";
-import type { StepWriting, WorkView } from "@combraton/drawing/views";
+import type { WorkView } from "@combraton/drawing/views";
 
 import type { ReadyAgent } from "../host.ts";
 import type { Drawing } from "./bring-together.ts";
@@ -19,14 +23,18 @@ type Of = Pick<WorkView, "drawnBy">;
 export type WritingNow =
   /** The agent is at it. */
   | { readonly state: "writing"; readonly agent: AgentId }
-  /** Its words are in the step, and the person has not said yet whether they stay. */
-  | { readonly state: "written"; readonly agent: AgentId; readonly words: WrittenWords }
-  /** The person wrote at the same place meanwhile, and theirs stand there. */
-  | { readonly state: "twice"; readonly agent: AgentId; readonly words: WrittenWords }
+  /** All its words are in the step, and the person has not said yet whether they stay. */
+  | (Words & { readonly state: "written" })
+  /** The person wrote in these fields meanwhile, and theirs stand there. The others have its words. */
+  | (Words & { readonly state: "twice" })
   | { readonly state: "failed"; readonly agent: AgentId; readonly why: string };
 
-/** A step before an agent wrote into it and after. */
-type WrittenWords = Required<Pick<StepWriting, "before" | "after">>;
+interface Words {
+  readonly agent: AgentId;
+  readonly words: WrittenStep;
+  /** The fields that this is about. */
+  readonly fields: readonly WrittenField[];
+}
 
 /** How far the writing at this step is, or `null` when there is nothing to say of it. */
 export function writingAt({ drawnBy }: Of, step: Step): WritingNow | null {
@@ -37,10 +45,20 @@ export function writingAt({ drawnBy }: Of, step: Step): WritingNow | null {
   const { before, after, isIn } = mends;
   if (after === undefined) return null;
   const words = { before, after };
+  const fields = wordsNotIn(step, words);
   // Once the person has changed them, or has taken them, there is nothing to decide.
-  if (hasWrittenWords(step, words)) return isIn ? { state: "written", agent, words } : null;
-  return isIn ? null : { state: "twice", agent, words };
+  if (isIn) {
+    const all = wordsWritten(words);
+    return fields.length === 0 ? { state: "written", agent, words, fields: all } : null;
+  }
+  return fields.length === 0 ? null : { state: "twice", agent, words, fields };
 }
+
+/** What "Stop" and a decision tell the server: which agent they are about, as this page shows it. */
+export const aboutAgent = ({ workId, drawnBy }: Pick<WorkView, "workId" | "drawnBy">) => ({
+  workId,
+  ...(drawnBy && { seen: { startedAt: drawnBy.startedAt, isDrawing: drawnBy.isDrawing } }),
+});
 
 /** The step that an agent writes now, or `null`. */
 export const stepBeingWritten = ({ drawnBy }: Of): Step | null =>
@@ -68,13 +86,10 @@ const inWorkflow = (now: Drawing, change: (workflow: Workflow) => Workflow): Dra
   workflow: change(now.workflow),
 });
 
-/** The drawing with the words of the agent in its step. */
-export const takeWords = (now: Drawing, words: WrittenWords): Drawing =>
-  inWorkflow(now, (workflow) => putWrittenWords(workflow, words));
+/** The drawing with all the words of the agent in its step. */
+export const takeWords = (now: Drawing, words: WrittenStep): Drawing =>
+  inWorkflow(now, (workflow) => takeWrittenWords(workflow, words));
 
-/** The drawing with what stood there before, as long as nobody has changed the words since. */
-export function takeWordsBack(now: Drawing, { before, after }: WrittenWords): Drawing {
-  const step = now.workflow.steps.find(({ id }) => id === after.id);
-  if (step === undefined || !hasWrittenWords(step, { before, after })) return now;
-  return inWorkflow(now, (workflow) => putWrittenWords(workflow, { before: after, after: before }));
-}
+/** The drawing with what stood there before. A field that somebody has changed since stays. */
+export const takeWordsBack = (now: Drawing, { before, after }: WrittenStep): Drawing =>
+  inWorkflow(now, (workflow) => putWrittenWords(workflow, { before: after, after: before }));

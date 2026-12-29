@@ -147,11 +147,20 @@ function draft(workId: string, workflow: Workflow, change: Partial<WorkView> = {
 /** Two of its steps lack their words, so that an agent can write them. */
 export const unsaidDraft = draft("edit-unsaid", unsaid);
 
+/** The same, but of one step nothing is said at all, not even its name. */
+export const bareDraft = draft("edit-bare", {
+  ...unsaid,
+  steps: unsaid.steps.map((step) =>
+    step.id === "build" && step.kind === "agent" ? { ...step, name: "", gives: "" } : step,
+  ),
+});
+
 /** A rule of it is broken that only another drawing mends, so that an agent can propose one. */
 export const circleDraft = draft("edit-circle", circle);
 
 const drafts = {
   "edit-unsaid": unsaidDraft,
+  "edit-bare": bareDraft,
   "edit-circle": circleDraft,
   edit: draft("edit", pickupWorkflow, {
     changedByHand: false,
@@ -209,6 +218,7 @@ export const edit: Pick<Lane, "works" | "answers"> = {
   works: Object.values(drafts),
   answers: {
     "edit-unsaid": liveDraft(unsaidDraft, redraw),
+    "edit-bare": liveDraft(bareDraft, redraw),
     "edit-circle": liveDraft(circleDraft, redraw),
     edit: liveDraft(drafts.edit, redraw),
     "edit-from-chat": liveDraft(drafts["edit-from-chat"], redraw),

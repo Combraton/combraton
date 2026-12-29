@@ -56,3 +56,4 @@ export {
 } from "./words.ts";
 export * from "./workflow.ts";
 export * from "./write-step.ts";
+export * from "./written-words.ts";

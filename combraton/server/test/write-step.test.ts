@@ -1,72 +1,27 @@
 // An agent writes what is missing in one step, because the person pressed one button there.
-import type { Step, Workflow } from "@combraton/drawing";
-import type { WorkView } from "@combraton/drawing/views";
+import type { Step } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
-import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import type { Handlers } from "../src/index.ts";
 import { ByAgent } from "../src/records.ts";
-import { rowOf, says } from "./drawing-agents.ts";
+import { rowOf } from "./drawing-agents.ts";
 import { workflow } from "./examples.ts";
+import {
+  brief,
+  change,
+  empty,
+  isAtWork,
+  isThrough,
+  mend,
+  withWriter,
+  written,
+} from "./one-step.ts";
 import { createWork, goal, makeTestPlace, projectId, startWork, watchUntil } from "./testkit.ts";
 
-const change = (from: Workflow, stepId: string, words: Partial<Step>): Workflow => ({
-  ...from,
-  steps: from.steps.map((step) => (step.id === stepId ? ({ ...step, ...words } as Step) : step)),
-});
-/** Nobody has said yet what the first step should do. */
-const empty = change(workflow, "build", { brief: "" });
 const [before] = empty.steps;
-const brief = "Find the reason and mend it.";
-const written = change(workflow, "build", { brief });
 const [after] = written.steps;
-
 const readByAgent = Schema.decodeUnknownSync(ByAgent);
-const isThrough = ({ drawnBy }: WorkView) => drawnBy !== null && !drawnBy.isDrawing;
-const isAtWork = ({ drawnBy }: WorkView) => drawnBy?.chatId === "chat-1";
-const mend = (server: Handlers, workId: string, stepId = "build") =>
-  server.askForChange({ workId, words: "", mends: { stepId } });
-
-/** A server with one such drawing, and an agent that answers only when the test says so. */
-const withWriter = <A, E>(
-  answer: Workflow,
-  work: (of: {
-    readonly server: Handlers;
-    readonly workId: string;
-    readonly save: (basedOn: number, next: Workflow) => ReturnType<Handlers["changeWorkflow"]>;
-    readonly now: () => ReturnType<typeof watchUntil>;
-    /** Lets the agent answer, and gives what the person sees then. */
-    readonly answered: () => ReturnType<typeof watchUntil>;
-    readonly asked: readonly { readonly brief?: string | undefined }[];
-  }) => Effect.Effect<A, E>,
-  drawing = empty,
-) =>
-  Effect.gen(function* () {
-    const place = yield* makeTestPlace;
-    const mayAnswer = yield* Deferred.make<void>();
-    place.agents.answer = () => Effect.as(Deferred.await(mayAnswer), says(JSON.stringify(answer)));
-    return yield* place.whileOpen(
-      Effect.fnUntraced(function* (server) {
-        const from = { kind: "workflow", workflow: drawing } as const;
-        const { workId } = yield* server.createWork({ projectId, goal, from, chatId: null });
-        return yield* work({
-          server,
-          workId,
-          save: (basedOn, next) =>
-            server.changeWorkflow({ workId, basedOn, workflow: next, values: {} }),
-          now: () => watchUntil(server, workId, () => true),
-          answered: () =>
-            Effect.andThen(
-              Deferred.succeed(mayAnswer, undefined),
-              watchUntil(server, workId, isThrough),
-            ),
-          asked: place.agents.asked,
-        });
-      }),
-    );
-  }).pipe(Effect.scoped);
 
 describe("an agent that writes one step", () => {
   it.live("changes only that step, whatever else its answer says", () => {
@@ -181,14 +136,79 @@ describe("what the person does while an agent writes a step", () => {
         expect(work.canRun).toBe(true);
         expect(work.drawnBy?.mends).toEqual({ stepId: "build", before, after, isIn: false });
         expect(work.lastChange).toBe(
-          "Claude Code wrote what “Mend the login” is told, and so did you. Say in the step which one stays.",
+          "Claude Code and you both wrote what “Mend the login” is told. Say in the step whose words stay.",
         );
         // The person has decided.
         yield* server.stopDrawing({ workId });
         const decided = yield* now();
         expect(decided.workflow).toEqual(mine);
         expect(decided.drawnBy).not.toHaveProperty("mends");
+        expect(decided.lastChange).toBe(
+          "You kept your own words for what “Mend the login” is told.",
+        );
       }),
+    ),
+  );
+
+  // A step that was just added: its name, its task and what it hands on are all empty.
+  const bare = change(workflow, "build", { name: "", brief: "", gives: "" });
+  const words = { name: "Mend the sign in", brief, gives: "the mended sign in" };
+
+  it.live("stays in each field where they typed, and the others get the words of the agent", () =>
+    withWriter(
+      change(workflow, "build", words),
+      Effect.fnUntraced(function* ({ server, workId, save, answered, now }) {
+        yield* mend(server, workId);
+        yield* save(1, change(bare, "build", { gives: "my own words" }));
+        const work = yield* answered();
+        const mine = change(workflow, "build", { ...words, gives: "my own words" });
+        expect(work).toMatchObject({ workflow: mine, drawnBy: { mends: { isIn: false } } });
+        expect(work.lastChange).toBe(
+          "Claude Code and you both wrote what “Mend the sign in” hands on. Say in the step whose words stay.",
+        );
+        yield* server.stopDrawing({ workId });
+        const { lastChange, workflow: kept } = yield* now();
+        expect(kept).toEqual(mine);
+        expect(lastChange).toBe("You kept your own words for what “Mend the sign in” hands on.");
+      }),
+      bare,
+    ),
+  );
+
+  it.live("can be that they take the words of the agent, and then nothing is left to decide", () =>
+    withWriter(
+      change(workflow, "build", words),
+      Effect.fnUntraced(function* ({ server, workId, save, answered, now }) {
+        yield* mend(server, workId);
+        yield* save(1, change(bare, "build", { name: "Mine", gives: "my own words" }));
+        const { version, drawnBy, lastChange } = yield* answered();
+        expect(lastChange).toBe(
+          "Claude Code and you both wrote the name of “Mine” and what it hands on. Say in the step whose words stay.",
+        );
+        // Another change of the drawing decides nothing.
+        const other = change(bare, "review", { brief: "Look twice." });
+        const half = change(other, "build", { ...words, name: "Mine" });
+        const next = yield* save(version, half);
+        expect((yield* now()).drawnBy?.mends).toEqual(drawnBy?.mends);
+        yield* save(next.version, change(half, "build", words));
+        const taken = yield* now();
+        expect(taken.drawnBy).not.toHaveProperty("mends");
+        expect(taken.lastChange).not.toContain("Say in the step");
+      }),
+      bare,
+    ),
+  );
+
+  it.live("is said with every field that the agent wrote", () =>
+    withWriter(
+      change(workflow, "build", words),
+      Effect.fnUntraced(function* ({ server, workId, answered }) {
+        yield* mend(server, workId);
+        expect((yield* answered()).lastChange).toBe(
+          "Claude Code wrote the name of “Mend the sign in”, what it is told and what it hands on, because you asked.",
+        );
+      }),
+      bare,
     ),
   );
 

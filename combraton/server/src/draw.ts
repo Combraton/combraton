@@ -1,5 +1,5 @@
 // Agents that draw: a new drawing for a goal, or another one after the person asked for a change.
-import { CallError } from "@combraton/drawing/views";
+import { CallError, type CallInput } from "@combraton/drawing/views";
 import { oneByOne, type RunFolders, type StepMemory, type StepRunner } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -7,6 +7,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
 import type * as FileSystem from "effect/FileSystem";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as Path from "effect/Path";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -56,14 +57,21 @@ type Needs =
   | Store
   | WorkflowCopies;
 
+type Seen = CallInput<"stopDrawing">["seen"];
+
+/** Whether the agent of a work is still where a page saw it. A page that does not say means any. */
+export const isMeant = ({ byAgent, drawingState }: WorkRecord, seen: Seen): boolean =>
+  seen === undefined ||
+  (byAgent?.startedAt === seen.startedAt && (drawingState === "drawing") === seen.isDrawing);
+
 /** The agents that draw right now. They go on when the page is left. */
 export class Drawings extends Context.Service<
   Drawings,
   {
     /** Lets the agent draw that the saved work names. */
     readonly begin: (workId: string) => Effect.Effect<void, CallError>;
-    /** Stops the agent of a work. When none draws there, nothing happens. */
-    readonly stop: (workId: string) => Effect.Effect<void, CallError>;
+    /** Stops the agent of a work, or only the one that was seen. When none draws there, nothing happens. */
+    readonly stop: (workId: string, seen?: Seen) => Effect.Effect<void, CallError>;
     /** The same, and then removes the copies of the project. Nobody waits for that. */
     readonly archive: (workId: string) => Effect.Effect<void, CallError>;
     /** Archives the draft whose place a work takes, once that has a drawing. Nobody waits for it. */
@@ -221,6 +229,19 @@ const drawAndPutAway = (work: WorkRecord, byAgent: ByAgent, laterFor: LaterFor) 
     Effect.ensuring(putAwayWith(laterFor)(work.workId)),
   );
 
+// Nobody has to wait until the agent has really stopped.
+const cutOffWith = (laterFor: LaterFor) =>
+  Effect.fnUntraced(function* (workId: string, why: "restarted" | "youStopped", seen?: Seen) {
+    const work = yield* (yield* Store).work(workId);
+    // Another one can be asked for since the first look. It begins only after this.
+    if (!isMeant(work, seen)) return;
+    if (work.drawingState !== "drawing" || work.byAgent === null) return;
+    const { drawingId, agent } = work.byAgent;
+    // First this, or an old app that still ends could save another reason.
+    yield* change(workId, drawingId, (now) => withGivenUp(now, drawingCutOff(agent, why)));
+    yield* laterFor(workId)(endDrawing(work));
+  });
+
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   const store = yield* Store;
@@ -231,15 +252,7 @@ const make = Effect.gen(function* () {
   // A stop must not come between a look at the work and the start of its drawing.
   const inTurn = <A, E, R>(todo: Effect.Effect<A, E, R>, workId: string) => locks(workId)(todo);
 
-  // Nobody has to wait until the agent has really stopped.
-  const cutOff = Effect.fnUntraced(function* (workId: string, why: "restarted" | "youStopped") {
-    const work = yield* store.work(workId);
-    if (work.drawingState !== "drawing" || work.byAgent === null) return;
-    const { drawingId, agent } = work.byAgent;
-    // First this, or an old app that still ends could save another reason.
-    yield* change(workId, drawingId, (now) => withGivenUp(now, drawingCutOff(agent, why)));
-    yield* laterFor(workId)(endDrawing(work));
-  }, here);
+  const cutOff = flow(cutOffWith(laterFor), here);
 
   for (const { workId, byAgent, archived } of yield* store.works) {
     yield* cutOff(workId, "restarted");
@@ -256,9 +269,10 @@ const make = Effect.gen(function* () {
       // The call that starts it cannot be interrupted, but the drawing can.
       yield* FiberMap.run(fibers, workId, here(drawAndPutAway(work, work.byAgent, laterFor)));
     }, inTurn),
-    stop: Effect.fn("Drawings.stop")(function* (workId) {
+    stop: Effect.fn("Drawings.stop")(function* (workId, seen) {
+      if (!isMeant(yield* store.work(workId), seen)) return;
       yield* FiberMap.remove(fibers, workId);
-      yield* cutOff(workId, "youStopped");
+      yield* cutOff(workId, "youStopped", seen);
     }, inTurn),
     archive: Effect.fn("Drawings.archive")(function* (workId) {
       yield* FiberMap.remove(fibers, workId);

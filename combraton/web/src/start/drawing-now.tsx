@@ -4,6 +4,7 @@ import { SquareIcon } from "lucide-react";
 import { Strip, stripRow } from "../bars/strip.tsx";
 import { Turning } from "../bars/turning.tsx";
 import { useCalls } from "../calls.ts";
+import { aboutAgent } from "../edit/writing.ts";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -22,7 +23,7 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
   const { stopDrawing } = useCalls();
   const sending = useSend();
   const now = useNow();
-  const { workId, drawnBy } = work;
+  const { drawnBy } = work;
   const { title, more } = drawingWords(work);
   const took = tookBetween(drawnBy?.startedAt, now);
   // The chat is not there yet for the first moment.
@@ -50,7 +51,7 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
         <Button
           size="small"
           disabled={sending.off}
-          onClick={() => void sending.send(() => stopDrawing({ workId }))}
+          onClick={() => void sending.send(() => stopDrawing(aboutAgent(work)))}
         >
           <SquareIcon aria-hidden />
           Stop

@@ -49,21 +49,30 @@ function needOf(step: Step, problems: readonly Problem[], isWriting: boolean): S
   return { word, tone: "needsYou" };
 }
 
-// Where the step stands, and what it still needs.
+// Where the step stands, and what it still needs. No agent has its mark on a check, so a word says it.
 function About({
-  need,
-  place,
-  isTemplate,
-}: {
-  readonly need: StateLook | null;
-  readonly place: string | null;
-  readonly isTemplate: boolean;
+  work,
+  drawing: { workflow },
+  step,
+  wrong,
+}: Pick<FormProps, "work" | "drawing"> & {
+  readonly step: Step;
+  /** What keeps it from running. */
+  readonly wrong: readonly Problem[];
 }) {
+  const need = needOf(step, wrong, work !== null && writingAt(work, step)?.state === "writing");
+  const place = stepPlace(workflow, step.id);
   return (
     <p className="flex flex-wrap items-center gap-x-1.5">
       {need !== null ? (
         <>
           <StateWord {...need} />
+          <span aria-hidden>·</span>
+        </>
+      ) : null}
+      {step.kind === "check" ? (
+        <>
+          <span>Check</span>
           <span aria-hidden>·</span>
         </>
       ) : null}
@@ -73,7 +82,7 @@ function About({
           <span aria-hidden>·</span>
         </>
       )}
-      <span>{isTemplate ? "Template" : "Draft"}</span>
+      <span>{work === null ? "Template" : "Draft"}</span>
     </p>
   );
 }
@@ -137,8 +146,6 @@ function OneStep(props: FormProps) {
     props,
     wrong.some((problem) => isAboutName(step, problem)),
   );
-  const place = stepPlace(drawing.workflow, stepId);
-  const isWriting = step && work ? writingAt(work, step)?.state === "writing" : false;
   const onAdded = (id: string) => {
     tellAdded(work?.workId ?? null, id);
     onOpen(id);
@@ -147,11 +154,7 @@ function OneStep(props: FormProps) {
     <SidePanel
       mark={step ? <StepMark agent={"agent" in step ? step.agent : null} kind={step.kind} /> : null}
       title={titleOf(drawing.workflow, drawing, stepId)}
-      about={
-        step ? (
-          <About place={place} isTemplate={work === null} need={needOf(step, wrong, isWriting)} />
-        ) : null
-      }
+      about={step ? <About {...{ work, drawing, step, wrong }} /> : null}
       actions={
         step ? (
           <StepMenu {...{ step, drawing, store, onAdded }} onRename={rename} onRemoved={onClose} />

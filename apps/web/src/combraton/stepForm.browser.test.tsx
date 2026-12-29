@@ -33,7 +33,9 @@ const manyModels: Partial<Host> = {
           models: many.map((name) => ({
             model: `claude-${name.toLowerCase().replaceAll(/[ .]/g, "-")}`,
             name,
-            efforts: name.startsWith("Haiku") ? [] : one.models[0]!.efforts!,
+            efforts: one.models[0]!.efforts!.filter(
+              ({ effort }) => effort !== "high" || !name.startsWith("Haiku"),
+            ),
           })),
         }
       : one,

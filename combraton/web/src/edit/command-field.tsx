@@ -10,7 +10,7 @@ import type { Drawing } from "./drawing-store.ts";
 import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
-// Whether the field shows all that is in it, measured again after each letter and when its size changes.
+// Whether the field shows all that is in it, with no line broken. Measured again after each letter and when its size changes.
 function useShowsAll() {
   const field = useRef<HTMLTextAreaElement>(null);
   const [isWhole, setWhole] = useState(true);
@@ -50,12 +50,13 @@ export function CommandField({
   const below = saidBelow(step.command, whole, drawing, isWhole);
   return (
     <>
-      <div data-command={below === null ? step.id : undefined} className="contents">
+      <div data-typed data-command={below === null ? step.id : undefined} className="contents">
         <Field label="Command that must pass">
           <textarea
             ref={field}
             aria-describedby={about}
-            rows={2}
+            // For a browser that does not make a field as high as its text.
+            rows={step.command.split("\n").length}
             value={step.command}
             spellCheck={false}
             onChange={(event) => {
@@ -70,7 +71,7 @@ export function CommandField({
         It runs on your computer. It passes only if the command exits with 0. No agent judges it.
       </p>
       {below === null ? null : (
-        <div data-command={step.id} className="flex flex-col gap-1 text-xs">
+        <div data-typed data-command={step.id} className="flex flex-col gap-1 text-xs">
           <p className="font-semibold">{below}</p>
           <CommandBox>{whole}</CommandBox>
         </div>

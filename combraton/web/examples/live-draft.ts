@@ -7,7 +7,7 @@ import * as Equal from "effect/Equal";
 import type { Calls } from "../src/index.ts";
 import type { Answers } from "./lane.ts";
 import { mending } from "./live-mender.ts";
-import { writesStep } from "./live-writer.ts";
+import { decided, isTaken, writesStep } from "./live-writer.ts";
 
 const elsewhere = () =>
   new CallError({
@@ -49,10 +49,7 @@ const askedFor =
 
 // The person stops the agent, or has decided on the words that it wrote.
 function stopped(work: WorkView): Partial<WorkView> {
-  if (work.drawnBy?.mends) {
-    const { mends: _decided, ...drawnBy } = work.drawnBy;
-    return { drawnBy: { ...drawnBy, isDrawing: false } };
-  }
+  if (work.drawnBy?.mends) return decided(work);
   const lastChange = "The drawing is as it was. You stopped Claude Code.";
   const next = work.workflow
     ? { state: "draft" as const, lastChange }
@@ -102,11 +99,14 @@ export function liveDraft(
       if (basedOn !== work.version) throw elsewhere();
       const sentence = work.workflow && describeChange(work.workflow, workflow);
       change({ workflow, values, lastChange: sentence ?? work.lastChange });
+      if (isTaken(work)) change(decided(work));
       return { problems: work.problems, canRun: work.canRun, change: null, version: work.version };
     },
     askForChange: askedFor(() => work, change, redraw),
-    stopDrawing: async () => {
-      change(stopped(work));
+    stopDrawing: async ({ seen }) => {
+      const { startedAt, isDrawing } = work.drawnBy ?? {};
+      const isBehind = seen && (seen.startedAt !== startedAt || seen.isDrawing !== isDrawing);
+      if (!isBehind) change(stopped(work));
       return {};
     },
   };

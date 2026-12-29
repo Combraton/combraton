@@ -14,7 +14,7 @@ export const StepWriting = Schema.Struct({
   before: Step,
   /** The step with the words of the agent. Missing until it has written them. */
   after: Schema.optionalKey(Step),
-  /** Whether those words are in the drawing. They are not where the person wrote at that place too. */
+  /** Whether all of them are in the drawing. Where the person wrote in the same field, theirs stay. */
   isIn: Schema.optionalKey(Schema.Boolean),
   /** Why it wrote nothing, in a sentence or two. */
   trouble: Schema.optionalKey(text),
@@ -39,5 +39,15 @@ export const askForChangeCalls = {
    * Stops the agent that draws. A drawing that was there before stays. What an agent wrote into one step
    * waits for the person no longer: they have decided.
    */
-  stopDrawing: operate({ workId: text }, nothing),
+  stopDrawing: operate(
+    {
+      workId: text,
+      /**
+       * What `drawnBy` says on their page. When the agent is through since then, or another one is at
+       * work, nothing is stopped and nothing is decided. Missing, it means whatever goes on.
+       */
+      seen: Schema.optionalKey(Schema.Struct({ startedAt: text, isDrawing: Schema.Boolean })),
+    },
+    nothing,
+  ),
 };

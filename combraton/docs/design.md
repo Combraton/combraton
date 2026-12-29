@@ -205,14 +205,19 @@ only there, so that a drawing at rest is quiet. The small menu can do it too, fo
 over the drawing. Neither the plus nor the words beside it ever lie on a card.
 
 The panel of a check shows its command once. In its field it counts as read for Run by the same rule as everywhere,
-once it is saved. Where the field hides a part of it, or the person's answers change it, the whole command that will
-run stands below, and counts there. With several checks a row in the head leads from command to command.
+once it is saved. Where the field hides a part of it or breaks a line, or the person's answers change it, the whole
+command that will run stands below, and only that counts. A browser breaks a line in a field after a hyphen too, and
+then it reads as another command. With several checks a row in the head leads from command to command.
 
 What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
 app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It
 never changes who does the step, what it may do or its place, nor any other step. The server checks at the press
 that something is missing there, and nothing runs until the agent is done. The rest of the drawing stays open
-to the person, and what they type is never replaced.
+to the person, and what they type is never replaced. That is decided field by field: only a field that both wrote is
+asked about, with its name and the words of the agent. A window that is behind stops and decides nothing.
+
+Steps are counted in one order everywhere: row by row, from left to right (`stepOrder`). A card on the free ground
+counts in the row that it would have.
 
 What no single step can mend has "Propose a mending", in the step and in the Plan. It asks an agent in the workflow's
 chat, and the button says which one. What comes back stands at the top of the Plan, whole: what to look at first, what

@@ -223,9 +223,11 @@ describe("the list of calls", () => {
     expect(readBack(schema, value)).toEqual(value);
   });
 
-  it("asks for the words of one step", () => {
+  it("asks for the words of one step, and stops only the agent that a page saw", () => {
     const asked = { workId: "work-1", words: "", mends: { stepId: "build" } };
     expect(readBack(calls.askForChange.input, asked)).toEqual(asked);
+    const stop = { workId: "work-1", seen: { startedAt: "2026-12-24", isDrawing: true } };
+    expect(readBack(calls.stopDrawing.input, stop)).toEqual(stop);
   });
 
   it.each(withFields)("$of refuses a missing field", ({ schema, value }) => {

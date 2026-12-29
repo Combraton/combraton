@@ -76,6 +76,12 @@ export function columnsOf(
   return { rows: rows.filter((row) => row.length > 0), columns };
 }
 
+/**
+ * The steps as a drawing is read: row by row, each from left to right. Everything that counts steps
+ * counts like this. A card that stands free on the ground counts in the row that it would have.
+ */
+export const stepOrder = (workflow: Shape): readonly string[] => columnsOf(workflow).rows.flat();
+
 const moved = ({ left, top, right, bottom }: Box, { x, y }: Point): Box => ({
   left: left + x,
   right: right + x,
@@ -127,9 +133,8 @@ function placesOf(
   text: number,
   places: Places,
 ): { readonly order: readonly string[]; readonly cards: ReadonlyMap<string, Box> } {
-  const { rows, places: own } = rowPlaces(workflow, heights, text, places);
-  const free = workflow.steps.filter(({ id }) => places.get(id)?.free).map(({ id }) => id);
-  const order = [...rows.flat(), ...free];
+  const { places: own } = rowPlaces(workflow, heights, text, places);
+  const order = stepOrder(workflow);
   const cards = order.map((id) => {
     const height = heights.get(id) ?? usualHeight * text;
     const box = own.get(id) ?? { left: 0, top: 0, right: cardWidth * text, bottom: height };
@@ -198,7 +203,7 @@ export interface Layout {
   readonly origin: Point;
   /** The cards as they are seen, row by row. */
   readonly rows: readonly (readonly string[])[];
-  /** The cards as they are read out. It does not change while one is moved. */
+  /** The cards as they are read out and counted. It does not change when one is moved. */
   readonly order: readonly string[];
   readonly cards: ReadonlyMap<string, Box>;
   readonly arrows: readonly (Edge & Line)[];

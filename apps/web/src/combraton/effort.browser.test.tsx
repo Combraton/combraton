@@ -38,11 +38,11 @@ describe("the effort on the card of a step", () => {
     expect(await save(place)).toMatchObject({ model: "claude-opus-5-6", effort: "high" });
   });
 
-  it("goes with an agent that does not offer it, says so, and comes back with Undo", async () => {
+  it("goes with an agent whose efforts nobody knows, says so, and comes back with Undo", async () => {
     await using place = await openCard();
     await effort().selectOptions("High");
     await agent().selectOptions("Codex");
-    const lost = page.getByText(/^Codex does not offer the effort High\./);
+    const lost = page.getByText(/^Codex does not say which efforts it has\./);
     await expect.element(lost).toBeVisible();
     await expect.element(effort()).toBeDisabled();
     await expect.element(effort()).toHaveDisplayValue("Not offered");

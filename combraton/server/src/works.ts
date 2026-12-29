@@ -25,7 +25,7 @@ import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
 import { WorkflowCopies } from "./workflow-copies.ts";
 import { writtenAfter, writtenAtStart } from "./written.ts";
-import { isWritingStep } from "./written-step.ts";
+import { isWritingStep, withWordsTaken } from "./written-step.ts";
 
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
@@ -145,7 +145,7 @@ const edited = Effect.fnUntraced(function* (
     written: writtenAfter(work, { workflow, values, updatedAt }),
     updatedAt,
   };
-  return next;
+  return withWordsTaken(next);
 });
 
 /**
