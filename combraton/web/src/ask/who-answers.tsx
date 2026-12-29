@@ -2,20 +2,15 @@
 import { type AgentId, agentNames, effortName } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { ChevronDownIcon } from "lucide-react";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { type ReadyAgent, useHost } from "../host.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { EffortSelect } from "../parts/effort-select.tsx";
+import { Field, fieldLook, FieldOfButton } from "../parts/field.tsx";
 import { useModelName } from "../parts/model-name.ts";
-import { ModelSelect } from "../parts/model-select.tsx";
+import { ModelPicker } from "../parts/model-picker.tsx";
+import { Select } from "../parts/select.tsx";
 import type { Answerer } from "./ask-chat.ts";
 import type { Chosen } from "./box-store.ts";
 
@@ -49,16 +44,6 @@ export function whoAnswers(
   return agent === undefined ? null : { agent, model: null, effort: null };
 }
 
-const field =
-  "min-h-8.5 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-const Label = ({ name, children }: { readonly name: string; readonly children: ReactNode }) => (
-  <label className="flex flex-col gap-1 text-xs font-semibold">
-    {name}
-    {children}
-  </label>
-);
-
 interface ChooseProps {
   readonly who: Chosen;
   readonly onChoose: (next: Chosen) => void;
@@ -69,14 +54,13 @@ function AgentSelect({ who: { agent }, onChoose }: ChooseProps) {
   const first = useRef<HTMLSelectElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
-    <select
+    <Select
       ref={first}
       value={agent}
       onChange={({ target }) => {
         const next = ready.find((one) => one === target.value);
         if (next !== undefined) onChoose({ agent: next, model: null, effort: null });
       }}
-      className={field}
     >
       {ready.includes(agent) ? null : (
         <option value={agent}>{agentNames[agent]} (not ready)</option>
@@ -89,7 +73,7 @@ function AgentSelect({ who: { agent }, onChoose }: ChooseProps) {
       <option value="gemini" disabled>
         Gemini (not here yet)
       </option>
-    </select>
+    </Select>
   );
 }
 
@@ -97,27 +81,30 @@ function Choices({ who, onChoose }: ChooseProps) {
   const { agent, model, effort } = who;
   return (
     <>
-      <Label name="Who answers">
+      <Field label="Who answers">
         <AgentSelect who={who} onChoose={onChoose} />
-      </Label>
-      <Label name="Model">
-        <ModelSelect
-          agent={agent}
-          model={model}
-          // Another model can have other efforts.
-          onChange={(next) => onChoose({ agent, model: next, effort: null })}
-          className={field}
-        />
-      </Label>
-      <Label name="Effort">
+      </Field>
+      <FieldOfButton label="Model">
+        {(labelledBy) => (
+          <ModelPicker
+            agent={agent}
+            model={model}
+            // Another model can have other efforts.
+            onChange={(next) => onChoose({ agent, model: next, effort: null })}
+            className={fieldLook}
+            labelledBy={labelledBy}
+          />
+        )}
+      </FieldOfButton>
+      <Field label="Effort">
         <EffortSelect
           agent={agent}
           model={model}
           effort={effort}
           onChange={(next) => onChoose({ agent, model, effort: next })}
-          className={field}
+          className={fieldLook}
         />
-      </Label>
+      </Field>
       <p className="text-xs text-muted-foreground">{noGemini}</p>
     </>
   );
