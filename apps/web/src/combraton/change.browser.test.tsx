@@ -210,7 +210,9 @@ describe("starting and changing a drawing", () => {
     // With the keyboard, the name of the new step is where the person goes on.
     const add = screen.getByRole("button", { name: /^Add a step after/ });
     (add.element() as HTMLElement).focus();
-    await userEvent.keyboard("{Enter}{ArrowDown}{ArrowDown}{Enter}");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("menuitem").first()).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     await expect.element(name).toHaveFocus();
     await pressInMenu("Remove step");
     const card = () => document.activeElement?.closest("[data-step]")?.getAttribute("data-step");

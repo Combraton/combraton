@@ -91,7 +91,7 @@ function Editor({ projectId, place, list, store }: PageProps & { readonly store:
         <div hidden={list.isOpen} className="contents">
           <StepForm
             {...{ ...shared, projectId, stepId }}
-            workId={null}
+            work={null}
             drawing={edits.mine}
             saved={<StepSaid edits={edits} store={store} />}
             onClose={() => open(null)}

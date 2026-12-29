@@ -6,6 +6,7 @@ import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Field, fieldLook, FieldOfButton } from "../parts/field.tsx";
+import { Select } from "../parts/select.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { useModelName } from "../parts/model-name.ts";
 import { ModelPicker } from "../parts/model-picker.tsx";
@@ -62,17 +63,16 @@ function WhoWrites({
   return (
     <div className="flex flex-wrap gap-3 [&>:not(p)]:flex-1 [&>:not(p)]:basis-48">
       <Field label="Who writes it">
-        <select
+        <Select
           value={agent}
           onChange={(event) => {
             const picked = agents.find((one) => one.agent === event.target.value);
             // A model belongs to its agent.
             if (picked) onPick({ agent: picked.agent, model: null });
           }}
-          className={fieldLook}
         >
           <AgentOptions chosen={agent} />
-        </select>
+        </Select>
       </Field>
       <FieldOfButton label="Model">
         {(labelledBy) => (

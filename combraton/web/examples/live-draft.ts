@@ -6,6 +6,7 @@ import * as Equal from "effect/Equal";
 
 import type { Calls } from "../src/index.ts";
 import type { Answers } from "./lane.ts";
+import { writesStep } from "./live-writer.ts";
 
 const elsewhere = () =>
   new CallError({
@@ -24,7 +25,11 @@ const askedFor =
     change: (next: Partial<WorkView>) => void,
     redraw: (workflow: Workflow) => Workflow,
   ): Calls["askForChange"] =>
-  async () => {
+  async ({ mends }) => {
+    if (mends) {
+      writesStep(now, change, mends.stepId);
+      return {};
+    }
     const before = now().workflow;
     const startedAt = new Date().toISOString();
     change({
@@ -61,7 +66,8 @@ export function liveDraft(
     const { problems, canRun } = changed.workflow
       ? checkWorkflow(changed.workflow, "person")
       : { problems: changed.problems, canRun: false };
-    work = { ...changed, problems, canRun, version };
+    const isBusy = changed.drawnBy?.isDrawing === true;
+    work = { ...changed, problems, canRun: canRun && !isBusy, version };
     for (const listener of listeners) listener({ type: "whole", work });
   };
   return {
@@ -80,6 +86,11 @@ export function liveDraft(
     },
     askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {
+      if (work.drawnBy?.mends) {
+        const { mends: _decided, ...drawnBy } = work.drawnBy;
+        change({ drawnBy: { ...drawnBy, isDrawing: false } });
+        return {};
+      }
       const lastChange = "The drawing is as it was. You stopped Claude Code.";
       const next = work.workflow
         ? { state: "draft" as const, lastChange }

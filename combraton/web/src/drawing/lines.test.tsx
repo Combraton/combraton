@@ -68,7 +68,7 @@ describe("the words beside two checks in one row", () => {
     expect(page).toContain("Style check. Goes back if the check fails.|round 1 of 3");
   });
 
-  it("say before a run how many rounds there are at most", () => {
-    expect(words(null)).toContain("Style check. Goes back if the check fails.|max 3 rounds");
+  it("say before a run how often the work goes back at most", () => {
+    expect(words(null)).toContain("Style check. Goes back if the check fails.|at most 2 times");
   });
 });

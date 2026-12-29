@@ -30,14 +30,14 @@ describe("the cards of a drawing", () => {
 
   it("change how often a loop goes back, and keep the keyboard at the limit", async () => {
     await using screen = await liveExample("edit").show({}, 1100);
-    const more = screen.getByRole("button", { name: "More rounds for Review the change" });
+    const more = screen.getByRole("button", { name: "More times for Review the change" });
     await expect.element(more).toBeVisible();
     (more.element() as HTMLElement).focus();
-    const rounds = () => more.element().parentElement?.textContent;
-    expect(rounds()).toBe("max 3");
-    for (const most of ["max 4", "max 5", "max 6", "max 6"]) {
+    const times = () => more.element().parentElement?.textContent;
+    expect(times()).toBe("at most 2 times");
+    for (const most of [3, 4, 5, 5]) {
       await userEvent.keyboard("{Enter}");
-      await expect.poll(rounds).toBe(most);
+      await expect.poll(times).toBe(`at most ${most} times`);
     }
     await expect.element(more).toHaveFocus();
     await expect.element(more).toHaveAttribute("aria-disabled", "true");

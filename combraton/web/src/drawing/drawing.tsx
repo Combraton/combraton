@@ -199,11 +199,11 @@ function Steps({
   ...props
 }: DrawingProps & Shown & Changing) {
   const { work, place, onPlace, plainChat, run, workflow, values } = props;
-  const { problems, startedFromChat } = work;
+  const { problems, startedFromChat, drawnBy } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
   const usedBy = useUsedBy(work.projectId);
-  const about = { values, problems: wrong, plainChat, startedFromChat, usedBy };
+  const about = { values, problems: wrong, drawnBy, plainChat, startedFromChat, usedBy };
   const cards = cardsOf({ workflow, run, ...about });
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   const { store } = useDrawingEdits(work);

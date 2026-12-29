@@ -2,6 +2,7 @@ import { type AgentId, agentNames, effortName } from "@combraton/drawing";
 import { use } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
+import { Select } from "./select.tsx";
 import { WholeName } from "./whole-name.tsx";
 
 /** Gives the levels that a model offers, as far as the app knows them. `null` is the usual model. */
@@ -36,10 +37,10 @@ function NotOffered({ agent, id, className }: Pick<EffortProps, "agent" | "id" |
   return (
     <WholeName name={why}>
       {/* A list that is off does not hear the pointer. */}
-      <span className="flex *:pointer-events-none">
-        <select id={id} disabled className={className}>
+      <span className="grid *:pointer-events-none">
+        <Select id={id} disabled className={className}>
           <option>Not offered</option>
-        </select>
+        </Select>
       </span>
     </WholeName>
   );
@@ -64,7 +65,7 @@ export function EffortSelect({ agent, model, effort, onChange, className, id }: 
   if (levels.length === 0 && effort === null) return <NotOffered {...{ agent, id, className }} />;
   const isListed = levels.some((level) => level.effort === effort);
   return (
-    <select
+    <Select
       id={id}
       value={effort ?? ""}
       onChange={(event) => onChange(event.target.value || null)}
@@ -79,6 +80,6 @@ export function EffortSelect({ agent, model, effort, onChange, className, id }: 
           {level.name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

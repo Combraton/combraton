@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react";
 
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook, fieldName } from "../parts/field.tsx";
+import { Select } from "../parts/select.tsx";
 import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
@@ -33,18 +34,17 @@ function AnswerRow({
         onChange={(event) => change("say", { say: event.target.value })}
         className={fieldLook}
       />
-      <select
+      <Select
         aria-label={`After answer ${index + 1}`}
         value={answer.then}
         onChange={(event) => {
           const then = event.target.value === "end" ? "end" : "continue";
           change(`then ${then}`, { then });
         }}
-        className={`${fieldLook} w-auto`}
       >
         <option value="continue">Work goes on</option>
         <option value="end">{givesUp ? "Work ends" : "Work goes to its end"}</option>
-      </select>
+      </Select>
       <Button
         look="quiet"
         size="icon"

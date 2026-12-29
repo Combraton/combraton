@@ -4,6 +4,8 @@
 import { agentNames, listed, oneLine, showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
+import { stepBeingWritten, stepWords } from "../edit/writing.ts";
+
 /** One thing that happened to the drawing. */
 export interface PlanEvent {
   /** `null` where nobody kept the time. */
@@ -37,7 +39,7 @@ function drawn(work: WorkView): PlanEvent {
   }
   if (origin.kind === "chat") return { at: null, what: "Made from your chat", more: [] };
   if (origin.kind === "person") return { at: null, what: "Drawn by hand", more: [] };
-  const isLast = lastChange === null && drawnBy !== null && !drawnBy.isDrawing;
+  const isLast = lastChange === null && drawnBy !== null && !drawnBy.isDrawing && !drawnBy.mends;
   const checked = `The checker sent it back ${sentBack === 1 ? "once" : `${sentBack} times`}.`;
   return {
     at: isLast ? drawnBy.startedAt : null,
@@ -48,7 +50,8 @@ function drawn(work: WorkView): PlanEvent {
 
 // What the server says after an agent was asked for a change and the drawing stayed.
 const hasStayed = (sentence: string) =>
-  /^The drawing is as it was\./.test(sentence) || / left the drawing as it was\.$/.test(sentence);
+  /^(The drawing is as it was\.|Nothing was written for )/.test(sentence) ||
+  / left the drawing as it was\.$/.test(sentence);
 
 // The last change. A change by hand and one by an agent leave the same kind of sentence. A step of a
 // run can have proposed it too, and then the page is told no name.
@@ -81,7 +84,10 @@ function changed(work: WorkView): readonly PlanEvent[] {
 function goesOn({ drawnBy }: WorkView): readonly PlanEvent[] {
   if (!drawnBy?.isDrawing) return [];
   const { agent, startedAt } = drawnBy;
-  return [{ at: startedAt, what: `${agentNames[agent]} is changing it`, more: [] }];
+  const step = stepBeingWritten({ drawnBy });
+  const what =
+    step === null ? "is changing it" : `is writing ${stepWords(step)}, because you asked`;
+  return [{ at: startedAt, what: `${agentNames[agent]} ${what}`, more: [] }];
 }
 
 function began(run: RunView): PlanEvent {

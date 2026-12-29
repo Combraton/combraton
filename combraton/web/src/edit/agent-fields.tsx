@@ -15,6 +15,7 @@ import { EffortSelect, useLevelsOf } from "../parts/effort-select.tsx";
 import { Field, fieldLook, FieldOfButton } from "../parts/field.tsx";
 import { useModelName } from "../parts/model-name.ts";
 import { ModelPicker } from "../parts/model-picker.tsx";
+import { Select } from "../parts/select.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
@@ -66,17 +67,17 @@ function AgentField({
 }) {
   return (
     <Field label="Agent">
-      <span className="relative flex">
-        <span className="pointer-events-none absolute inset-y-0 start-2 flex items-center">
-          <StepMark agent={step.agent} kind={step.kind} />
-        </span>
-        <select
+      <span className="relative grid">
+        <Select
           value={step.agent}
           onChange={(event) => onPick(event.target.value)}
           className={`${fieldLook} ps-9`}
         >
           <AgentOptions chosen={step.agent} />
-        </select>
+        </Select>
+        <span className="pointer-events-none absolute inset-y-0 start-2 flex items-center">
+          <StepMark agent={step.agent} kind={step.kind} />
+        </span>
       </span>
     </Field>
   );
@@ -176,17 +177,16 @@ export function FilesLine({ step, store }: { readonly step: Worked; readonly sto
   return (
     <ClosedLine label="Files" says={filesWords[step.files]}>
       <Field label="What it may do with files">
-        <select
+        <Select
           value={step.files}
           onChange={(event) => {
             const files = event.target.value === "reads" ? "reads" : "changes";
             change(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
           }}
-          className={fieldLook}
         >
           <option value="changes">{filesWords.changes}</option>
           <option value="reads">{filesWords.reads}</option>
-        </select>
+        </Select>
       </Field>
     </ClosedLine>
   );

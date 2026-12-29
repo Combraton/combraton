@@ -284,3 +284,7 @@ A check of ten minutes showed nothing until it ended.
 - **The usual model and effort stand first with their name**, as "Medium (usual)". "The usual one (Medium)" was cut in the narrow row exactly where the name began.
 - **The name is a field only when somebody wants to change it**, for a new step, and where it is wrong. It stands in the head already, and one field less is open.
 - **The menu and the list of models use the browser's own popover.** It lies over everything, and closes at a press beside it. So it needs no new package, and a command under it does not count as read.
+- **An agent that writes one step does not lock the drawing.** The server takes the person's edits meanwhile, and puts only this step into the drawing as it is at the end. When both wrote at the same place, the person's words stay and a notice asks.
+- **The server takes only missing words from the answer.** An agent that also changes a command elsewhere, or adds a step, changes nothing with that. A command it wrote counts as unread.
+- **A step that cannot run yet is yellow and no longer red.** It is not a failure: the person has something to finish.
+- **A loop is counted in one way: how often the work goes back.** The drawing said "max 3" rounds where the panel said "at most 2 times". During a run "round 2 of 3" stays, because there it names the round.

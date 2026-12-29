@@ -9,6 +9,7 @@ import { agreedOn, type Clash, copyPart, takenFrom } from "./clash.ts";
 import { isUnsaved } from "./saving-words.ts";
 import {
   type Asked,
+  type Call,
   type ChangeOptions,
   type Edit,
   type Edits,
@@ -20,13 +21,6 @@ import { blurred, heard } from "./fields.ts";
 
 export type { Drawing } from "./bring-together.ts";
 export type { Asked, Edit, Edits } from "./store-state.ts";
-
-// One save: what is sent, and what the server has by then, with its number.
-interface Call {
-  readonly basedOn: number;
-  readonly from: Drawing;
-  readonly next: Drawing;
-}
 
 /** The edits of one drawing. `see` gives it each drawing that the server sends. */
 export class DrawingStore {
@@ -46,6 +40,8 @@ export class DrawingStore {
   #joins = true;
   #release: (() => void) | null = null;
   #expectsAnother = false;
+  // The last thing that an agent did for the person and that can be undone.
+  #known: string | null = null;
 
   constructor(save: Save, said: string | null = null) {
     this.#save = save;
@@ -206,6 +202,20 @@ export class DrawingStore {
   forget() {
     this.#expectsAnother = false;
     this.#set({ asked: null });
+  }
+
+  /**
+   * What an agent did because the person asked is undone like their own changes. `key` names it, and
+   * `without` gives the drawing without it, or the same one where nothing of it is left.
+   */
+  didForThem(key: string, without: Edit) {
+    const { mine, past } = this.#now;
+    if (!mine || this.#known === key) return;
+    this.#known = key;
+    this.#joins = false;
+    const before = without(mine);
+    if (Equal.equals(before, mine)) return;
+    this.#set({ past: [...past, { before, after: mine }], future: [], news: null });
   }
 
   /** What both changed stays as the person has it. */

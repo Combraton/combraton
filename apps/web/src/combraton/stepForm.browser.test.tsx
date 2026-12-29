@@ -111,7 +111,7 @@ describe("what a step says in closed lines", () => {
 
   it("opens the line that is wrong by itself", async () => {
     await using _screen = await liveExample("edit-wrong-order").show({ stepId: "review" });
-    await expect.element(panel.getByText(/^To fix:/).first()).toBeVisible();
+    await expect.element(panel.getByText("You can run when that is mended.").first()).toBeVisible();
     expect(line("Starts after").open).toBe(true);
     expect(line("Hands on").open).toBe(false);
   });

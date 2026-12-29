@@ -6,6 +6,7 @@ import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { EffortSelect } from "../parts/effort-select.tsx";
 import { useModelName } from "../parts/model-name.ts";
+import { Select } from "../parts/select.tsx";
 
 /** How a field of the forms of a new path looks. */
 export const pathField =
@@ -100,7 +101,7 @@ export function WhoField({
       <label htmlFor={id} className="font-medium">
         Who does it this time?
       </label>
-      <select
+      <Select
         id={id}
         value={isSame(now, before) ? "" : keyOf(now)}
         onChange={(event) => {
@@ -116,7 +117,7 @@ export function WhoField({
             {one.words}
           </option>
         ))}
-      </select>
+      </Select>
       <EffortAgain now={now} choose={choose} />
     </>
   );

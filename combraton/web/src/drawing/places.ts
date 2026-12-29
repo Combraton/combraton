@@ -139,7 +139,7 @@ function placesOf(
 }
 
 // How wide the words beside a loop are at most, and how much room one below the other they need.
-const loopWordsWidth = 150;
+const loopWordsWidth = 176;
 const loopWordsHeight = 74;
 
 // The words of all loops of one side stand past the outermost line, and never on each other.

@@ -200,6 +200,12 @@ a small menu in the head. A step is added where it will stand: with the plus on 
 only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
 over the drawing. Neither the plus nor the words beside it ever lie on a card.
 
+What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
+app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It
+never changes who does the step, what it may do or its place, nor any other step. The server checks at the press
+that something is missing there, and nothing runs until the agent is done. The rest of the drawing stays open
+to the person, and what they type is never replaced.
+
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to
 what waits in reach while a run goes on, and Run for a draft. Run starts nothing before every command stood in clear

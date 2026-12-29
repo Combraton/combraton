@@ -19,16 +19,22 @@ import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
 
 const linkLook =
-  "shrink-0 cursor-pointer rounded-sm font-semibold text-soft underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "shrink-0 cursor-pointer rounded-sm font-semibold underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 const Link = ({
   onPress,
+  isWarning = false,
   children,
 }: {
   readonly onPress: () => void;
+  readonly isWarning?: boolean;
   readonly children: ReactNode;
 }) => (
-  <button type="button" onClick={onPress} className={linkLook}>
+  <button
+    type="button"
+    onClick={onPress}
+    className={`${linkLook} ${isWarning ? "text-warning-foreground" : "text-soft"}`}
+  >
     {children}
   </button>
 );
@@ -59,8 +65,10 @@ function OfDraft({ work, frame }: { readonly work: WorkView; readonly frame: Fra
     <>
       <span className="flex shrink-0 items-center gap-1.5">
         {/* The tick is not green: green is only for a command that passed. */}
-        <Icon aria-hidden className={`size-4 ${broken.length > 0 ? "text-error" : ""}`} />
-        <Link onPress={() => frame.toPart("rules")}>{rulesWords([...broken, ...looks])}</Link>
+        <Icon aria-hidden className={`size-4 ${broken.length > 0 ? "text-warning" : ""}`} />
+        <Link onPress={() => frame.toPart("rules")} isWarning={broken.length > 0}>
+          {rulesWords([...broken, ...looks])}
+        </Link>
       </span>
       {missing.length > 0 ? (
         <Link onPress={() => frame.toPart("answers")}>{answersWords(missing.length)}</Link>

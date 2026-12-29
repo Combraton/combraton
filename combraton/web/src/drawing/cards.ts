@@ -8,6 +8,8 @@ import {
   type WorkView,
 } from "@combraton/drawing/views";
 
+import { mainText } from "../edit/clash-words.ts";
+import { writingAt } from "../edit/writing.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import type { StateLook, Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
@@ -54,6 +56,8 @@ export interface Cards {
   readonly run: RunView | null;
   readonly values: WorkView["values"];
   readonly problems: WorkView["problems"];
+  /** Missing where no agent can write a step. */
+  readonly drawnBy?: WorkView["drawnBy"];
   readonly plainChat: PlainChat | null;
   readonly startedFromChat: WorkView["startedFromChat"];
   /** The steps that two paths share. What a check of one path says does not count for both. */
@@ -96,13 +100,28 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
 const isYourChat = (step: Step, { run, startedFromChat }: Cards): boolean =>
   run === null && startedFromChat?.stepId === step.id;
 
+const missing: Readonly<Record<Step["kind"], string>> = {
+  agent: "Does not say what to do",
+  review: "Does not say what to do",
+  check: "Has no command",
+  question: "Does not say what it asks",
+};
+
+// What keeps a step of a draft from running, or who writes it now. Nothing of it is a failure: the
+// person has a drawing to finish.
+function beforeRun(step: Step, { run, problems, drawnBy }: Cards): StateLook | null {
+  if (run !== null) return null;
+  const writing = drawnBy === undefined ? null : writingAt({ drawnBy }, step)?.state;
+  if (writing === "writing") return { word: "Being written", tone: "working" };
+  if (writing === "twice") return { word: "Say which words stay", tone: "needsYou" };
+  const broken = problems.filter((one) => one.level === "mustFix" && one.stepId === step.id);
+  if (broken.length === 0) return null;
+  const isUnsaid = broken.some(({ rule }) => rule === 1) && mainText(step).trim() === "";
+  return { word: isUnsaid ? missing[step.kind] : "Needs a fix", tone: "needsYou" };
+}
+
 // A step that has not started says nothing: its quiet card shows that already.
-function stateOf(
-  step: Step,
-  view: StepView | undefined,
-  { problem, of }: { readonly problem: boolean; readonly of: Cards },
-): StateLook | null {
-  if (problem) return { word: "Needs a fix", tone: "failed" };
+function stateOf(step: Step, view: StepView | undefined, of: Cards): StateLook | null {
   if (isYourChat(step, of)) return { word: "Done in your chat", tone: "quiet" };
   if (!view || view.state === "waiting") {
     const stops = step.kind === "question" && !of.run?.endedAt;
@@ -176,15 +195,14 @@ const filesOf = (count: number | undefined) => (count ? counted(count, "file") :
 
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
-  const { workflow, run, problems, plainChat } = of;
+  const { workflow, run, plainChat } = of;
   const cards = workflow.steps.map((step) => {
     const view = run?.steps.find((one) => one.stepId === step.id);
-    const broken =
-      run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
+    const draft = beforeRun(step, of);
     const result = resultOf(step, view, run);
     // What a check said of its work stands in place of its result, which its panel shows.
     const checked = run && view && !of.shared?.has(step.id) ? checkedLook(step, view, run) : null;
-    const state = checked ?? stateOf(step, view, { problem: broken, of });
+    const state = checked ?? draft ?? stateOf(step, view, of);
     // It says in the form of now that the step works. A screen reader hears only that it does.
     const doing = state?.tone === "working" ? view?.doing : undefined;
     const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
@@ -213,7 +231,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       times: view && hasTimes(view) ? view : null,
       files: filesOf(plainChat?.files ?? view?.changedFiles),
     };
-    return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
+    return { card, urgent: draft?.tone ?? urgency(card, view, run) };
   });
   const most = Math.max(0, ...cards.map(({ urgent }) => (urgent ? (rank[urgent] ?? 0) : 0)));
   return cards.map(({ card, urgent }) =>

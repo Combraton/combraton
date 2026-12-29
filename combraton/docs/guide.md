@@ -79,6 +79,10 @@ this in your browser. In a small window the panel lies over the drawing, and **S
   or **Loop**. Press a line to change it. **Rename**, **Move earlier**, **Move later** and **Remove step** are behind
   the three dots at the top. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
+- When a step does not say what to do, or a check has no command, its card is yellow. Open it and press **Write it
+  for me**: an agent writes only what is missing, and changes nothing else. You can go on with other steps, or
+  press **Stop**. Then press **Keep it** or **Go back**. What you type there meanwhile stays: you say which of the two
+  you want. **Fix it** mends what the app can mend by itself, at once and without an agent.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
   A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
@@ -123,7 +127,9 @@ a question to you.
 | nothing                     | The step has not started                                      | Grey   |
 | Stops for you, Needs you    | A question will wait for you there, or waits for you now      | Yellow |
 | Working                     | An agent or a command is at work                              | Blue   |
-| Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed        | Red    |
+| Needs a fix, Has no command | The step cannot run yet. Open it to mend it                   | Yellow |
+| Being written               | An agent writes what is missing, because you asked            | Blue   |
+| Failed                      | The step did not succeed                                      | Red    |
 | Stopped, Finished, Answered | It was stopped, it is done, or you answered                   | Grey   |
 | Taken over, From ...        | From your chat, the first path or an older run, not run again | Grey   |
 | Passed                      | A command passed on the files that are there now              | Green  |

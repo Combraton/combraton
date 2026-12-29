@@ -117,6 +117,15 @@ const wrongOrder: Workflow = {
   ),
 };
 
+// Nobody has said yet what one agent should do, and what one check runs.
+const unsaid: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((step) => {
+    if (step.id === "build" && step.kind === "agent") return { ...step, brief: "" };
+    return step.id === "tests" && step.kind === "check" ? { ...step, command: "" } : step;
+  }),
+};
+
 /** What the example agent makes of a drawing when it is asked for a change. */
 const redraw = (workflow: Workflow): Workflow =>
   addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
@@ -126,7 +135,11 @@ function draft(workId: string, workflow: Workflow, change: Partial<WorkView> = {
   return work(workId, { workflow, problems, canRun, ...change });
 }
 
+/** Two of its steps lack their words, so that an agent can write them. */
+export const unsaidDraft = draft("edit-unsaid", unsaid);
+
 const drafts = {
+  "edit-unsaid": unsaidDraft,
   edit: draft("edit", pickupWorkflow, {
     changedByHand: false,
     drawnBy: {
@@ -182,6 +195,7 @@ const drafts = {
 export const edit: Pick<Lane, "works" | "answers"> = {
   works: Object.values(drafts),
   answers: {
+    "edit-unsaid": liveDraft(unsaidDraft, redraw),
     edit: liveDraft(drafts.edit, redraw),
     "edit-from-chat": liveDraft(drafts["edit-from-chat"], redraw),
     "edit-by-hand": liveDraft(drafts["edit-by-hand"], redraw),

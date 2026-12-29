@@ -48,7 +48,8 @@ A step says one of these. A step that has not started says nothing on its card.
 | Not started       | It has not run                                                              |
 | Stops for you     | A question that the work has not reached yet                                |
 | Done in your chat | The step that your chat became, before the run                              |
-| Needs a fix       | The drawing has a mistake in this step                                      |
+| Needs a fix       | The drawing has a mistake in this step, or its words are missing            |
+| Being written     | An agent writes the words that are missing, because the person asked        |
 | Working           | An agent or a command is at work                                            |
 | Needs you         | It waits for your answer                                                    |
 | Finished          | It is done                                                                  |

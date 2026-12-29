@@ -130,13 +130,13 @@ function Words({ card, whose, onOpen }: Pick<CardProps, "card" | "whose" | "onOp
           {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
-      {command === null || !showsCommand ? null : (
-        // A command gets one line more, and the drawing shows whole what is cut all the same.
+      {command === null || command.trim() === "" || !showsCommand ? null : (
+        // Without a command the card says so already. A command gets one line more, and the drawing shows whole what is cut all the same.
         <span
           data-command-line={step.id}
           className={`line-clamp-3 font-mono wrap-anywhere ${pale ? "" : "text-soft"}`}
         >
-          {command.trim() === "" ? "No command yet" : command}
+          {command}
         </span>
       )}
       {/* What the person is asked is never cut. */}

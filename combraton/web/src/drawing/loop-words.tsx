@@ -1,4 +1,4 @@
-import type { Loop, Workflow } from "@combraton/drawing";
+import { type Loop, timesAtMost, type Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { MinusIcon, PlusIcon } from "lucide-react";
 
@@ -6,11 +6,11 @@ import { Button } from "../parts/button.tsx";
 import type { Layout } from "./places.ts";
 import { loopNow, loopWords } from "./words.ts";
 
-/** How often a loop may go back at most. The drawing counts the first round too. */
+/** How often a loop may go back at most. */
 const mostBacks = 5;
 
-// Fewer or more rounds, right where the loop is drawn.
-function Rounds({
+// Fewer or more times, right where the loop is drawn.
+function Times({
   name,
   max,
   onMax,
@@ -23,16 +23,16 @@ function Rounds({
     <span className="flex items-center gap-1.5 text-foreground">
       <Button
         size="tiny"
-        aria-label={`Fewer rounds for ${name}`}
+        aria-label={`Fewer times for ${name}`}
         aria-disabled={max <= 1}
         onClick={() => max > 1 && onMax(max - 1)}
       >
         <MinusIcon aria-hidden />
       </Button>
-      <span aria-live="polite">max {max + 1}</span>
+      <span aria-live="polite">{timesAtMost(max)}</span>
       <Button
         size="tiny"
-        aria-label={`More rounds for ${name}`}
+        aria-label={`More times for ${name}`}
         aria-disabled={max >= mostBacks}
         onClick={() => max < mostBacks && onMax(max + 1)}
       >
@@ -72,7 +72,7 @@ export function LoopWords({
               {name}. {why}
             </span>
             {onMax && run === null ? (
-              <Rounds name={name} max={loop.max} onMax={(max) => onMax(loop, max)} />
+              <Times name={name} max={loop.max} onMax={(max) => onMax(loop, max)} />
             ) : (
               <span className={gone ? "font-semibold text-foreground" : ""}>{round}</span>
             )}

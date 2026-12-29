@@ -93,9 +93,12 @@ const rulesOf = { after: [3, 4, 8], loop: [6, 7] };
 /** The fields of one step: first what it does, then in closed lines everything else that is set. */
 export function StepFields({
   broken,
+  help,
   answers,
   ...props
 }: FieldsProps & {
+  /** What is wrong here, and who mends it. It stands right over the text that it is mostly about. */
+  readonly help: ReactNode;
   /** The numbers of the rules that must be mended at this step. */
   readonly broken: readonly number[];
   /** The person's answers that this step needs. */
@@ -108,6 +111,7 @@ export function StepFields({
     return (
       <>
         <WhoFields step={step} store={store} />
+        {help}
         <BriefField step={step} store={store} />
         {answers}
         <div className="border-b">
@@ -121,6 +125,7 @@ export function StepFields({
   }
   return (
     <>
+      {help}
       {step.kind === "check" ? (
         <CommandField {...{ step, drawing, store }} />
       ) : (
