@@ -1,3 +1,4 @@
+import { keysHidden } from "@combraton/drawing";
 import type { RunResult, ToldFileView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
@@ -59,6 +60,23 @@ describe("what is not checked", () => {
     expect(openPoints(noted("One"), result({ open }))).toEqual([
       { words: "“One”", source: "Claude Code wrote this in “Review the change”." },
     ]);
+  });
+
+  it("shows a line with a key once, whether the server hid it already or not", () => {
+    const key = ["sk", "ant", "Zq7Vn2KdLw9XbTr4Yc8M"].join("-");
+    const note = `I did not try ${key}`;
+    const line = `Not checked in “Review the change”: ${note}.`;
+    // A receipt that an older version saved has it as it was, and so has a run of then.
+    for (const [own, open] of [
+      [note, line],
+      [keysHidden(note), line],
+      [note, keysHidden(line)],
+    ] as const) {
+      const points = openPoints(noted(own), result({ open: [open] }));
+      expect(points).toHaveLength(1);
+      expect(points[0]?.words).toBe(`“${keysHidden(note)}”`);
+    }
+    expect(keysHidden(note)).not.toContain(key);
   });
 
   it("keeps the lines of two steps with one name apart, also when they say the same", () => {

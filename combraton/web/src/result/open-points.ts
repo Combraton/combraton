@@ -1,5 +1,5 @@
 // What nobody checked in a run, line by line, with who says so. A line without a source is not made.
-import { agentNames, asSentence, oneLine } from "@combraton/drawing";
+import { agentNames, asSentence, keysHidden, oneLine } from "@combraton/drawing";
 import type { RunResult, RunView } from "@combraton/drawing/views";
 
 import { many } from "../files/file-words.ts";
@@ -24,9 +24,9 @@ const written = ({ workflow, steps }: OfRun) =>
     if (!("agent" in step)) return [];
     const notes = steps.find(({ stepId }) => stepId === step.id)?.notChecked ?? [];
     return notes.map((note) => ({
-      line: asSentence(`${byAgent}${step.name}”: ${oneLine(note)}`),
+      line: keysHidden(asSentence(`${byAgent}${step.name}”: ${oneLine(note)}`)),
       // The step can have another name by now than the one that the server wrote down.
-      ending: asSentence(`”: ${oneLine(note)}`),
+      ending: keysHidden(asSentence(`”: ${oneLine(note)}`)),
       point: {
         words: `“${shown(note)}”`,
         source: `${agentNames[step.agent]} wrote this in “${shown(step.name)}”.`,
@@ -47,7 +47,9 @@ function seenByApp(
       if (at !== -1) left.splice(at, 1);
       return at === -1;
     };
+  // A run and a receipt can come from two versions, and only one of them with the keys hidden.
   return open
+    .map(keysHidden)
     .filter(isNew((note, line) => note.line === line))
     .filter(isNew(({ ending }, line) => line.startsWith(byAgent) && line.endsWith(ending)))
     .map((line) => {

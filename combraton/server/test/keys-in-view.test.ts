@@ -1,0 +1,138 @@
+// No text of a run that a person reads holds a key, whoever wrote it. What agents get stays whole.
+import type { RunView } from "@combraton/drawing/views";
+import type { RunEvent } from "@combraton/runner";
+import { describe, expect, it } from "@effect/vitest";
+
+import type { ByAgent } from "../src/records.ts";
+import { inList } from "../src/run-list.ts";
+import { progressOf, runView } from "../src/view.ts";
+import { shownRun, workRow, workView } from "../src/work-view.ts";
+import {
+  checked,
+  ended,
+  numbered,
+  permission,
+  runRecord,
+  sentBack,
+  started,
+  workRecord,
+} from "./examples.ts";
+
+// Put together here, so that no file of ours holds anything that looks like a real key.
+const key = ["sk", "ant", "Zq7Vn2Kdabcdefghijklmnopqrstuvwx"].join("-");
+const secret = `it broke with ${key} in it`;
+
+const says = { result: secret, said: secret, notChecked: [secret] };
+const asks: RunEvent = {
+  type: "agentAsked",
+  requestId: "question-1",
+  stepId: "build",
+  chatId: "chat-build",
+  title: secret,
+  answers: [{ say: secret, about: secret }],
+};
+const paused = (stepId: string, why: "agentFailed" | "loopLimit" | "checkFailed"): RunEvent => ({
+  type: "paused",
+  stepId,
+  why,
+  text: secret,
+});
+const failed = ended("build", { outcome: "failed", why: "agentFailed", reason: secret });
+const wantsMore = { ...says, verdict: "sendBack", mustChange: secret } as const;
+
+/** Runs whose events carry the key wherever an agent, a program or a provider can write. */
+const runs: Readonly<Record<string, readonly RunEvent[]>> = {
+  "an agent that ended with an error": [started("build"), failed, paused("build", "agentFailed")],
+  "a question of an agent, and its answer": [
+    started("build"),
+    asks,
+    { type: "agentAnswered", requestId: "question-1", answer: secret },
+    { type: "changesUndone", stepId: "build", files: [`${key}.ts`] },
+    ended("build", says),
+  ],
+  "a loop that used its rounds": [
+    started("build"),
+    ended("build", says),
+    started("review"),
+    ended("review", wantsMore),
+    sentBack("review", 1),
+    paused("review", "loopLimit"),
+  ],
+  "a check that failed": [
+    started("build"),
+    ended("build", says),
+    started("review"),
+    ended("review", { ...says, verdict: "approved" }),
+    started("tests"),
+    checked(1, secret),
+    paused("tests", "checkFailed"),
+  ],
+  "a run to its end": [
+    started("build"),
+    ended("build", says),
+    started("review"),
+    ended("review", { ...says, verdict: "approved" }),
+    { type: "finished" },
+  ],
+};
+
+/** The run after each of its events, one after the other. */
+const viewsOf = (events: readonly RunEvent[]): readonly RunView[] =>
+  events.map((_event, index) => runView(runRecord(), numbered(events.slice(0, index + 1))));
+
+describe("a run whose events carry a key", () => {
+  it.each(Object.keys(runs))("shows it nowhere after %s, in no text of its view", (name) => {
+    const views = viewsOf(runs[name]!);
+    expect(JSON.stringify(views)).toContain("it broke with");
+    for (const view of views) expect(JSON.stringify(view)).not.toContain(key);
+  });
+
+  it.each(Object.keys(runs))("shows it in no row and no list after %s", (name) => {
+    const events = numbered(runs[name]!);
+    const run = runRecord({ view: runView(runRecord(), events) });
+    const view = workView(workRecord, [run]);
+    const rows = [view, workRow(workRecord, view), inList([run])];
+    expect(JSON.stringify(rows)).not.toContain(key);
+  });
+
+  it("does not show it in a view that was saved before the app hid it", () => {
+    const { view } = runRecord({ view: runView(runRecord(), numbered(runs["a run to its end"]!)) });
+    const [build, ...others] = view!.steps;
+    const old = { ...view!, now: secret, steps: [{ ...build!, line: secret }, ...others] };
+    const shown = shownRun(runRecord({ view: old }), "");
+    expect(shown.now).toContain("it broke with");
+    expect(JSON.stringify(shown)).not.toContain(key);
+  });
+
+  it("leaves the command of a permission whole, because the person says yes to it", () => {
+    const asked = { ...permission, detail: `curl -H ${key}` };
+    const [request] = runView(runRecord(), numbered([started("build"), asked])).requests;
+    expect(request).toMatchObject({ kind: "permission", detail: `curl -H ${key}` });
+  });
+
+  it("still gives it to the agents after it", () => {
+    const { progress } = progressOf(runRecord(), numbered(runs["a run to its end"]!));
+    expect(progress.steps.get("build")?.line).toBe(secret);
+    expect(progress.lastWords.get("build")).toBe(secret);
+  });
+});
+
+describe("a drawing that no agent could make", () => {
+  it("does not show the key in the words of its provider", () => {
+    const byAgent: ByAgent = {
+      drawingId: "drawing-1",
+      agent: "codex",
+      model: null,
+      words: "",
+      chatId: null,
+      startedAt: workRecord.createdAt,
+      copies: [],
+      trouble: { message: secret, nextAction: "Try again." },
+    };
+    const work = { ...workRecord, workflow: null, drawingState: "couldNotDraw", byAgent } as const;
+    const view = workView(work, []);
+    const rows = JSON.stringify([view, workRow(work, view)]);
+    expect(rows).toContain("it broke with");
+    expect(rows).not.toContain(key);
+  });
+});

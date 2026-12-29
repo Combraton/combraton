@@ -3,6 +3,7 @@ import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/dr
 import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
+import { viewWithoutKeys } from "./keys-in-view.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
 import { planOf } from "./plan-changes.ts";
 import { newProgress, noteAsking, type Progress } from "./progress.ts";
@@ -221,7 +222,7 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
   }
   const isPreparing = progress.state === "running" && run.folder === null && !progress.pause;
   const workflow: Workflow = progress.workflow;
-  return {
+  return viewWithoutKeys({
     runId: run.runId,
     workId: run.workId,
     path: run.path,
@@ -242,5 +243,5 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     mergedAt: run.mergedAt,
     ...planOf(run, events),
     ...(run.plan.begunFrom && { begunFrom: run.plan.begunFrom }),
-  };
+  });
 }
