@@ -7,6 +7,16 @@ The glue between the server and our own packages. Each file says at its top what
 `emptyProject.ts` lets an agent delete only an empty project: no chats, workflows, notes or drawing rules, and no
 answer to "Before a run". The person can delete any.
 
+## An agent ends with the server
+
+`agentWatcher.ts` starts a small shell beside each agent. It stops the agent when the server is killed or crashes, because the
+step begins anew in the same folder after the next start. Claude Code, Codex and Gemini use the same script. When a Codex or
+Gemini agent ends in any other way, the server writes one line and the watcher goes at once. For Claude Code the server stops
+the rest of the group itself.
+
+On macOS nothing else stops the agent then. On Linux the helper that starts the programs of the server (`ProcessLauncher.ts`)
+stops them for good at once. There the watcher is the second guard, for when the helper did not start or was killed too.
+
 ## The two memory tools
 
 `memoryTools.ts` gives every agent in a chat `memory_ask` and `memory_note`. The project comes from the chat that calls and
