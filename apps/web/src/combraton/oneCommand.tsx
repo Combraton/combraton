@@ -1,7 +1,7 @@
 // A draft whose one command a test can change, and what it takes to read it and to press Run. The time
 // goes by only as the test says, so a busy computer changes nothing.
 import type { ReactNode } from "react";
-import { vi } from "vite-plus/test";
+import { expect, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { ends, isClear } from "./clearSight";
@@ -13,7 +13,7 @@ export const long = `npm test && echo ${"and so on ".repeat(20)}the end`;
 /** Run in the bar. */
 export const run = page.getByRole("button", { name: "Run", exact: true });
 /** What the page says after a press that came too early. */
-export const asked = page.getByText("Read this command first. Then press Run again.").last();
+const asked = page.getByText("Read this command first. Then press Run again.").last();
 
 /** The command as it stands opened in the Plan. */
 export const inPlan = () => document.querySelector<HTMLElement>("aside [data-command] code");
@@ -28,9 +28,29 @@ export const goesBy = (time: number) => void vi.advanceTimersByTime(time);
 /** Long enough to read: the page looks a tenth of a second after a change, and then counts. */
 export const aSecond = () => goesBy(1200);
 
-/** The two ways to press Run. */
+const inBar = () => document.querySelector("#why-not-run")?.textContent ?? "";
+
+/**
+ * The last press started nothing, and the bar says why. When it is not so, the failure tells what
+ * happened: whether a run began, and what the bar says instead.
+ */
+export async function startedNothing(began: readonly object[]) {
+  const now = () => ({ began: began.length, says: inBar() });
+  const says = expect.stringContaining("Read this command first. Then press Run again.");
+  await expect.poll(now, { timeout: 5000 }).toEqual({ began: 0, says });
+  await expect.element(asked).toBeVisible();
+}
+
+// While a click waits for the browser, the test tool lets the time of the page go by. On a slow
+// computer that is long enough to read a command.
+async function whileTimeStands(act: () => Promise<void>) {
+  using _stands = vi.spyOn(vi, "advanceTimersByTime").mockReturnValue(vi);
+  await act();
+}
+
+/** The two ways to press Run. No time goes by meanwhile. */
 export const press = {
-  button: () => run.click(),
+  button: () => whileTimeStands(() => run.click()),
   key: () => userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}"),
 };
 

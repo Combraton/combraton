@@ -8,7 +8,6 @@ import { ends, isClear } from "./clearSight";
 import { rememberPanel } from "./liveExample";
 import {
   aSecond,
-  asked,
   draftWith,
   goesBy,
   inPlan,
@@ -16,6 +15,7 @@ import {
   long,
   press,
   run,
+  startedNothing,
 } from "./oneCommand";
 
 const plan = page.getByRole("complementary", { name: "The whole workflow" });
@@ -39,8 +39,7 @@ describe("two presses on Run, one right after the other", () => {
     await expect.poll(isInSight).toBe(true);
     goesBy(gap);
     await press[by]();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     // Once there was time to read it, one more press is enough.
     aSecond();
     expect(began).toHaveLength(0);
@@ -62,8 +61,7 @@ describe("a command", () => {
     await expect.poll(() => inPlan()?.textContent).toBe(other);
     goesBy(30);
     await press.button();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     aSecond();
     await press.button();
     await expect.poll(() => began.length).toBe(1);
@@ -82,8 +80,7 @@ describe("a command", () => {
     expect(toRead.elements()).toHaveLength(0);
     await press.button();
     await expect.element(plan).toBeVisible();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     aSecond();
     await press.button();
     await expect.poll(() => began.length).toBe(1);
@@ -118,8 +115,7 @@ describe("a command", () => {
     }
     goesBy(300);
     await press.button();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     aSecond();
     await press.button();
     await expect.poll(() => began.length).toBe(1);
