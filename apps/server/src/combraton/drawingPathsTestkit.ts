@@ -36,7 +36,7 @@ import {
   layer,
   Projects,
   ReadyAgents,
-  RunBranches,
+  type RunBranches,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cause from "effect/Cause";
@@ -49,6 +49,7 @@ import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { layerOnlyLooks } from "./branchLookTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
@@ -208,7 +209,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
     }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
-    Layer.mock(RunBranches, {}),
+    layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
   return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };

@@ -10,7 +10,7 @@ import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
 /** The run whose results `run` took over, if there is one. */
-export const sourceOf = (run: RunRecord, runs: readonly RunRecord[]): RunRecord | undefined => {
+const sourceOf = (run: RunRecord, runs: readonly RunRecord[]): RunRecord | undefined => {
   const sourceId = sourceIdOf(run);
   return sourceId === null ? undefined : runs.find(({ runId }) => runId === sourceId);
 };

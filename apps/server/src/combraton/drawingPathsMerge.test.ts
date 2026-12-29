@@ -112,6 +112,7 @@ describe("a merge", () => {
               "The new path is in your folder already, so this one cannot go there too.",
               "The new path is in your folder already, so this one cannot go there too.",
             ]);
+            expect(list.nextAction).toContain("press “Keep as a branch” on its receipt");
             const third = yield* Effect.flip(server.branchFrom(branch(ids.first)));
             expect(third.message).toContain("so another one could never go there");
           }),

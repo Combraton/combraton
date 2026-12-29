@@ -59,7 +59,7 @@ export const firstRun = Effect.fnUntraced(function* (
 });
 
 /** The number of the drawing on the screen now. */
-export const versionOf = (server: Handlers, workId: string) =>
+const versionOf = (server: Handlers, workId: string) =>
   Effect.map(
     watchUntil(server, workId, () => true),
     ({ version }) => version,
