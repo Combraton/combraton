@@ -107,7 +107,8 @@ it.live("goes on in the same chat, with another model when the person chose one"
       const chats = yield* WorkflowChats;
       yield* chats.begin(chat(folder));
       yield* after(1);
-      yield* chats.write({ chatId, text: "And now?", by: { agent: "codex", model: "another" } });
+      const by = { agent: "codex", model: "another", effort: "high" } as const;
+      yield* chats.write({ chatId, text: "And now?", by });
       yield* after(2);
       yield* chats.write({ chatId, text: "And now?", by: null });
       const { runs, messages } = yield* after(3);
@@ -117,6 +118,11 @@ it.live("goes on in the same chat, with another model when the person chose one"
       expect(models.slice(1).map(({ modelSelection }) => modelSelection.model)).toEqual([
         "another",
         "another",
+      ]);
+      const effort = [{ id: "reasoningEffort", value: "high" }];
+      expect(models.slice(1).map(({ modelSelection }) => modelSelection.options)).toEqual([
+        effort,
+        effort,
       ]);
       // The person asked, and nobody else.
       const asked = messages.filter(({ role }) => role === "user");

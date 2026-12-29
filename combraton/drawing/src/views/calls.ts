@@ -48,6 +48,10 @@ export class CallError extends Schema.TaggedError<CallError>()("CallError", {
 const nothing = Schema.Struct({});
 const text = Schema.String;
 const textOrNull = Schema.NullOr(Schema.String);
+/** Who does something from now on. Without `effort` the model takes its usual one. */
+const by = Schema.NullOr(
+  Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
+);
 
 /** The list. On the wire, each name has "combraton." in front. */
 export const calls = {
@@ -99,14 +103,7 @@ export const calls = {
    * ones. Its agent can read the work and propose a change of it. `by` is who answers from now on.
    * `null` is the agent of this chat, and at first the one that drew.
    */
-  askWorkflow: operate(
-    {
-      workId: text,
-      words: text,
-      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
-    },
-    Schema.Struct({ chatId: text }),
-  ),
+  askWorkflow: operate({ workId: text, words: text, by }, Schema.Struct({ chatId: text })),
   ...proposalCalls,
 
   /**
@@ -165,7 +162,6 @@ export const calls = {
   ),
   /**
    * `by` is who does the step of a "redo" this time, `null` the same agent, model and effort as before.
-   * Without `effort` the model takes its usual one.
    * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
    */
   branchFrom: operate(
@@ -174,9 +170,7 @@ export const calls = {
       stepId: text,
       kind: BranchKind,
       note: text,
-      by: Schema.NullOr(
-        Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
-      ),
+      by,
       changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),

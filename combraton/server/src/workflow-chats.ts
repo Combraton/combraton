@@ -3,10 +3,11 @@ import type { RunnerError } from "@combraton/runner";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 
-/** Who answers in a chat. Without a model it is the person's usual one. */
+/** Who answers in a chat. Without a model or an effort it is the usual one. */
 export interface WhoAnswers {
   readonly agent: AgentId;
   readonly model: string | null;
+  readonly effort?: string | undefined;
 }
 
 /** A chat about a whole workflow, before its first words. */

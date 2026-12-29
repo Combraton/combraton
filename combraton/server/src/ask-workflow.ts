@@ -1,6 +1,6 @@
 // The person asks about a whole workflow. What they write here is told to no step: it is no answer,
 // no permission and nothing to remember.
-import { type AgentId, agentNames } from "@combraton/drawing";
+import { type AgentId, agentNames, effortName } from "@combraton/drawing";
 import { CallError, type CallInput } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -23,9 +23,9 @@ const cannotAnswer = (message: string, nextAction: string) =>
 // The servers and hooks that the person gave Gemini start with it, and nothing here can stop them.
 const answers = (agent: AgentId): boolean => agent !== "gemini";
 
-/** The agent that the person chose, when it can work now. */
-const chosen = Effect.fnUntraced(function* (by: WhoAnswers) {
-  const { list, offers } = yield* ReadyAgents;
+/** The agent that the person chose, when it can work now with this model and this effort. */
+const chosen = Effect.fnUntraced(function* (projectId: string, by: WhoAnswers) {
+  const { list, offers, worksWith } = yield* ReadyAgents;
   if (!answers(by.agent)) {
     const message = `${agentNames[by.agent]} cannot answer here yet. Nobody has checked that it only reads.`;
     return yield* cannotAnswer(message, "Choose Claude Code, Codex or MiniMax.");
@@ -37,6 +37,15 @@ const chosen = Effect.fnUntraced(function* (by: WhoAnswers) {
   if (by.model !== null && !(yield* offers(by.agent, by.model))) {
     const message = `${yield* nameOfModel(by.model)} is not offered any more.`;
     return yield* cannotAnswer(message, "Choose another model.");
+  }
+  if (by.effort !== undefined) {
+    const { agent, effort } = by;
+    const gets = yield* worksWith({ projectId, agent, model: by.model ?? undefined, effort });
+    // Left out by the app without a word, and the person would think that they got it.
+    if (gets !== null && gets.effort !== effort) {
+      const message = `This model does not offer the effort “${effortName(effort)}”.`;
+      return yield* cannotAnswer(message, "Choose another effort.");
+    }
   }
   return by;
 });
@@ -97,7 +106,7 @@ export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<
     if (work.archived) {
       return yield* notNow("This work is in the archive.", "Unarchive it first.");
     }
-    const by = input.by === null ? null : yield* chosen(input.by);
+    const by = input.by === null ? null : yield* chosen(work.projectId, input.by);
     const chatId = work.workflowChat?.chatId;
     const name =
       chatId === undefined

@@ -41,10 +41,12 @@ import { isWorkflowChat, workflowChatId } from "./workflowChatIds.ts";
 const byThePerson = { createdBy: "user", creationSource: "web" } as const;
 const LONGEST_OUTPUT = 500;
 
+const selectionFor = (projectId: ProjectId, { agent, model, effort }: WhoAnswers) =>
+  modelFor({ agent, model: model ?? undefined, effort, projectId });
+
 const begin = Effect.fn("workflowChats.begin")(function* (chat: NewWorkflowChat) {
   const projectId = ProjectId.make(chat.projectId);
-  const { agent, model } = chat;
-  const modelSelection = yield* modelFor({ agent, model: model ?? undefined, projectId });
+  const modelSelection = yield* selectionFor(projectId, chat);
   yield* (yield* ThreadLaunch.ThreadLaunchService)
     .launch({
       ...byThePerson,
@@ -73,10 +75,7 @@ const write = Effect.fn("workflowChats.write")(function* (message: {
 }) {
   const { projectId } = yield* chatOf(message.chatId);
   const { by } = message;
-  const modelSelection =
-    by === null
-      ? undefined
-      : yield* modelFor({ agent: by.agent, model: by.model ?? undefined, projectId });
+  const modelSelection = by === null ? undefined : yield* selectionFor(projectId, by);
   const name = `workflow-question:${yield* (yield* SecureRandom.SecureRandom).uuidV4()}`;
   yield* (yield* ThreadManagement.ThreadManagementService)
     .sendToThread({
