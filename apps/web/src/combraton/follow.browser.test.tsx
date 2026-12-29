@@ -33,6 +33,13 @@ describe("a failed step", () => {
     await expect.element(screen.getByText("58 lines", { exact: true })).toBeVisible();
     await expect.element(printed).toHaveFocus();
     await expect.element(printed.getByText("> vitest run notify")).toBeInTheDocument();
+    // The line is further down now, and there is a way back to it as long as it is out of sight.
+    const back = screen.getByRole("button", { name: "Go to the failing line" });
+    await back.click();
+    await expect.element(failing).toHaveFocus();
+    await expect.element(back).not.toBeInTheDocument();
+    printed.element().scrollTop = 0;
+    await expect.element(back).toBeVisible();
   });
 
   it("leads to a failing line that is further up than the last lines", async () => {

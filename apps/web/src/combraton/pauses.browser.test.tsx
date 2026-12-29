@@ -134,11 +134,33 @@ describe("the way to the question", () => {
   it("can be folded in a small window, to read what the check printed", async () => {
     await using screen = await liveExample("failed").show({ stepId: "tests" }, 900, 640);
     const goOn = screen.getByRole("button", { name: "Go on without this proof" });
+    // What the check printed comes first, and the question is one line under it.
+    await expect.element(screen.getByText(/× does not send twice/)).toBeVisible();
+    await expect.element(question).toBeVisible();
+    await expect.element(goOn).not.toBeInTheDocument();
+    await question.getByRole("button", { name: "Decide" }).click();
     await expect.element(goOn).toBeInTheDocument();
+    expect(question.element().clientHeight).toBeLessThanOrEqual(innerHeight / 2);
     await question.getByRole("button", { name: "Hide" }).click();
     await expect.element(goOn).not.toBeInTheDocument();
-    await question.getByRole("button", { name: "Show" }).click();
-    await expect.element(goOn).toBeInTheDocument();
+  });
+
+  it("leaves half of the window to the step, with the first way on in sight", async () => {
+    const live = liveExample("loop-disagrees");
+    const long = "The goal says 6 hours, and the person said it twice. ".repeat(40);
+    live.change((run) => ({
+      ...run,
+      pause: run.pause && {
+        ...run.pause,
+        sides: (run.pause.sides ?? []).map((side) => ({ ...side, text: long })),
+      },
+    }));
+    await using screen = await live.show({ stepId: "review" });
+    await expect.element(question).toBeVisible();
+    const box = question.element().getBoundingClientRect();
+    expect(box.height).toBeLessThanOrEqual(451);
+    const send = screen.getByRole("button", { name: "Send it back with this note" }).element();
+    expect(send.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
   });
 });
 

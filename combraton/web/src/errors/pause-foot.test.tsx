@@ -39,7 +39,7 @@ const buttons = (page: string) =>
       const words = (inside ?? "").replace(/<[^>]*>/g, "");
       return look?.includes("bg-primary ") ? `*${words}` : words;
     })
-    .filter((words) => words !== "Hide");
+    .filter((words) => words !== "Hide" && words !== "Decide");
 
 // Beside each of these its row says what it does: go on without the proof, and end the run.
 const rows = ["Go on", "End"];

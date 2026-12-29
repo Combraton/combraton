@@ -19,9 +19,9 @@ it("shows both sides above the buttons when a review and an agent do not agree",
     </HostContext>,
   ).replaceAll("&quot;", '"');
   const places = [
-    "“Review” asks for this",
+    "“Review the change” asks for this",
     "Keep failed messages for 30 days.",
-    "“Build” said last",
+    "“Build the retry queue” said last",
     "I did not change it. You chose 6 hours.",
     "Send it back with this note",
     "What the review wants goes with it.",

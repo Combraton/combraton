@@ -59,7 +59,10 @@ export function DecideButton({
   const decide = () => {
     // Where the question is open already, the press brings the keyboard to it.
     const question = document.getElementById(questionId(run));
-    if (question?.checkVisibility()) return question.focus();
+    if (question?.checkVisibility()) {
+      question.querySelector<HTMLElement>("[aria-expanded=false]")?.click();
+      return question.focus();
+    }
     const place = pausePlace(run);
     onPlace(isBoth ? { ...place, paths: "both" } : place);
   };

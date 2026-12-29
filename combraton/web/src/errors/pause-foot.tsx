@@ -33,20 +33,28 @@ function Next({
 function Told({ pause, isOfStep }: { readonly pause: Pause; readonly isOfStep: boolean }) {
   return (
     <>
-      {pause.sides?.map(({ title, text }) => (
-        <section key={title}>
-          <h4 className="font-semibold wrap-anywhere">{showSentence(keysHidden(title))}</h4>
-          <p className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere">
-            {keysHidden(text)}
-          </p>
-        </section>
-      ))}
+      {pause.sides ? (
+        // Two long texts scroll here, so that the first way on stays in sight below them.
+        <div
+          role="region"
+          aria-label="Both sides"
+          tabIndex={0}
+          className="flex max-h-28 shrink-0 flex-col gap-1.5 overflow-auto rounded-lg border bg-background px-2.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {pause.sides.map(({ title, text }) => (
+            <section key={title}>
+              <h4 className="font-semibold wrap-anywhere">{showSentence(keysHidden(title))}</h4>
+              <p className="whitespace-pre-wrap wrap-anywhere">{keysHidden(text)}</p>
+            </section>
+          ))}
+        </div>
+      ) : null}
       {pause.output === null || isOfStep ? null : (
         <section>
           <h4 className="font-semibold">What the command printed</h4>
           <pre
             tabIndex={0}
-            className="mt-1 max-h-48 overflow-auto rounded-lg border bg-background p-2 font-mono text-xs whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-1 max-h-36overflow-auto rounded-lg border bg-background p-2 font-mono text-xs whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {keysHidden(pause.output)}
           </pre>
@@ -78,16 +86,17 @@ function Ways({ run, pause, projectId }: PauseFootProps) {
   );
 }
 
-// In a small window the question can be folded, to read what it is about.
+// In a small window the question can be folded, to read what it is about. Under the lines of a check
+// it is folded at first: they come before the decision.
 const onlyInSmall = "[@media(min-height:860px)_and_(min-width:640px)]:hidden";
 const foldedInSmall = "hidden [@media(min-height:860px)_and_(min-width:640px)]:flex";
 
 /** Why a run stands still, what to do next, and the ways on. A run that goes on has none. */
 export function PauseFoot({ run, pause, projectId }: PauseFootProps) {
   const { ChatProblems } = useHost();
-  const [isFolded, setFolded] = useState(false);
-  const id = useId();
   const step = pausedStep(run);
+  const [isFolded, setFolded] = useState(step?.kind === "check");
+  const id = useId();
   // Only a usage limit says something in its chat that is needed here: when it ends.
   const limited = pause.why === "limitReached";
   const chatId = run.steps.find((one) => one.stepId === step?.id)?.chatId ?? null;
@@ -97,7 +106,7 @@ export function PauseFoot({ run, pause, projectId }: PauseFootProps) {
       ref={keepKeyboard}
       tabIndex={-1}
       aria-labelledby={id}
-      className={`flex max-h-[45dvh] shrink-0 [@media(min-height:860px)_and_(min-width:640px)]:max-h-[60dvh] flex-col gap-2 overflow-auto border-t bg-card px-4 pt-3 pb-3.5 text-[0.8125rem] outline-none ${breakButtons}`}
+      className={`flex max-h-[50dvh] shrink-0 flex-col gap-2 overflow-auto border-t bg-card px-4 pt-3 pb-3.5 text-[0.8125rem] outline-none ${breakButtons}`}
     >
       <div className="flex items-center gap-2">
         <h3 id={id} className="min-w-0 flex-1 text-[0.9375rem] font-bold">
@@ -106,13 +115,13 @@ export function PauseFoot({ run, pause, projectId }: PauseFootProps) {
             : "The run waits. What should happen now?"}
         </h3>
         <Button
-          look="quiet"
+          look={isFolded ? "attention" : "quiet"}
           size="small"
           aria-expanded={!isFolded}
           className={onlyInSmall}
           onClick={() => setFolded(!isFolded)}
         >
-          {isFolded ? "Show" : "Hide"}
+          {isFolded ? "Decide" : "Hide"}
         </Button>
       </div>
       <div className={`flex-col gap-2 ${isFolded ? foldedInSmall : "flex"}`}>
