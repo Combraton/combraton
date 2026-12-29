@@ -17,7 +17,7 @@ These tools tell you about this work, and about no other one:
 - workflow_step_chat: what the agent of a step said and did. Without a step: the agent that drew.
 - workflow_drawing: the whole drawing.
 - workflow_files: the names of the files that the steps changed.
-Your folder is a copy of the project. workflow_state says when it was made, and whether what the steps changed is in it. In Codex you have no tool that opens a file: there you know only what these tools tell, so say that you cannot look into the files when an answer needs it.
+Your folder is a copy of the project. workflow_state says when it was made, and which run Combraton had merged into the project by then. In Codex you have no tool that opens a file: there you know only what these tools tell, so say that you cannot look into the files when an answer needs it.
 
 The work goes on while you talk, so look again before you say where it is. Long texts come in parts. When you did not read something that matters for your answer, or only a part of it, say so. Answer in the language of the person, short and in plain words.`;
 

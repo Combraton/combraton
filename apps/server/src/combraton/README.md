@@ -34,7 +34,8 @@ alone (`workflowChatIds.ts`), and each of these places asks for itself:
 - Codex gets no commands, because a saved rule of the person lets one run outside the sandbox. So it cannot open files and knows only
   what our tools tell. It has no other agents, plugins, hooks, web or servers of the person. A server that cannot be switched off
   ends in a refusal (`codexServersGoOff`).
-- `McpToolAccess.writesThreads` lets no agent of another chat write into it, stop it or change it.
+- `workflowChatWriters.ts`: no agent of another chat writes into it, stops it or changes it, and none changes, starts or deletes a
+  timer that the person made for it. `McpToolAccess.writesThreads` and the tools for timers ask there.
 - `ProviderSessionManager` gives it no server of the person's, no browser and no device.
 - `workflowChats.ts` begins the chat, writes in it and reads it. It refuses a request that comes all the same.
 
