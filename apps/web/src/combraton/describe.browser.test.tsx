@@ -56,9 +56,7 @@ it("takes the usual one, and says so, when the chosen model is not offered any m
   await screen.rerender(pageWith(host.agents.map((one) => ({ ...one, models: [] }))));
   await expect
     .element(
-      screen.getByText(
-        "Claude Opus 5.6 is not offered any more, so the usual one writes the template.",
-      ),
+      screen.getByText("Opus 5.6 is not offered any more, so the usual one writes the template."),
     )
     .toBeVisible();
   await screen.getByRole("button", { name: "Write the template" }).click();
