@@ -83,6 +83,9 @@ this in your browser. In a small window the panel lies over the drawing, and **S
   for me**: an agent writes only what is missing, and changes nothing else. You can go on with other steps, or
   press **Stop**. Then press **Keep it** or **Go back**. What you type there meanwhile stays: you say which of the two
   you want. **Fix it** mends what the app can mend by itself, at once and without an agent.
+- What needs more than one step to mend has **Propose a mending**, in the step and in the **Plan**. Claude Code or Codex
+  then writes a change in the chat of the workflow. You read in the **Plan** what it would do, with every command in it.
+  Only **Apply** changes the drawing, and **Undo** takes it back. **Discard** leaves everything as it is.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
   A drawing that you made from a chat has no such button: write in the chat, and its goal changes.

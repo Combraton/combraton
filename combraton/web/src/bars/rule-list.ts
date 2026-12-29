@@ -98,6 +98,14 @@ export function rulesWords(problems: readonly Problem[]): string {
   return looks === 0 ? `${all} rules passed` : `${all} rules checked, ${looks} worth a look`;
 }
 
+/** What is not broken of them: "16 rules passed". */
+export function passedWords(problems: readonly Problem[]): string {
+  const { must, look } = resultsOf(problems);
+  const passed = [...must, ...look].filter((one) => one.problems.length === 0).length;
+  const looks = problems.filter(({ level }) => level === "look").length;
+  return `${passed} rules passed${looks === 0 ? "" : `, ${looks} worth a look`}`;
+}
+
 /** The problems by what the person has to do with them. */
 interface SortedProblems {
   /** An answer of the person is still missing. That is no mistake in the drawing. */

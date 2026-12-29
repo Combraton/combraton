@@ -7,6 +7,8 @@ import { use } from "react";
 import { sortProblems } from "../bars/rule-list.ts";
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
+import { needsProposal } from "../mending/needs-proposal.ts";
+import { ProposeMending } from "../mending/propose-mending.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { NoteBox } from "../parts/note-box.tsx";
@@ -132,7 +134,15 @@ function MissingWords({
 }
 
 // Everything else that is wrong here. Much of it the app can mend at once.
-function OtherProblem({ problem, ...props }: HelpProps & { readonly problem: Problem }) {
+function OtherProblem({
+  problem,
+  isBroken,
+  ...props
+}: HelpProps & {
+  readonly problem: Problem;
+  /** Not only a missing answer, which no agent can give. */
+  readonly isBroken: boolean;
+}) {
   const { drawing, store, work } = props;
   const fix = <FixButton drawing={drawing} problem={problem} store={store} />;
   if (problem.level === "look") {
@@ -146,6 +156,9 @@ function OtherProblem({ problem, ...props }: HelpProps & { readonly problem: Pro
   return (
     <NoteBox look="needsYou" sign={<TriangleAlertIcon />} title={problem.text} actions={fix}>
       {work === null ? null : <p>You can run when that is mended.</p>}
+      {work !== null && isBroken && needsProposal(problem, drawing.workflow) ? (
+        <ProposeMending work={work} problem={problem} isInPlan={false} />
+      ) : null}
     </NoteBox>
   );
 }
@@ -169,7 +182,12 @@ export function StepHelp(props: HelpProps) {
         <MissingWords key={work?.drawnBy?.startedAt} {...{ work, step, missing }} />
       ) : null}
       {others.map((problem) => (
-        <OtherProblem key={problemKey(problem)} {...props} problem={problem} />
+        <OtherProblem
+          key={problemKey(problem)}
+          {...props}
+          problem={problem}
+          isBroken={broken.includes(problem)}
+        />
       ))}
     </div>
   );

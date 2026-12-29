@@ -57,7 +57,7 @@ describe("the Plan of a drawing that has not run", () => {
     const page = plan("edit-broken");
     expect(page).toMatch(/3 of \d+ rules are broken/);
     expect(count(page, ">Fix it<")).toBe(2);
-    expect(count(page, ">Open the step<")).toBe(3);
+    expect(count(page, ">Go to the step<")).toBe(3);
   });
 
   it("shows what only the server can find, in the list and in the step", () => {

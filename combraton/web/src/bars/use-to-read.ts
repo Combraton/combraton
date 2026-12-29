@@ -38,9 +38,11 @@ export interface ToRead {
   readonly onOpened: (stepIds: readonly string[], isOpen: boolean) => void;
 }
 
-// Where a command can be read now, if it stands there as it will run. A moment after a change the page
-// may still show the old one, and nothing can be read while a panel lies over it.
-const readableAt = (place: HTMLElement | null, { text }: Command) =>
+/**
+ * Where a command can be read now, if it stands there as it will run. A moment after a change the page
+ * may still show the old one, and nothing can be read while a panel lies over it.
+ */
+export const readableAt = (place: HTMLElement | null, { text }: Command) =>
   place?.textContent === text && place.closest("[inert]") === null ? place : null;
 
 const inPlan = (page: Element, command: Command) =>
@@ -76,8 +78,8 @@ function useOpened() {
   return { opened, onOpened };
 }
 
-// Brings the next part of a command that was not read yet into sight, with the keyboard there.
-function goTo(
+/** Brings the next part of a command that was not read yet into sight, with the keyboard there. */
+export function goTo(
   place: HTMLElement,
   element: Element,
   showCard: ShowCard | null,
@@ -92,12 +94,12 @@ function goTo(
   (card ?? place).focus({ preventScroll: true });
 }
 
-// What of these commands is in clear sight now. In another tab nobody reads.
-function sightsOf(element: Element, commands: readonly Command[]) {
+/** What of these commands is in clear sight now, where `find` finds them. In another tab nobody reads. */
+export function sightsOf(element: Element, commands: readonly Command[], find = placeOf) {
   const found = document.hidden
     ? []
     : commands.flatMap((command) => {
-        const place = placeOf(element, command);
+        const place = find(element, command);
         return place ? [{ command, sight: sightOf(place, element) }] : [];
       });
   return {

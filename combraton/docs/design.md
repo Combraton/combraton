@@ -206,6 +206,11 @@ never changes who does the step, what it may do or its place, nor any other step
 that something is missing there, and nothing runs until the agent is done. The rest of the drawing stays open
 to the person, and what they type is never replaced.
 
+What no single step can mend has "Propose a mending", in the step and in the Plan. It asks an agent in the workflow's
+chat, and the button says which one. What comes back stands at the top of the Plan, whole: what to look at first, what
+changes, each command and each task with what stood there before. "Apply" sends back the name of exactly that, so the
+server does nothing when it is another change by now. The page that shows it is `mending/proposal-box.tsx`.
+
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to
 what waits in reach while a run goes on, and Run for a draft. Run starts nothing before every command stood in clear

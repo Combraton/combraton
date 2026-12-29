@@ -126,6 +126,15 @@ const unsaid: Workflow = {
   }),
 };
 
+// Three steps wait for each other, which no single step can mend, and one does not say what to do.
+const circle: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((step) => {
+    if (step.id === "plan") return { ...step, after: ["read", "errors", "build"] };
+    return step.id === "build" && step.kind === "agent" ? { ...step, brief: "" } : step;
+  }),
+};
+
 /** What the example agent makes of a drawing when it is asked for a change. */
 const redraw = (workflow: Workflow): Workflow =>
   addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
@@ -138,8 +147,12 @@ function draft(workId: string, workflow: Workflow, change: Partial<WorkView> = {
 /** Two of its steps lack their words, so that an agent can write them. */
 export const unsaidDraft = draft("edit-unsaid", unsaid);
 
+/** A rule of it is broken that only another drawing mends, so that an agent can propose one. */
+export const circleDraft = draft("edit-circle", circle);
+
 const drafts = {
   "edit-unsaid": unsaidDraft,
+  "edit-circle": circleDraft,
   edit: draft("edit", pickupWorkflow, {
     changedByHand: false,
     drawnBy: {
@@ -196,6 +209,7 @@ export const edit: Pick<Lane, "works" | "answers"> = {
   works: Object.values(drafts),
   answers: {
     "edit-unsaid": liveDraft(unsaidDraft, redraw),
+    "edit-circle": liveDraft(circleDraft, redraw),
     edit: liveDraft(drafts.edit, redraw),
     "edit-from-chat": liveDraft(drafts["edit-from-chat"], redraw),
     "edit-by-hand": liveDraft(drafts["edit-by-hand"], redraw),

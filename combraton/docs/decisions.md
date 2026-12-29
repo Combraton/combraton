@@ -288,3 +288,5 @@ A check of ten minutes showed nothing until it ended.
 - **The server takes only missing words from the answer.** An agent that also changes a command elsewhere, or adds a step, changes nothing with that. A command it wrote counts as unread.
 - **A step that cannot run yet is yellow and no longer red.** It is not a failure: the person has something to finish.
 - **A loop is counted in one way: how often the work goes back.** The drawing said "max 3" rounds where the panel said "at most 2 times". During a run "round 2 of 3" stays, because there it names the round.
+- **What no single step can mend is only proposed.** It touches more than the one card that the person looks at, so they see all of it before anything changes. It goes to the workflow's chat, which has the calls for it already. Gemini cannot propose yet, so the button names another agent that is ready.
+- **The commands of a proposal are read before "Apply"**, by the same rule as before Run: a second in clear sight. What came with "Apply" is one step of Undo.

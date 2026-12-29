@@ -31,7 +31,7 @@ export function NoteBox({
         <p className="text-sm font-semibold wrap-anywhere">{title}</p>
         {children}
         {actions === null ? null : (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 empty:hidden">{actions}</div>
         )}
       </div>
     </div>

@@ -134,6 +134,7 @@ export function fakeHost(go: (address: string) => void): Host {
     ),
     StepChat: FakeChat,
     RunLines: FakeRunLines,
+    ChatTurnOf: ({ children }) => children(null),
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,

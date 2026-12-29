@@ -115,7 +115,7 @@ describe("starting and changing a drawing", () => {
 
   it("gives the first problem the keyboard and mends what has one safe way", async () => {
     await using screen = await changing("edit-broken").show();
-    const first = screen.getByRole("button", { name: "Open the step Build it" }).first();
+    const first = screen.getByRole("button", { name: "Go to the step Build it" }).first();
     await expect.element(first).toHaveFocus();
     const run = screen.getByRole("button", { name: "Run", exact: true });
     await expect.element(run).toBeDisabled();

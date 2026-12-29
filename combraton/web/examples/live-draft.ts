@@ -6,6 +6,7 @@ import * as Equal from "effect/Equal";
 
 import type { Calls } from "../src/index.ts";
 import type { Answers } from "./lane.ts";
+import { mending } from "./live-mender.ts";
 import { writesStep } from "./live-writer.ts";
 
 const elsewhere = () =>
@@ -46,6 +47,19 @@ const askedFor =
     return {};
   };
 
+// The person stops the agent, or has decided on the words that it wrote.
+function stopped(work: WorkView): Partial<WorkView> {
+  if (work.drawnBy?.mends) {
+    const { mends: _decided, ...drawnBy } = work.drawnBy;
+    return { drawnBy: { ...drawnBy, isDrawing: false } };
+  }
+  const lastChange = "The drawing is as it was. You stopped Claude Code.";
+  const next = work.workflow
+    ? { state: "draft" as const, lastChange }
+    : { state: "couldNotDraw" as const };
+  return { ...next, drawnBy: done(work) };
+}
+
 /**
  * The calls of one example whose drawing changes. `redraw` is what an agent makes of it, `meanwhile`
  * what another window does just before the first change arrives.
@@ -70,7 +84,13 @@ export function liveDraft(
     work = { ...changed, problems, canRun: canRun && !isBusy, version };
     for (const listener of listeners) listener({ type: "whole", work });
   };
+  const close = (next: Partial<WorkView>) => {
+    const { proposal: _closed, ...rest } = work;
+    work = rest;
+    change(next);
+  };
   return {
+    ...mending(() => work, change, close),
     watchWork: (_input, onUpdate) => {
       listeners.add(onUpdate);
       onUpdate({ type: "whole", work });
@@ -86,16 +106,7 @@ export function liveDraft(
     },
     askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {
-      if (work.drawnBy?.mends) {
-        const { mends: _decided, ...drawnBy } = work.drawnBy;
-        change({ drawnBy: { ...drawnBy, isDrawing: false } });
-        return {};
-      }
-      const lastChange = "The drawing is as it was. You stopped Claude Code.";
-      const next = work.workflow
-        ? { state: "draft" as const, lastChange }
-        : { state: "couldNotDraw" as const };
-      change({ ...next, drawnBy: done(work) });
+      change(stopped(work));
       return {};
     },
   };
