@@ -22,3 +22,12 @@ export const wordsOfPerson = (message: string): string => {
   const at = message.indexOf(beforeWords);
   return at === -1 ? message : message.slice(at + beforeWords.length);
 };
+
+const drawingCame = `The drawing of this work is there now. This chat began before it, so read workflow_drawing before you answer.`;
+
+/** The first later words after the drawing came, in a chat that began without one. */
+export const withDrawingCame = (words: string): string => withWordsOfPerson(drawingCame, words);
+
+/** Only the person's words of a later message. What they wrote themselves is never cut. */
+export const wordsOfLater = (message: string): string =>
+  message.startsWith(withDrawingCame("")) ? wordsOfPerson(message) : message;

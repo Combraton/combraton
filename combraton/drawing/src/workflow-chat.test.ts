@@ -1,6 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { isWorkflowChat, withWordsOfPerson, wordsOfPerson } from "./workflow-chat.ts";
+import {
+  isWorkflowChat,
+  withDrawingCame,
+  withWordsOfPerson,
+  wordsOfLater,
+  wordsOfPerson,
+} from "./workflow-chat.ts";
 
 describe("the first message in the chat about a workflow", () => {
   it("gives back only what the person wrote", () => {
@@ -10,6 +16,14 @@ describe("the first message in the chat about a workflow", () => {
     );
     expect(wordsOfPerson(withWordsOfPerson(told, "Why?\n\nAnd when?"))).toBe("Why?\n\nAnd when?");
     expect(wordsOfPerson("Only my words")).toBe("Only my words");
+  });
+
+  it("cuts of a later message only what we told, and never the person's own words", () => {
+    const told = withDrawingCame("And now?");
+    expect(told).toContain("The drawing of this work is there now.");
+    expect(wordsOfLater(told)).toBe("And now?");
+    const own = "My notes:\n\n# What the person writes\n\nnothing";
+    expect(wordsOfLater(own)).toBe(own);
   });
 
   it("is known by its id alone", () => {

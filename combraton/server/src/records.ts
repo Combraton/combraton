@@ -79,6 +79,8 @@ export const WorkflowChat = Schema.Struct({
    * it goes with the work into the archive.
    */
   copied: Schema.optionalKey(Schema.Struct({ from: Schema.String, until: Schema.String })),
+  /** It began before there was a drawing, and its agent was not told yet that one came. */
+  lacksDrawing: Schema.optionalKey(Schema.Literal(true)),
 });
 export type WorkflowChat = typeof WorkflowChat.Type;
 

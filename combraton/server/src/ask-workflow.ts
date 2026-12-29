@@ -2,6 +2,7 @@
 // no permission and nothing to remember.
 import { type AgentId, agentNames, effortName } from "@combraton/drawing";
 import { CallError, type CallInput } from "@combraton/drawing/views";
+import { withDrawingCame } from "@combraton/drawing/workflow-chat";
 import * as Effect from "effect/Effect";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
@@ -11,7 +12,7 @@ import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Live } from "./live.ts";
 import { nameOfModel } from "./models.ts";
 import { ReadyAgents } from "./ready-agents.ts";
-import type { WorkRecord } from "./records.ts";
+import type { WorkflowChat, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { type WhoAnswers, WorkflowChats } from "./workflow-chats.ts";
 import { copyFor, WorkflowCopies } from "./workflow-copies.ts";
@@ -71,8 +72,16 @@ const usualFor = Effect.fnUntraced(function* ({ byAgent }: WorkRecord) {
  * Has the copy ready and saves it with its time and its chat. Both at once, also when the page goes
  * away: the next question would give a copy without a time a later one.
  */
-const readyCopy = Effect.fnUntraced(function* (work: WorkRecord, chatId: string) {
-  const workflowChat = { chatId, ...(yield* copyFor(work)) };
+const readyCopy = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  chat: Pick<WorkflowChat, "chatId" | "lacksDrawing">,
+) {
+  const { chatId, lacksDrawing } = chat;
+  const workflowChat = {
+    chatId,
+    ...(lacksDrawing && { lacksDrawing }),
+    ...(yield* copyFor(work)),
+  };
   const { changeWork } = yield* Store;
   const saved = yield* changeWork(work.workId, (now) => Effect.succeed({ ...now, workflowChat }));
   return { saved, folder: workflowChat.folder };
@@ -87,13 +96,34 @@ const begin = Effect.fnUntraced(function* (
   const chats = yield* WorkflowChats;
   const who = by ?? (yield* usualFor(work));
   const chatId = chats.idOf(yield* (yield* SecureRandom.SecureRandom).uuidV4());
-  const { saved, folder } = yield* readyCopy(work, chatId);
+  const { saved, folder } = yield* readyCopy(work, {
+    chatId,
+    ...(work.workflow === null && { lacksDrawing: true }),
+  });
   const text = firstMessage(saved, yield* (yield* Store).runsOf(workId), words);
   yield* chats
     .begin({ ...who, chatId, projectId, folder, title: `About: ${title}`, text })
     .pipe(Effect.catch(fromRunner));
   yield* (yield* Live).refresh(workId);
   return chatId;
+});
+
+/** Writes on in the chat. An agent that began before the drawing is told once that it came. */
+const writeOn = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  chat: WorkflowChat,
+  { words, by }: { words: string; by: WhoAnswers | null },
+) {
+  const { saved } = yield* readyCopy(work, chat);
+  const { lacksDrawing, ...told } = saved.workflowChat ?? chat;
+  const isNews = lacksDrawing === true && saved.workflow !== null;
+  const { write } = yield* WorkflowChats;
+  const text = isNews ? withDrawingCame(words) : words;
+  yield* write({ chatId: chat.chatId, text, by }).pipe(Effect.catch(fromRunner));
+  if (!isNews) return;
+  yield* (yield* Store).changeWork(work.workId, (now) =>
+    Effect.succeed({ ...now, workflowChat: told }),
+  );
 });
 
 /** Writes the person's words into the chat about a workflow, and makes that chat when there is none. */
@@ -107,18 +137,16 @@ export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<
       return yield* notNow("This work is in the archive.", "Unarchive it first.");
     }
     const by = input.by === null ? null : yield* chosen(work.projectId, input.by);
-    const chatId = work.workflowChat?.chatId;
+    const chat = work.workflowChat;
     const name =
-      chatId === undefined
+      chat === null
         ? null
-        : yield* (yield* Chats).nameOf(chatId).pipe(Effect.catch(fromRunner));
-    if (chatId === undefined || name === null) {
+        : yield* (yield* Chats).nameOf(chat.chatId).pipe(Effect.catch(fromRunner));
+    if (chat === null || name === null) {
       return { chatId: yield* begin(work, { words, by }) };
     }
-    yield* readyCopy(work, chatId);
-    const { write } = yield* WorkflowChats;
-    yield* write({ chatId, text: words, by }).pipe(Effect.catch(fromRunner));
-    return { chatId };
+    yield* writeOn(work, chat, { words, by });
+    return { chatId: chat.chatId };
   });
   // Not in the row of the runs: a copy of a large project takes long, and an answer must not wait.
   return yield* (yield* WorkflowCopies).oneByOne(workId)(ask);

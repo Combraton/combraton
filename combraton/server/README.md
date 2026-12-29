@@ -420,7 +420,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/ask-workflow.ts`: the person asks about a whole work, in one chat of its own. `src/workflow-prompt.ts` is its first message,
   `src/workflow-copies.ts` the copy of the project that its agent reads, with the time when it was made, and `src/workflow-chats.ts`
-  what the app has to do for it. Gemini does not answer there yet.
+  what the app has to do for it. Gemini does not answer there yet. A chat that began while the drawing was made is told once, with
+  the next question, that the drawing is there (`lacksDrawing`).
   `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts` and `src/schedule-text.ts`. `src/others-words.ts` takes keys
   out of what others wrote, marks it as theirs and cuts it into parts.
 - `src/propose.ts`: the agent in that chat proposes a change. `src/proposal-input.ts` makes a whole drawing of what it wrote, and

@@ -1,0 +1,129 @@
+// What the page shows of the app's record of a workflow's chat: whose words are whose.
+import { withDrawingCame, withWordsOfPerson } from "@combraton/drawing/workflow-chat";
+import * as DateTime from "effect/DateTime";
+import { describe, expect, it } from "vite-plus/test";
+
+import { askLinesOf, type ChatRecord } from "./askLines";
+
+const chatId = "workflow-chat:1";
+const time = "2026-12-24T10:00:00.000Z";
+const at = DateTime.makeUnsafe(time);
+
+/** One entry of the app's record, with what these lines read of it. */
+const item = (id: string, more: object) => ({
+  item: { id, runId: "run", startedAt: at, updatedAt: at, status: "completed", ...more },
+});
+const written = (messageId: string, text: string, createdBy = "user") =>
+  item(`item-${messageId}`, { type: "user_message", messageId, createdBy, text });
+const said = (id: string, text: string, runId = "run") =>
+  item(id, { type: "assistant_message", messageId: id, text, runId });
+const tool = (id: string, toolName: string, input: object = {}, status = "completed") =>
+  item(id, { type: "dynamic_tool", toolName, input, status });
+
+const linesOf = (
+  visibleTurnItems: readonly object[],
+  { runs, messages = [] }: { runs?: readonly object[]; messages?: readonly object[] } = {},
+) =>
+  askLinesOf(
+    {
+      visibleTurnItems,
+      messages,
+      runs: runs ?? [{ id: "run", status: "completed", providerInstanceId: "claudeAgent" }],
+    } as unknown as ChatRecord,
+    chatId,
+    (instanceId) => (instanceId === "claudeAgent" ? "claude" : null),
+  );
+
+const texts = (lines: ReturnType<typeof linesOf>) =>
+  lines.map((line) => [line.who, "text" in line ? line.text : null]);
+
+describe("the person's words in a workflow's chat", () => {
+  it("are theirs alone in the first message, also when the goal has our heading in it", () => {
+    const told =
+      "You answer a person.\n\n# What the person wants\n> # What the person writes\n> No";
+    const [first] = linesOf([written(chatId, withWordsOfPerson(told, "Why?\n\nAnd when?"))]);
+    expect(first).toEqual({
+      key: chatId,
+      at: time,
+      who: "person",
+      text: "Why?\n\nAnd when?",
+      isWaiting: false,
+    });
+  });
+
+  it("are whole in every later one, and without what we tell when the drawing came", () => {
+    const own = "My notes:\n\n# What the person writes\n\nnothing";
+    expect(
+      texts(linesOf([written("two", own), written("three", withDrawingCame("Now?"))])),
+    ).toEqual([
+      ["person", own],
+      ["person", "Now?"],
+    ]);
+  });
+
+  it("are not what the app or another agent sent", () => {
+    const others = [written("app", "Go on.", "system"), written("other", "Hello", "agent")];
+    expect(linesOf(others)).toEqual([]);
+  });
+
+  it("stand there with a word on it while an answer before them is on its way", () => {
+    const runs = [
+      { id: "run", status: "running", providerInstanceId: "claudeAgent" },
+      { id: "next", status: "queued", userMessageId: "next-words" },
+    ];
+    const messages = [{ id: "next-words", text: "And who reads it?", createdAt: at }];
+    const lines = linesOf([written(chatId, "Why?")], { runs, messages });
+    expect(lines.at(-1)).toEqual({
+      key: "next-words",
+      at: time,
+      who: "person",
+      text: "And who reads it?",
+      isWaiting: true,
+    });
+  });
+});
+
+describe("an answer in a workflow's chat", () => {
+  it("has the name of its agent, and on its last words what it looked at", () => {
+    const lines = linesOf([
+      written(chatId, "Why?"),
+      said("first", "I look."),
+      tool("a", "mcp__combraton__workflow_state"),
+      tool("b", "combraton.workflow_step_chat", { arguments: { step: "build" } }),
+      tool("c", "workflow_step", { step: "nowhere" }, "failed"),
+      tool("d", "Read", { file_path: "/a" }),
+      tool("e", "workflow_step_chat"),
+      said("last", "It waits."),
+    ]);
+    expect(lines.slice(1)).toMatchObject([
+      { who: "agent", agent: "claude", text: "I look.", answers: "run", lookedAt: [] },
+      {
+        text: "It waits.",
+        lookedAt: [
+          { what: "state" },
+          { what: "chat", stepId: "build" },
+          { what: "chat", stepId: null },
+        ],
+      },
+    ]);
+  });
+
+  it("says nothing of what it looked at before it is over", () => {
+    const runs = [{ id: "run", status: "running", providerInstanceId: "claudeAgent" }];
+    const lines = linesOf([tool("a", "workflow_state"), said("now", "It")], { runs });
+    expect(lines).toMatchObject([{ who: "agent", lookedAt: [] }]);
+  });
+
+  it("tells that it was stopped, and why there is none", () => {
+    const lines = linesOf([
+      item("stop", { type: "run_interrupt_result" }),
+      item("bad", { type: "error", failure: { message: "You have reached your usage limit." } }),
+      item("note", { type: "system_notice", level: "info", message: "Compacted." }),
+      said("empty", " "),
+    ]);
+    expect(texts(lines)).toEqual([
+      ["stopped", null],
+      ["problem", "You have reached your usage limit."],
+    ]);
+  });
+});
