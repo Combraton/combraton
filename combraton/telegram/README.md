@@ -30,6 +30,8 @@ of the settings page (`Telegram`).
 - Ending a run asks first, in the message itself.
 - What an agent said about its work goes out without the paths of this computer. A question and a permission keep theirs,
   because nobody can answer without them.
+- What an agent said in full never goes out. When a loop has used its rounds, the message has the short line of both sides and
+  says that the rest is in the app.
 - One message for one event. When nothing waits any more, its buttons go away. A run that went on after
   its end tells its next end too.
 - Without a key it asks nobody anything.
