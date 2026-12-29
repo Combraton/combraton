@@ -19,8 +19,8 @@ function extensionsFor(names: ComponentProps<Host["AgentText"]>["names"]): Markd
 }
 
 /**
- * An agent's Markdown on a page that opens by itself: links, pictures and HTML are only text. Only
- * what `names` finds is drawn as something of ours.
+ * An agent's Markdown on a page that opens by itself: what is plain is drawn, and links, pictures,
+ * cards and all else are only text. Only what `names` finds is drawn as something of ours.
  */
 export default function AgentText({ text, names }: ComponentProps<Host["AgentText"]>) {
   return (

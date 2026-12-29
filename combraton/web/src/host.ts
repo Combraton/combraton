@@ -270,7 +270,7 @@ export interface Host {
   readonly versions: (agent: AgentId | null) => string;
   /**
    * The words of an agent, drawn as its chat draws them. It opens by itself, so nothing in it loads,
-   * leads anywhere or starts: links, pictures and HTML are only text. Only `names` are ours.
+   * leads anywhere or starts: what is not plain, such as a link, is only text. Only `names` are ours.
    */
   readonly AgentText: ComponentType<{ readonly text: string; readonly names?: OwnNames }>;
   /** The difference of one or more files, with colours for its language. */

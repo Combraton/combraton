@@ -1502,7 +1502,8 @@ function MarkdownCode({
   );
 }
 
-const CHAT_MARKDOWN_COMPONENTS = {
+/** What draws an element of the chat's Markdown. Every other element is drawn as it is. */
+export const CHAT_MARKDOWN_COMPONENTS = {
   h1: markdownHeadingRenderer(1),
   h2: markdownHeadingRenderer(2),
   h3: markdownHeadingRenderer(3),
