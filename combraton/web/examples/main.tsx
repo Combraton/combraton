@@ -39,7 +39,9 @@ function onAddress(listener: () => void) {
   return () => removeEventListener("popstate", listener);
 }
 
-const host = fakeHost(go);
+// "away" in the address stands for a page on another computer.
+const isAway = new URLSearchParams(location.search).has("away");
+const host = { ...fakeHost(go), ...(isAway ? { editors: null } : {}) };
 
 function Sidebar({ shown }: { readonly shown: Shown }) {
   const { openWork, openChat } = useHost();
