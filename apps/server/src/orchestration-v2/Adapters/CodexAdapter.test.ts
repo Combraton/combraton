@@ -4,6 +4,7 @@ import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { historyResponseItems } from "@combraton-base/provider-core/server/handoffBudget";
 import { mayAlsoOf, wholeCommandOf } from "../../combraton/wholeCommands.ts";
+import { readingPolicy } from "../../combraton/workflowLock.ts";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
@@ -1948,6 +1949,107 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         enabled_tools: ["combraton_thread_wait", "delegate_task"],
         omit_tools_from: ["code_mode", "deferred"],
       });
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("in the chat about a workflow Codex only reads, without the person's own servers", () =>
+    Effect.gen(function* () {
+      const threadId = ThreadId.make("workflow-chat:1");
+      const { harness, controller } = yield* openCodexHarness({
+        ensureThread: false,
+        client: {
+          onRequest: (method, _params, _ctrl, fallback) =>
+            method === "config/read"
+              ? Effect.succeed({
+                  config: {
+                    mcp_servers: {
+                      shell: { command: "node" },
+                      remote: { url: "https://example.com/mcp" },
+                    },
+                  },
+                  origins: {},
+                })
+              : fallback(),
+        },
+      });
+      const how = {
+        threadId,
+        modelSelection: CODEX_TEST_MODEL_SELECTION,
+        runtimePolicy: yield* readingPolicy("/copy", "codex"),
+      };
+      const thread = yield* harness.ensureThread(how);
+      yield* thread.turn("How is it?");
+      const sent = (name: string) =>
+        controller.requests().find(({ method }) => method === name)?.params as Record<
+          string,
+          unknown
+        >;
+      // Tried with Codex 0.167.0: with these it has no command tool, also when a saved rule allows a
+      // command outside the sandbox, starts no agent, and runs no hook, plugin or `notify` program.
+      assert.deepInclude(sent("thread/start")["config"], {
+        "mcp_servers.shell.enabled": false,
+        "mcp_servers.remote.enabled": false,
+        web_search: "disabled",
+        notify: [],
+        "agents.enabled": false,
+        "features.shell_tool": false,
+        "features.unified_exec": false,
+        "features.shell_snapshot": false,
+        "features.apps": false,
+        "features.plugins": false,
+        "features.hooks": false,
+        "features.multi_agent": false,
+        "features.multi_agent_v2": false,
+        "features.memories": false,
+        "features.goals": false,
+        "features.image_generation": false,
+        "features.view_image": false,
+      });
+      assert.deepInclude(sent("turn/start"), {
+        approvalPolicy: "never",
+        sandboxPolicy: { type: "readOnly" },
+        cwd: "/copy",
+      });
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect.each([
+    {
+      what: "a server with a dot in its name",
+      answer: Effect.succeed({
+        config: { mcp_servers: { "with.dot": { command: "node" } } },
+        origins: {},
+      }),
+      sentence:
+        'Codex cannot switch off your server "with.dot" for this chat, because its name has a dot. Rename it, or choose another agent.',
+    },
+    {
+      what: "settings that cannot be read",
+      answer: Effect.fail(codexRpcError("config/read", -32603, "failed to load configuration")),
+      sentence:
+        "Codex could not read its settings, so nobody knows which servers it would start here. Mend them, or choose another agent.",
+    },
+  ])("in the chat about a workflow Codex does not begin with $what", ({ answer, sentence }) =>
+    Effect.gen(function* () {
+      const { harness, controller } = yield* openCodexHarness({
+        ensureThread: false,
+        client: {
+          onRequest: (method, _params, _ctrl, fallback) =>
+            method === "config/read" ? answer : fallback(),
+        },
+      });
+      const error = yield* harness
+        .ensureThread({
+          threadId: ThreadId.make("workflow-chat:1"),
+          modelSelection: CODEX_TEST_MODEL_SELECTION,
+          runtimePolicy: yield* readingPolicy("/copy", "codex"),
+        })
+        .pipe(Effect.flip);
+      assert.equal(error.cause, sentence);
+      assert.notInclude(
+        controller.requests().map(({ method }) => method),
+        "thread/start",
+      );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

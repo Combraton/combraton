@@ -18,6 +18,7 @@ import { modelSelectionCommandType } from "@combraton-base/shared/model";
 import { topOfPinnedRunOrderKey } from "@combraton-base/shared/pinOrderKey";
 
 import { isOurChat } from "../../../combraton/stepChats.ts";
+import { refuseWorkflowChat } from "../../../combraton/workflowChatWriters.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import {
@@ -201,11 +202,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;
       const { tasks } = yield* scheduler.list().pipe(Effect.mapError(unavailable));
-      if (!tasks.some((task) => task.id === input.taskId))
+      const found = tasks.find((task) => task.id === input.taskId);
+      if (found === undefined)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message: "The scheduled task was not found.",
         });
+      yield* refuseWorkflowChat(found.threadId);
       const { task, threadId } = yield* scheduler
         .runNow({ id: input.taskId })
         .pipe(

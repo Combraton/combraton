@@ -38,6 +38,7 @@ import {
   Projects,
   type ReadyAgents,
   type RunBranches,
+  type WorkflowChats,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cause from "effect/Cause";
@@ -54,7 +55,7 @@ import { layerOnlyLooks } from "./branchLookTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf, layerNoneReady, layerNoPrograms } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNobodyAsks, layerNoneReady } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
 
@@ -80,7 +81,8 @@ type Outside =
   | ReadyAgents
   | RunBranches
   | StepMemory
-  | StepRunner;
+  | StepRunner
+  | WorkflowChats;
 
 const projectId = "project-1";
 
@@ -202,8 +204,8 @@ export const makePlace = Effect.fn("makePlace")(function* (
     Layer.succeed(Projects, { folderOf, placeOf }),
     layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
+    layerNobodyAsks,
     layerNoMemory,
-    layerNoPrograms,
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );

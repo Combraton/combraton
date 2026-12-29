@@ -144,6 +144,12 @@ const newGoals = Effect.gen(function* () {
   yield* sql`UPDATE works SET changed_by_hand = 1 WHERE version > 2`;
 });
 
+const chatsAboutWorkflows = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // Not in `work_chats`: what the person writes there is told to no step.
+  yield* sql`ALTER TABLE works ADD COLUMN workflow_chat_json TEXT`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -156,4 +162,5 @@ export const migrations = {
   "0008_old_folders": oldFolders,
   "0009_words_before_runs": wordsBeforeRuns,
   "0010_new_goals": newGoals,
+  "0011_chats_about_workflows": chatsAboutWorkflows,
 };

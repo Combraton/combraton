@@ -85,6 +85,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "allowTelegramAccount",
     "answer",
     "askForChange",
+    "askWorkflow",
     "branchFrom",
     "changeMemory",
     "changeWorkflow",
@@ -121,6 +122,7 @@ it.live.each([
   ["changeMemory", '{"projectId":"p","memoryId":"m","text":"t","files":[]}'],
   ["saveDrawingRules", '{"projectId":"p","text":"t"}'],
   ["askForChange", '{"workId":"w","words":"t"}'],
+  ["askWorkflow", '{"workId":"w","words":"t","by":null}'],
   ["changeWorkflow", `{"workId":"w","basedOn":1,"workflow":${workflow},"values":{}}`],
   ["connectTelegram", '{"botKey":"none"}'],
   ["allowTelegramAccount", '{"accountId":"1","allowed":true}'],
@@ -138,8 +140,8 @@ it.live.each([
 
 const key = "cli-issued-session";
 const dispatch = "orchestration.dispatchCommand";
-/** A chat of a step, and the copy of one in which a second path goes on. */
-const ourChats = ["drawing:1", "drawing-copy:1"];
+/** A chat of a step, the copy of one in which a second path goes on, and the chat about a workflow. */
+const ourChats = ["drawing:1", "drawing-copy:1", "workflow-chat:1"];
 
 it.effect("every chat that the step runner names is one of ours", () =>
   Effect.gen(function* () {
