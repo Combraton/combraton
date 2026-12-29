@@ -117,7 +117,7 @@ it.live.each([
   ["startFromStep", '{"runId":"r","stepId":"s","seen":1,"number":2}'],
   [
     "saveSchedule",
-    '{"workId":"w","times":{"kind":"days","at":"09:00","weekdays":[1]},"minutes":60,"agree":{"version":1,"commands":[],"copyFiles":[]}}',
+    '{"workId":"w","times":{"kind":"days","at":"09:00","weekdays":[1]},"minutes":60,"agree":{"version":1,"folder":"/p","commands":[],"copyFiles":[]}}',
   ],
   ["pauseSchedule", '{"workId":"w"}'],
   ["removeSchedule", '{"workId":"w"}'],
