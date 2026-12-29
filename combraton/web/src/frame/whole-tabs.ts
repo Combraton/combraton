@@ -5,6 +5,9 @@ import type { ComponentType } from "react";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
+import { isOver } from "../receipt/words.ts";
+import { ResultFoot } from "../result/foot.tsx";
+import { ResultTab } from "../result/result-tab.tsx";
 
 /** What every tab gets. The frame around it scrolls. */
 export interface WholeTabProps {
@@ -24,9 +27,18 @@ interface TabLine {
   readonly Body: ComponentType<WholeTabProps>;
   /** Stands behind the label once there is a run, such as the number of files. */
   readonly Count?: ComponentType<{ readonly run: RunView }>;
+  /** Stands below what the tab shows and does not scroll with it. */
+  readonly Foot?: ComponentType<WholeTabProps>;
 }
 
 const lines: readonly TabLine[] = [
+  {
+    name: "result",
+    label: "Result",
+    isThere: ({ run }) => run !== null && (isOver(run) || run.mergedAt !== null),
+    Body: ResultTab,
+    Foot: ResultFoot,
+  },
   {
     name: "changes",
     label: "Changes",

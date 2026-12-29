@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ChatBar } from "../bars/chat-bar.tsx";
 import { DraftRun } from "../bars/draft-run.tsx";
 import { RunBar } from "../bars/run-bar.tsx";
+import type { Frame } from "../frame/use-frame.ts";
 import type { WorkPlace } from "../host.ts";
 import type { PlainChat } from "../work/plain-chat.ts";
 import { RunEnd } from "./run-end.tsx";
@@ -23,7 +24,10 @@ export function Story({
   tools,
   said,
   path,
+  level,
 }: {
+  /** What stands beside the drawing. */
+  readonly level: Frame["level"];
   readonly work: WorkView;
   readonly run: RunView | null;
   readonly workflow: Workflow;
@@ -50,7 +54,7 @@ export function Story({
     return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
   }
   if (run.pause === null && (run.state === "done" || run.mergedAt !== null)) {
-    return <RunEnd key={run.runId} {...{ work, run, path, said }} />;
+    return <RunEnd key={run.runId} {...{ work, run, place, path, said, level, onPlace }} />;
   }
   // As the card of the step does it: beside the other path both stay on the screen.
   const onOpen = (stepId: string) =>

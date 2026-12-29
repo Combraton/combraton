@@ -9,6 +9,7 @@ import type { Lane } from "./lane.ts";
 import { memory } from "./memory.ts";
 import { projects } from "./projects.ts";
 import { publish } from "./publish.ts";
+import { results } from "./results.ts";
 import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
 import { twoPaths } from "./two-paths.ts";
@@ -25,6 +26,7 @@ export const lanes: readonly Lane[] = [
   given,
   sharedCheck,
   changedFiles,
+  results,
 ];
 
 const all = lanes.flatMap((lane) => lane.works);

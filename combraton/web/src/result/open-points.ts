@@ -1,0 +1,58 @@
+// What nobody checked in a run, line by line, with who says so. A line without a source is not made.
+import { agentNames, asSentence, oneLine } from "@combraton/drawing";
+import type { RunResult, RunView } from "@combraton/drawing/views";
+
+import { many } from "../files/file-words.ts";
+import { shown, toldSource } from "./result-words.ts";
+
+/** One thing that was not checked. */
+export interface OpenPoint {
+  /** In quotes when they are the words of an agent. */
+  readonly words: string;
+  /** Who says it, as a sentence. */
+  readonly source: string;
+}
+
+type OfRun = Pick<RunView, "workflow" | "steps">;
+
+// What agents wrote down as not checked, with the line that the server makes of the same words.
+const written = ({ workflow, steps }: OfRun) =>
+  workflow.steps.flatMap((step) => {
+    if (!("agent" in step)) return [];
+    const notes = steps.find(({ stepId }) => stepId === step.id)?.notChecked ?? [];
+    return notes.map((note) => ({
+      line: asSentence(`Not checked in “${step.name}”: ${oneLine(note)}`),
+      point: {
+        words: `“${shown(note)}”`,
+        source: `${agentNames[step.agent]} wrote this in “${shown(step.name)}”.`,
+      },
+    }));
+  });
+
+// The lines of the server that are not among the words of the agents. One that nobody knows stays.
+function seenByApp(open: readonly string[], known: readonly string[]): readonly OpenPoint[] {
+  const left = [...known];
+  return open.flatMap((line) => {
+    const at = left.indexOf(line);
+    if (at === -1) {
+      const who = line.startsWith("Not checked in “") ? "An agent wrote" : "The app saw";
+      return [{ words: shown(line), source: `${who} this in the run.` }];
+    }
+    left.splice(at, 1);
+    return [];
+  });
+}
+
+/** Everything that is open after a run: the words of agents first, then what the app saw. */
+export function openPoints(run: OfRun, { open, files }: RunResult): readonly OpenPoint[] {
+  const notes = written(run);
+  const outside = `${many(files.length, "file")} outside the project.`;
+  return [
+    ...notes.map(({ point }) => point),
+    ...seenByApp(
+      open,
+      notes.map(({ line }) => line),
+    ),
+    ...(files.length === 0 ? [] : [{ words: outside, source: toldSource(run.workflow, files) }]),
+  ];
+}

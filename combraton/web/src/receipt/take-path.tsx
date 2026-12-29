@@ -22,7 +22,7 @@ export function TakePath({
 }: {
   readonly run: RunView;
   readonly paths: number;
-  /** "normal" where the receipt should be read first. */
+  /** "normal" for the first path, where both are compared. */
   readonly look?: "main" | "normal";
   readonly onTaken: (result: Merged) => void;
 }) {

@@ -49,7 +49,7 @@ function Steps({
 }
 
 /** Where a file opens. After a merge that is the project, which has nothing outside of it. */
-function opensAt({ runId, place }: RunFiles, { path, how }: RunFile): OpensAt {
+export function opensAt({ runId, place }: RunFiles, { path, how }: RunFile): OpensAt {
   if (place.folder === null || how === "removed") return "";
   return place.kind === "project" && path.startsWith("../")
     ? "It is outside of your project folder, so it does not open from here."

@@ -84,12 +84,15 @@ export function OpenFile({
   path,
   name,
   line,
+  isShort = false,
 }: {
   readonly where: OpenWhere;
   /** As the server gave it. */
   readonly path: string;
   readonly name: string;
   readonly line: number | null;
+  /** One word in a row of files. A screen reader still hears the program and the file. */
+  readonly isShort?: boolean;
 }) {
   const { editors } = useHost();
   const { isBusy, isLost, problem, start } = useOpening();
@@ -111,8 +114,8 @@ export function OpenFile({
         aria-label={`${words}${inside}: ${name}`}
         onClick={() => start(() => editors.open({ where, path, line }))}
       >
-        <ExternalLinkIcon aria-hidden className="size-3.5!" />
-        {words}
+        {isShort ? null : <ExternalLinkIcon aria-hidden className="size-3.5!" />}
+        {isShort ? (program.showsFolders ? "Show" : "Open") : words}
       </Button>
       {problem ? (
         <div className="basis-full">

@@ -180,9 +180,9 @@ function sheetOf({ place, frame }: Pick<Props, "place" | "frame">): Sheet {
 }
 
 // The drawing, or what all its steps did. Of a draft that is nothing yet.
-function Shown(props: Parameters<typeof Drawing>[0] & Pick<Props, "frame">) {
-  const { work, place, onPlace, above } = props;
+function Shown(props: Omit<Parameters<typeof Drawing>[0], "level"> & Pick<Props, "frame">) {
+  const { work, place, onPlace, above, frame } = props;
   const run = shownRun(work, place.runId);
-  if (place.page !== "steps" || run === null) return <Drawing {...props} />;
+  if (place.page !== "steps" || run === null) return <Drawing {...props} level={frame.level} />;
   return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }

@@ -7,6 +7,7 @@ import { AskedInChat } from "../bars/asked-in-chat.tsx";
 import { GoalLine } from "../bars/goal-line.tsx";
 import { barRoom, topRoom } from "../bars/room.ts";
 import { TroubleNote } from "../errors/trouble-note.tsx";
+import type { Frame } from "../frame/use-frame.ts";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { canGrow } from "../work/grow-chat.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -21,6 +22,8 @@ export type DrawingProps = WorkScreenProps & {
   /** What stands over the drawing first, such as the changes of a draft. */
   readonly above: ReactNode;
   readonly paths: PathsOnScreen;
+  /** What stands beside the drawing. */
+  readonly level: Frame["level"];
   /** Run was pressed and the server has not answered yet. */
   readonly starting: boolean;
   /** Starts the drawing. Problems and the setup question are shown around the drawing. */

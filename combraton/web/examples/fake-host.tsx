@@ -1,6 +1,7 @@
 import type { AgentId } from "@combraton/drawing";
 
 import type { Host, LineCommentsProps } from "../src/index.ts";
+import { FakeAgentText } from "./fake-agent-text.tsx";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor, exampleOf } from "./place.ts";
@@ -30,7 +31,8 @@ function FakeLineComments({ chatId, canSend, onChat, children }: LineCommentsPro
   );
 }
 
-const changes: Pick<Host, "Patch" | "LineComments"> = {
+const changes: Pick<Host, "Patch" | "LineComments" | "AgentText"> = {
+  AgentText: FakeAgentText,
   Patch: ({ patch }) => (
     <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
   ),
