@@ -16,7 +16,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { endsWithServer } from "./agentWatcher.ts";
+import { endsWithServer, WATCHED_AGENT_SCRIPT } from "./agentWatcher.ts";
 import { layerStarts, startAgent, type Watched } from "./agentWatcherTestkit.ts";
 
 const onWindows = NodePath.sep === "\\";
@@ -35,13 +35,29 @@ while :; do echo x >> "$dir/beats"; sleep 0.1; done
 
 const run = NodeUtil.promisify(NodeChildProcess.execFile);
 
+/** What stood in a group at each look, for the message of a test that fails. */
+const looks: Array<string> = [];
+
 /** The numbers of all processes in the group that this one leads. */
 const groupOf = (leader: number) =>
   Effect.promise(async () => {
-    const { stdout } = await run("ps", ["-A", "-o", "pid=,pgid="]);
-    const rows = stdout.split("\n").map((row) => row.trim().split(/\s+/).map(Number));
-    return rows.flatMap(([pid = 0, group]) => (group === leader ? [pid] : []));
+    const { stdout } = await run("ps", ["-A", "-ww", "-o", "pid=,pgid=,stat=,args="]);
+    const rows = stdout.split("\n").map((row) => row.trim().split(/\s+/));
+    const members = rows.filter(([, group]) => Number(group) === leader);
+    const look = members.map((row) => row.slice(2, 7).join(" ")).join(" | ");
+    if (looks.at(-1) !== look) looks.push(look);
+    return members.map(([pid]) => Number(pid));
   });
+
+/** How long a shell that ignores the polite stop sleeps for one second here, and what it says. */
+const aSecond = Effect.promise(() => {
+  const text =
+    "trap '' TERM; sleep 1 </dev/null 2>&1; echo $?; readlink -f /bin/sh /usr/bin/sleep; true";
+  return run("/bin/sh", ["-c", text]);
+}).pipe(
+  Effect.timed,
+  Effect.map(([took, { stdout }]) => `${Duration.toMillis(took)} ms: ${stdout}`),
+);
 
 /** Looks at the group again and again until it is so. The test runs out of time when it never is. */
 const until = (leader: () => number, isSo: (group: ReadonlyArray<number>) => boolean) =>
@@ -91,6 +107,7 @@ const killServer = Effect.fn("killServer")(function* (agent: Watched, first = ""
     (child) => Effect.sync(() => child.kill("SIGKILL")),
   );
   const pid = yield* started;
+  looks.length = 0;
   small.kill("SIGKILL");
   const [goneAfter] = yield* Effect.timed(
     until(
@@ -121,9 +138,11 @@ describe.skipIf(onWindows).each(agents)("%s", (agent) => {
     "is gone too when it does not listen to a polite stop",
     () =>
       Effect.gen(function* () {
-        const { seconds } = yield* killServer(agent, "trap '' TERM");
+        // It says itself that it does not listen: otherwise it never gets as far as its loop.
+        const { seconds } = yield* killServer(agent, "trap '' TERM; kill -TERM $$");
+        const seen = `${yield* aSecond}\n${looks.join("\n")}`;
         // Five seconds of grace, and some room for a busy computer.
-        expect(seconds).toBeGreaterThan(4);
+        expect(seconds, seen).toBeGreaterThan(4);
         expect(seconds).toBeLessThan(10);
       }).pipe(Effect.scoped),
     slow,
@@ -225,6 +244,27 @@ describe.skipIf(onWindows)("endsWithServer", () => {
       const cwd = NodePath.relative(process.cwd(), folder);
       expect(yield* watched.string(ChildProcess.make(program, [], { cwd }))).toBe(`${folder}\n`);
     }).pipe(Effect.scoped, Effect.provide(layerStarts)),
+  );
+
+  // Nothing is started here: the script would stop the group of the test itself.
+  it.effect("starts a program without a group of its own as it is", () =>
+    Effect.gen(function* () {
+      const asked: Array<ChildProcess.Command> = [];
+      const onlyAsks = ChildProcessSpawner.make((command) => {
+        asked.push(command);
+        return Effect.die("not started");
+      });
+      const inGroup = ChildProcess.make("/bin/sh", ["-c", "true"], { detached: false });
+      const alone = ChildProcess.make("/bin/sh", ["-c", "true"]);
+      for (const command of [inGroup, alone]) {
+        yield* Effect.exit(Effect.scoped(endsWithServer(onlyAsks).spawn(command)));
+      }
+      expect(asked).toHaveLength(2);
+      expect(asked[0]).toBe(inGroup);
+      expect(asked[1]).toMatchObject({
+        args: ["-c", WATCHED_AGENT_SCRIPT, "combraton-agent", ".", "/bin/sh", "-c", "true"],
+      });
+    }),
   );
 
   it.live("says the same as before when a program cannot start", () =>

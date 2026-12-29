@@ -34,6 +34,8 @@ const watched = Effect.fnUntraced(function* (command: ChildProcess.Command) {
   if (platform === "win32" || command._tag !== "StandardCommand" || command.options.shell) {
     return undefined;
   }
+  // The watcher stops its whole group, and without a group of its own that is the group of the server.
+  if (command.options.detached === false) return undefined;
   const env = yield* environmentOf(command.options);
   const resolve = yield* SpawnExecutableResolution;
   const program = yield* Effect.promise(async () => resolve(command.command, platform, env));
