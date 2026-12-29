@@ -871,7 +871,8 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       });
       // Not in the chat of a step: its question goes to the person.
       if (answers === "refused") {
-        assert.include(JSON.stringify(answered.content), "Only the person answers");
+        // Into the chat about a workflow no agent writes at all, so there it is refused earlier.
+        assert.match(JSON.stringify(answered.content), /Only the person (answers|writes)/);
         const { messages } = yield* projections.getThreadProjection(threadId);
         assert.isFalse(messages.some((message) => message.role === "user"));
         return;

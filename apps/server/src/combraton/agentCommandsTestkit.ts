@@ -1,6 +1,7 @@
 // The chats of the app, without agents at work, for tests of what an agent may do to them.
 import {
   CommandId,
+  EnvironmentId,
   EventId,
   MessageId,
   type OrchestrationV2Command,
@@ -16,8 +17,12 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { McpSchema, type McpServer } from "effect/ai";
 
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
+import * as OrchestratorMcpService from "../mcp/OrchestratorMcpService.ts";
+import * as ThreadMetadataMcpService from "../mcp/ThreadMetadataMcpService.ts";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
@@ -25,7 +30,9 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -107,6 +114,42 @@ export const write = Effect.fnUntraced(function* (
     ...by,
   });
 });
+
+const agent: McpInvocationContext.McpInvocationScope = {
+  environmentId: EnvironmentId.make("environment"),
+  requestNamespace: "client:agent",
+  thread: undefined,
+  client: { sessionId: "agent", label: "Claude Code", access: "approval-required" },
+  capabilities: new Set(["orchestration"]),
+  issuedAt: 0,
+};
+const clientInfo = { name: "an agent", version: "1" };
+const mcpClient = McpSchema.McpServerClient.of({
+  clientId: 1,
+  protocolVersion: "2025-06-18",
+  clientCapabilities: {},
+  clientInfo,
+  initializePayload: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo },
+  getClient: Effect.die("Not used here."),
+});
+
+/** Calls a real tool as an agent does, and gives the text that the agent reads. */
+export const callTool = Effect.fnUntraced(
+  function* (server: McpServer.McpServer["Service"], name: string, input: object) {
+    const { content } = yield* server.callTool({ name, arguments: { ...input } });
+    return content.map((part) => (part.type === "text" ? part.text : "")).join("");
+  },
+  Effect.provideService(McpInvocationContext.McpInvocationContext, agent),
+  Effect.provideService(McpSchema.McpServerClient, mcpClient),
+);
+
+/** What the tools for other chats need besides the chats. A call that gets this far ends in an error. */
+export const layerNothingBehindTools = Layer.mergeAll(
+  Layer.mock(OrchestratorMcpService.OrchestratorMcpService, {}),
+  Layer.mock(ThreadMetadataMcpService.ThreadMetadataMcpService, {}),
+  Layer.mock(RemoteDelegation.RemoteDelegation, {}),
+  Layer.mock(ProviderRegistry.ProviderRegistry, {}),
+);
 
 /** Hands a task to a sub agent of a chat, and gives the task. */
 export const delegate = Effect.fnUntraced(function* (parentThreadId: ThreadId) {
