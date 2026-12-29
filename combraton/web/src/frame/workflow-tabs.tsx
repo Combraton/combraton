@@ -3,7 +3,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
 import type { WholeTab } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
-import { tabsOf, type WholeTabProps } from "./whole-tabs.ts";
+import { firstTab, tabsOf, type WholeTabProps } from "./whole-tabs.ts";
 
 // The arrow keys go from one tab to the next, as everywhere where tabs stand in a row.
 function goAlong(event: KeyboardEvent<HTMLElement>) {
@@ -67,10 +67,16 @@ function TabRow({
 function useOpenTab({ work, run }: WholeTabProps, tab: WholeTab | null) {
   const [read, setRead] = useState<WholeTab | null>(null);
   const tabs = tabsOf(work, run);
-  const open = tabs.find(({ name }) => name === (tab ?? read)) ?? tabs[0];
+  const open = tabs.find(({ name }) => name === (tab ?? read)) ?? firstTab(work, run);
   const reads = () => setRead(open?.name ?? null);
-  return { tabs, open, reading: { onPointerDown: reads, onKeyDown: reads, onWheel: reads } };
+  // `onInput` too: words that are spoken or put in by a program come without a key.
+  const reading = { onPointerDown: reads, onKeyDown: reads, onWheel: reads, onInput: reads };
+  return { tabs, open, reading };
 }
+
+// The box of the chat stays in sight, also where all of the panel scrolls. Whoever writes in it is on
+// this tab as much as somebody who reads.
+const below = "has-data-ask-foot:sticky has-data-ask-foot:bottom-0 has-data-ask-foot:bg-background";
 
 /** `tab` is the one that was asked for. Where it is not there, the first one opens. */
 export function WorkflowTabs({
@@ -113,8 +119,7 @@ export function WorkflowTabs({
         </div>
       </div>
       {Foot ? (
-        // The box of the chat stays in sight, also where all of the panel scrolls.
-        <div className="has-data-ask-foot:sticky has-data-ask-foot:bottom-0 has-data-ask-foot:bg-background">
+        <div {...reading} className={below}>
           <div className={middle}>
             <Foot {...props} />
           </div>

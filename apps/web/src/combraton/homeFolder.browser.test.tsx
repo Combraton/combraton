@@ -12,7 +12,7 @@ import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 import { pressRun } from "./pressRun";
 
 const words =
@@ -45,6 +45,7 @@ it("at a change of the drawing in words", async () => {
   const { opened, host } = pressed();
   const { show } = liveExample("draft", () => ({ askForChange: inHomeFolder }), { host });
   await using screen = await show();
+  await openPlan();
   await screen.getByRole("textbox", { name: "What should be different?" }).fill("Add a test");
   await screen.getByRole("button", { name: "Send" }).click();
   await offersAnotherFolder(opened);

@@ -7,6 +7,7 @@ import {
   GOAL,
   letAgentDraw,
   newChat,
+  openPlan,
   press,
   runFirst,
   see,
@@ -68,6 +69,7 @@ journey(
     const start = page.getByRole("region", { name: "New workflow" });
     const what = start.getByLabel("What should be built?");
     const template = start.getByText("Build, then review", { exact: true });
+    await openPlan(page);
     await press(page, "Change the goal");
     await see(start, /^This takes the place of “/);
     await template.click();
@@ -84,6 +86,7 @@ journey(
     await press(start, "Cancel the template");
 
     await page.goBack();
+    await openPlan(page);
     await press(page, "Change the goal");
     await page.getByRole("textbox").fill("Add the owl, and let Codex do it");
     await press(page, "Draw the workflow");
@@ -111,6 +114,7 @@ journey(
     await press(page, "Undo");
     await press(page, "Back to the whole workflow");
 
+    await openPlan(page);
     await page.getByLabel("What should be different?").fill("Let Codex do it");
     await press(page, "Send");
     await see(page, "Codex now builds instead of Claude Code.");

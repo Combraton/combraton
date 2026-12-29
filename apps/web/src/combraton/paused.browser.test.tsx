@@ -66,7 +66,9 @@ describe("a button that has worked once", () => {
     await screen.getByRole("button", { name: "Redo the step" }).click();
     await aMoment();
     live.change((run) => ({ ...run, pause: run.pause && { ...run.pause, stepId: "review" } }));
-    await expect.element(screen.getByRole("textbox")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByPlaceholder(/^What should be different this time\?/))
+      .not.toBeInTheDocument();
     await expect.element(screen.getByRole("button", { name: "Redo with a note" })).toBeEnabled();
   });
 

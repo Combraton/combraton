@@ -190,7 +190,8 @@ name, where it is, and its tabs. A card opens its step as a sheet on that, and "
 leads back, with the keyboard on the card. A tab stands there only when it has something true to show. "Plan" is always
 there: the goal, the name, every command that will run on this computer, the rules, and who changed the drawing and
 when. The person can hide the panel, and this browser remembers it. "Chat" at the top leads to the same tabs
-as a page. A normal chat has no level of a whole workflow.
+as a page, at its chat. That chat is the first tab, but a draft that cannot run opens on its Plan. A normal chat has no
+level of a whole workflow.
 
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to

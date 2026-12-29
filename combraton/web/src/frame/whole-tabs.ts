@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 
 import { AskFoot } from "../ask/ask-box.tsx";
 import { AskTab } from "../ask/ask-tab.tsx";
+import { problemsBeforeRun } from "../edit/checks.ts";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
@@ -23,11 +24,22 @@ interface TabLine {
   readonly label: string;
   /** Whether it has something true to show now. A tab with nothing in it does not stand there. */
   readonly isThere: (of: Pick<WholeTabProps, "work" | "run">) => boolean;
+  /** Whether it opens before all others now, because something in it holds the person up. */
+  readonly opensFirst?: (of: Pick<WholeTabProps, "work" | "run">) => boolean;
   readonly Body: ComponentType<WholeTabProps>;
   /** Stands behind the label once there is a run, such as the number of files. */
   readonly Count?: ComponentType<{ readonly run: RunView }>;
   /** Stands below what the tab shows and does not scroll with it. */
   readonly Foot?: ComponentType<WholeTabProps>;
+}
+
+// A draft with an open answer or a broken rule cannot run, and both are mended in the Plan.
+function isHeldUp({ work, run }: Pick<WholeTabProps, "work" | "run">): boolean {
+  const { state, canRun, workflow, values } = work;
+  if (run !== null || state !== "draft" || workflow === null) return false;
+  return (
+    !canRun || problemsBeforeRun({ workflow, values }).some(({ level }) => level === "mustFix")
+  );
 }
 
 const lines: readonly TabLine[] = [
@@ -39,8 +51,20 @@ const lines: readonly TabLine[] = [
     Body: ChangesTab,
     Count: ChangesCount,
   },
-  { name: "plan", label: "Plan", isThere: () => true, Body: PlanTab },
+  {
+    name: "plan",
+    label: "Plan",
+    isThere: () => true,
+    opensFirst: isHeldUp,
+    Body: PlanTab,
+  },
 ];
+
+/** The tab that opens while the person has chosen none. */
+export function firstTab(work: WorkView, run: RunView | null): TabLine | undefined {
+  const tabs = tabsOf(work, run);
+  return tabs.find(({ opensFirst }) => opensFirst?.({ work, run })) ?? tabs[0];
+}
 
 /** The tabs that this workflow has now. */
 export const tabsOf = (work: WorkView, run: RunView | null): readonly TabLine[] =>
