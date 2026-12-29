@@ -10,7 +10,6 @@ import { Menu, MenuItem, MenuPopup } from "~/components/ui/menu";
 import { fakeTimers } from "../../test/render";
 import {
   aSecond,
-  asked,
   draftWith,
   goesBy,
   inPlan,
@@ -18,6 +17,7 @@ import {
   long,
   press,
   run,
+  startedNothing,
 } from "./oneCommand";
 
 type Cover = (props: { readonly isOpen: boolean }) => ReactNode;
@@ -127,8 +127,7 @@ describe("a command that was changed under", () => {
     }
     await opens(false);
     await press.button();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     aSecond();
     await press.button();
     await expect.poll(() => began.length).toBe(1);
@@ -160,8 +159,7 @@ describe("a command that is being read", () => {
     await opens(false);
     goesBy(500);
     await press.button();
-    await expect.element(asked).toBeVisible();
-    expect(began).toHaveLength(0);
+    await startedNothing(began);
     aSecond();
     await press.button();
     await expect.poll(() => began.length).toBe(1);
