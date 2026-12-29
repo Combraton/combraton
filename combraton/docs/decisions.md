@@ -227,7 +227,8 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **An open file is the only one whose lines are asked for**, and it is asked for again only when that file changed. A hidden page asks nothing.
 - **A chat in a folder of its own opens no files from the panel.** The server knows only the folders of runs and projects by name, and the file of the project would be another one. The same holds for a quick chat and for files of another repository. The panel says so.
 - **The server finds the file that a chat names, not the page.** Upstream names files from the top of the git repository, and the project can be a folder in it. From the wrong folder, another file with the same name could open. A file outside of the project does not open, and neither does any when git does not know the top. The list shows the name as upstream writes it, from the top.
-- **A changed picture is a sentence with its sizes.** The server sends no picture yet.
+- **A changed picture of a run or a step stands there before and now.** The server takes it out of git and sends it as an answer to a call, so there is no new address that somebody could guess. It sends PNG, JPEG, GIF and WebP up to 5 MB and 40 million points, and for everything else a sentence with the reason. SVG is not among them, because it is text and can hold a program. Git LFS is not asked for a file: that would go out to a server. A picture that moves stands still for a person who asked for less motion. Nobody knows what is on a picture, so a screen reader hears only "Before" or "Now" and the name.
+- **In a normal chat, a changed picture is still a sentence.** Its files come from upstream, which has no call for a picture.
 
 ## 29 December 2026: every run can be opened, and there are three ways to a new one
 

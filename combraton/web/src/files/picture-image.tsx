@@ -19,7 +19,8 @@ interface ImageProps extends Pick<ShownPicture, "width" | "height"> {
   readonly onBroken: (isBroken: true) => void;
 }
 
-const look = "block h-auto max-h-80 w-auto max-w-full";
+// It has its room before it is drawn, from its width and height, so that nothing jumps under it.
+const look = "block h-auto max-h-80 max-w-full object-contain";
 
 // Drawn on a canvas, a picture that moves is only its first one.
 function Still({ source, name, width, height, onBroken }: ImageProps) {

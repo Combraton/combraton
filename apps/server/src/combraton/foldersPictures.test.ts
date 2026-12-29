@@ -63,6 +63,28 @@ it.live(
 );
 
 it.live(
+  "counts the names from the project, also when that is a folder in a larger repository",
+  () =>
+    Effect.gen(function* () {
+      const [top, below] = [pngOf(1, 1), pngOf(2, 2)];
+      const { home, folders } = yield* begin({ "boat.png": top, "shop/boat.png": below });
+      const { folder } = yield* makeRun(NodePath.join(home, "shop"), { runId: "run-2" });
+      write(folder, "boat.png", pngOf(3, 3));
+      const which = { folder, from: "start", to: "now" } as const;
+      const before = (path: string) => folders.pictureOf({ ...which, path, side: "before" });
+      expect(yield* before("boat.png")).toMatchObject(shown(below));
+      // The one at the top is not changed, whichever way somebody writes it.
+      for (const name of ["../boat.png", "shop/boat.png"]) {
+        expect(yield* before(name), name).toBeNull();
+      }
+      write(folder, "../boat.png", pngOf(4, 4));
+      expect(yield* before("../boat.png")).toMatchObject(shown(top));
+      expect(yield* before("boat.png")).toMatchObject(shown(below));
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "gives nothing for a name that is not in the list of changed files",
   () =>
     Effect.gen(function* () {
