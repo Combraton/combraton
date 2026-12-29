@@ -1,6 +1,12 @@
 // The programs of the person's computer, as the app hands them to our screens.
 import type { OpenWhere } from "@combraton/drawing/views";
 
+/**
+ * Why no program can open: the page is on another computer, the person may not start one from here,
+ * there is none, or the page does not know it yet.
+ */
+export type NoEditors = "away" | "notAllowed" | "noneFound" | "notKnown";
+
 /** The programs of this computer that can show a file. An answer is rejected with a `CallError`. */
 export interface Editors {
   /** At least one. The one that shows folders, such as the Finder, only points at a file. */

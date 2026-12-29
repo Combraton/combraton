@@ -68,34 +68,59 @@ const diffOf = (
   ...more,
 });
 const all = diffOf(Object.values(patches).join(""));
+const changeOf = (diff: OrchestrationGetTurnDiffResult, path: string) =>
+  changeOfFile(diff, { path, added: 2, removed: 1 });
 
 describe("changeOfFile", () => {
   it.each([
-    ["src/a.ts", null],
-    [long, "This file is new."],
-    ["old.ts", "This file was deleted."],
-    ["two.ts", "Its name was one.ts."],
-  ])("shows the lines of %s, and says what they do not", (path, note) => {
-    const { note: said, file } = changeOfFile(all, path);
-    expect(said).toBe(note);
-    expect(file?.name).toBe(path);
+    ["src/a.ts", { how: "changed", firstLine: 2, patch: patches.changed }],
+    [long, { how: "added", firstLine: 1, note: "This file is new.", patch: patches.added }],
+    ["old.ts", { how: "removed", patch: patches.deleted }],
+    ["two.ts", { how: "renamed", movedFrom: "one.ts", patch: patches.movedAndChanged }],
+  ])("gives the lines of %s alone, and what they do not say", (path, shown) => {
+    expect(changeOf(all, path)).toMatchObject({ path, added: 2, isCut: false, ...shown });
   });
 
   it.each([
-    ["after.ts", "Its name was before.ts. Nothing in it changed."],
-    ["sign.png", "There are no lines to show, because it is empty or not text."],
-    ["other.ts", "The change of this file could not be found."],
-  ])("says why there are no lines of %s", (path, note) => {
-    expect(changeOfFile(all, path)).toEqual({ note, file: null });
+    [
+      "after.ts",
+      { how: "renamed", movedFrom: "before.ts", patch: null, note: "Nothing in it changed." },
+    ],
+    ["sign.png", { patch: null, note: "There are no lines to show, because it is not text." }],
+  ])("says why there are no lines of %s", (path, shown) => {
+    expect(changeOf(all, path)).toMatchObject(shown);
   });
 
-  it("says when the server has cut the change", () => {
+  it("never says that a changed file has no lines when it only did not find them", () => {
+    const note = "This file changed, but its lines cannot be shown here.";
+    expect(changeOf(all, "other.ts")).toMatchObject({ how: null, patch: null, note });
+  });
+
+  it.each([
+    ["src/a.ts", patches.changed],
+    [long, patches.added],
+    ["old.ts", patches.deleted],
+  ])("says of %s that its lines cannot be shown, when only its head came", (path, patch) => {
+    const head = diffOf(patch.slice(0, patch.indexOf("--- ")));
+    const note = "This file changed, but its lines cannot be shown here.";
+    expect(changeOf(head, path)).toMatchObject({ patch: null, note });
+  });
+
+  it("says when the server has cut what the answer changed", () => {
     const cut = diffOf(`${patches.deleted}${patches.changed}${CHECKPOINT_DIFF_TRUNCATED_MARKER}`);
-    expect(changeOfFile(cut, "old.ts").note).toBe("This file was deleted.");
-    expect(changeOfFile(cut, "src/a.ts").note).toBe(
-      "This change is large, so only its beginning is shown.",
+    expect(changeOf(cut, "old.ts")).toMatchObject({ how: "removed", isCut: false });
+    const { isCut, note, patch } = changeOf(cut, "src/a.ts");
+    expect(isCut).toBe(true);
+    expect(note).toBe(
+      "This answer changed very much, so only the beginning of this file is known.",
     );
-    expect(changeOfFile(cut, "sign.png").note).toBe("This change is too large to show here.");
+    expect(patch).not.toContain("truncated");
+    expect(changeOf(cut, "sign.png").note).toBe("This change is too large to show here.");
+  });
+
+  it("does not take a line of a file for the head of the next one", () => {
+    const patch = patches.changed.replace("+three", "+diff --git a/old.ts b/old.ts");
+    expect(changeOf(diffOf(`${patch}${patches.deleted}`), "src/a.ts").patch).toBe(patch);
   });
 
   it("finds a file of another repository by the way to it", () => {
@@ -104,6 +129,6 @@ describe("changeOfFile", () => {
         { name: "docs", repositoryPath: "/docs", relativePath: "../docs", diff: patches.changed },
       ],
     });
-    expect(changeOfFile(diff, "../docs/src/a.ts").file?.hunks).toHaveLength(1);
+    expect(changeOf(diff, "../docs/src/a.ts").patch).toBe(patches.changed);
   });
 });

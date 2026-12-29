@@ -95,6 +95,12 @@ function liveRows(workNow: () => WorkView | undefined) {
   return { watchAllWork, tell: () => listeners.forEach((listener) => listener(now())) };
 }
 
+// The page remembers by the call `runFiles` which files are open, and each test begins with none.
+function freshCalls(name: string): Calls {
+  const calls = callsOf(name);
+  return { ...calls, runFiles: (input) => calls.runFiles(input) };
+}
+
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
  * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
@@ -105,7 +111,7 @@ export function liveExample(
   calls: (base: Calls) => Partial<Calls> = () => ({}),
   { host, around = (page) => page }: { host?: Partial<Host>; around?: Around } = {},
 ) {
-  const base = callsOf(name);
+  const base = freshCalls(name);
   const first: WorkView[] = [];
   base.watchWork(
     { workId: name },

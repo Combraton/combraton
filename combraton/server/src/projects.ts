@@ -41,6 +41,8 @@ export class Projects extends Context.Service<
     readonly folderOf: (projectId: string) => Effect.Effect<string | null, CallError>;
     /** What kind of place such a folder is. */
     readonly placeOf: (folder: string) => Effect.Effect<FolderPlace, CallError>;
+    /** The top of the git repository that such a folder lies in, or `null` when nobody knows one. */
+    readonly topOf: (folder: string) => Effect.Effect<string | null>;
   }
 >()("@combraton/server/projects") {}
 

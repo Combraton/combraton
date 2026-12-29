@@ -105,8 +105,8 @@ function Body(props: BodyProps) {
       return (
         <Recorded
           key={step.id}
-          runId={run.runId}
-          {...{ view, tab, given, failure, copy }}
+          canOpen={!folderRemoved}
+          {...{ run, view, tab, given, failure, copy }}
           comments={{
             canSend: !folderRemoved,
             onChat: () => onLook({ ...looking, tab: "chat", go: false }),

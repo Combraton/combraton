@@ -9,4 +9,5 @@ export const layerFakeProjects = (projectId: string, folder: string) =>
   Layer.succeed(Projects, {
     folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
     placeOf: () => Effect.succeed({ name: "~/code/my project", kind: "own" }),
+    topOf: (top) => Effect.succeed(top),
   });

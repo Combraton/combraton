@@ -21,12 +21,14 @@ function goAlong(event: KeyboardEvent<HTMLElement>) {
 function TabRow({
   id,
   tabs,
+  run,
   open,
   onTab,
   className,
 }: {
   readonly id: string;
   readonly tabs: ReturnType<typeof tabsOf>;
+  readonly run: WholeTabProps["run"];
   readonly open: WholeTab;
   readonly onTab: (tab: WholeTab) => void;
   readonly className: string;
@@ -39,7 +41,7 @@ function TabRow({
         onKeyDown={goAlong}
         className={`flex flex-wrap gap-0.75 ${className}`}
       >
-        {tabs.map(({ name, label }) => (
+        {tabs.map(({ name, label, Count }) => (
           <button
             key={name}
             type="button"
@@ -52,6 +54,7 @@ function TabRow({
             className="flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-secondary aria-selected:text-foreground"
           >
             {label}
+            {Count && run ? <Count run={run} /> : null}
           </button>
         ))}
       </div>
@@ -82,7 +85,7 @@ export function WorkflowTabs({
   const middle = isPage ? "mx-auto w-full max-w-190" : "";
   return (
     <>
-      <TabRow {...{ id, tabs, onTab }} open={open.name} className={middle} />
+      <TabRow {...{ id, tabs, onTab }} run={props.run} open={open.name} className={middle} />
       <div
         ref={keepKeyboard}
         role="tabpanel"

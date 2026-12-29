@@ -14,7 +14,8 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`     | `WorkflowFrame.tsx`                                     |
 | has no project yet                  | `components/NoProjectsHero.tsx`                  | `OpenProject.tsx`                                       |
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`                 | `ChatDrawingSwitch.tsx`                                 |
-| looks at what waits, from a chat    | `components/ChatView.tsx`                        | `ChatTop.tsx`                                           |
+| looks at what waits, from a chat    | `components/ChatView.tsx`                        | `ChatTop.tsx`, `ChatPanels.tsx`                         |
+| looks at what an answer changed     | `components/chat/TimelineAssistantRows.tsx`      | `AnswerFiles.tsx`, `FilesOfChat.tsx`                    |
 | goes from a chat to its project     | `components/chat/ChatHeader.tsx`                 | `projectPage.ts`                                        |
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                             | `pages.tsx`                                             |
 | looks at all projects               | `components/sidebar/SidebarProjectScopeMenu.tsx` | `AllProjectsButton.tsx`, `allProjects.ts`               |
@@ -42,6 +43,10 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 - `LineComments.tsx` draws the changes of a step with the app's own comments on lines. They wait in the draft of
   the step's chat, and go with its next message. `commentDrafts.ts` keeps what is typed and not added yet, and
   `LeftComments.tsx` shows it when its line is gone. `changeLines.ts` is the change as the keyboard goes through it.
+- `besideChat.ts` knows what stands beside a chat: the list of what waits, the changed files, or nothing.
+  `answerChanges.ts` reads what each answer changed from the app's checkpoints, `changeOfFile.ts` takes one
+  file out of such a change, and `folderOf` says whether files of this chat can be opened.
+- `editors.ts` gives our screens the app's own list of programs, and says why there is none.
 - `runLog/` puts the lines of all chats of a run into one list, with the app's own timeline rows.
   `useLogChats.ts` loads one chat after the other, only those that are looked at.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of

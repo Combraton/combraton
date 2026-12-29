@@ -9,6 +9,7 @@ import { cannotLook, noFile, placeInside } from "./inside-folder.ts";
 import { homeOf } from "./old-folders.ts";
 import { Programs } from "./programs.ts";
 import { projectFolderOf } from "./project-setup.ts";
+import { Projects } from "./projects.ts";
 import { placeOfRun } from "./run-changes.ts";
 import { eventsOf, toldIn, withTaken } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -16,8 +17,7 @@ import { findTold } from "./told-files.ts";
 
 type Name = CallInput<"openInProgram">["path"];
 
-const inFolder = Effect.fnUntraced(function* (folder: string, root: string, name: Name) {
-  if (name !== null) return { folder, place: yield* placeInside(root, { from: folder, name }) };
+const whole = Effect.fnUntraced(function* (folder: string) {
   const isThere = yield* (yield* FileSystem.FileSystem)
     .exists(folder)
     .pipe(Effect.orElseSucceed(() => false));
@@ -30,9 +30,34 @@ const ofRun = Effect.fnUntraced(function* (runId: string, name: Name) {
   if (folder === null) {
     return yield* notNow("This run has no folder now.", "Look at its lines in Combraton.");
   }
+  if (name === null) return yield* whole(folder);
   // A run in a folder of a larger repository can change files beside it, in its own copy of all.
-  const isBeside = kind === "copy" && name !== null && name.startsWith("../");
-  return yield* inFolder(folder, isBeside ? homeOf(runId, folder) : folder, name);
+  const isBeside = kind === "copy" && name.startsWith("../");
+  const root = isBeside ? homeOf(runId, folder) : folder;
+  return { folder, place: yield* placeInside(root, { from: folder, name }) };
+});
+
+const outsideOfProject = () =>
+  wrongInput(
+    "This file is outside of your project folder, so it does not open from here.",
+    "Open it yourself.",
+  );
+
+// The names of a chat count from the top of the repository. From the project, a wrong file could open.
+const ofProject = Effect.fnUntraced(function* (projectId: string, name: Name) {
+  const folder = yield* projectFolderOf(projectId);
+  if (name === null) return yield* whole(folder);
+  const from = yield* (yield* Projects).topOf(folder);
+  if (from === null) {
+    return yield* notNow(
+      "Nobody knows where this file is now.",
+      "Look whether your project folder is there and in a git repository, and try again.",
+    );
+  }
+  const place = yield* placeInside(folder, { from, name }).pipe(
+    Effect.mapError((error) => (error.reason === "wrongInput" ? outsideOfProject() : error)),
+  );
+  return { folder, place };
 });
 
 const toldBy = Effect.fnUntraced(function* (runId: string, name: Name) {
@@ -56,9 +81,7 @@ const toldBy = Effect.fnUntraced(function* (runId: string, name: Name) {
 const find = (where: OpenWhere, name: Name) => {
   if (where.kind === "run") return ofRun(where.runId, name);
   if (where.kind === "told") return toldBy(where.runId, name);
-  return Effect.flatMap(projectFolderOf(where.projectId), (folder) =>
-    inFolder(folder, folder, name),
-  );
+  return ofProject(where.projectId, name);
 };
 
 /** Shows a file or a folder in a program. Only for a person: see `callers` in the app. */

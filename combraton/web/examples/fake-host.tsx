@@ -139,6 +139,7 @@ export function fakeHost(go: (address: string) => void): Host {
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
     editors,
+    noEditors: "away",
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     ...changes,
   };

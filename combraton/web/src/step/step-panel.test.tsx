@@ -174,7 +174,7 @@ describe("the changes of a step", () => {
 
   it("does not call a file without lines a picture: it can be too large, or only moved", () => {
     const page = shown([{ path: "data.sql", how: "changed", patch: null }], false);
-    expect(page).toContain("There are no lines to show.");
+    expect(page).toContain("This file changed, but its lines cannot be shown here.");
     expect(page).not.toContain("Not a text file");
   });
 });

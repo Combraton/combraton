@@ -28,6 +28,13 @@ it("gives the first 200 lines of a very long one, with the numbers of what is le
   expect(lines.slice(-2)).toEqual(["+line 195", ""]);
 });
 
+it.each(["\r", "\u2028", "\u2029", "\u0085", "\f"])("counts no line at %j, as git", (sign) => {
+  const line = `+one${sign}@@ -7 +7 @@${sign}+two\n`;
+  const text = `${head}@@ -0,0 +1,9000 @@\n${line.repeat(9000)}`;
+  const start = `${head}@@ -0,0 +1,200 @@\n${line.repeat(200)}`;
+  expect(firstLines({ text, isWhole: true })).toEqual({ patch: start, isCut: true });
+});
+
 it("takes no half line of one that was cut off, and none is no patch", () => {
   const cut = firstLines({ text: `${head}@@ -0,0 +1,9 @@\n+one\n+tw`, isWhole: false });
   expect(cut).toEqual({ patch: `${head}@@ -0,0 +1,1 @@\n+one\n`, isCut: true });

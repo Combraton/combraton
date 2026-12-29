@@ -6,14 +6,20 @@ import * as NodePath from "node:path";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { layer as layerMemory } from "@combraton/memory";
 import { layerFakeDrawingRuns } from "@combraton/runner/testing";
-import { CombratonServer, layer as layerServer, Projects } from "@combraton/server";
+import {
+  CombratonServer,
+  layer as layerServer,
+  Programs,
+  Projects,
+  type ToShow,
+} from "@combraton/server";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { git, layerFoldersIn, makeProject } from "./folderTestkit.ts";
 import { layerNoAgents } from "./noAgentsTestkit.ts";
-import { makePlaceOf } from "./projectFolders.ts";
+import { makePlaceOf, makeTopOf } from "./projectFolders.ts";
 
 /** A folder below the home folder as the app writes it, with the separator of this computer. */
 export const short = (name: string) => NodePath.join("~", name);
@@ -38,16 +44,27 @@ const workflow = {
   loops: [],
 } as const;
 
-/** A made up home folder, and our server, in which the id of a project is its folder. */
+/**
+ * A made up home folder, and our server, in which the id of a project is its folder. `shown` is what a
+ * program of the person got.
+ */
 export const makeHome = Effect.gen(function* () {
   const { folder: shop, parent: home } = yield* makeProject();
   const data = NodePath.join(home, ".data");
   const layerProjects = Layer.effect(
     Projects,
-    Effect.map(makePlaceOf, (placeOf) => ({ folderOf: (id) => Effect.succeed(id), placeOf })),
+    Effect.gen(function* () {
+      const folderOf = (id: string) => Effect.succeed(id);
+      return { folderOf, placeOf: yield* makePlaceOf, topOf: yield* makeTopOf };
+    }),
   );
+  const shown: ToShow[] = [];
+  const show = Effect.fnUntraced(function* (what: ToShow) {
+    return yield* Effect.sync(() => void shown.push(what));
+  });
   const context = yield* Layer.build(
     layerServer.pipe(
+      Layer.provide(Layer.succeed(Programs, { show })),
       Layer.provide(layerNoAgents),
       Layer.provide(layerFakeDrawingRuns),
       Layer.provide(layerMemory),
@@ -76,5 +93,5 @@ export const makeHome = Effect.gen(function* () {
     NodeFS.mkdirSync(made, { recursive: true });
     return made;
   };
-  return { home, shop, data, server, make, refused, folder };
+  return { home, shop, data, server, make, refused, folder, shown };
 });
