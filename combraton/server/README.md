@@ -204,7 +204,9 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
 - **`openInProgram` shows a file and never starts one** (`open-in-program.ts`). `inside-folder.ts` follows every link first and
   then asks whether the place lies in the folder of the run or of the project. A file outside counts only when the result of the run
   names it, and not when it or a folder on the way to it is a link. So a file in a cloud folder that is a link in the home folder
-  is refused too. An agent can still swap a file in the moment between that look and the program.
+  is refused too. An agent can still swap a file in the moment between that look and the program. The names of a normal chat
+  count from the top of the git repository, so for a project the server asks git for that (`topOf`) and starts there. When git
+  does not know it, nothing opens.
 
 ## The runs of a piece of work
 
