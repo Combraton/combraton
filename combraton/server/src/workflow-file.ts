@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 
 import { notNow, wrongInput } from "./errors.ts";
 import { cannotLook, placeInside } from "./inside-folder.ts";
-import { theirName, theirs } from "./others-words.ts";
+import { isShownAsItIs, theirName, theirs } from "./others-words.ts";
 import { readProjectBytes } from "./project-file.ts";
 import type { WorkRecord } from "./records.ts";
 import { copyMade } from "./workflow-texts.ts";
@@ -28,7 +28,7 @@ const noSuchFile = () =>
     reason: "notFound",
     message: "There is no such file or folder in your copy of the project.",
     nextAction:
-      'Write each name as the list of its folder has it. Without "file" you get the list of the top folder.',
+      'Write each name as the list of its folder has it. Where the list says that a name cannot be written here, no name opens it: tell the person so. Without "file" you get the list of the top folder.',
   });
 
 /** What the guard says to a person who picked from a list, in words for this agent. */
@@ -42,7 +42,7 @@ const forAgent = (error: CallError) => {
 };
 
 /** The copy of a work. Its time goes before its files do, so without a time it is as good as gone. */
-const copyOf = Effect.fnUntraced(function* ({ workflowChat }: WorkRecord) {
+const copyOf = Effect.fnUntraced(function* (workflowChat: WorkRecord["workflowChat"]) {
   const { folder, copied } = workflowChat ?? {};
   if (folder === undefined || copied === undefined) return yield* noCopy();
   const isThere = yield* (yield* FileSystem.FileSystem).exists(folder);
@@ -70,32 +70,50 @@ const wayTo = Effect.fnUntraced(function* (folder: string, name: string) {
 
 const isGit = (name: string) => name.toLowerCase() === ".git";
 
-/** A name as the list shows it. A link is not followed: what is behind it can lie outside. */
-const listedName = Effect.fnUntraced(function* (place: string, name: string) {
+/** What is at a name of a list. A link is not followed: what is behind it can lie outside. */
+const kindOf = Effect.fnUntraced(function* (place: string, name: string) {
   const fs = yield* FileSystem.FileSystem;
   const own = (yield* Path.Path).join(place, name);
   const isLink = yield* fs.readLink(own).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false),
   );
-  if (isLink) return `  ${theirName(name)} (a link)`;
-  const { type } = yield* fs.stat(own);
-  if (type === "Directory") return `  ${theirName(`${name}/`)}`;
-  return `  ${theirName(name)}${type === "File" ? "" : " (neither a file nor a folder)"}`;
+  if (isLink) return "link";
+  // One odd name, such as one that is no text on Linux, must not take the whole list away.
+  return yield* fs.stat(own).pipe(
+    Effect.map(({ type }) => type),
+    Effect.orElseSucceed(() => "notSeen" as const),
+  );
 });
 
+/** A name as the list shows it, with what the agent has to know before it asks for it. */
+const listedName = Effect.fnUntraced(function* (place: string, name: string) {
+  const kind = yield* kindOf(place, name);
+  const remarks = [
+    ...(kind === "link" ? ["a link"] : []),
+    ...(kind === "notSeen" ? ["cannot be looked at"] : []),
+    ...(isOrdinary(kind) ? [] : ["neither a file nor a folder"]),
+    // A line break is shown as "?" and a key as "[hidden]", and nothing has that name.
+    ...(isShownAsItIs(name) ? [] : ["its name cannot be written here"]),
+  ];
+  const shown = theirName(kind === "Directory" ? `${name}/` : name);
+  return `  ${shown}${remarks.length === 0 ? "" : ` (${remarks.join(", ")})`}`;
+});
+
+const isOrdinary = (kind: string) => ["File", "Directory", "link", "notSeen"].includes(kind);
+
 const folderText = Effect.fnUntraced(function* (place: string, way: string) {
-  const title = way === "" ? "The top folder" : `The folder ${theirName(way)}`;
+  const folder = way === "" ? "The top folder" : `The folder ${theirName(way)}`;
   const all = yield* (yield* FileSystem.FileSystem).readDirectory(place);
   const names = all.filter((name) => !isGit(name)).toSorted();
-  if (names.length === 0) return `${title} is empty.`;
+  if (names.length === 0) return { title: `${folder}:`, text: "It is empty." };
   const shown = yield* Effect.forEach(names.slice(0, MOST_NAMES), (name) =>
     listedName(place, name),
   );
   const more = names.length - shown.length;
-  // At the start, because the first part is all that some will read.
   const missing = more > 0 ? ` ${more} more names are not in this list.` : "";
-  return [`${title}. A name with "/" at its end is a folder.${missing}`, ...shown].join("\n");
+  const title = `${folder}. A name with "/" at its end is a folder.${missing}`;
+  return { title, text: shown.join("\n") };
 });
 
 /** The text, or `null` when it is none. Two bytes for each letter would show as a text full of NUL. */
@@ -117,18 +135,25 @@ const fileText = Effect.fnUntraced(function* (folder: string, way: string) {
   }
   const text = yield* decoded(read.bytes);
   if (text === null) return yield* notNow("This file is no text in UTF-8.", sayIt);
-  const title = `The file ${theirName(way)}`;
-  return text === "" ? `${title} is empty.` : `${title}:\n${theirs(text)}`;
+  return {
+    title: `The file ${theirName(way)}:`,
+    text: text === "" ? "It is empty." : theirs(text),
+  };
 });
 
-/** What is in the copy of a work at a path, and when that copy was made. Without a path it is the top folder. */
+/**
+ * What is at a path in the copy that a chat has. Without a path it is the top folder. The `head` belongs
+ * before every part: what this is, and how old.
+ */
 export const copiedText = Effect.fn("copiedText")(
-  function* (work: WorkRecord, name = ".") {
-    const { folder, copied } = yield* copyOf(work);
+  function* (workflowChat: WorkRecord["workflowChat"], name = ".") {
+    const { folder, copied } = yield* copyOf(workflowChat);
     const { place, way } = yield* wayTo(folder, name);
     const { type } = yield* (yield* FileSystem.FileSystem).stat(place);
-    const text = yield* type === "Directory" ? folderText(place, way) : fileText(folder, way);
-    return { made: copyMade(copied), text };
+    const { title, text } = yield* type === "Directory"
+      ? folderText(place, way)
+      : fileText(folder, way);
+    return { head: `${copyMade(copied)}\n\n${title}`, text };
   },
   // The disk went away, or the copy did in this very moment.
   Effect.catchTags({ PlatformError: () => Effect.fail(forAgent(cannotLook())) }),

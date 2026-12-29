@@ -209,9 +209,9 @@ const readings = {
     chatId: string,
     { file, part }: Part & { readonly file?: string | undefined },
   ) {
-    const { made, text } = yield* copiedText((yield* workOf(chatId)).work, file);
-    // Before each part, so also one who reads only the third knows how old it is.
-    return `${made}\n\n${yield* partOf(text, { part })}`;
+    const { work } = yield* workOf(chatId);
+    const { head, text } = yield* copiedText(work.workflowChat, file);
+    return yield* partOf(text, { part, head });
   }),
 };
 

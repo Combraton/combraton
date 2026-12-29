@@ -51,8 +51,10 @@ describe("a file of the copy", () => {
         yield* fs.writeFileString(`${folder}/src/empty.ts`, "");
         const file = yield* read("src/größe.ts");
         expect(file).toMatch(madeAt);
-        expect(file).toContain('The file "src/größe.ts":\n> const a = 1;\n> \tb();');
-        expect(yield* read("src/empty.ts")).toContain('The file "src/empty.ts" is empty.');
+        expect(file).toMatch(/The file "src\/größe.ts":\n\n.*\n\n> const a = 1;\n> \tb\(\);$/);
+        expect(yield* read("src/empty.ts")).toMatch(
+          /The file "src\/empty.ts":\n\n.*\n\nIt is empty\.$/,
+        );
 
         const top = yield* read();
         expect(top).toMatch(madeAt);
@@ -61,7 +63,7 @@ describe("a file of the copy", () => {
         expect(yield* read(".")).toBe(top);
         const names = yield* read("src/");
         expect(names).toContain('\n  "deep/"\n  "empty.ts"\n  "größe.ts"');
-        expect(yield* read("src/deep")).toContain('The folder "src/deep" is empty.');
+        expect(yield* read("src/deep")).toMatch(/The folder "src\/deep":\n\n.*\n\nIt is empty\.$/);
       }),
     ),
   );
@@ -139,7 +141,7 @@ describe("nothing outside of the copy is read", () => {
           expect([name, yield* refused(name)]).toEqual([name, outside]);
         }
         // A link that stays inside is fine, and the answer says which file it really is.
-        expect(yield* read("fine.ts")).toContain('The file "login.ts":\n> old');
+        expect(yield* read("fine.ts")).toMatch(/The file "login.ts":\n\n.*\n\n> old$/);
         // The list says that it is a link, and nothing about what is behind it.
         expect(yield* read()).toContain('\n  "way" (a link)');
       }),
@@ -166,11 +168,11 @@ describe("nothing outside of the copy is read", () => {
         yield* fs.makeDirectory(`${folder}/other/.GIT`, { recursive: true });
         yield* fs.writeFileString(`${folder}/other/.GIT/config`, secret);
         expect(yield* refused("other/.GIT/config")).toBe("Nothing of .git can be read here.");
-        expect(yield* read("other")).toContain('The folder "other" is empty.');
+        expect(yield* read("other")).toMatch(/The folder "other":\n\n.*\n\nIt is empty\.$/);
         // Where the disk takes another spelling for the same file, only the one in the list counts.
         expect(yield* refused("LOGIN.TS")).toBe(notThere);
         expect(yield* read()).not.toContain('.git/"');
-        expect(yield* read("part")).toContain('The folder "part" is empty.');
+        expect(yield* read("part")).toMatch(/The folder "part":\n\n.*\n\nIt is empty\.$/);
         // Files that only begin so are ordinary ones.
         expect(yield* read(".gitignore")).toContain("> .env");
       }),
