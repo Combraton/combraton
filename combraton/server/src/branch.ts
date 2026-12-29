@@ -259,8 +259,9 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
   const start = Effect.gen(function* () {
     const { first, files, kept, saidBefore } = yield* placeIn(input);
     const { run, step, events } = first;
-    // It is the new path of this run, and not itself a run from a step of an older one.
-    const { begunFrom: _begunFrom, ...planned } = run.plan;
+    // It is the new path of this run, and not itself a run from a step of an older one. The person
+    // starts it, and no schedule.
+    const { begunFrom: _begunFrom, dueAt: _dueAt, ...planned } = run.plan;
     const workflow = yield* workflowFor(first, input);
     const note = yield* noteFor(workflow, step, input);
     const given = yield* givenFor(run, events, step, input);

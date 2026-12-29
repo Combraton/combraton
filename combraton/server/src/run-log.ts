@@ -158,8 +158,10 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
     case "planChanged":
     case "wentOn":
       return planLineOf(place.run, [...place.before, { number: 0, at: place.at, event }]);
-    case "ended":
-      return { type: "ended" };
+    case "ended": {
+      const { endedAtLimit } = place.run.seen;
+      return { type: "ended", ...(endedAtLimit !== undefined && { atLimit: endedAtLimit }) };
+    }
     default:
       return null;
   }

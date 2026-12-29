@@ -154,13 +154,15 @@ export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
     wroteBefore: Schema.optionalKey(Schema.Array(Written)),
     /** The step of an older run where this one began. Missing when it began at the first step. */
     begunFrom: Schema.optionalKey(BegunFrom),
+    /** The due time for which the schedule of the work started it. Missing in every other run. */
+    dueAt: Schema.optionalKey(Schema.String),
   }),
 );
 export type RunPlan = typeof RunPlan.Type;
 
 /** What the runner is given for a run in this folder. */
 export const inputOf = ({ plan }: { readonly plan: RunPlan }, folder: string): RunInput => {
-  const { taken: _taken, wroteBefore: _wrote, begunFrom: _begun, ...input } = plan;
+  const { taken: _taken, wroteBefore: _wrote, begunFrom: _begun, dueAt: _dueAt, ...input } = plan;
   return { ...input, folder };
 };
 
@@ -199,6 +201,8 @@ export const Seen = Schema.Struct({
   goingOn: Schema.optionalKey(Schema.Boolean),
   /** The person ended the run while its log could not be read, and it was not read since. */
   endedUnread: Schema.optionalKey(Schema.Boolean),
+  /** The app ended the run, because it had worked for so many minutes as its schedule allows. */
+  endedAtLimit: Schema.optionalKey(Schema.Int),
 });
 export type Seen = typeof Seen.Type;
 
