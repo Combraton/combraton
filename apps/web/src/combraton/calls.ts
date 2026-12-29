@@ -96,6 +96,7 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
 const aboutFiles = (server: EnvironmentId) => ({
   runFiles: ask(server, "runFiles"),
   runFileLines: ask(server, "runFileLines"),
+  runFilePicture: ask(server, "runFilePicture"),
   openInProgram: ask(server, "openInProgram"),
 });
 

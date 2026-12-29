@@ -1,4 +1,4 @@
-import type { FileChange } from "@combraton/drawing/views";
+import type { FileChange, PictureSide, RunFilePicture } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -80,11 +80,17 @@ export interface FileLines extends FileDifference {
   /** `null` when there are no lines to show. Then `noLines` says why. */
   readonly patch: string | null;
   /** Of a file with the same text, only its name or mode is different, or it is empty. */
-  readonly noLines: "notText" | "tooLarge" | "sameText" | null;
+  readonly noLines: "notText" | "tooLarge" | "sameText" | "inLfs" | null;
   /** Whether the patch is only the beginning of a very long one. */
   readonly isCut: boolean;
   readonly bytesBefore: number | null;
   readonly bytesNow: number | null;
+}
+
+/** One side of a changed picture, by the path that the file has at the second moment. */
+export interface PictureAsked extends Between {
+  readonly path: string;
+  readonly side: PictureSide;
 }
 
 /** How a merge went. When it is not merged, nothing in the person's folder was touched. */
@@ -152,6 +158,8 @@ export class RunFolders extends Context.Service<
     readonly linesOf: (
       file: Between & { readonly path: string },
     ) => Effect.Effect<FileLines | null, RunnerError>;
+    /** That picture, or why there is none. `null` when the file is not different. */
+    readonly pictureOf: (asked: PictureAsked) => Effect.Effect<RunFilePicture | null, RunnerError>;
     /** The patches of all files between two moments. A moved file is removed and added in them. */
     readonly patchesBetween: (
       between: Between,

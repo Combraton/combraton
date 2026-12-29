@@ -1,6 +1,18 @@
 import { expect, it } from "@effect/vitest";
 
-import { firstChangedLine, linesChanged } from "./patch-lines.ts";
+import { firstChangedLine, isInLfs, linesChanged } from "./patch-lines.ts";
+
+const small = "version https://git-lfs.github.com/spec/v1";
+it.each([
+  ["a new file", `@@ -0,0 +1,3 @@\n+${small}\n+oid sha256:aa\n+size 9\n`, true],
+  ["a file that is gone", `@@ -1,3 +0,0 @@\n-${small}\n-oid sha256:aa\n-size 9\n`, true],
+  ["a changed file", `@@ -1,3 +1,3 @@\n ${small}\n-oid sha256:aa\n+oid sha256:bb\n size 9\n`, true],
+  ["words that went into Git LFS", `@@ -1 +1,3 @@\n-words\n+${small}\n+oid sha256:aa\n`, false],
+  ["words that came out of it", `@@ -1,3 +1 @@\n-${small}\n-oid sha256:aa\n+words\n`, false],
+  ["a page that tells of it", `@@ -4,2 +4,3 @@\n It looks so:\n ${small}\n+More.\n`, false],
+])("knows the small text of Git LFS from %s: %s", (_what, patch, expected) => {
+  expect(isInLfs(`diff --git a/a.png b/a.png\n--- a/a.png\n+++ b/a.png\n${patch}`)).toBe(expected);
+});
 
 it("counts the lines that came and went, and not the head of a file", () => {
   const patch = [

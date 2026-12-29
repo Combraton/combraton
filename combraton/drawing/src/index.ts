@@ -18,7 +18,7 @@ export { withoutLocalPaths } from "./local-paths.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
 export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
-export { firstChangedLine, linesChanged } from "./patch-lines.ts";
+export { firstChangedLine, isInLfs, largeFileText, linesChanged } from "./patch-lines.ts";
 export { firstLines } from "./patch-start.ts";
 export * from "./permission-words.ts";
 export * from "./propose-blanks.ts";

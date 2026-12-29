@@ -49,12 +49,13 @@ export type RunFiles = typeof RunFiles.Type;
 
 /**
  * Why there are no lines: the file is no text, is far too large, has the same text under another name
- * or mode, is not different (any more), or nobody kept what it was.
+ * or mode, is kept by Git LFS, is not different (any more), or nobody kept what it was.
  */
 export const NoLines = Schema.Literals([
   "notText",
   "tooLarge",
   "sameText",
+  "inLfs",
   "notChanged",
   "notKnown",
 ]);
@@ -83,6 +84,45 @@ export const RunFileLines = Schema.Struct({
   bytesNow: Schema.NullOr(Schema.Int),
 });
 export type RunFileLines = typeof RunFileLines.Type;
+
+/** A picture as it was before a change, or as it is after it. */
+export const PictureSide = Schema.Literals(["before", "now"]);
+export type PictureSide = typeof PictureSide.Type;
+
+/** A changed picture itself. Its first bytes say what kind it is, never its name. */
+export const ShownPicture = Schema.Struct({
+  type: Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp"]),
+  width: Schema.Int,
+  height: Schema.Int,
+  bytes: Schema.Int,
+  /** The whole file in Base64. */
+  data: Schema.String,
+});
+export type ShownPicture = typeof ShownPicture.Type;
+
+/**
+ * Why there is no picture: the file is none of these kinds, is too large, is kept by Git LFS, was not
+ * there at that moment, is not among the changed files, or nobody kept it. The sizes are `null` where
+ * nobody looked.
+ */
+export const NoPicture = Schema.Struct({
+  noPicture: Schema.Literals([
+    "notPicture",
+    "tooLarge",
+    "inLfs",
+    "notThere",
+    "notChanged",
+    "notKnown",
+  ]),
+  width: Schema.NullOr(Schema.Int),
+  height: Schema.NullOr(Schema.Int),
+  bytes: Schema.NullOr(Schema.Int),
+});
+export type NoPicture = typeof NoPicture.Type;
+
+/** One side of a changed picture, or why it cannot be shown. */
+export const RunFilePicture = Schema.Union([ShownPicture, NoPicture]);
+export type RunFilePicture = typeof RunFilePicture.Type;
 
 /**
  * Where a file is that the person wants to see in a program: among the files of a run, in the folder

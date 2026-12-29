@@ -1,12 +1,14 @@
 // How the files of a run differ between two moments. It may be asked while an agent still writes, so
 // nothing here changes the folder or refuses what the agent left in it.
-import { firstLines } from "@combraton/drawing";
-import type { Between, FileDifference, FileLines, Moment } from "@combraton/runner";
+import { firstLines, isInLfs } from "@combraton/drawing";
+import type { PictureSide } from "@combraton/drawing/views";
+import type { Between, FileDifference, FileLines, Moment, PictureAsked } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { changesBetween, type KeptFile, keptFile, seenFrom } from "./folderDifference.ts";
 import { askGit, failed, git, gitNames, type Place } from "./folderGit.ts";
 import { type Looks, makeLooks, readingLooks } from "./folderLooks.ts";
+import { keptPicture } from "./folderPicture.ts";
 import { copiedInto, countedIn, openPoint } from "./folderPoints.ts";
 import { runOf, type RunRepository } from "./folderRepository.ts";
 
@@ -148,12 +150,16 @@ const readPatch = Effect.fnUntraced(function* (opened: Opened, { path, movedFrom
   return { text: stdout, isWhole: !stdoutTruncated };
 });
 
+/** The page only picks one of the changed files with a path. It is never opened. */
+const findOne = (opened: Opened, path: string) =>
+  Effect.map(findAll(opened), (all) => all.find((one) => seenFrom(opened.run, one.path) === path));
+
 /** The lines of one file, or why there are none. `null` when the file is not different. */
 const linesOfFile = Effect.fn("combraton.folders.linesOfFile")(function* (
   opened: Opened,
   path: string,
 ) {
-  const file = (yield* findAll(opened)).find((one) => seenFrom(opened.run, one.path) === path);
+  const file = yield* findOne(opened, path);
   if (file === undefined) return null;
   const sizes = yield* sizesOf(opened, file);
   const known = { ...shown(opened.run, file), ...sizes, patch: null, isCut: false };
@@ -163,8 +169,25 @@ const linesOfFile = Effect.fn("combraton.folders.linesOfFile")(function* (
     return none(isLarge ? "tooLarge" : "notText");
   }
   if (file.added === 0 && file.removed === 0) return none("sameText");
-  const patch = firstLines(yield* readPatch(opened, file));
+  const whole = yield* readPatch(opened, file);
+  // The sizes would be those of the small texts.
+  if (isInLfs(whole.text)) return { ...none("inLfs"), bytesBefore: null, bytesNow: null };
+  const patch = firstLines(whole);
   return patch === null ? none("tooLarge") : { ...known, ...patch, noLines: null };
+});
+
+/** One side of a changed picture. `null` when the file is not different. */
+const pictureOfFile = Effect.fn("combraton.folders.pictureOfFile")(function* (
+  opened: Opened,
+  path: string,
+  side: PictureSide,
+) {
+  const file = yield* findOne(opened, path);
+  if (file === undefined) return null;
+  const { bytesBefore, bytesNow } = yield* sizesOf(opened, file);
+  return yield* side === "before"
+    ? keptPicture(opened, file.from, bytesBefore)
+    : keptPicture(opened, file.to, bytesNow);
 });
 
 /** The patches of all files between two moments. */
@@ -173,7 +196,7 @@ const patchesOfAll = Effect.fn("combraton.folders.patchesOfAll")(function* (open
   return yield* changesBetween(run, before, after, yield* countedIn(run), env);
 });
 
-/** The three questions about two moments of a run. They share the looks at its folder. */
+/** The four questions about two moments of a run. They share the looks at its folder. */
 export const makeComparing = Effect.gen(function* () {
   const looks = yield* makeLooks;
   const between = Effect.fnUntraced(function* <A, E, R>(
@@ -189,6 +212,8 @@ export const makeComparing = Effect.gen(function* () {
     compare: (both: Between) => between(both, compareFiles),
     linesOf: ({ path, ...both }: Between & { readonly path: string }) =>
       between(both, (opened) => linesOfFile(opened, path)),
+    pictureOf: ({ path, side, ...both }: PictureAsked) =>
+      between(both, (opened) => pictureOfFile(opened, path, side)),
     patchesBetween: (both: Between) => between(both, patchesOfAll),
   };
 });

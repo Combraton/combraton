@@ -244,6 +244,7 @@ const make = Effect.gen(function* () {
     since: Effect.fn("RunFolders.since")(filesSince, run),
     compare: Effect.fn("RunFolders.compare")(comparing.compare, run),
     linesOf: Effect.fn("RunFolders.linesOf")(comparing.linesOf, run),
+    pictureOf: Effect.fn("RunFolders.pictureOf")(comparing.pictureOf, run),
     patchesBetween: Effect.fn("RunFolders.patchesBetween")(comparing.patchesBetween, run),
     mergeRisks: Effect.fn("RunFolders.mergeRisks")(mergeRisks, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(

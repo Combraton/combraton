@@ -40,7 +40,8 @@ export function linesLong({ added, removed }: Counted): string {
   return `${many(added, "line")} added${removed ? `, ${number.format(removed)} removed` : ""}`;
 }
 
-function sized(bytes: number): string {
+/** "41 KB", in the unit that says the most. */
+export function sized(bytes: number): string {
   if (bytes < 1024) return many(bytes, "byte");
   if (bytes < 1024 ** 2) return `${number.format(Math.round(bytes / 1024))} KB`;
   return `${number.format(bytes / 1024 ** 2)} MB`;
@@ -65,9 +66,12 @@ export function noLinesWords(why: NonNullable<RunFileLines["noLines"]>, path: st
       return "This file is too large to look at here.";
     case "sameText":
       return "Its text is the same as at the start.";
+    case "inLfs":
+      return "This file is in Git LFS. Git itself has only a small text in its place, so there is nothing to show here.";
     case "notChanged":
       return "This file is again as it was at the start of the run.";
     case "notKnown":
+      if (isPicture(path)) return "Nobody kept this picture, so it cannot be shown.";
       return "Nobody kept what this file was before, so its changed lines are not known.";
   }
 }

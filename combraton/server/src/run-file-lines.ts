@@ -1,5 +1,5 @@
 // What changed in one file, by a whole run or in one round of one step.
-import { firstChangedLine, firstLines } from "@combraton/drawing";
+import { firstChangedLine, firstLines, isInLfs } from "@combraton/drawing";
 import type { CallInput, RunFileLines } from "@combraton/drawing/views";
 import { type FileLines, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -34,6 +34,7 @@ const keptLines = (path: string, { kept, files }: RunChanges): Found => {
   const found = { ...without(path, "notKnown"), ...difference };
   const patch = kept.find((one) => one.path === path)?.patch ?? null;
   if (patch === null) return found;
+  if (isInLfs(patch)) return { ...found, noLines: "inLfs" };
   const start = firstLines({ text: patch, isWhole: true });
   return start === null ? { ...found, noLines: "sameText" } : { ...found, ...start, noLines: null };
 };
@@ -59,26 +60,38 @@ const linesOfPart = Effect.fnUntraced(function* ({ work, path }: Part, now: RunC
   return lines ?? without(path, "notKnown");
 });
 
-/** What one round of a step changed in a file, and in which rounds it changed it at all. */
-const linesOfStep = Effect.fnUntraced(function* (
+/** The work in which that round of a step changed a file, and the rounds in which it did so at all. */
+export const partOfStep = Effect.fnUntraced(function* (
   { path, stepId, round }: Asked,
   changes: RunChanges,
 ) {
   const file = changes.files.find((one) => one.path === path) ?? { path };
   const own = partsOf(yield* claimsIn(changes), file).filter(({ work }) => work.stepId === stepId);
-  const rounds = own.map(({ work }) => work.round);
   const part = own.findLast(({ work }) => round === null || work.round === round);
-  if (part === undefined) return { ...without(path, "notChanged"), round, rounds };
+  return { part, rounds: own.map(({ work }) => work.round) };
+});
+
+const linesOfStep = Effect.fnUntraced(function* (asked: Asked, changes: RunChanges) {
+  const { part, rounds } = yield* partOfStep(asked, changes);
+  if (part === undefined) {
+    return { ...without(asked.path, "notChanged"), round: asked.round, rounds };
+  }
   return { ...(yield* linesOfPart(part, changes.now)), round: part.work.round, rounds };
+});
+
+/** What changed in the run whose folder has the files that are asked for. */
+export const changesFor = Effect.fnUntraced(function* ({ runId, stepId }: Asked) {
+  // A step that a second path took over was done in the folder of the first one.
+  const run =
+    stepId === null ? yield* (yield* Store).run(runId) : yield* whereDone({ runId, stepId });
+  return yield* changesNow(run, yield* eventsOf(run));
 });
 
 /** The changed lines of one file, or why there are none to show. */
 export const runFileLines = Effect.fn("runFileLines")(function* (asked: Asked) {
   const { runId, path, stepId } = asked;
   const run = yield* (yield* Store).run(runId);
-  // A step that a second path took over was done in the folder of the first one.
-  const done = stepId === null ? run : yield* whereDone({ runId, stepId });
-  const changes = yield* changesNow(done, yield* eventsOf(done));
+  const changes = yield* changesFor(asked);
   const found =
     stepId === null
       ? { ...(yield* linesOfRun(path, changes)), round: null, rounds: [] }

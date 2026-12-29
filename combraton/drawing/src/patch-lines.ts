@@ -12,6 +12,17 @@ export function firstChangedLine(patch: string): number | null {
   return Math.max(1, Number(start) + Math.max(0, around));
 }
 
+/** The small text that git has in place of a file in Git LFS begins like this. */
+export const largeFileText = "version https://git-lfs.github.com/spec/v1\n";
+
+/** Whether a patch of one file shows only such texts, on each side that is there. */
+export function isInLfs(patch: string): boolean {
+  const at = patch.indexOf(largeFileText);
+  // A new file has only this side, and one that is gone only the other. Else this line has stayed.
+  const before = /(?:^|\n)@@ (?:-0,0 .*@@\n\+|-1\S* \+0,0 @@\n-|-1.*@@\n )$/;
+  return at > 0 && before.test(patch.slice(0, at));
+}
+
 /** How many lines a patch puts in and takes out. `null` for a text that is no patch. */
 export function linesChanged(
   patch: string,
