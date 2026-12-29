@@ -201,15 +201,15 @@ describe("the agent of the chat about a workflow", () => {
             yield* server.askWorkflow({ workId: next, words, by: null });
             expect(talk.begun[1]).toMatchObject({ agent: "codex", model: null });
 
-            const by = { agent: "gemini", model: null } as const;
+            const by = { agent: "claude", model: null } as const;
             const refused = yield* Effect.flip(server.askWorkflow({ workId, words, by }));
-            expect(refused.message).toBe("Gemini is not ready.");
+            expect(refused.message).toBe("Claude Code is not ready.");
             place.agents.ready = [];
             const third = yield* createWork(server);
             const nobody = yield* Effect.flip(
               server.askWorkflow({ workId: third.workId, words, by: null }),
             );
-            expect(nobody.message).toBe("No agent is ready to answer.");
+            expect(nobody.message).toBe("No agent that can answer here is ready.");
           }),
         );
       }).pipe(Effect.scoped),

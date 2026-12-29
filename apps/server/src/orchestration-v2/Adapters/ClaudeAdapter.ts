@@ -224,6 +224,7 @@ import {
 } from "../../claudeModelOptions.ts";
 import { keepClaudeCommand, keepFolder, withMoreOfClaude } from "../../combraton/claudeCommands.ts";
 import { isWorkflowChat, workflowTools } from "../../combraton/workflowChatIds.ts";
+import { claudeOnlyAnswers } from "../../combraton/workflowLock.ts";
 import * as ServerConfig from "../../config.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
@@ -15527,12 +15528,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             turnInput.nativeThreadHasTurns ?? turnInput.providerTurnOrdinal > 1;
           const shouldResume =
             resumeSessionAt !== undefined || openedWithResume || hasPersistedProviderTurn;
-          const sdkSettings = withThreadSkillSettings(
-            launchArgSettings === undefined
-              ? undefined
-              : claudeSdkLaunchArgSettings(launchArgSettings),
-            mcpOverrides.sdkSettings,
-          );
+          const launchSettings = onlyReads
+            ? claudeOnlyAnswers(launchArgSettings?.env)
+            : launchArgSettings && claudeSdkLaunchArgSettings(launchArgSettings);
+          const sdkSettings = withThreadSkillSettings(launchSettings, mcpOverrides.sdkSettings);
           const madeOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,

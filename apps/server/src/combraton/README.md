@@ -29,10 +29,12 @@ alone (`workflowChatIds.ts`), and each of these places asks for itself:
 - `workflowTools.ts`: our server gives it five tools that read its own work, and nothing else. No other chat has them. A new
   tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
 - `workflowLock.ts`: it works in a copy of the project, reads only, and asks for nothing, whatever mode the chat is set to. Only
-  programs for which that was looked at may answer: Claude Code (also with MiniMax), Codex and Gemini.
-- Claude Code gets `Read`, `Glob` and `Grep`, and of the person's launch arguments only the settings. Codex works in the sandbox of
-  the operating system, without the web, apps and the person's own servers. Gemini has no sandbox: its program asks before it does
-  something, and all but reading is refused.
+  programs for which that was looked at may answer: Claude Code (also with MiniMax) and Codex. Gemini is out until it was tried.
+- Claude Code gets `Read`, `Glob` and `Grep`, no hooks, and of the person's launch arguments only the variables in the settings.
+- Codex gets no commands, because a saved rule of the person lets one run outside the sandbox. So it cannot open files and knows only
+  what our tools tell. It has no other agents, plugins, hooks, web or servers of the person. A server that cannot be switched off
+  ends in a refusal (`codexServersGoOff`).
+- `McpToolAccess.writesThreads` lets no agent of another chat write into it, stop it or change it.
 - `ProviderSessionManager` gives it no server of the person's, no browser and no device.
 - `workflowChats.ts` begins the chat, writes in it and reads it. It refuses a request that comes all the same.
 

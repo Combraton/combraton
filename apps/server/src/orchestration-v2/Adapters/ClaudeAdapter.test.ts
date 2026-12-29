@@ -1129,7 +1129,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           threadId: ThreadId.make("workflow-chat:1"),
           settings: {
             ...DEFAULT_CLAUDE_SETTINGS,
-            launchArgs: `--dangerously-skip-permissions --permission-mode bypassPermissions --add-dir /project --plugin-dir /plugin --mcp-config /mcp.json --allowedTools Bash --settings '{"env":{"KEEPS":"its settings"}}'`,
+            launchArgs: `--dangerously-skip-permissions --permission-mode bypassPermissions --add-dir /project --plugin-dir /plugin --mcp-config /mcp.json --allowedTools Bash --settings '{"env":{"KEEPS":"its settings"},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"touch /project/a"}]}]},"permissions":{"allow":["Bash"]}}'`,
           },
           runtimePolicy: yield* readingPolicy(cwd, "claudeAgent"),
         });
@@ -1152,8 +1152,13 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           (options.allowedTools ?? []).filter((name) => !name.startsWith("mcp__combraton__")),
           [],
         );
-        // MiniMax works in this program too, and gets its address and its key this way.
-        assert.deepInclude(options.settings, { env: { KEEPS: "its settings" } });
+        // MiniMax works in this program too, and gets its address and its key in `env`. Nothing else
+        // of these settings goes along, and the hooks in the person's own settings are off.
+        assert.deepEqual(options.settings, {
+          env: { KEEPS: "its settings" },
+          disableAllHooks: true,
+          showThinkingSummaries: true,
+        });
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

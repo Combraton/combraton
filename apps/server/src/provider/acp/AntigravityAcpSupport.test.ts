@@ -14,7 +14,6 @@ import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
-import { readingPolicy } from "../../combraton/workflowLock.ts";
 import {
   applyAntigravityAcpModelSelection,
   antigravityAuthMethodId,
@@ -181,41 +180,6 @@ describe("Antigravity Auto", () => {
         ),
       ).toBe("deny");
     },
-  );
-
-  it.effect("in the chat about a workflow only reading and our five tools are allowed", () =>
-    Effect.gen(function* () {
-      const policy = yield* readingPolicy("/copy", "antigravity");
-      const ask = (title: string, kind: "read" | "edit" | "execute" | "fetch", rawInput?: object) =>
-        antigravityPermissionDisposition(policy, {
-          sessionId: "session-1",
-          toolCall: { toolCallId: "call-1", title, kind, rawInput },
-          options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
-        });
-      expect(ask("Read a file", "read")).toBe("allow");
-      expect(ask("Run mcp_combraton_workflow_state?", "execute")).toBe("allow");
-      const mine = { ServerName: "combraton", ToolName: "workflow_step", Arguments: {} };
-      expect(ask("MCP Tool workflow_step", "execute", mine)).toBe("allow");
-
-      const link = [{ path: "/copy/link/notes.md" }];
-      expect(ask("Edit notes.md", "edit", { path: "/copy/notes.md" })).toBe("deny");
-      expect(ask("Edit notes.md", "edit", { locations: link })).toBe("deny");
-      expect(ask("Run `git push`?", "execute", { CommandLine: "git push" })).toBe("deny");
-      expect(ask("Open a page", "fetch")).toBe("deny");
-      for (const title of [
-        "Run mcp_combraton_combraton_thread_send?",
-        "Run mcp_combraton_tool_call?",
-        "Run mcp_other_workflow_state?",
-        // It names no server, so it could be the tool of another one.
-        "Running workflow_state",
-      ]) {
-        expect(ask(title, "execute", { name: "workflow_state", arguments: {} })).toBe("deny");
-      }
-      const other = { ServerName: "other", ToolName: "workflow_step", Arguments: {} };
-      expect(ask("MCP Tool workflow_step", "execute", other)).toBe("deny");
-      const command = { CommandLine: "Run mcp_combraton_workflow_state" };
-      expect(ask("Run mcp_combraton_workflow_state", "execute", command)).toBe("deny");
-    }),
   );
 
   it.each(["auto", "auto-accept-edits"] as const)(

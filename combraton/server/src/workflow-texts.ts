@@ -84,6 +84,21 @@ const drawingText = (work: WorkRecord, { runs, workflow, version }: WorkView): s
   ];
 };
 
+/** Nobody makes the copy anew when a run is merged later, so what is in it hangs on the two times. */
+const copyText = (copiedAt: string, runs: readonly RunRecord[]): string => {
+  const made = `# Your copy of the project\nIt was made ${copiedAt}, from the files as they were then.`;
+  const before = runs.flatMap(({ startedAt, mergedAt }) =>
+    mergedAt === null || mergedAt > copiedAt
+      ? []
+      : [
+          `The run that began ${startedAt} was merged into the project before that, at ${mergedAt}, so what its steps changed is in it.`,
+        ],
+  );
+  const none =
+    "No run of this workflow was merged into the project before that, so what its steps changed is not in it.";
+  return [made, ...(before.length === 0 ? [none] : before)].join(" ");
+};
+
 /** Where a work stands. The short one is for the first message, and has no results. */
 export function stateText(
   work: WorkRecord,
@@ -93,7 +108,9 @@ export function stateText(
   const view = workView(work, runs);
   const goal = view.runs.at(-1)?.goal ?? view.goal;
   const older = runs.length - view.runs.length;
+  const copiedAt = work.workflowChat?.copiedAt;
   return [
+    ...(copiedAt === undefined ? [] : [copyText(copiedAt, runs)]),
     `# What the person wants\n${theirs(goal)}`,
     drawingText(work, view).join("\n"),
     ...view.runs.map((run) => runText(run, isShort)),

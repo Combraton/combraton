@@ -73,6 +73,8 @@ export const WorkflowChat = Schema.Struct({
   chatId: Schema.String,
   /** Its own copy of the project. */
   folder: Schema.String,
+  /** When that copy was made. Missing when there is none: it goes with the work into the archive. */
+  copiedAt: Schema.optionalKey(Schema.String),
 });
 export type WorkflowChat = typeof WorkflowChat.Type;
 

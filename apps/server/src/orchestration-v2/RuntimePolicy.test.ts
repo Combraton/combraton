@@ -349,7 +349,7 @@ it.effect("the chat about a workflow only reads its copy, whatever it is set to"
       instanceId: ProviderInstanceId.make(instance),
       model: "any",
     });
-    for (const instance of ["codex", "claudeAgent", "antigravity"]) {
+    for (const instance of ["codex", "claudeAgent"]) {
       for (const runtimeMode of RuntimeMode.literals) {
         for (const interactionMode of ["default", "plan"] as const) {
           const policy = yield* resolve({
@@ -367,9 +367,14 @@ it.effect("the chat about a workflow only reads its copy, whatever it is set to"
         }
       }
     }
-    // Nobody has checked what this program does with such a policy.
-    const grok = yield* Effect.flip(resolve({ thread, modelSelection: chosen("grok") }));
-    assert.include(String(Reflect.get(grok, "cause")), "Only Claude Code, Codex, Gemini");
+    // Nobody has checked what these programs do with such a policy. Gemini stands for "antigravity".
+    for (const instance of ["antigravity", "grok"]) {
+      const refused = yield* Effect.flip(resolve({ thread, modelSelection: chosen(instance) }));
+      assert.equal(
+        Reflect.get(refused, "cause"),
+        "Only Claude Code, Codex and MiniMax answer questions about a workflow. Choose one of them.",
+      );
+    }
     // A chat without a folder of its own works in the project.
     const moved = { thread: { ...thread, worktreePath: null }, modelSelection };
     assert.include(

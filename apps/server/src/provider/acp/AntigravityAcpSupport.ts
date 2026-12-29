@@ -37,7 +37,6 @@ import {
 import { imageMimeTypeFromBytes } from "@combraton-base/shared/image";
 import { COMBRATON_MCP_TOOL_NAMES } from "@combraton-base/shared/combratonMcpToolPresentation";
 import packageJson from "../../../package.json" with { type: "json" };
-import { workflowTools } from "../../combraton/workflowChatIds.ts";
 import { TOOL_CALL, TOOL_SEARCH } from "../../mcp/McpToolExposure.ts";
 import { ANTIGRAVITY_PLUGIN_MANIFEST_PATHS } from "../Drivers/AntigravitySkills.ts";
 import {
@@ -261,7 +260,6 @@ const isAntigravityCombratonMcpTool = (
 
 function isAntigravityCombratonMcpRequest(
   request: EffectAcpSchema.RequestPermissionRequest,
-  isTool = isAntigravityCombratonMcpTool,
 ): boolean {
   const title = request.toolCall.title?.trim() ?? "";
   const rawInput = unknownRecord(request.toolCall.rawInput);
@@ -270,20 +268,18 @@ function isAntigravityCombratonMcpRequest(
     return (
       rawInput?.ServerName === "combraton" &&
       rawInput.ToolName === proxiedTool &&
-      isTool(proxiedTool, unknownRecord(rawInput.Arguments))
+      isAntigravityCombratonMcpTool(proxiedTool, unknownRecord(rawInput.Arguments))
     );
   }
   if (typeof rawInput?.CommandLine === "string") return false;
   const tool = ANTIGRAVITY_COMBRATON_MCP_TITLE.exec(title)?.groups?.tool;
-  return tool !== undefined && isTool(tool, rawInput);
+  return tool !== undefined && isAntigravityCombratonMcpTool(tool, rawInput);
 }
 
 export function antigravityPermissionDisposition(
   policy: AcpRuntimePolicy,
   request: EffectAcpSchema.RequestPermissionRequest,
 ) {
-  // These only read, and only the chat about a workflow has them. There all else is refused.
-  if (isAntigravityCombratonMcpRequest(request, (tool) => workflowTools.has(tool))) return "allow";
   const disposition = acpPermissionDisposition(policy, request);
   if (disposition === "deny") return "deny";
   // Combraton authorizes its own MCP server, so Auto and Auto-accept edits run it unasked, as Claude does.
