@@ -138,6 +138,21 @@ describe("the box", () => {
     await box.fill("");
   });
 
+  it("does not send with the Enter that ends a word of Japanese", async () => {
+    const live = asking("ask-answers");
+    await using _screen = await live.show();
+    await box.fill("なぜ");
+    const enter = (isComposing: boolean) =>
+      box
+        .element()
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing }));
+    enter(true);
+    await aMoment();
+    expect(live.asked).toEqual([]);
+    enter(false);
+    await expect.poll(() => live.asked.map(({ words }) => words)).toEqual(["なぜ"]);
+  });
+
   it("keeps the words and says why when they could not be sent", async () => {
     const live = asking("ask-answers", {
       answer: () => Promise.reject(new Error("The server said no.")),
