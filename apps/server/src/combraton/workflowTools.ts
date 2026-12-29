@@ -1,8 +1,9 @@
-// The tools with which the agent in the chat about a workflow reads that work. They only read, and an
-// agent in such a chat is given nothing else by our server.
+// The tools with which the agent in the chat about a workflow reads that work and proposes a change of
+// it. A proposal does nothing before a person applies it, and no tool can do that. An agent in such a
+// chat is given nothing else by our server.
 import { OrchestratorMcpFailure } from "@combraton-base/contracts";
 import { type CallError, PathName } from "@combraton/drawing/views";
-import { WorkflowReading } from "@combraton/server";
+import { WorkflowProposing, WorkflowReading } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -11,6 +12,8 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpToolAccess from "../mcp/McpToolAccess.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { agentOf } from "./memoryTools.ts";
 import { isWorkflowChat, workflowTools } from "./workflowChatIds.ts";
 
 const part = Schema.optionalKey(
@@ -90,35 +93,90 @@ const FilesTool = reads(
   { path, part },
 );
 
+const ProposeTool = Tool.make("propose_change", {
+  description:
+    'Propose another drawing for the work of this chat, when the person asks for other steps here. It saves a proposal and changes nothing: only the person can apply it, at the drawing. Read all of workflow_drawing first, with the "path" of the run when there is one. Call this without "workflow" once to read the format, the rules and the agents that are ready. Write another agent, a model or an effort only when the person asked for it.',
+  parameters: Schema.Struct({
+    workflow: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.Unknown).annotate({
+        description:
+          'What becomes different. "steps" is the whole list in its order: a step that stays needs only its "id", one that changes its "id" and the changed fields, and one that is left out is removed.',
+      }),
+    ),
+    why: Schema.optionalKey(
+      Schema.String.check(Schema.isMaxLength(1000)).annotate({
+        description: "What it is for, in one or two sentences. The person reads it as your words.",
+      }),
+    ),
+  }),
+  success: Schema.Struct({ answer: Schema.String }),
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    ThreadManagement.ThreadManagementService,
+    ProviderRegistry.ProviderRegistry,
+    WorkflowProposing,
+  ],
+})
+  .annotate(Tool.Title, "Propose a change of the workflow")
+  .annotate(Tool.Meta, { "anthropic/alwaysLoad": true })
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 /** All that an agent can do in the chat about a workflow. */
-export const WorkflowReadingToolkit = Toolkit.make(
+export const WorkflowChatToolkit = Toolkit.make(
   StateTool,
   StepTool,
   StepChatTool,
   DrawingTool,
   FilesTool,
+  ProposeTool,
 );
 
 const failed = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
+const asFailed = ({ message, nextAction }: CallError) => failed(`${message} ${nextAction}`);
+
+/** The chat that calls. It comes from the key of the agent, never from what it says. */
+const callingChat = Effect.gen(function* () {
+  const { thread } = yield* McpInvocationContext.McpInvocationContext;
+  return thread ?? (yield* failed("Only an agent in a chat can use this."));
+});
 
 type Look<How> = (
   read: WorkflowReading["Service"],
 ) => (chatId: string, how: How) => Effect.Effect<string, CallError>;
 
-/** Reads for the chat that calls. Which chat that is comes from its key, never from the agent. */
+/** Reads for the chat that calls. */
 const forCaller = <Input, How>(look: Look<How>, howOf: (input: Input) => How) =>
   McpToolAccess.readsAsCaller(
     Effect.fn("workflowTools.read")(function* (input: Input) {
-      const { thread } = yield* McpInvocationContext.McpInvocationContext;
-      if (thread === undefined) return yield* failed("Only an agent in a chat can use this.");
+      const { threadId } = yield* callingChat;
       const read = look(yield* WorkflowReading);
-      const answer = yield* read(thread.threadId, howOf(input)).pipe(
-        Effect.mapError(({ message, nextAction }) => failed(`${message} ${nextAction}`)),
-      );
-      return { answer };
+      return { answer: yield* read(threadId, howOf(input)).pipe(Effect.mapError(asFailed)) };
     }),
   );
+
+const propose = Effect.fn("workflowTools.propose")(function* ({
+  workflow,
+  why = "",
+}: {
+  readonly workflow?: Readonly<Record<string, unknown>>;
+  readonly why?: string;
+}) {
+  const { threadId, providerInstanceId } = yield* callingChat;
+  const proposing = yield* WorkflowProposing;
+  if (workflow === undefined) {
+    return { answer: yield* proposing.guide(threadId).pipe(Effect.mapError(asFailed)) };
+  }
+  const agent = yield* agentOf(providerInstanceId);
+  if (agent === "unknown") return yield* failed("No drawing knows an agent like you.");
+  const change = { agent, workflow, why };
+  return { answer: yield* proposing.propose(threadId, change).pipe(Effect.mapError(asFailed)) };
+});
 
 interface OnPath {
   readonly path?: PathName;
@@ -126,8 +184,8 @@ interface OnPath {
 }
 const same = <How>(how: How) => how;
 
-/** Answers the five tools, always about the work of the chat that calls. */
-export const layerWorkflowTools = McpToolAccess.toLayer(WorkflowReadingToolkit, {
+/** Answers these tools, always about the work of the chat that calls. */
+export const layerWorkflowTools = McpToolAccess.toLayer(WorkflowChatToolkit, {
   workflow_state: forCaller((read) => read.state, same<{ readonly part?: number }>),
   workflow_step: forCaller(
     (read) => read.step,
@@ -140,10 +198,11 @@ export const layerWorkflowTools = McpToolAccess.toLayer(WorkflowReadingToolkit, 
   ),
   workflow_drawing: forCaller((read) => read.drawing, same<OnPath>),
   workflow_files: forCaller((read) => read.files, same<OnPath>),
+  propose_change: McpToolAccess.actsAsCaller(propose),
 });
 
 /**
- * Whether an agent is given this at all: in the chat about a workflow only these five tools are there, and
+ * Whether an agent is given this at all: in the chat about a workflow only these tools are there, and
  * everywhere else they are not. What is not there can also not be called.
  */
 export const isThere = Effect.fn("workflowTools.isThere")(function* (method: string, name: string) {
