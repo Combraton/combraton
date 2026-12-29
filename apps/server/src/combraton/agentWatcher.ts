@@ -51,8 +51,8 @@ const watched = Effect.fnUntraced(function* (command: ChildProcess.Command) {
 
 /**
  * The spawner, but an agent that it starts also ends when the server is killed. On Linux the helper
- * of `ProcessLauncher.ts` does that too, unless it did not start or was killed as well. Windows has
- * another way. A command that the agent started in a process group of its own is not stopped.
+ * of `ProcessLauncher.ts` does that too, unless it did not start or was killed as well. On Windows
+ * nothing changes. A command that the agent started in a process group of its own is not stopped.
  */
 export const endsWithServer = (spawner: ChildProcessSpawner.ChildProcessSpawner["Service"]) =>
   ChildProcessSpawner.make(
