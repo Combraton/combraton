@@ -88,7 +88,9 @@ You can change a drawing only before its first run. For another try, use a new p
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. The **Plan** lists all of them. Open one to read it
 whole. While a line of one was never in sight, large enough to read, the bar says **1 command to
-read** and leads there. What agents run themselves is not listed.
+read** and leads there. **Run** starts nothing before each line was in sight for a second, and a changed command
+begins anew. The time stands still while a menu or a window lies over it. Until then a press opens the commands in the
+**Plan**, and you press again when you have read them. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. On Windows, `python` can be only a link
@@ -264,7 +266,8 @@ receipt and the comparison name it.
 
 The drawing then opens and shows both: the steps they share on top, and below them the first path in grey beside the
 **New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window
-opens on the new path. A check among the shared steps passed only on the first path. It proves nothing for the
+opens on the new path. While the path that you do not see goes on, a button at the bottom says so, such as
+**The first path is working**, and shows it. A check among the shared steps passed only on the first path. It proves nothing for the
 new one.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.

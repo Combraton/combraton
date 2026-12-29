@@ -33,6 +33,8 @@ step does it without asking again. Show that sentence before the run starts.
 copied text. `problemsWithValues` names the question when an answer still has a sign that nobody can see.
 
 **An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
+What no longer waits for a question, a check or a review comes first, over any number of steps (`src/change-waits.ts`), and
+`describeLostGuards` says it for each step by itself, so that a page can mark it.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
 
 **An agent that draws:** `authorPrompt` is its whole text, `correctionPrompt` sends its drawing back with the problems.
@@ -88,8 +90,10 @@ with the same patterns, for a text that agents work from, such as the goal of a 
   writes them out or deletes them.
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
 - `src/blanks.ts`: finds and fills blanks. `src/propose-blanks.ts` finds what could become one.
-- `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts` and `change-order.ts`.
-- `src/author-prompt.ts`: what agents are told that draw. Its rules are the sentences in `src/rules/`, so they cannot
+- `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts`, `change-order.ts` and `change-texts.ts`.
+- `src/carry-over.ts`: puts a change onto a drawing that has moved on since, step by step. It says which steps had to stay and why.
+  `src/carry-part.ts`: what may not be in it when something else is left out, so that no check, review or question goes away alone.
+- `src/author-prompt.ts`: what agents are told that draw, also to propose a change. Its rules are the sentences in `src/rules/`, so they cannot
   differ from the checker's. The example in it is checked by a test.
 - `src/read-text.ts`: finds a drawing in a text.
 - `src/receipt-text.ts`: the words of a receipt.

@@ -126,7 +126,8 @@ export type RunFilePicture = typeof RunFilePicture.Type;
 
 /**
  * Where a file is that the person wants to see in a program: among the files of a run, in the folder
- * of a project, or one outside that the result of a run names.
+ * of a project, or one outside that the result of a run names. A normal chat names those of a project,
+ * and counts from the top of the git repository, which can lie above the project.
  */
 export const OpenWhere = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("run"), runId: Schema.String }),

@@ -8,6 +8,9 @@ import { fromRunner, mayBeMerged, notFound, notNow, runItAgain, wrongInput } fro
 import { fits, readyOne } from "./given-answer.ts";
 import { Following } from "./following.ts";
 import { untilRead } from "./going-on.ts";
+import { savedSetup } from "./project-setup.ts";
+import { Projects } from "./projects.ts";
+import type { RunRecord } from "./records.ts";
 import { askToEnd } from "./unread-end.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -70,6 +73,19 @@ export const stopStep = Effect.fn("stopStep")(function* (input: {
   return {};
 });
 
+/**
+ * The folder of a run could not be made, and the person says "Try again". They may have mended the
+ * command or the folder of the project, so it takes both as they are now. Only a person comes here.
+ */
+const takeSetupOfNow = Effect.fnUntraced(function* ({ runId, plan: { projectId } }: RunRecord) {
+  const setup = yield* savedSetup(projectId);
+  const projectFolder = yield* (yield* Projects).folderOf(projectId);
+  yield* (yield* Store).changeRun(runId, ({ plan, ...run }) => ({
+    ...run,
+    plan: { ...plan, ...(setup && { setup }), ...(projectFolder !== null && { projectFolder }) },
+  }));
+});
+
 /** Goes on after a pause, also after one that the server itself had to make. */
 export const continueRun = Effect.fn("continueRun")(function* (input: {
   readonly runId: string;
@@ -90,7 +106,10 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
     if (!view.pause.actions.includes(input.redo ? "redo" : "continue")) {
       return yield* notNow("The run cannot go on like this.", "Pick one of the buttons there.");
     }
-    if (run.trouble !== null) return yield* following.launch(input.runId);
+    if (run.trouble !== null) {
+      if (run.folder === null) yield* takeSetupOfNow(run);
+      return yield* following.launch(input.runId);
+    }
     yield* (yield* DrawingRuns).continueRun(input).pipe(Effect.catch(fromRunner));
   });
   const { workId } = yield* (yield* Store).run(input.runId);

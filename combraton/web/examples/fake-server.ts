@@ -35,6 +35,7 @@ const always: Calls = {
     }
     return noStop;
   },
+  watchCheck: (_input, onUpdate) => (onUpdate({ atWork: null }), noStop),
   watchTelegram: (_input, onUpdate) => {
     onUpdate({ state: "off", botName: null, problem: null, accounts: [] });
     return noStop;
@@ -48,6 +49,18 @@ const always: Calls = {
   ...memoryAnswers,
   ...projectAnswers,
   askWorkflow: () => Promise.resolve({ chatId: "workflow-chat:example" }),
+  listProposals: () => Promise.resolve({ proposals: [] }),
+  showProposal: () =>
+    Promise.reject(
+      new CallError({
+        reason: "notFound",
+        message: "This proposal is no longer here.",
+        nextAction: "Pick another one on the left.",
+      }),
+    ),
+  applyProposal: nothing,
+  takeBackProposal: nothing,
+  dismissProposal: nothing,
   listOldFolders: () => Promise.resolve({ works: [] }),
   removeOldFolder: nothing,
   connectTelegram: nothing,

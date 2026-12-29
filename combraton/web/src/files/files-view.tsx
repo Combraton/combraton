@@ -4,9 +4,9 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState }
 import { Button } from "../parts/button.tsx";
 import { FileRow, type ListedFile } from "./file-row.tsx";
 import { linesLong, linesShort, many } from "./file-words.ts";
-import { keepPlace, scrollerOf } from "./keep-place.ts";
+import { keptPlace } from "./keep-place.ts";
 import { type KeptOpen, useOpen } from "./kept-open.ts";
-import { idOf, isSameOrder, steady } from "./steady.ts";
+import { idOf, type Order, orderOf, type Steady, steady } from "./steady.ts";
 import { useIsFresh, useLasts } from "./use-lasts.ts";
 
 const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
@@ -22,27 +22,20 @@ function goAlong(event: KeyboardEvent<HTMLElement>) {
   all[Math.min(all.length - 1, Math.max(0, to))]?.focus();
 }
 
-// Whether the person is busy in the list: a file is open, they scrolled, or they point into it.
-function isReadNow(list: HTMLElement | null, open: ReadonlySet<string>): boolean {
-  if (open.size > 0) return true;
-  if (list === null) return false;
-  const scrolled = scrollerOf(list)?.scrollTop ?? 0;
-  return scrolled > 0 || list.matches(":hover") || list.contains(document.activeElement);
-}
-
-// The files in the order in which they are shown. While somebody reads, none of them moves.
+// The files in the order in which they are shown. While somebody reads, none of them moves. `cameLast`
+// are the new ones since then.
 function useSteadyFiles<File extends ListedFile>(files: readonly File[], open: KeptOpen) {
-  const list = useRef<HTMLUListElement>(null);
-  const [shown, setShown] = useState(files);
+  const [place] = useState(() => keptPlace(() => open.now().size > 0));
+  const [{ shown, cameLast }, setShown] = useState<Steady<File>>({ shown: files, cameLast: [] });
   const last = useRef(files);
   useLayoutEffect(() => {
     if (last.current === files) return;
     last.current = files;
-    const now = open.now();
-    const isRead = isReadNow(list.current, now);
-    setShown((before) => steady(before, files, { isRead, open: now }));
-  }, [files, open]);
-  return { list, shown, putNewestFirst: () => setShown(files) };
+    const how = { isRead: place.isRead(), open: open.now() };
+    setShown((before) => steady(before, files, how));
+  }, [files, open, place]);
+  const putNewestFirst = () => setShown({ shown: files, cameLast: [] });
+  return { place, shown, order: orderOf({ shown, cameLast }, files), putNewestFirst };
 }
 
 /** What stands over the list. */
@@ -67,7 +60,7 @@ function Head({
   readonly isLooking: boolean;
 }) {
   return (
-    <div className="border-b py-3.25 ps-4.5 pe-3.5">
+    <div className="border-b pt-3.25 pb-1 ps-4.5 pe-3.5">
       <div className="relative flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <h3 className="text-[0.9375rem] font-semibold">
           {many(count, "file")}
@@ -80,28 +73,33 @@ function Head({
         {button}
       </div>
       <p className="pt-1.5 text-[0.8125rem] text-muted-foreground">{note}</p>
-      <p role="status" className="text-xs text-soft">
+      {/* It has its room from the start, so that nothing moves when it comes and goes. */}
+      <p role="status" className="min-h-4 text-xs text-soft">
         {isLooking ? "Looking at the changed files…" : ""}
       </p>
     </div>
   );
 }
 
+const orderWords = {
+  newCameLast: "New files came last, so that nothing moved while you read.",
+  olderFirst: "Files that changed again kept their place, so that nothing moved while you read.",
+};
+
 function Below({
-  isMixed,
+  order,
   onSort,
   children,
 }: {
-  /** New files stand last, not first. */
-  readonly isMixed: boolean;
+  readonly order: Order;
   readonly onSort: () => void;
   readonly children: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-start gap-2 px-4.5 py-3 text-xs text-muted-foreground">
-      {isMixed ? (
+      {order !== "newestFirst" ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p>New files came last, so that nothing moved while you read.</p>
+          <p>{orderWords[order]}</p>
           <Button size="small" onClick={onSort}>
             Put the newest first
           </Button>
@@ -147,28 +145,32 @@ export function FilesView<File extends ListedFile>({
   renderLines,
 }: FilesViewProps<File>) {
   const open = useOpen(kept);
-  const { list, shown, putNewestFirst } = useSteadyFiles(files, kept);
+  const { place, shown, order, putNewestFirst } = useSteadyFiles(files, kept);
   const isFresh = useIsFresh(at);
   const ids = new Set(files.map(idOf));
   return (
-    <div ref={keepPlace} className="[overflow-anchor:none]">
+    <div ref={place.ref} className="[overflow-anchor:none]">
       <Head head={head} isLooking={useLasts(isAsking, 1000)} />
       {shown.length === 0 ? <p className="px-4.5 pt-4 text-sm">{empty}</p> : null}
-      <ul ref={list} aria-label="Changed files" onKeyDown={goAlong} className="empty:hidden">
-        {shown.map((file) => (
-          <FileRow
-            key={idOf(file)}
-            file={file}
-            by={renderBy(file)}
-            isWrittenNow={file.isBeingWritten && isFresh && !head.isOver}
-            isOpen={open.has(idOf(file))}
-            onTurn={() => kept.turn(idOf(file))}
-          >
-            {open.has(idOf(file)) ? renderLines(file, !ids.has(idOf(file))) : null}
-          </FileRow>
-        ))}
+      <ul aria-label="Changed files" onKeyDown={goAlong} className="empty:hidden">
+        {shown.map((file) => {
+          const id = idOf(file);
+          const isGone = !ids.has(id);
+          return (
+            <FileRow
+              key={id}
+              {...{ file, isGone }}
+              by={renderBy(file)}
+              isWrittenNow={file.isBeingWritten && isFresh && !head.isOver && !isGone}
+              isOpen={open.has(id)}
+              onTurn={() => kept.turn(id)}
+            >
+              {open.has(id) ? renderLines(file, isGone) : null}
+            </FileRow>
+          );
+        })}
       </ul>
-      <Below isMixed={isNewestFirst && !isSameOrder(shown, files)} onSort={putNewestFirst}>
+      <Below order={isNewestFirst ? order : "newestFirst"} onSort={putNewestFirst}>
         {below}
       </Below>
     </div>

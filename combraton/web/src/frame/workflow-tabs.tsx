@@ -94,7 +94,8 @@ export function WorkflowTabs({
         tabIndex={-1}
         // Another tab begins at its top, and the same one stays where the person was.
         key={open.name}
-        className="flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none"
+        // In a low panel all of it scrolls, with the head and the tabs.
+        className="flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none [@container_panel_(max-height:24rem)]:overflow-visible"
       >
         <div className={`flex flex-1 flex-col ${middle}`}>
           {first}

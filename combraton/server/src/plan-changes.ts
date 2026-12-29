@@ -25,8 +25,10 @@ export const isPlanEvent = (event: RunEvent): event is PlanEvent =>
 export function takePlan(run: RunRecord, event: RunEvent): RunRecord {
   if (!isPlanEvent(event)) return run;
   const { wroteBefore, ...plan } = run.plan;
-  // What the person changed by hand may take their older words back, and nobody can tell which.
-  const isKnown = event.proposedBy !== "person" && plan.given === undefined;
+  // What the person changed by hand may take their older words back, and nobody can tell which. Behind a
+  // change without words stand some of theirs that only the chat about the workflow has.
+  const hasWords = event.proposedBy !== "person" && event.words.trim() !== "";
+  const isKnown = hasWords && plan.given === undefined;
   return {
     ...run,
     plan: { ...withPlan(plan, event.workflow), ...(isKnown && wroteBefore && { wroteBefore }) },
@@ -69,6 +71,9 @@ function changesIn(
   });
 }
 
+const asProposed = ({ proposedBy }: PlanEvent) =>
+  proposedBy === "person" ? "" : ` as ${agentNames[proposedBy]} proposed`;
+
 /** The line of the log for the last of these events, which brought another drawing. */
 export function planLineOf(
   run: Pick<RunRecord, "plan" | "seen">,
@@ -77,7 +82,7 @@ export function planLineOf(
   const change = changesIn(run, events).at(-1);
   if (change === undefined) return null;
   const { event, what } = change;
-  const by = event.proposedBy === "person" ? "" : ` as ${agentNames[event.proposedBy]} proposed`;
+  const by = asProposed(event);
   const changed = event.type === "planChanged" ? "Changed the workflow" : null;
   const wentOn = `Went on after the end${what === null ? "" : " and changed the workflow"}`;
   const did = changed ?? wentOn;
@@ -93,6 +98,6 @@ export const planLines = (
   events: readonly NumberedRunEvent[],
 ): Receipt["done"] =>
   changesIn(run, events).map(({ event, what }) => ({
-    name: event.type === "wentOn" ? "You went on after the end" : "You changed the workflow",
+    name: `${event.type === "wentOn" ? "You went on after the end" : "You changed the workflow"}${asProposed(event)}`,
     line: what ?? "",
   }));

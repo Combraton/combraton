@@ -8,6 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { liveExample } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 // What an example shows first.
 function workOf(workId: string): WorkView {
@@ -98,7 +99,7 @@ describe("Run", () => {
       },
     });
     await using screen = await example.show();
-    await screen.getByRole("button", { name: "Run", exact: true }).click();
+    await pressRun();
     await expect.element(screen.getByRole("button", { name: "Save and run" })).toBeVisible();
     // Another window changes the drawing while the question is open.
     const other = workOf("edit-one");

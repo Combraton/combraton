@@ -14,6 +14,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
+
 const no = Effect.succeed(false);
 
 /**
@@ -73,6 +75,7 @@ export const layerNoAgents = Layer.mergeAll(
   layerNoMemory,
   layerNoWorkflowChats,
   layerNoWayOut,
+  layerTurnedClock(makeTurnedClock()),
 );
 
 const everyCall = Object.fromEntries(

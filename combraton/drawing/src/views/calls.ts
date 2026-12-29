@@ -10,13 +10,15 @@ import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
+import { proposalCalls } from "./proposal.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt, RunResult } from "./receipt.ts";
 import { OpenWhere, PictureSide, RunFileLines, RunFilePicture, RunFiles } from "./run-files.ts";
 import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
-import { ChatRound, StepDetails } from "./step-details.ts";
+import { scheduleCalls } from "./schedule.ts";
+import { ChatRound, CheckNow, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
 
@@ -53,6 +55,8 @@ const changedFile = { runId: text, path: text, stepId: textOrNull, round: intOrN
 export const calls = {
   watchAllWork: watch({}, WorkListUpdate),
   watchWork: watch({ workId: text }, WorkUpdate),
+  /** What the command of a check prints while it works, at most once a second. Only while a page looks. */
+  watchCheck: watch({ runId: text, stepId: text }, CheckNow),
   watchTelegram: watch({}, TelegramView),
 
   createWork: operate(
@@ -94,8 +98,8 @@ export const calls = {
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
   /**
    * Writes the person's words into the chat about this whole workflow, and begins it at the first
-   * ones. Its agent can read the work and change nothing. `by` is who answers from now on. `null` is
-   * the agent of this chat, and at first the one that drew.
+   * ones. Its agent can read the work and propose a change of it. `by` is who answers from now on.
+   * `null` is the agent of this chat, and at first the one that drew.
    */
   askWorkflow: operate(
     {
@@ -105,6 +109,7 @@ export const calls = {
     },
     Schema.Struct({ chatId: text }),
   ),
+  ...proposalCalls,
 
   /**
    * A new draft with the same steps and the same answers in their blanks, and with another goal.
@@ -115,10 +120,9 @@ export const calls = {
     Schema.Struct({ workId: text }),
   ),
 
-  /**
-   * The first run. `seen` is the `version` of the drawing that the person looked at. If the saved one
-   * has another by now, nothing starts.
-   */
+  ...scheduleCalls,
+
+  /** The first run. Nothing starts when the saved drawing has another `version` by now than `seen`. */
   startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
   /** Every run of a piece of work, the newest first. */
   listRuns: read({ workId: text }, Schema.Struct({ runs: Schema.Array(RunInList) })),

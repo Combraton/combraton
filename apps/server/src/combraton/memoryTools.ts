@@ -98,7 +98,7 @@ const unreachable = (cause: unknown) =>
  * Which of our agents works in this set-up agent of the app, or "unknown" for one that no drawing can
  * use. A person can set up several of a kind.
  */
-const agentOf = Effect.fn("memoryTools.agentOf")(function* (instanceId: ProviderInstanceId) {
+export const agentOf = Effect.fn("memoryTools.agentOf")(function* (instanceId: ProviderInstanceId) {
   const agents = AgentId.literals;
   const named = agents.find((agent) => instanceOfAgent[agent] === instanceId);
   if (named !== undefined) return named;

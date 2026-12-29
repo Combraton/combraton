@@ -46,9 +46,9 @@ export function countWords(text: string): number {
   return numbered ? words.length - 1 : words.length;
 }
 
-/** Whether a step was stopped in the middle of its work, by the person or because the app stopped. */
+/** Whether a step was stopped in the middle of its work, by a person, the end of the run or the app. */
 export const stoppedHalfway = (why: Pause["why"]): boolean =>
-  why === "youStopped" || why === "restarted";
+  why === "youStopped" || why === "runEnded" || why === "restarted";
 
 /** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
 export function goingOn(

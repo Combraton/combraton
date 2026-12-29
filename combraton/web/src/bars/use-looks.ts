@@ -5,13 +5,14 @@ import { type RefObject, useEffect, useEffectEvent } from "react";
 const rest = 100;
 
 /**
- * Calls `look` a moment after anything on a page moved, grew or changed, as long as it is `needed`.
- * While a window is open over the page nobody reads there, so it waits until that is closed.
+ * Calls `look` a moment after anything on a page moved, grew or changed, as long as it is `needed`,
+ * and again as long as `look` says so: while only time is missing, or while something lies over the
+ * page, because it changes nothing here when that goes.
  */
 export function useLooks(
   page: RefObject<HTMLElement | null>,
   needed: boolean,
-  look: (page: HTMLElement) => void,
+  look: (page: HTMLElement) => boolean,
 ) {
   const looks = useEffectEvent(look);
   useEffect(() => {
@@ -21,15 +22,17 @@ export function useLooks(
     const soon = () => {
       waits ??= setTimeout(() => {
         waits = undefined;
-        if (document.querySelector("dialog[open]")) soon();
-        else looks(element);
+        if (looks(element)) soon();
       }, rest);
     };
+    // At once, because a hidden page has slow clocks.
+    const comesOrGoes = () => (document.hidden ? void looks(element) : soon());
     const ends = new AbortController();
     const { signal } = ends;
     // A scroll does not rise to the places around it, but it can be heard on its way down.
     element.addEventListener("scroll", soon, { capture: true, passive: true, signal });
     window.addEventListener("resize", soon, { signal });
+    document.addEventListener("visibilitychange", comesOrGoes, { signal });
     const changes = new MutationObserver(soon);
     const attributeFilter = ["style", "class", "data-more", "inert"];
     changes.observe(element, {

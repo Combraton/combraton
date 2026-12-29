@@ -8,8 +8,9 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 import type { OpenRequest, RunView, StepView, WorkView } from "@combraton/drawing/views";
-import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
+import { MOST_OUTPUT, type NumberedRunEvent, type RunEvent, type StepEnd } from "@combraton/runner";
 
+import { lastLines } from "./last-lines.ts";
 import { theirName, theirs } from "./others-words.ts";
 import { type RunRecord, type WorkRecord } from "./records.ts";
 import { changedBy, type EndedRound, endedRounds } from "./run-past.ts";
@@ -169,13 +170,27 @@ const askedOf = (step: Step): readonly string[] => {
   ];
 };
 
+type CommandEnded = Extract<RunEvent, { readonly type: "checkEnded" }>;
+
+/** What a command printed, without the half of a key where its text was cut or the command stopped. */
+const printedBy = ({ exitCode, output }: Pick<CommandEnded, "exitCode" | "output">) => {
+  const isCut = output.length >= MOST_OUTPUT;
+  if (exitCode !== null) return lastLines({ text: output, isCut, goesOn: false });
+  // The last line is ours. It says why the command has no end of its own.
+  const ours = output.lastIndexOf("\n") + 1;
+  const printed = lastLines({ text: output.slice(0, ours), isCut, goesOn: true });
+  return { ...printed, text: `${printed.text.trimEnd()}\n${output.slice(ours)}` };
+};
+
 const lastCommand = (events: readonly NumberedRunEvent[], stepId: string): readonly string[] => {
   const last = events.findLast(
     ({ event }) => event.type === "checkEnded" && event.stepId === stepId,
   )?.event;
   if (last?.type !== "checkEnded") return [];
   const how = last.exitCode === null ? "was stopped" : `ended with exit code ${last.exitCode}`;
-  return [`The command ${how}. What it printed:`, theirs(last.output)];
+  const { text, isCut } = printedBy(last);
+  const cut = isCut ? " Only the end of it is here." : "";
+  return [`The command ${how}.${cut} What it printed:`, theirs(text)];
 };
 
 /** One step and what came out of it: the last round whole, and of those before only the line. */

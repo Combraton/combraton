@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/global-date -- a clock on screen, with no Effect runtime
 // Asks the server again when there is news, one question after the other, and keeps the last answer.
 import type { CallError } from "@combraton/drawing/views";
-import { use, useEffect, useSyncExternalStore } from "react";
+import { use, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { ConnectedContext } from "../calls.ts";
 import { asCallError } from "../problems.ts";
@@ -63,6 +63,8 @@ export function follower<Value>(question: () => Promise<Value>): Follower<Value>
       wants();
     },
     again: () => {
+      // The answer on its way is as new as another one would be.
+      if (now.isAsking) return;
       times += 1;
       wants();
     },
@@ -77,17 +79,25 @@ const isSeenNow = () => document.visibilityState === "visible";
 
 /**
  * The answer as it is now. It is asked for again with other `news`, only while the person can see the
- * page, and after a problem when the connection is back.
+ * page, and after a problem when the connection is back. The problem can come only after that, when a
+ * question was lost with the connection.
  */
 export function useFollowed<Value>(of: Follower<Value>, news: string): Followed<Value> {
   const now = useSyncExternalStore(of.hear, of.now, of.now);
   const isSeen = useSyncExternalStore(onSeen, isSeenNow, () => false);
   const isConnected = use(ConnectedContext);
+  const { problem } = now;
+  // A problem that is there already when the page looks may be from a lost connection too.
+  const wasLost = useRef(problem !== null);
   useEffect(() => {
     if (isSeen) of.want(news);
   }, [of, isSeen, news]);
   useEffect(() => {
-    if (isConnected && of.now().problem !== null) of.again();
-  }, [of, isConnected]);
+    if (!isConnected) wasLost.current = true;
+    else if (wasLost.current && problem !== null) {
+      wasLost.current = false;
+      of.again();
+    }
+  }, [of, isConnected, problem]);
   return now;
 }

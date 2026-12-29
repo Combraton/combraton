@@ -35,6 +35,37 @@ describe("after a check that the person stopped", () => {
   const stopped = [...reviewed, started("tests"), checked(null), paused("youStopped", "tests")];
   const without = ["stopped", "Stopped, and you went on without it."];
 
+  it("shows what the command had printed in its step alone, so no message can hold it", () => {
+    const output = "Waits for the port\nYou stopped this command.";
+    const events = [
+      ...reviewed,
+      started("tests"),
+      checked(null, output),
+      paused("youStopped", "tests"),
+    ];
+    const view = viewOf(events);
+    // Telegram, the receipt, a branch and a pull request are written from these two.
+    expect(view.pause).toMatchObject({ why: "youStopped", text: "This is why.", output: null });
+    expect(linesOf(events)[2]).toEqual(["stopped", "You stopped it."]);
+    const over = [...events, goOn("tests"), finished];
+    const receipt = receiptOf(runRecord(), numbered(over), []);
+    for (const told of [view, viewOf(over), receipt]) {
+      expect(JSON.stringify(told)).not.toContain("the port");
+    }
+    expect(wentWrong(runRecord(), numbered(events))).toEqual(["“Login tests” was stopped once."]);
+  });
+
+  it("does not say that they stopped it when the end of the run did", () => {
+    const text = "“Login tests” was stopped, because the run was ended.";
+    const cut = { type: "paused", stepId: "tests", why: "runEnded", text } as const;
+    const events: readonly RunEvent[] = [...reviewed, started("tests"), checked(null), cut];
+    // Only for a moment, or longer when the app stops right there.
+    expect(viewOf(events)).toMatchObject({ state: "paused", now: text });
+    const over = [...events, { type: "ended" } as const];
+    expect(linesOf(over)[2]).toEqual(["stopped", "Stopped."]);
+    expect(wentWrong(runRecord(), numbered(over))).toEqual(["“Login tests” was stopped once."]);
+  });
+
   it("going on leaves it stopped, also when the next step is at work", () => {
     const view = viewOf([...stopped, goOn("tests")]);
     expect(view.now).toBe("The next step starts.");

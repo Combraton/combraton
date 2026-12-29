@@ -10,7 +10,8 @@ it.
 | saved point       | The files of a project as they were at one moment                                               | `checkpoint`                                                               |
 | folder            | The directory an agent works in: your own, or a separate one                                    | `worktree` for a separate one, `checkout` for your own                     |
 | work              | One goal with its drawing, chats and runs. It is one row in the sidebar                         |                                                                            |
-| workflow's chat   | The one chat in which you ask about a whole piece of work. Its agent only reads                 |                                                                            |
+| workflow's chat   | The one chat in which you ask about a whole piece of work. Its agent reads, and proposes        |                                                                            |
+| proposal          | A change of a drawing that this agent wrote. Nothing changes before you press "Apply"           |                                                                            |
 | drawing           | The picture of a piece of work: its steps and the arrows between them                           | `workflow` is T3's script that runs steps                                  |
 | step              | One card in a drawing: an agent, a check, a question or a review                                | `step`, in T3's workflows                                                  |
 | check             | A step that runs a command. It passes or fails                                                  |                                                                            |
@@ -32,6 +33,8 @@ it.
 | hint              | A note that you have not confirmed. It is no order for an agent                                 |                                                                            |
 | template          | A drawing saved for reuse, with a name, "use it when" and blanks                                |                                                                            |
 | blank             | A part of a template that you fill in before a run                                              |                                                                            |
+| schedule          | The times at which a work starts a run by itself, with a limit. A chat has scheduled tasks      | `schedule`                                                                 |
+| due time          | One time of a schedule. It starts a run, is skipped or is missed, and one line says which       | `dueAt`                                                                    |
 | archive           | To put a piece of work away. "Unarchive" brings it back                                         |                                                                            |
 
 The person using the app is "you" on screen and "the person" in documents.

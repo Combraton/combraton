@@ -16,6 +16,7 @@ import { resultOf } from "./project-work.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
+import { afterLimit } from "./words.ts";
 import { shownRun, shownRuns } from "./work-view.ts";
 
 /** The step that failed last, when nothing that comes after it ever began. */
@@ -34,7 +35,11 @@ function lineOf(run: RunRecord, view: RunView): string {
   const failed = failedStepOf(view);
   if (failed) return `“${nameOf(failed)}”: ${failed.line}`;
   const stopped = view.steps.findLast(({ state }) => state === "stopped");
-  return stopped ? `You ended it while “${nameOf(stopped)}” was at work.` : view.now;
+  if (!stopped) return view.now;
+  const { endedAtLimit } = run.seen;
+  const how =
+    endedAtLimit === undefined ? "You ended it" : `${afterLimit(endedAtLimit)} it was ended`;
+  return `${how} while “${nameOf(stopped)}” was at work.`;
 }
 
 function changesOf({ mergedAt, folderRemoved, endedAt, receipt }: RunRecord): ChangesNow {
@@ -61,9 +66,10 @@ const pathInList = (run: RunRecord): PathInList => {
 export const inList = (runs: readonly RunRecord[]): readonly RunInList[] =>
   numberedRuns(runs).map(({ run, number }) => {
     const second = runs.findLast(({ branchedFrom }) => branchedFrom?.runId === run.runId);
-    const { begunFrom } = run.plan;
+    const { begunFrom, dueAt } = run.plan;
     const paths = [run, ...(second ? [second] : [])].map(pathInList);
-    return { number, ...(begunFrom && { from: begunFrom }), paths };
+    const begun = { ...(begunFrom && { from: begunFrom }), ...(dueAt && { dueAt }) };
+    return { number, ...begun, paths };
   });
 
 /** Every run of a piece of work, the newest first. */

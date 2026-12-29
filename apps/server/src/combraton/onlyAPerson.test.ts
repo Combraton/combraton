@@ -84,6 +84,7 @@ it("the list names every call of ours, and these are for a person", () => {
   expect(forAPerson.toSorted()).toEqual([
     "allowTelegramAccount",
     "answer",
+    "applyProposal",
     "askForChange",
     "askWorkflow",
     "branchFrom",
@@ -93,15 +94,20 @@ it("the list names every call of ours, and these are for a person", () => {
     "continueRun",
     "copyWork",
     "decideMemory",
+    "dismissProposal",
     "keepBranch",
     "merge",
     "openInProgram",
     "openPullRequest",
+    "pauseSchedule",
     "removeOldFolder",
+    "removeSchedule",
     "runAgain",
     "saveDrawingRules",
     "saveMemory",
+    "saveSchedule",
     "startFromStep",
+    "takeBackProposal",
   ]);
 });
 
@@ -112,6 +118,12 @@ it.live.each([
   ["runAgain", '{"workId":"w","seen":1,"number":2}'],
   ["copyWork", '{"workId":"w","seen":1,"goal":"g"}'],
   ["startFromStep", '{"runId":"r","stepId":"s","seen":1,"number":2}'],
+  [
+    "saveSchedule",
+    '{"workId":"w","times":{"kind":"days","at":"09:00","weekdays":[1]},"minutes":60,"agree":{"version":1,"folder":"/p","commands":[],"copyFiles":[]}}',
+  ],
+  ["pauseSchedule", '{"workId":"w"}'],
+  ["removeSchedule", '{"workId":"w"}'],
   ["merge", '{"runId":"r","seen":"s"}'],
   ["keepBranch", '{"runId":"r","seen":"s","branch":"b","message":"m"}'],
   ["openPullRequest", '{"runId":"r","seen":"s","title":"t","body":"b","uncommittedToo":true}'],
@@ -124,6 +136,9 @@ it.live.each([
   ["askForChange", '{"workId":"w","words":"t"}'],
   ["askWorkflow", '{"workId":"w","words":"t","by":null}'],
   ["changeWorkflow", `{"workId":"w","basedOn":1,"workflow":${workflow},"values":{}}`],
+  ["applyProposal", '{"proposalId":"p","seen":"s"}'],
+  ["takeBackProposal", '{"proposalId":"p","seen":"s"}'],
+  ["dismissProposal", '{"proposalId":"p"}'],
   ["connectTelegram", '{"botKey":"none"}'],
   ["allowTelegramAccount", '{"accountId":"1","allowed":true}'],
 ])("a key of `auth session issue` cannot call %s", ([name, payload]) =>

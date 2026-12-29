@@ -19,6 +19,7 @@ import {
   type TestPlace,
   watchUntil,
 } from "./testkit.ts";
+import { untilGone } from "./until-gone.ts";
 
 const time = String.raw`\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z`;
 const madeAt = new RegExp(
@@ -183,7 +184,6 @@ describe("what the agent is told about its copy of the project", () => {
   it.live("is the new time when the archive took the old copy away", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
-      const fs = yield* FileSystem.FileSystem;
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const { workId, merge } = yield* merged(place, server);
@@ -191,7 +191,7 @@ describe("what the agent is told about its copy of the project", () => {
           yield* merge;
           yield* server.archiveWork({ workId, archived: true });
           const folder = place.agents.talk.begun[0]?.folder ?? "";
-          yield* fs.exists(folder).pipe(Effect.repeat({ until: (isThere) => !isThere }));
+          yield* untilGone(folder);
           yield* server.archiveWork({ workId, archived: false });
           expect(yield* talkAbout(server, workId)).toBe(chat);
           expect(yield* (yield* WorkflowReading).state(chat, {})).toMatch(inIt);

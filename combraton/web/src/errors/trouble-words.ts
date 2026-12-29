@@ -76,6 +76,7 @@ function resetSentence(pause: Pause, { resetsAt, now }: TroubleFacts): string {
 
 const sentences: Readonly<Partial<Record<Trouble, string>>> = {
   youStopped: "Continue goes on where it stopped.",
+  runEnded: "End the run once more, or press Continue to go on where it stopped.",
   crashed: "It was started again once by itself and broke off again. Continue tries once more.",
   restarted: "Continue goes on where the agent was.",
   agentFailed: "Open the step to see what went wrong. Continue tries again.",

@@ -6,7 +6,9 @@ import { type ReactNode, useEffectEvent, useLayoutEffect, useState } from "react
 
 import { Button, ProblemNote } from "../parts/index.ts";
 import { LostContext, useLost } from "../parts/lost.ts";
+import { useNow } from "../parts/use-now.ts";
 import { connectionLost } from "../problems.ts";
+import { dayWords } from "../sidebar/time-words.ts";
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -22,15 +24,23 @@ export function WhileLost({
 // Asked again in vain, it stays with the first time: `work` is still what the page saw then.
 function useLostAt(problem: CallError | null, work: WorkView): string | null {
   const isLost = problem?.message === connectionLost().message;
-  const [seen, setSeen] = useState<{ readonly at: string; readonly work: WorkView } | null>(null);
+  const now = useNow(isLost);
+  const [seen, setSeen] = useState<{ readonly at: number; readonly work: WorkView } | null>(null);
   const remember = useEffectEvent(() => {
-    if (seen?.work !== work) setSeen({ at: clock.format(Date.now()), work });
+    if (seen?.work !== work) setSeen({ at: Date.now(), work });
   });
   useLayoutEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- The time is read once, when it is lost.
     if (isLost) remember();
   }, [isLost]);
-  return isLost ? (seen?.at ?? null) : null;
+  return isLost && seen !== null ? atWords(seen.at, now) : null;
+}
+
+// "23:10", and the day behind it once that is not today any more.
+function atWords(at: number, now: number): string {
+  const day = dayWords(new Date(at).toISOString(), now);
+  if (day === "Today") return clock.format(at);
+  return `${clock.format(at)} ${day === "Yesterday" ? "yesterday" : `on ${day}`}`;
 }
 
 interface PageProblemProps {
@@ -61,7 +71,8 @@ export function PageProblem({ work, problem, onRetry }: PageProblemProps) {
 function Lost({ work, at, onRetry }: Omit<PageProblemProps, "problem"> & { readonly at: string }) {
   const isUnderWay = work.runs.some(({ endedAt }) => endedAt === null);
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-warning/50 bg-warning/8 py-1.5 ps-4.5 pe-3.5 text-sm">
+    // With very large letters it scrolls, and leaves the page and the line at its bottom their room.
+    <div className="flex max-h-[20dvh] shrink-0 items-center-safe gap-3 overflow-auto border-b border-warning/50 bg-warning/8 py-1.5 ps-4.5 pe-3.5 text-sm">
       <WifiOffIcon aria-hidden className="size-4 shrink-0 text-warning" />
       <p role="alert" className="min-w-0 flex-1">
         <b className="font-bold">This page lost its connection at {at}.</b>{" "}

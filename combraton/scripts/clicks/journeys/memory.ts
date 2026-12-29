@@ -6,7 +6,16 @@ import { expect } from "playwright/test";
 
 import type { Move } from "../agents/play.ts";
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, panel, newChat, press, runFirst, see } from "../on-screen.ts";
+import {
+  card,
+  letAgentDraw,
+  newChat,
+  panel,
+  press,
+  pressRun,
+  runFirst,
+  see,
+} from "../on-screen.ts";
 import { buildOwl, draw } from "../plays.ts";
 import { WITH_OWL } from "../project.ts";
 
@@ -46,7 +55,7 @@ journey(
 
     await newChat(page);
     await letAgentDraw(page);
-    await press(page, "Run");
+    await pressRun(page);
     await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");

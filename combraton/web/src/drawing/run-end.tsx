@@ -4,6 +4,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useState } from "react";
 
 import { Bar, barLine, barTitle } from "../bars/bar.tsx";
+import { OtherPath } from "../bars/other-path.tsx";
 import { Spent } from "../bars/run-bar.tsx";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -81,6 +82,7 @@ export function RunEnd({ work, run, path, said }: RunEndProps) {
       path={path}
       words={<Words run={run} sentence={sentence} isSaid={result !== null} />}
     >
+      {path === undefined ? <OtherPath work={work} run={run} /> : null}
       {sentence === notInFolder && !result ? (
         <TakePath key={runId} run={run} paths={paths} look="normal" onTaken={setResult} />
       ) : null}

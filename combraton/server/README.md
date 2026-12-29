@@ -7,14 +7,15 @@ hands orders to the runner, turns what happens there into what the page shows, a
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
 comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the result of a run, the setup of a project, its drawing rules and its
-memory. The four calls for Telegram are answered in
+memory, and a schedule for a whole workflow. The four calls for Telegram are answered in
 `apps/server/src/combraton/telegram.ts`, which stands beside this package.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
 of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now, and with which models), `Chats` (what only the app knows about its chats), `Programs` (shows a file in an editor), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+work now, and with which models), `Chats` (what only the app knows about its chats), `Programs` (shows a file in an editor),
+`AppClock` (the time, its zone and a look every few seconds), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
 `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
 that draws ask for what the project knows.
 
@@ -31,6 +32,11 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   they were sent last and what is there now. A slow page gets all it missed at once, and nobody waits for it.
 - **What an agent does now is only shown.** It is laid over what a page is sent (`src/doing.ts`), at most once a second for
   each run. It is never saved, and the rows, the notices and Telegram do not have it.
+- **What a command prints while it works has a call of its own**, `watchCheck`, so only a page that looks at the step pays for it.
+  Each page looks once a second, and the lines are made once a second for all of them. The command waits for nobody. A page gets
+  the last 200 lines or 64 KB (`last-lines.ts`), as a terminal shows them. Keys are taken out before the cut, and a word that may be
+  half of a key is a "…". A named value whose quote or tag is still open goes whole. This hides what looks like a key, not every secret. When the command has ended, `stepDetails` gives the same
+  kind of lines as `lastLines`, with how long it ran. Beside them, `output` is still what the command printed, with every key.
 - **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
   drawing as the draft, and the answer says that the run goes on with the old one.
 - **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
@@ -40,7 +46,31 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
   agent always changes the newest drawing, also when it was asked from an old page.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
-  not remembered. Its agent only reads, always about its own work, and each answer says what it left out.
+  not remembered. Its agent reads only its own work, and each answer says what it left out.
+- **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal
+  goes through the same checks as every other drawing and through `hasBegun` of the runner. It is made against the drawing that the
+  server showed the agent last (`shown-drawings.ts`): the agent never says which one that was. After a start of the app it has to
+  read the drawing again. There is at most one open proposal for each work, and a new one takes its place.
+- **A proposal is for one of four drawings** (`proposal-place.ts`, `on` in the view): that of a work that has not run (`draft`), of an
+  open run (`run`), of a finished one that goes on with it (`afterEnd`), or the one for the next run (`nextRun`). The last one is
+  possible only when no run of the work can go on any more (`noneGoesOn`). It starts nothing, and holds until another run begins.
+- **One press does what the page showed, or nothing.** `showProposal` works out what "Apply" would do now, with every new command
+  and every new text for an agent whole, and gives it a name (`seen`). When it would be something else by the press, nothing happens.
+  It also says which answers of the person go away, and that a schedule pauses.
+- **A part is never worse than the drawing of now.** When a step has begun meanwhile, `can` is the part that can still be done, if
+  that part is a whole drawing by itself, and `cannot` says why the rest stays. A part removes nothing: no step, no way back, and no
+  check, review or question (`carry-part.ts` in `drawing`).
+- **What an agent wrote in a proposal is never the person's words.** The change goes into the log without words and with the name of
+  the agent, and it cannot change the goal of a work. Another agent, model or effort, and an agent that may now change files, are
+  marked in it (`notice`), because nobody but the person knows whether they asked for that.
+- **What waits for less stands first.** A step that no longer waits for the person's answer, a check or a review, or that a loop no
+  longer covers, is told before all other changes and has its own mark in `notice` (`waits`, `loop`).
+- **"Take it back" is one more change.** It puts back what is still as the proposal left it, and leaves what was changed since. It
+  is refused for a step that has begun, after the end of a run, where it would start the run again, and for a drawing that has run since.
+- **A stop of the app during the press is known afterwards.** What is sent is saved before (`sent_json`), and the event in the
+  log closes the proposal (`closeProposal`). Without that event it is still open, and what was sent is forgotten, as after a press
+  that was refused (`nothingElseWasDone`). While the log cannot be read it is `unknown`. Then it can only be discarded, if it was
+  open before, and a log that is read later still says what was done.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
@@ -68,9 +98,27 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   of the app try it, and let the runner end it too.
 - **A change is refused** (`change-plan.ts`) for a run that was merged, archived, given up or has no folder any more, when there is
   a newer run, and when the other path is in the person's folder. `RunView` says the number of the drawing (`plan`) and which steps
-  have begun (`begun`). No call of the page reaches this yet.
+  have begun (`begun`). Of the calls of the page only those about a proposal reach this.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
+- **A schedule starts a run as the person would** (`run-on-schedule.ts`, `start-when-due.ts`). It goes through `beginRun` with the
+  drawing that the person agreed to, and gets no other rights. Nothing in it answers, allows or merges. `run.plan.dueAt` says the due time.
+- **It starts only what the person agreed to** (`why-paused.ts`): that number of the drawing, its commands, the folder of the
+  project, the command that gets a new folder ready and the files that are copied. Is one of them another, the schedule pauses and
+  says what is different.
+  The goal, and what a run takes from the chat that the work began in, are kept with the schedule. New words there pause nothing
+  and reach no run before a new yes.
+- **One due time gives one line, and at most one run.** The line, the run and its limit are saved in one go, and the line has the
+  work and the due time as its key. A run that is open skips the time. More than ten minutes late, a time is missed, and one line
+  counts all that were missed in a row (`due-times.ts`), with a reason that is true of all of them (`why-missed.ts`).
+- **The look every few seconds is cheap** (`resting-schedules.ts`): it reads a few plain columns. A schedule is read closely when it
+  is due, when one of those columns is another one, and once a minute.
+- **A run keeps what gets its folder ready** (`run.plan.setup`), as it was at the press or at the yes. `prepare` in `following.ts`
+  never reads it anew. Only the person's "Try again" does (`runs.ts`).
+- **No two runs of one work are open at once**, also with two servers on one database: `saveOnly` looks for another open run in the
+  same transaction that saves the new one.
+- **The limit counts only work** (`schedule-limit.ts`): not the time in which a run waits for the person or stands still, and at
+  most one minute for each look, so sleep of the computer does not count. The run keeps it when its schedule is removed.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends, and after "End the run" in the background, because the folder may not answer. Who needs
   it before then makes it. The comparison and the list before a merge look at the folder again, and when it has
@@ -204,7 +252,9 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
 - **`openInProgram` shows a file and never starts one** (`open-in-program.ts`). `inside-folder.ts` follows every link first and
   then asks whether the place lies in the folder of the run or of the project. A file outside counts only when the result of the run
   names it, and not when it or a folder on the way to it is a link. So a file in a cloud folder that is a link in the home folder
-  is refused too. An agent can still swap a file in the moment between that look and the program.
+  is refused too. An agent can still swap a file in the moment between that look and the program. The names of a normal chat
+  count from the top of the git repository, so for a project the server asks git for that (`topOf`) and starts there. When git
+  does not know it, nothing opens.
 
 ## The runs of a piece of work
 
@@ -362,12 +412,17 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/ask-workflow.ts`: the person asks about a whole work, in one chat of its own. `src/workflow-prompt.ts` is its first message,
   `src/workflow-copies.ts` the copy of the project that its agent reads, with the time when it was made, and `src/workflow-chats.ts`
   what the app has to do for it. Gemini does not answer there yet.
-  `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts`. `src/others-words.ts` takes keys
+  `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts` and `src/schedule-text.ts`. `src/others-words.ts` takes keys
   out of what others wrote, marks it as theirs and cuts it into parts.
+- `src/propose.ts`: the agent in that chat proposes a change. `src/proposal-input.ts` makes a whole drawing of what it wrote, and
+  `src/shown-drawings.ts` knows which drawing it read. `src/show-proposal.ts` and `src/proposal-list.ts`: what the page and that agent see.
+  `src/proposal-press.ts` is what a press would do now, from `src/proposal-place.ts` (where it goes), `src/proposal-words.ts` (what
+  to read before it) and `src/proposal-answers.ts` (what it does to answers and to a schedule). `src/decide-proposal.ts`: apply, take back, dismiss. `src/store-proposals.ts` is the table.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
 - `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
+- `src/watch-check.ts`: what the command of a check prints now. `src/ended-command.ts`: how it ended. `src/last-lines.ts`: the end of an output, for a page.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
 - `src/run-result.ts`: what came out of a run. `src/told-files.ts` looks at the files outside its folder, and `src/told-paths.ts` takes

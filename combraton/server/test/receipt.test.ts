@@ -208,6 +208,9 @@ it.live("shows a step word for word, round by round, and keeps the receipt of an
           command: "npm test",
           exitCode: 1,
           output: "It broke",
+          lastLines: { text: "It broke", isCut: false },
+          startedAt: expect.any(String),
+          endedAt: expect.any(String),
         });
         expect((yield* details("tests", null)).command?.output).toBe("It works");
         expect(yield* details("review", null)).toMatchObject({
