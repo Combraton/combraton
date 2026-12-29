@@ -74,13 +74,20 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - **A schedule starts a run as the person would** (`run-on-schedule.ts`, `start-when-due.ts`). It goes through `beginRun` with the
   drawing that the person agreed to, and gets no other rights. Nothing in it answers, allows or merges. `run.plan.dueAt` says the due time.
-- **It starts only what the person agreed to** (`why-paused.ts`): that number of the drawing, its commands, the command that gets a
-  folder ready and the files that are copied. Is one of them another, the schedule pauses and says what is different.
+- **It starts only what the person agreed to** (`why-paused.ts`): that number of the drawing, its commands, the folder of the
+  project, the command that gets a new folder ready and the files that are copied. Is one of them another, the schedule pauses and
+  says what is different.
   The goal, and what a run takes from the chat that the work began in, are kept with the schedule. New words there pause nothing
   and reach no run before a new yes.
 - **One due time gives one line, and at most one run.** The line, the run and its limit are saved in one go, and the line has the
   work and the due time as its key. A run that is open skips the time. More than ten minutes late, a time is missed, and one line
-  counts all that were missed in a row (`due-times.ts`).
+  counts all that were missed in a row (`due-times.ts`), with a reason that is true of all of them (`why-missed.ts`).
+- **The look every few seconds is cheap** (`resting-schedules.ts`): it reads a few plain columns. A schedule is read closely when it
+  is due, when one of those columns is another one, and once a minute.
+- **A run keeps what gets its folder ready** (`run.plan.setup`), as it was at the press or at the yes. `prepare` in `following.ts`
+  never reads it anew. Only the person's "Try again" does (`runs.ts`).
+- **No two runs of one work are open at once**, also with two servers on one database: `saveOnly` looks for another open run in the
+  same transaction that saves the new one.
 - **The limit counts only work** (`schedule-limit.ts`): not the time in which a run waits for the person or stands still, and at
   most one minute for each look, so sleep of the computer does not count. The run keeps it when its schedule is removed.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
