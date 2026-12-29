@@ -12,15 +12,7 @@ import {
 } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
 
-/** The differences of these files, drawn as the app draws them. */
-export function DrawnFiles({
-  files,
-  named = true,
-}: {
-  readonly files: readonly FileDiffMetadata[];
-  /** Whether each says its name in a line of its own. */
-  readonly named?: boolean;
-}) {
+function DrawnFiles({ files }: { readonly files: readonly FileDiffMetadata[] }) {
   const themeType = useRenderedAppearance();
   const theme = useDiffThemeName(themeType);
   return (
@@ -32,7 +24,7 @@ export function DrawnFiles({
           options={{
             collapsed: false,
             diffStyle: "unified",
-            disableFileHeader: !named,
+            disableFileHeader: false,
             theme,
             themeType,
             preferredHighlighter: PREFERRED_HIGHLIGHTER,
