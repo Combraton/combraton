@@ -24,8 +24,15 @@ export const isPicture = (path: string): boolean =>
 type Counted = Pick<RunFile, "added" | "removed">;
 
 /** What stands in the place of the numbers when nobody can count the lines, else `null`. */
-export const noNumbers = ({ path, added, removed }: Counted & Pick<RunFile, "path">) =>
-  added !== null || removed !== null ? null : isPicture(path) ? "Picture" : "Not text";
+export function noNumbers({
+  path,
+  added,
+  removed,
+  inLfs,
+}: Counted & Pick<RunFile, "path" | "inLfs">) {
+  if (added !== null || removed !== null) return null;
+  return isPicture(path) ? "Picture" : inLfs ? "Git LFS" : "Not text";
+}
 
 /** "+24 −9", without a side on which nothing is. */
 export const linesShort = ({ added, removed }: Counted): string =>
@@ -80,7 +87,10 @@ export function noLinesWords(why: NonNullable<RunFileLines["noLines"]>, path: st
 }
 
 /** What the lines alone do not tell: the old name of a file, or that it is gone. */
-export function howWords({ how, movedFrom }: Pick<RunFileLines, "how" | "movedFrom">): string {
+export function howWords({
+  how,
+  movedFrom,
+}: Partial<Pick<RunFileLines, "how" | "movedFrom">>): string {
   if (how === "removed") return "This file was deleted.";
   return movedFrom === undefined ? "" : `Its name was ${showSigns(movedFrom)}.`;
 }

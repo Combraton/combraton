@@ -73,6 +73,8 @@ export interface FileDifference {
   /** `null` when nobody can count the lines, as in a picture. */
   readonly added: number | null;
   readonly removed: number | null;
+  /** Git has only the small text of Git LFS for it, on each side that is there. */
+  readonly inLfs?: boolean;
 }
 
 /** The lines of one file that differ between two moments. */

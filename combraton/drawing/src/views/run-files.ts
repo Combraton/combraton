@@ -21,6 +21,8 @@ const aboutFile = {
   /** `null` when nobody can count its lines, as in a picture. */
   added: Schema.NullOr(Schema.Int),
   removed: Schema.NullOr(Schema.Int),
+  /** Git has only the small text of Git LFS for it, and nobody counts the lines of that. */
+  inLfs: Schema.optionalKey(Schema.Boolean),
 };
 
 /** One file that is different from the start of the run. */
@@ -89,6 +91,9 @@ export type RunFileLines = typeof RunFileLines.Type;
 export const PictureSide = Schema.Literals(["before", "now"]);
 export type PictureSide = typeof PictureSide.Type;
 
+/** The name that it had before the step moved it. Of a whole run, the file itself says that. */
+const movedFrom = Schema.optionalKey(Schema.String);
+
 /** A changed picture itself. Its first bytes say what kind it is, never its name. */
 export const ShownPicture = Schema.Struct({
   type: Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp"]),
@@ -97,17 +102,19 @@ export const ShownPicture = Schema.Struct({
   bytes: Schema.Int,
   /** The whole file in Base64. */
   data: Schema.String,
+  movedFrom,
 });
 export type ShownPicture = typeof ShownPicture.Type;
 
 /**
- * Why there is no picture: the file is none of these kinds, is too large, is kept by Git LFS, was not
- * there at that moment, is not among the changed files, or nobody kept it. The sizes are `null` where
- * nobody looked.
+ * Why there is no picture: the file is none of these kinds, is one by its name only, is too large, is
+ * kept by Git LFS, was not there at that moment, is not among the changed files, or nobody kept it. The
+ * sizes are `null` where nobody looked.
  */
 export const NoPicture = Schema.Struct({
   noPicture: Schema.Literals([
     "notPicture",
+    "damaged",
     "tooLarge",
     "inLfs",
     "notThere",
@@ -117,6 +124,7 @@ export const NoPicture = Schema.Struct({
   width: Schema.NullOr(Schema.Int),
   height: Schema.NullOr(Schema.Int),
   bytes: Schema.NullOr(Schema.Int),
+  movedFrom,
 });
 export type NoPicture = typeof NoPicture.Type;
 

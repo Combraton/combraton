@@ -32,6 +32,17 @@ export const withChange = Effect.fnUntraced(function* (place: TestPlace, server:
   return { workId, runId, folder };
 });
 
+/** Gives each changed file this patch, as git writes one. The fake folders do not. */
+export function withPatch({ folders }: TestPlace, patch: string) {
+  const { changes } = folders;
+  const patched = (folder: string) =>
+    Effect.map(changes(folder), ({ files, ...all }) => ({
+      ...all,
+      files: files.map((file) => ({ ...file, patch })),
+    }));
+  Object.assign(folders, { changes: patched });
+}
+
 /** The name that the list gives to the files of a run. */
 export const stateOf = (server: Handlers, runId: string) =>
   Effect.map(

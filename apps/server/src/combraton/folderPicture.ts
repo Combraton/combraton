@@ -1,12 +1,13 @@
 // A changed picture as git keeps it. Its bytes come out of git by the name of their content and never
 // from a path, so nothing outside of the run can be read here, also not through a link.
-import { largeFileText } from "@combraton/drawing";
+import { lfsSumIn, LONGEST_LFS_TEXT } from "@combraton/drawing";
 import type { NoPicture, RunFilePicture, ShownPicture } from "@combraton/drawing/views";
-import { readImageDimensions } from "@combraton-base/shared/imageDimensions";
 import * as Effect from "effect/Effect";
 
+import { contentOf, isPlain } from "./folderContents.ts";
 import type { KeptFile } from "./folderDifference.ts";
-import { git, type Place } from "./folderGit.ts";
+import type { Place } from "./folderGit.ts";
+import { drawnSize } from "./folderPictureSize.ts";
 
 /** A larger file is not sent to the page. */
 const MOST_BYTES = 5 * 1024 * 1024;
@@ -20,42 +21,46 @@ const types = new Map<number | undefined, ShownPicture["type"]>([
   [0x47, "image/gif"],
   [0x52, "image/webp"],
 ]);
+const isNamedSo = (name: string) => /\.(?:gif|jpe?g|png|webp)$/i.test(name);
 
 const without = (
   noPicture: NoPicture["noPicture"],
   known: Partial<Omit<NoPicture, "noPicture">> = {},
 ): NoPicture => ({ noPicture, width: null, height: null, bytes: null, ...known });
 
-/** The picture in a file with this content, or why there is none to show. */
-export const pictureIn = (content: Uint8Array): RunFilePicture => {
+/** The picture in a file with this content, or why there is none to show. The name only says why. */
+export const pictureIn = (content: Uint8Array, name: string): RunFilePicture => {
   const file = Buffer.from(content.buffer, content.byteOffset, content.byteLength);
-  if (file.indexOf(largeFileText) === 0) return without("inLfs");
+  // One byte more than such a text can have, so that a longer file is none.
+  const isSmallText = lfsSumIn(file.toString("latin1", 0, LONGEST_LFS_TEXT + 1)) !== null;
+  if (isSmallText) return without("inLfs");
   const bytes = file.length;
   const type = types.get(file[0]);
-  const size = readImageDimensions(file);
-  if (type === undefined || size === null) return without("notPicture", { bytes });
+  const size = drawnSize(file);
+  if (type === undefined || size === null) {
+    return without(isNamedSo(name) ? "damaged" : "notPicture", { bytes });
+  }
   if (size.width * size.height > MOST_POINTS) return without("tooLarge", { ...size, bytes });
   return { type, ...size, bytes, data: file.toString("base64") };
 };
 
-/** The picture in a file that git keeps. `bytes` is its size, and `file` is `null` when none was there. */
+/** A file that git keeps, with the name and the size it had. `file` is `null` when none was there. */
+interface Kept {
+  readonly file: KeptFile | null;
+  readonly name: string;
+  readonly bytes: number | null;
+}
+
+/** The picture in such a file. */
 export const keptPicture = Effect.fn("combraton.folders.keptPicture")(function* (
   { run, env }: { readonly run: Place; readonly env: NodeJS.ProcessEnv },
-  file: KeptFile | null,
-  bytes: number | null,
+  { file, name, bytes }: Kept,
 ) {
   if (file === null) return without("notThere");
   // Git keeps where a link leads as its content, and a repository in a folder as a name.
-  if (!file.mode.startsWith("100")) return without("notPicture");
+  if (!isPlain(file)) return without("notPicture");
   // Without a size the content is not here, and git says so below.
   if (bytes !== null && bytes > MOST_BYTES) return without("tooLarge", { bytes });
-  const parts: Uint8Array[] = [];
-  yield* git({
-    cwd: run.top,
-    env,
-    args: ["cat-file", "blob", file.content],
-    trouble: "Git could not read this picture.",
-    onBytes: (part) => void parts.push(part),
-  });
-  return pictureIn(Buffer.concat(parts));
+  const trouble = "Git could not read this picture.";
+  return pictureIn(yield* contentOf({ run, env }, file.content, trouble), name);
 });

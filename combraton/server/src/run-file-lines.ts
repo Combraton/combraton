@@ -1,5 +1,5 @@
 // What changed in one file, by a whole run or in one round of one step.
-import { firstChangedLine, firstLines, isInLfs } from "@combraton/drawing";
+import { firstChangedLine, firstLines } from "@combraton/drawing";
 import type { CallInput, RunFileLines } from "@combraton/drawing/views";
 import { type FileLines, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -34,7 +34,7 @@ const keptLines = (path: string, { kept, files }: RunChanges): Found => {
   const found = { ...without(path, "notKnown"), ...difference };
   const patch = kept.find((one) => one.path === path)?.patch ?? null;
   if (patch === null) return found;
-  if (isInLfs(patch)) return { ...found, noLines: "inLfs" };
+  if (found.inLfs) return { ...found, noLines: "inLfs" };
   const start = firstLines({ text: patch, isWhole: true });
   return start === null ? { ...found, noLines: "sameText" } : { ...found, ...start, noLines: null };
 };

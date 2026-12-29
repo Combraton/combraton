@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { answers, asks, checked, ended, sentBack, started } from "./examples.ts";
-import { stateOf, test, withChange } from "./old-folders.ts";
+import { stateOf, test, withChange, withPatch } from "./old-folders.ts";
 import { runAtWork } from "./run-at-work.ts";
 import { lastStart } from "./second-path.ts";
 import { createWork, projectId, setup, watchUntil } from "./testkit.ts";
@@ -165,16 +165,7 @@ test(
     const merged = yield* server.runFiles({ runId });
     expect(merged.place).toEqual({ kind: "project", folder: place.project });
     expect(merged.files.map(({ path }) => path)).toEqual(["login.ts"]);
-    // As git writes a patch, which the fake folders do not.
-    const { changes } = place.folders;
-    const patch = "--- a/login.ts\n+++ b/login.ts\n@@ -1 +1 @@\n-old\n+new\n";
-    Object.assign(place.folders, {
-      changes: (folder: string) =>
-        Effect.map(changes(folder), (all) => ({
-          ...all,
-          files: all.files.map((file) => ({ ...file, patch })),
-        })),
-    });
+    withPatch(place, "--- a/login.ts\n+++ b/login.ts\n@@ -1 +1 @@\n-old\n+new\n");
 
     yield* server.removeOldFolder({ runId, seen: yield* stateOf(server, runId) });
     yield* watchUntil(server, workId, ({ runs }) => runs[0]?.folderRemoved === true);
@@ -189,6 +180,23 @@ test(
     expect(lines.patch).toContain("+new");
     const byStep = yield* server.runFileLines({ ...which, stepId: "build" });
     expect(byStep).toMatchObject({ patch: null, noLines: "notKnown" });
+  }),
+);
+
+test(
+  "counts no lines of a file in Git LFS, also when the folder was removed",
+  Effect.fnUntraced(function* (place, server) {
+    const { runId, workId } = yield* withChange(place, server);
+    const [old, now] = ["a", "b"].map((letter) => `oid sha256:${letter.repeat(64)}`);
+    const small = " version https://git-lfs.github.com/spec/v1";
+    withPatch(place, `@@ -1,3 +1,3 @@\n${small}\n-${old}\n+${now}\n size 9\n`);
+    yield* server.removeOldFolder({ runId, seen: yield* stateOf(server, runId) });
+    yield* watchUntil(server, workId, ({ runs }) => runs[0]?.folderRemoved === true);
+    expect(yield* server.runFiles({ runId })).toMatchObject({
+      files: [{ path: "login.ts", added: null, removed: null, inLfs: true }],
+      added: 0,
+      removed: 0,
+    });
   }),
 );
 
