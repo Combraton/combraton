@@ -5,10 +5,11 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
 import { asInRun } from "./new-run.ts";
-import { savedSetup } from "./project-setup.ts";
+import { folderMoved, savedSetup } from "./project-setup.ts";
+import { Projects } from "./projects.ts";
 import type { WorkRecord } from "./records.ts";
 import type { ScheduleRecord } from "./schedule-records.ts";
-import { agreementOf } from "./schedule.ts";
+import { agreementOf, setupIn } from "./schedule.ts";
 import { numberOf } from "./schedule-view.ts";
 import { Store } from "./store.ts";
 
@@ -32,13 +33,13 @@ const drawingChanged = Effect.fnUntraced(function* (work: WorkRecord, agreed: Sc
   return run === undefined ? said : `${said} It was changed in run ${numberOf(run, runs)}.`;
 });
 
-const prepareOf = ({ commands }: AgreedTo) =>
-  commands.find(({ stepId }) => stepId === null)?.command ?? null;
-
-/** What is different in how a new folder gets ready. */
+/** What is different in where a new folder comes from and in how it gets ready. */
 function setupChanged(agreed: AgreedTo, now: AgreedTo) {
-  const command = prepareOf(now);
-  if (command === prepareOf(agreed)) return "Other ignored files are copied into a new folder now.";
+  if (now.folder !== agreed.folder) return folderMoved;
+  const command = setupIn(now).prepareCommand;
+  if (command === setupIn(agreed).prepareCommand) {
+    return "Other ignored files are copied into a new folder now.";
+  }
   return command === null
     ? "No command gets a new folder ready any more."
     : `The command that gets a new folder ready is “${command}” now.`;
@@ -48,13 +49,17 @@ function setupChanged(agreed: AgreedTo, now: AgreedTo) {
 export const whyPaused = Effect.fn("whyPaused")(function* (record: ScheduleRecord) {
   const work = yield* (yield* Store).work(record.workId);
   const pause = (why: WhyPaused, text: string): Pause => ({ why, text });
-  if (work.archived) return pause("archived", "This work is in the archive.");
+  // The person reads it when they have taken the work out again.
+  if (work.archived) return pause("archived", "This work was put in the archive.");
   if (work.version !== record.agreed.version) {
     return pause("drawingChanged", yield* drawingChanged(work, record));
   }
   const setup = yield* savedSetup(work.projectId);
+  const { agreed, workflow } = record;
+  // Of a project that is gone, the start says it, with what helps.
+  const folder = (yield* (yield* Projects).folderOf(work.projectId)) ?? agreed.folder;
   // The goal is kept as it was at the yes, so new words in the chat pause nothing.
-  const now = agreementOf(work.version, record.workflow, setup, record.agreed.goal);
+  const now = agreementOf({ ...agreed, version: work.version, folder, workflow, setup });
   return Equal.equals(now, record.agreed)
     ? null
     : pause("folderSetupChanged", setupChanged(record.agreed, now));

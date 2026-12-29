@@ -14,6 +14,7 @@ import { stepsToDo } from "./models.ts";
 import { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { agentOf } from "./run-past.ts";
+import { setupIn } from "./schedule.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
 import { limitRun, noteTime, saveRecord } from "./schedule-store.ts";
 import { numberOf } from "./schedule-view.ts";
@@ -105,7 +106,9 @@ const begin = Effect.fnUntraced(function* (record: ScheduleRecord, due: DateTime
   yield* refuseNotReady(work, workflow);
   const goal = agreed.goal ?? (yield* goalToRun(work, press));
   const dueAt = DateTime.formatIso(due);
-  const about = { ...(yield* chatAsAgreed(record, work, workflow)), goal, dueAt };
+  // Not as they are now: they can have changed since somebody looked whether to pause.
+  const place = { projectFolder: agreed.folder, setup: setupIn(agreed) };
+  const about = { ...(yield* chatAsAgreed(record, work, workflow)), ...place, goal, dueAt };
   const beside = Effect.fnUntraced(function* (runId: string) {
     const now = yield* (yield* AppClock).now;
     // A slow drive or a sleeping computer can hold back all that came before this.
@@ -143,15 +146,21 @@ export const startWhenDue = Effect.fn("startWhenDue")(function* (
   due: DateTime.Utc,
 ) {
   const store = yield* Store;
-  const open = openOne(yield* store.runsOf(record.workId));
-  if (open !== null) {
-    const skip = Effect.andThen(
-      noteTime(lineFor(record, due, { state: "skipped", ...open })),
-      saveRecord({ ...record, handledUntil: DateTime.formatIso(due) }),
-    );
-    return yield* store.inOneGo(skip);
-  }
+  /** Uses it up when a run is open, and says whether one is. */
+  const skip = Effect.gen(function* () {
+    const open = openOne(yield* store.runsOf(record.workId));
+    if (open === null) return false;
+    yield* noteTime(lineFor(record, due, { state: "skipped", ...open }));
+    yield* saveRecord({ ...record, handledUntil: DateTime.formatIso(due) });
+    return true;
+  });
+  if (yield* store.inOneGo(skip)) return;
   yield* begin(record, due).pipe(
-    Effect.catch((error) => store.inOneGo(refuse(record, due, error))),
+    Effect.catch(
+      Effect.fnUntraced(function* (error) {
+        // One can have begun meanwhile, by a second server on the same data.
+        if (!(yield* store.inOneGo(skip))) yield* store.inOneGo(refuse(record, due, error));
+      }),
+    ),
   );
 });

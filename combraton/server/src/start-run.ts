@@ -41,17 +41,21 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
   return fillBlanks(workflow, values);
 });
 
-/** Whether a run can start in this project at all, and whether the person was asked how. */
+/**
+ * Whether a run can start in this project at all, and whether the person was asked how. It gives the
+ * folder of the project, and what gets a new folder ready, both as they are now.
+ */
 export const checkProject = Effect.fnUntraced(function* (projectId: string, press: Press) {
-  const folder = yield* folderToRunIn(projectId, press);
-  if ((yield* savedSetup(projectId)) === null) {
+  const projectFolder = yield* folderToRunIn(projectId, press);
+  const setup = yield* savedSetup(projectId);
+  if (setup === null) {
     return yield* new CallError({
       reason: "setupNeeded",
       message: "Combraton does not know yet how to get a new folder of this project ready.",
       nextAction: "Say which command prepares it and which files may be copied.",
     });
   }
-  return folder;
+  return { projectFolder, setup };
 });
 
 // What a run keeps of how its drawing came to be.
@@ -133,24 +137,46 @@ export const startedAs = (
 type Beside = Effect.Effect<void, CallError, AppClock | SqlClient.SqlClient>;
 
 /**
- * Saves a new run of a work and brings it to the runner. No agent of an older one is at work then.
- * `beside` is saved in one go with the run: both are there afterwards, or none.
+ * Saves a new run if no other one of its work is open. For a new path that is any but its first one.
+ * `beside` is saved in one go with it: both are there afterwards, or none.
+ */
+export const saveOnly = Effect.fnUntraced(function* (run: RunRecord, beside: Beside = Effect.void) {
+  const store = yield* Store;
+  const mine = [run.runId, run.branchedFrom?.runId];
+  const save = Effect.gen(function* () {
+    // Saved before it looks: from then on no second server on the same data can save another one.
+    yield* store.addRun(run);
+    const others = (yield* store.runsOf(run.workId)).filter(({ runId }) => !mine.includes(runId));
+    yield* refuseOpenRun(others, run.plan.workflow);
+    yield* beside;
+  });
+  yield* store.inOneGo(save);
+});
+
+type About = Omit<RunPlan, "runId" | "projectId" | "projectFolder" | "note"> &
+  Partial<Pick<RunPlan, "projectFolder">>;
+
+/**
+ * Saves a new run of a work and brings it to the runner. No agent of an older one is at work then. It
+ * keeps the folder of the project and what gets a new folder ready as they are now, unless `about`
+ * has those that the person agreed to. `beside` is saved in one go with the run.
  */
 export const beginRun = Effect.fnUntraced(function* (
   work: WorkRecord,
-  about: Omit<RunPlan, "runId" | "projectId" | "projectFolder" | "note">,
+  about: About,
   press: Press,
   beside: (runId: string) => Beside = () => Effect.void,
 ) {
   const { workId, projectId } = work;
   yield* refuseUnseen(workId);
-  const projectFolder = yield* checkProject(projectId, press);
+  const now = yield* checkProject(projectId, press);
   yield* checkModels(about);
   const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-  const plan = { ...about, runId, projectId, projectFolder, note: null, ...writtenIn(work) };
-  const store = yield* Store;
-  const run = yield* newRun({ workId, path: "first", branchedFrom: null, plan });
-  yield* store.inOneGo(Effect.andThen(store.addRun(run), beside(runId)));
+  const plan = { ...now, ...about, runId, projectId, note: null, ...writtenIn(work) };
+  yield* saveOnly(
+    yield* newRun({ workId, path: "first", branchedFrom: null, plan }),
+    beside(runId),
+  );
   // Getting the folder ready can take minutes, so the page gets its answer before that.
   yield* (yield* Following).launch(runId);
   yield* (yield* Live).refresh(workId);

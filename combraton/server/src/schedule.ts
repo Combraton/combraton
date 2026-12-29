@@ -12,23 +12,23 @@ import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
-import { savedSetup } from "./project-setup.ts";
 import type { ScheduleRecord } from "./schedule-records.ts";
 import { removeRecord, saveRecord, scheduleOf } from "./schedule-store.ts";
 import { checkProject, goalToRun, workToRun } from "./start-run.ts";
 
 const press = "switch the schedule on";
 
-/** All that a run of this drawing starts on the computer without a question. */
-export const agreementOf = (
-  version: number,
-  workflow: Workflow,
-  setup: ProjectSetup | null,
-  goal: string | undefined,
-): AgreedTo => {
+interface ToRun extends Pick<AgreedTo, "version" | "folder" | "goal"> {
+  readonly workflow: Workflow;
+  readonly setup: ProjectSetup | null;
+}
+
+/** All that a run of this drawing starts on the computer without a question, and where. */
+export const agreementOf = ({ version, folder, goal, workflow, setup }: ToRun): AgreedTo => {
   const prepare = setup?.prepareCommand ?? null;
   return {
     version,
+    folder,
     commands: [
       ...(prepare === null ? [] : [{ stepId: null, command: prepare }]),
       ...workflow.steps.flatMap((step) =>
@@ -40,16 +40,22 @@ export const agreementOf = (
   };
 };
 
+/** What gets a new folder ready, as the person said yes to it. */
+export const setupIn = ({ commands, copyFiles }: AgreedTo): ProjectSetup => ({
+  prepareCommand: commands.find(({ stepId }) => stepId === null)?.command ?? null,
+  copyFiles,
+});
+
 /** What a schedule would run now. Refused with a sentence when the work cannot run without help. */
 const toAgree = Effect.fnUntraced(function* (workId: string) {
   const { work, workflow } = yield* workToRun(workId, press);
-  yield* checkProject(work.projectId, press);
+  const { projectFolder: folder, setup } = yield* checkProject(work.projectId, press);
   // The card of a chat is done already, as in every run.
   const { startedFromStep: stepId } = work;
   yield* checkModels({ workflow, reused: stepId === null ? [] : [{ stepId }] });
   const goal = yield* goalToRun(work, press);
   const taken = yield* fromChat(work, workflow, press);
-  const agree = agreementOf(work.version, workflow, yield* savedSetup(work.projectId), goal);
+  const agree = agreementOf({ version: work.version, folder, goal, workflow, setup });
   return { agree, workflow, fromChat: work.startedFromChat === null ? null : taken };
 });
 

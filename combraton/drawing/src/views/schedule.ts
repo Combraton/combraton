@@ -33,11 +33,14 @@ export type ScheduleTimes = typeof ScheduleTimes.Type;
 export const LongestTime = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1440 }));
 
 /**
- * What the person says yes to: one drawing by its number, every command that will run on their
- * computer, and the ignored files that are copied. When any of it changes, the schedule pauses.
+ * What the person says yes to: one drawing by its number, the folder of the project, every command that
+ * will run on their computer, and the ignored files that are copied. When any of it changes, the
+ * schedule pauses.
  */
 export const AgreedTo = Schema.Struct({
   version: Schema.Int,
+  /** The whole path. It is for the person's own page only, and for no log or message to others. */
+  folder: Schema.String,
   commands: Schema.Array(
     Schema.Struct({
       /** The step that runs it. `null` for the command that gets a new folder ready. */

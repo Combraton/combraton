@@ -7,6 +7,7 @@ const work = { workId: "work-1" };
 const times = { kind: "days", at: "09:00", weekdays: [1, 2, 3, 4, 5] } as const;
 const agree = {
   version: 3,
+  folder: "/code/my project",
   commands: [
     { stepId: null, command: "npm ci" },
     { stepId: "tests", command: "npm test" },

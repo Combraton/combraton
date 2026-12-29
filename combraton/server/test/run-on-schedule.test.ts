@@ -179,10 +179,14 @@ describe("a schedule pauses by itself", () => {
       const workId = yield* scheduled(server);
       yield* server.archiveWork({ workId, archived: true });
       yield* lookAt(place, "28 09:00:03");
-      expect((yield* scheduleNow(server, workId)).paused).toMatchObject({ why: "archived" });
       yield* server.archiveWork({ workId, archived: false });
       yield* lookAt(place, "29 09:00:03");
       yield* lastRun(server, workId, 0);
+      // Still true when it is out again.
+      expect((yield* scheduleNow(server, workId)).paused).toMatchObject({
+        why: "archived",
+        text: "This work was put in the archive.",
+      });
     }),
   );
 

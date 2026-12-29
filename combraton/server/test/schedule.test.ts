@@ -28,12 +28,13 @@ const withBlank = {
 describe("before a schedule is switched on", () => {
   onServer(
     "the person reads the goal, every command, the copied files and the next time",
-    Effect.fnUntraced(function* (_place, server) {
+    Effect.fnUntraced(function* (place, server) {
       yield* server.saveProjectSetup({ projectId, setup });
       const { workId } = yield* createWork(server);
       expect(yield* server.toSchedule({ workId, times: atNine })).toEqual({
         agree: {
           version: 1,
+          folder: place.project,
           commands: [
             { stepId: null, command: "npm ci" },
             { stepId: "tests", command: "npm test" },
