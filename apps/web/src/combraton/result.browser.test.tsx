@@ -120,7 +120,12 @@ describe("the merge", () => {
     await foot.getByRole("button", { name: "Merge into your folder" }).click();
     const question = page.getByRole("dialog", { name: "Merge this into your folder?" });
     await expect.element(question).toBeVisible();
-    await question.getByRole("button", { name: "Merge with 2 things not proved" }).click();
+    // The foot behind it lists the same: two lines of the server, and the files outside.
+    const listed = question.getByRole("list", { name: "Not proved" }).getByRole("listitem");
+    await expect.poll(() => listed.elements()).toHaveLength(3);
+    const lines = (of: typeof points) => of.elements().map(({ textContent }) => textContent);
+    expect(lines(listed)).toEqual(lines(points));
+    await question.getByRole("button", { name: "Merge with 3 things not proved" }).click();
     const merged = foot.getByRole("region", { name: "Merged" });
     await expect.element(merged).toHaveFocus();
     await expect.element(button("Merge into your folder")).not.toBeInTheDocument();

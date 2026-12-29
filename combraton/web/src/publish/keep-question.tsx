@@ -118,7 +118,7 @@ export function KeepQuestion({
         <UncommittedBox files={found.uncommitted} fromChat={fromChat}>
           <p>They will be in the commit of the branch.</p>
         </UncommittedBox>
-        <NotProvedBox items={found.notProved.map(showSentence)} />
+        <NotProvedBox items={found.notProved.map((line) => ({ words: showSentence(line) }))} />
         <FileChanges files={found.files} />
         <LeftOut leftOut={found.leftOut} fromChat={fromChat} />
         <Unsigned unsigned={found.unsigned} />

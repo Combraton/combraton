@@ -1,7 +1,7 @@
 // The question before a merge: what will change, what is not proved, and a button that says both.
-import { showSentence } from "@combraton/drawing";
 import type { FileChange, RunView } from "@combraton/drawing/views";
 
+import type { OpenPoint } from "../result/open-points.ts";
 import { FileChanges, Middle } from "./file-changes.tsx";
 import { Answers, Changed, NotProvedBox } from "./question-parts.tsx";
 import { counted } from "./words.ts";
@@ -61,7 +61,8 @@ export function TakeQuestion({
 }: {
   readonly state: RunView["state"];
   readonly files: readonly FileChange[];
-  readonly notProved: readonly string[];
+  /** The same list as beside the button that opened this. */
+  readonly notProved: readonly OpenPoint[];
   readonly paths: number;
   /** The last answer did not arrive, so the list was read again. */
   readonly lost?: boolean;
@@ -78,7 +79,7 @@ export function TakeQuestion({
       <Above state={state} files={files.length} paths={paths} lost={lost} />
       <Middle>
         {files.length === 0 ? null : <FileChanges files={files} />}
-        <NotProvedBox items={notProved.map(showSentence)} />
+        <NotProvedBox items={notProved} />
       </Middle>
       {changed && !isMerging ? <Changed onAgain={onAgain} /> : null}
       <Answers

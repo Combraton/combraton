@@ -146,7 +146,7 @@ export function RequestQuestion({
         </UncommittedBox>
         <Commits found={found} />
         <LeakingFiles files={found.files} hide={found.hide} />
-        <NotProvedBox items={found.notProved.map(showSentence)} />
+        <NotProvedBox items={found.notProved.map((line) => ({ words: showSentence(line) }))} />
         <p className="text-sm">
           The receipt is the description, so that reviewers see what was not proved. You can change
           both before they go.

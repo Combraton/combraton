@@ -1,5 +1,5 @@
 // "Changes": which files a run changed until now, live, with the lines of each.
-import type { Workflow } from "@combraton/drawing";
+import { noFileChanged, type Workflow } from "@combraton/drawing";
 import type { OpenWhere, RunFile, RunFiles, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect } from "react";
 
@@ -111,7 +111,7 @@ function Listed({
       {...{ head, at, isAsking }}
       files={files.files}
       isNewestFirst
-      empty={head.isOver ? "This run changed no files." : "Nothing changed yet."}
+      empty={head.isOver ? noFileChanged : "Nothing changed yet."}
       below={belowWords({ count, shown: files.files.length }, place.kind)}
       open={useKeptFiles(run.runId).open}
       renderBy={({ steps }) => <Steps workflow={run.workflow} ids={steps} />}

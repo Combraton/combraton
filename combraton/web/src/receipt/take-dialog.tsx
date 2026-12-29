@@ -5,6 +5,8 @@ import { useCallback, useState } from "react";
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useResult } from "../result/kept-result.ts";
+import { openPoints } from "../result/open-points.ts";
 import { Reading } from "./reading.tsx";
 import { ClashNote, type Merged } from "./take-notes.tsx";
 import { TakeQuestion } from "./take-question.tsx";
@@ -30,12 +32,16 @@ function Look({
   const { value, problem, hasMoved } = useLook(run, ask);
   const { notice, isBusy, lookAgain } = asking;
   const again = { onAgain: lookAgain, onCancel };
-  if (!value) return <Reading words="Looking at what would change." problem={problem} {...again} />;
+  // Known already: nothing can be pressed before the page has it. Its files outside of the project are
+  // not in what the server lists here, because a merge does not touch them.
+  const { value: result } = useResult(run);
+  if (!value || !result)
+    return <Reading words="Looking at what would change." problem={problem} {...again} />;
   return (
     <TakeQuestion
       state={run.state}
       files={value.files}
-      notProved={value.notProved}
+      notProved={openPoints(run, { ...result, open: value.notProved })}
       paths={paths}
       lost={notice === "lost"}
       changed={notice === "notSeen" || hasMoved}

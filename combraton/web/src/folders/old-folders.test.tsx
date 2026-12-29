@@ -45,7 +45,7 @@ describe("the list of old folders", () => {
     );
     expect(words("changedSince")).toContain("Those changes would be gone.");
     expect(words("unknown")).toContain("They could be gone.");
-    expect(words("nothing")).toBe("It changed no files.");
+    expect(words("nothing")).toBe("No file was changed in its project's folder.");
   });
 
   it("shows sizes in words, and says when one is not known", () => {
