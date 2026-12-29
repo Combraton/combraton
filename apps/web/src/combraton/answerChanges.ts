@@ -77,7 +77,7 @@ export function folderOf({
     };
   return {
     place: { kind: "project", projectId },
-    note: "These files are in your project folder. There is no copy and nothing to merge.",
+    note: "This chat works in your project folder. There is no copy and nothing to merge.",
   };
 }
 

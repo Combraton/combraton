@@ -5,7 +5,15 @@ import { type ReactNode, useState } from "react";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { ChangedPicture, type PictureQuestion } from "./changed-picture.tsx";
-import { howWords, isPicture, many, nameAndFolder, noLinesWords, sizeWords } from "./file-words.ts";
+import {
+  cannotShow,
+  howWords,
+  isPicture,
+  many,
+  nameAndFolder,
+  noLinesWords,
+  sizeWords,
+} from "./file-words.ts";
 import type { Followed } from "./follower.ts";
 import { OpenFile } from "./open-in.tsx";
 import { PatchLinesView, usePlaces } from "./patch-lines-view.tsx";
@@ -80,10 +88,11 @@ function Beginning({
 
 const sentences = (...all: readonly string[]) => all.filter((one) => one !== "").join(" ");
 
-// Why there are no lines, and how large the file was and is where that is the only thing to say.
-function withoutLines(lines: ShownLines): string {
-  const { noLines, path } = lines;
-  if (noLines === null) return "";
+// Why there are no lines, and how large the file was and is where that is the only thing to say. A file
+// that is listed did change, so where nothing else says why no line stands here, this does.
+function whyNone(lines: ShownLines, places: number): string {
+  const { noLines, path, note } = lines;
+  if (noLines === null) return places === 0 && note === undefined ? cannotShow : "";
   const size = noLines === "notText" || noLines === "tooLarge" ? sizeWords(lines) : "";
   return sentences(noLinesWords(noLines, path), size);
 }
@@ -113,7 +122,7 @@ function Shown({ lines, opensAt, picture }: ShownProps) {
   const { places, isAll, setAll } = usePlaces(patch);
   const more = places.length - 1;
   const asked = noLines === "notText" && isPicture(path) ? picture : undefined;
-  const why = withoutLines(lines);
+  const why = whyNone(lines, places.length);
   const closed = typeof opensAt === "string" ? opensAt : "";
   const ends = endsWords(places);
   const said = sentences(howWords(lines), lines.note ?? "", asked ? "" : why, ends, closed);

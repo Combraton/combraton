@@ -86,13 +86,24 @@ describe("changeOfFile", () => {
       "after.ts",
       { how: "renamed", movedFrom: "before.ts", patch: null, note: "Nothing in it changed." },
     ],
-    [
-      "sign.png",
-      { patch: null, note: "There are no lines to show, because it is empty or not text." },
-    ],
-    ["other.ts", { how: null, patch: null, note: "The change of this file could not be found." }],
+    ["sign.png", { patch: null, note: "There are no lines to show, because it is not text." }],
   ])("says why there are no lines of %s", (path, shown) => {
     expect(changeOf(all, path)).toMatchObject(shown);
+  });
+
+  it("never says that a changed file has no lines when it only did not find them", () => {
+    const note = "This file changed, but its lines cannot be shown here.";
+    expect(changeOf(all, "other.ts")).toMatchObject({ how: null, patch: null, note });
+  });
+
+  it.each([
+    ["src/a.ts", patches.changed],
+    [long, patches.added],
+    ["old.ts", patches.deleted],
+  ])("says of %s that its lines cannot be shown, when only its head came", (path, patch) => {
+    const head = diffOf(patch.slice(0, patch.indexOf("--- ")));
+    const note = "This file changed, but its lines cannot be shown here.";
+    expect(changeOf(head, path)).toMatchObject({ patch: null, note });
   });
 
   it("says when the server has cut what the answer changed", () => {

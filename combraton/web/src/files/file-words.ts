@@ -57,6 +57,9 @@ export function sizeWords({
   return `It had ${sized(bytesBefore)} and has ${sized(bytesNow)} now.`;
 }
 
+/** For a changed file whose lines were not found. Nobody may read that as "nothing changed". */
+export const cannotShow = "This file changed, but its lines cannot be shown here.";
+
 /** Why there are no lines to show. */
 export function noLinesWords(why: NonNullable<RunFileLines["noLines"]>, path: string): string {
   switch (why) {

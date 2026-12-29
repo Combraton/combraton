@@ -34,6 +34,13 @@ it("counts the lines that came and went, and not the head of a file", () => {
   expect(linesChanged("The file has been updated.")).toBeNull();
 });
 
+it.each(["\r", "\u2028", "\u2029", "\u0085", "\f"])("begins no line after %j, as git", (sign) => {
+  expect(linesChanged(`It writes${sign}@@ -1 +1 @@`)).toBeNull();
+  const patch = `@@ -1 +1,2 @@\n-a${sign}@@ -9 +9 @@${sign}-b\n+c${sign}diff --git a/x b/x${sign}+d\n+e\n`;
+  expect(linesChanged(patch)).toEqual({ added: 2, removed: 1 });
+  expect(firstChangedLine(patch)).toBe(1);
+});
+
 it.each([
   [
     "after the lines around it",

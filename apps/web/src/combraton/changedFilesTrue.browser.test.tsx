@@ -36,6 +36,17 @@ const merged = (files: Parameters<typeof filesOf>[1], place: RunPlace) =>
     { host: { editors } },
   );
 
+it("says of a changed file without a line that it changed, and never nothing", async () => {
+  const example = following([a]);
+  await using _screen = await example.show(changes);
+  await expect.poll(names).toEqual(["a.ts"]);
+  example.tell([a], "diff --git a/a.ts b/a.ts\n");
+  await row("a.ts").click();
+  await expect
+    .element(list.getByText("This file changed, but its lines cannot be shown here."))
+    .toBeVisible();
+});
+
 describe("an open file that left the list", () => {
   it("is not written now, and has no numbers and no sentence about new files", async () => {
     const example = following([a, { ...b, isBeingWritten: true, added: 5 }, c]);

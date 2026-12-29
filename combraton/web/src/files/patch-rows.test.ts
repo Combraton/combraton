@@ -49,6 +49,13 @@ describe("the places of a patch", () => {
     expect(placesOf(patch)[0]?.lines.map(({ text }) => text)).toEqual(["a\rb", "a\rc", "last\r"]);
   });
 
+  it("have the head of a second part of the file nowhere, as when it became a link", () => {
+    const second = "diff --git a/a.ts b/a.ts\nnew file mode 120000\n--- /dev/null\n+++ b/a.ts\n";
+    const places = placesOf(`@@ -1 +0,0 @@\n-one\n${second}@@ -0,0 +1 @@\n+two\n`);
+    const shown = places.map(({ lines }) => lines.map(({ sign, text }) => `${sign}${text}`));
+    expect(shown).toEqual([["-one"], ["+two"]]);
+  });
+
   it("are none in a text without a change", () => {
     expect(placesOf("")).toEqual([]);
     expect(placesOf("Binary files a/a.png and b/a.png differ\n")).toEqual([]);

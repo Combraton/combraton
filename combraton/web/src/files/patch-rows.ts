@@ -26,21 +26,24 @@ export function placesOf(patch: string): readonly PatchPlace[] {
   // A line that came has no number that stays. Its text does, and which one of those it is.
   const seen = new Map<string, number>();
   let [before, now] = [0, 0];
+  // A file that became a link has two parts, each with a head whose lines have the same signs.
+  let isHead = true;
   for (const line of patch.split("\n")) {
+    if (line.startsWith("diff --git ")) isHead = true;
     const at = head.exec(line);
     if (at) {
       [before, now] = [Number(at[1]), Number(at[2])];
       places.push({ start: before, lines: [] });
+      isHead = false;
       continue;
     }
-    const lines = places.at(-1)?.lines;
+    const lines = isHead ? undefined : places.at(-1)?.lines;
     const [sign, whole] = [line[0], line.slice(1)];
     const last = lines?.at(-1);
     // "\" says that the line before it has no end.
     if (lines && last && sign === "\\") {
       lines[lines.length - 1] = { ...last, text: last.text + last.end.slice(0, -1), end: "" };
     }
-    // Before the first place stands the head of the file.
     if (lines === undefined || (sign !== "+" && sign !== "-" && sign !== " ")) continue;
     const isWindows = whole.endsWith("\r");
     const ended = {

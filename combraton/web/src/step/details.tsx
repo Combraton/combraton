@@ -3,6 +3,7 @@ import type { StepDetails } from "@combraton/drawing/views";
 import { useMemo } from "react";
 
 import { useCalls } from "../calls.ts";
+import { cannotShow } from "../files/file-words.ts";
 import { follower, useFollowed } from "../files/follower.ts";
 import { useHost } from "../host.ts";
 import type { LineCommentsProps } from "../line-comments.ts";
@@ -78,9 +79,7 @@ function Difference({
         {renderOpen?.(file)}
       </div>
       {file.patch === null ? (
-        (renderPicture?.(file) ?? (
-          <p className="text-xs text-muted-foreground">There are no lines to show.</p>
-        ))
+        (renderPicture?.(file) ?? <p className="text-xs text-muted-foreground">{cannotShow}</p>)
       ) : (
         <Patch patch={file.patch} />
       )}
