@@ -6,8 +6,9 @@ import {
   drawFromTemplate,
   GOAL,
   letAgentDraw,
-  panel,
   newChat,
+  openChats,
+  panel,
   press,
   runFirst,
   see,
@@ -82,6 +83,7 @@ journey(
     await see(page, "“Run the tests” passed.");
     const chats = page.getByRole("navigation", { name: "Chats" });
     const row = chats.getByRole("button", { name: /^Add the owl/ });
+    await openChats(page);
     await row.hover();
     await press(chats, "Archive Add the owl");
     await expect(row).toBeHidden();

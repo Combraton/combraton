@@ -15,16 +15,20 @@ export function useWorkName({ environmentId, threadId }: ScopedThreadRef): strin
 }
 
 /**
- * `Chat | Drawing` in a chat's header. A step's chat leads to its step. The person's own chat leads
- * to the drawing that was begun with it while that did not end, and else to one card.
+ * `Chat | Drawing` in a chat's header. In a step's chat neither is on: "Chat" leads to the whole
+ * workflow and "Drawing" to the step. The person's own chat leads to the drawing that was begun with
+ * it while that did not end, and else to one card.
  */
 export function ChatDrawingSwitch({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const { environmentId, threadId } = threadRef;
   const { step, begun } = chatInWork(useWorkRows(environmentId), threadId);
   const openWork = useOpenWork(environmentId);
   const navigate = useNavigate();
-  const openDrawing = () => {
-    if (step) return openWork(step.workId, { stepId: step.stepId });
+  const go = (view: "chat" | "drawing") => {
+    if (step) {
+      const place = view === "chat" ? { page: "workflow" as const } : { stepId: step.stepId };
+      return openWork(step.workId, place);
+    }
     if (begun) return openWork(begun.workId);
     void navigate({
       to: "/drawing/$environmentId/$chatId",
@@ -34,7 +38,7 @@ export function ChatDrawingSwitch({ threadRef }: { readonly threadRef: ScopedThr
   return (
     // With large letters in a window that is not wide its words go too, as on a phone.
     <div className="shrink-0 max-md:pe-3 @max-[24rem]:[&_button>span]:sr-only">
-      <ViewSwitch view="chat" onChange={openDrawing} />
+      <ViewSwitch view={step ? null : "chat"} onChange={go} />
     </div>
   );
 }

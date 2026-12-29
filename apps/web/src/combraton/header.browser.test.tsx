@@ -12,7 +12,9 @@ it.each(["steps", "needsYou"] as const)(
     await using screen = await live.show({ page: at });
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();
     await expect.element(screen.getByRole("group", theDrawing)).toBeVisible();
-    await expect.element(screen.getByRole("complementary")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("complementary", { name: "The whole workflow" }))
+      .toBeVisible();
   },
 );
 
@@ -35,17 +37,29 @@ it.each([
   await expect.element(screen.getByRole("button", { name: "Drawing", exact: true })).toBeVisible();
 });
 
-it("opens the chat of a draft, which says that nothing has run yet", async () => {
-  const live = liveExample("draft");
-  await using screen = await live.show();
+it.each([
+  ["draft", "Nothing has run yet. The chat of each agent stands here once it begins."],
+  ["running", "Each agent has a chat of its own. What you write there goes to that agent alone."],
+])("leads by “Chat” to the whole workflow of %s, and to no step", async (name, says) => {
+  const opened: string[] = [];
+  const host = { openChat: (chatId: string) => void opened.push(chatId) };
+  await using screen = await liveExample(name, undefined, { host }).show();
   const chat = screen.getByRole("button", { name: "Chat", exact: true });
-  await expect.element(chat).toBeEnabled();
   await chat.click();
-  await expect.element(screen.getByRole("heading", { name: "Nothing has run yet" })).toBeVisible();
-  await expect
-    .element(screen.getByText("The drawing is the plan. Look at it, change it, then press Run."))
-    .toBeVisible();
   await expect.element(chat).toHaveAttribute("aria-pressed", "true");
-  await screen.getByRole("button", { name: "Open the drawing" }).click();
+  await expect
+    .element(screen.getByRole("heading", { name: "The whole workflow", exact: true }))
+    .toBeVisible();
+  await expect.element(screen.getByText(says)).toBeVisible();
+  expect(opened).toEqual([]);
+  await screen.getByRole("button", { name: "Show the drawing" }).click();
   await expect.element(screen.getByRole("group", theDrawing)).toBeVisible();
+});
+
+it("opens the chat of one step from the page of the whole workflow", async () => {
+  const opened: string[] = [];
+  const host = { openChat: (chatId: string) => void opened.push(chatId) };
+  await using screen = await liveExample("done", undefined, { host }).show({ page: "workflow" });
+  await screen.getByRole("button", { name: /^Build the retry queue/ }).click();
+  expect(opened).toEqual(["done-chat-build"]);
 });

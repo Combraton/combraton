@@ -12,8 +12,8 @@ describe("the hint how to change a step", () => {
       await expect.element(screen.getByText(hint)).toBeVisible();
       opener("read").click();
       await expect.element(screen.getByText(hint)).not.toBeInTheDocument();
-      await screen.getByRole("button", { name: "Close", exact: true }).click();
-      await expect.element(screen.getByRole("button", { name: "Close" })).not.toBeInTheDocument();
+      await screen.getByRole("button", { name: "Show the drawing" }).click();
+      await expect.element(screen.getByRole("complementary")).not.toBeInTheDocument();
       await expect.element(screen.getByText(hint)).not.toBeInTheDocument();
     }
     await using again = await showAgain();

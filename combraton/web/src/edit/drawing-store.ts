@@ -45,7 +45,6 @@ export class DrawingStore {
   #typed: { readonly key: string; readonly before: Drawing; readonly after: Drawing } | null = null;
   #joins = true;
   #release: (() => void) | null = null;
-  #asked: Asked | null = null;
   #expectsAnother = false;
 
   constructor(save: Save, said: string | null = null) {
@@ -197,19 +196,16 @@ export class DrawingStore {
     void this.#flush();
   }
 
-  /** What was asked for in words and not answered or not looked at yet. */
-  asked = (): Asked | null => this.#asked;
-
   /** Keeps the drawing as it is, just before an agent is asked for another one. */
   ask(what: Asked) {
-    this.#asked = what;
     this.#expectsAnother = true;
+    this.#set({ asked: what });
   }
 
   /** The person has decided, or nothing was asked after all. */
   forget() {
-    this.#asked = null;
     this.#expectsAnother = false;
+    this.#set({ asked: null });
   }
 
   /** What both changed stays as the person has it. */

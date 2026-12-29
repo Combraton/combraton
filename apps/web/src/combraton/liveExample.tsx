@@ -151,5 +151,16 @@ export function liveExample(
   return { sent, change, changeWork, show };
 }
 
+/** What this browser remembers of the panel of the whole workflow, until the test ends. */
+export function rememberPanel(as: "hidden" | "shown") {
+  const key = "combraton.workflow-panel";
+  if (as === "hidden") localStorage.setItem(key, as);
+  else localStorage.removeItem(key);
+  return { [Symbol.dispose]: () => localStorage.removeItem(key) };
+}
+
+/** What lies on the whole workflow: the panel of a step, or the list of what waits. */
+export const sheet = page.getByRole("complementary", { name: /^(?!The whole workflow$)/ });
+
 /** Waits long enough for a key or an update that should do nothing to have done it. */
 export const aMoment = () => new Promise((resolve) => setTimeout(resolve, 250));

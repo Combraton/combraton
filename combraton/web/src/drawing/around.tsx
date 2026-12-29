@@ -1,4 +1,4 @@
-// What stands around a drawing: the strip and the quiet line over it, and the bar under it.
+// What lies over a drawing at its top, and the bar under it.
 import type { Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
@@ -6,18 +6,15 @@ import type { ReactNode } from "react";
 import { AskedInChat } from "../bars/asked-in-chat.tsx";
 import { GoalLine } from "../bars/goal-line.tsx";
 import { barRoom, topRoom } from "../bars/room.ts";
-import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { canGrow } from "../work/grow-chat.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import type { BothPaths } from "./path-cards.ts";
-import { PathLine } from "./path-line.tsx";
 import { Story } from "./story.tsx";
-import { drawnPaths, templateOf } from "./two-paths.ts";
-import { useFirstTime } from "./use-first-time.ts";
+import { drawnPaths } from "./two-paths.ts";
 import type { PathsOnScreen } from "./use-shown-paths.ts";
-import { filled, inTurnSentence } from "./words.ts";
+import { filled } from "./words.ts";
 
 /** What a drawing gets from its page. */
 export type DrawingProps = WorkScreenProps & {
@@ -38,7 +35,6 @@ export interface Shown {
 }
 
 const ofChat = "A chat is a drawing with one step. Add what comes next.";
-const howToChange = "Click a step to change it, or to add one after it.";
 const pathName = "self-start rounded-md bg-ground px-1.5 text-xs font-semibold";
 
 // Why a run stands still. Beside another path it says first which one it is.
@@ -52,30 +48,11 @@ function Trouble({ run, work, paths }: Pick<DrawingProps, "work" | "paths"> & { 
   );
 }
 
-/** The strips with what there is to say, which path is shown, and what the drawing is for. */
+/** What there is to say over the drawing, and over a normal chat what it is for. */
 export function Over(props: DrawingProps & Shown) {
   const { above, work, run, workflow, values, plainChat, paths } = props;
-  const { goal, projectId } = work;
-  const { runs, isBoth, onShow } = paths;
-  const canChange = run === null && work.state === "draft";
-  const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
-  const isNew = useFirstTime(canChange && props.place.stepId !== null);
-  const hints = [canChange && isNew ? howToChange : null, inTurn].filter((hint) => hint !== null);
+  const { runs, isBoth } = paths;
   const seen = runs && isBoth ? [runs.first, runs.second] : run ? [run] : [];
-  const grows = plainChat !== null && canGrow(plainChat);
-  const goalLine = (
-    <GoalLine
-      goal={plainChat === null ? goal : <AskedInChat {...plainChat} />}
-      summary={filled(workflow.summary, workflow, values)}
-      says={isBoth ? "Two paths. The first one is kept." : grows ? ofChat : undefined}
-      hints={hints}
-      inStrip={canChange}
-    >
-      {run && plainChat === null ? (
-        <SaveAsTemplate projectId={projectId} {...templateOf(work, run)} />
-      ) : null}
-    </GoalLine>
-  );
   return (
     // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
     <div data-covers className="pointer-events-none! -mx-3 -mt-2.5">
@@ -84,15 +61,14 @@ export function Over(props: DrawingProps & Shown) {
         inner={`flex flex-col gap-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto ${topRoom}`}
       >
         {above}
-        {plainChat === null
-          ? seen.map((one) => <Trouble key={one.runId} run={one} work={work} paths={paths} />)
-          : null}
-        {runs && run ? (
-          <PathLine shown={isBoth ? "both" : run.path} second={runs.second} onShow={onShow}>
-            {goalLine}
-          </PathLine>
+        {plainChat === null ? (
+          seen.map((one) => <Trouble key={one.runId} run={one} work={work} paths={paths} />)
         ) : (
-          goalLine
+          <GoalLine
+            goal={<AskedInChat {...plainChat} />}
+            summary={filled(workflow.summary, workflow, values)}
+            says={canGrow(plainChat) ? ofChat : undefined}
+          />
         )}
       </SoftScroll>
     </div>

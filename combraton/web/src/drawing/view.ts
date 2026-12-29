@@ -23,10 +23,10 @@ const largestFitted = 1.12;
 const between = (low: number, value: number, high: number) =>
   Math.max(low, Math.min(value, Math.max(low, high)));
 
-/** The ground that nothing covers: not the strip, the bar or the list at the left. */
-export const freeGround = (screen: Size, covered: Covered): Size => ({
-  width: Math.max(1, screen.width - covered.left - 32),
-  height: Math.max(1, screen.height - covered.top - covered.bottom - 20),
+/** The ground that nothing covers: not the strip, the bar, the list at the left or the zoom buttons. */
+export const freeGround = (screen: Size, { left, right = 0, top, bottom }: Covered): Size => ({
+  width: Math.max(1, screen.width - left - right - 32),
+  height: Math.max(1, screen.height - top - bottom - 20),
 });
 
 // The middle of what is seen along one side. What does not fit shows the part that matters: its
@@ -76,6 +76,25 @@ export function coveredFor(drawing: Fitting, screen: Size, covered: Covered): Co
   const { x, scale } = fitted(drawing, freeGround(screen, beside), readable, null);
   const left = (covered.left + screen.width) / 2 - x * scale;
   return left >= corner.right + 12 ? beside : covered;
+}
+
+/** The column of the three zoom buttons at the right, with some room around it, for text of the usual size. */
+export const zoomColumn: Size = { width: 58, height: 130 };
+
+/**
+ * What is covered with the zoom buttons, which stand at the right above the bar. They take a column
+ * of their own only from a drawing that would lie under them.
+ */
+export function besideZoom(drawing: Fitting, screen: Size, covered: Covered, zoom: Size): Covered {
+  const free = freeGround(screen, covered);
+  // On such a low ground they stand side by side, close to the bar.
+  if (screen.height - covered.top - covered.bottom < zoom.height) return covered;
+  const { x, y, scale } = fitted(drawing, free, readable, null);
+  const right = (covered.left + screen.width) / 2 + (drawing.width - x) * scale;
+  const bottom = covered.top + free.height / 2 + (drawing.height - y) * scale;
+  const isUnder =
+    right > screen.width - zoom.width && bottom > screen.height - covered.bottom - zoom.height;
+  return isUnder ? { ...covered, right: zoom.width } : covered;
 }
 
 /** Larger or smaller around one point of the drawing, which stays where it is on the screen. */

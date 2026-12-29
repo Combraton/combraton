@@ -351,7 +351,7 @@ function DraftHeroProjectPicker({
         });
   const labelForKey = (key: string) =>
     key === ADD_PROJECT_VALUE
-      ? gt`Add project`
+      ? gt`Open another folder`
       : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const selectedKey =
     activeProjectKey.length > 0 && orderedKeys.includes(activeProjectKey) ? activeProjectKey : null;

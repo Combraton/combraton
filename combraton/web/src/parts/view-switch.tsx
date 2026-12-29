@@ -6,13 +6,11 @@ import { DrawingIcon } from "./drawing-icon.tsx";
 /** The switch in every header between the two views of the same work. */
 export function ViewSwitch({
   view,
-  noChat,
   onChange,
   onAgain,
 }: {
-  readonly view: "chat" | "drawing";
-  /** Why there is no chat to go to. */
-  readonly noChat?: string | undefined;
+  /** `null` over the chat of one step, which is neither: "Chat" is that of the whole workflow. */
+  readonly view: "chat" | "drawing" | null;
   readonly onChange: (view: "chat" | "drawing") => void;
   /** The view that is on is pressed again: on a page beside the drawing, it leads back to it. */
   readonly onAgain?: (() => void) | undefined;
@@ -24,7 +22,7 @@ export function ViewSwitch({
       onChange={onChange}
       onAgain={onAgain}
       options={[
-        { value: "chat", label: "Chat", icon: <MessageSquareIcon aria-hidden />, whyNot: noChat },
+        { value: "chat", label: "Chat", icon: <MessageSquareIcon aria-hidden /> },
         { value: "drawing", label: "Drawing", icon: <DrawingIcon /> },
       ]}
     />

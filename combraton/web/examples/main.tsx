@@ -138,7 +138,11 @@ function StartExample({ replaces }: { readonly replaces: OldDraft | null }) {
     <main className="mx-auto mt-auto w-full max-w-184 p-3 sm:p-6">
       <div className="pb-12">
         <StartHead isWorkflow>
-          <h1 className="text-center">What should we build in fernpost?</h1>
+          {/* The app's headline: its question, and the project. */}
+          <h1 className="text-center">
+            <span>What should we build in </span>
+            <span>fernpost</span>
+          </h1>
         </StartHead>
       </div>
       <StartPanel

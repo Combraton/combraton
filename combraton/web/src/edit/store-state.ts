@@ -39,6 +39,8 @@ export interface Edits {
   readonly saving: boolean;
   /** The server has said at least once that it saved. */
   readonly saved: boolean;
+  /** What was asked for in words and not answered or not looked at yet. */
+  readonly asked: Asked | null;
 }
 
 /** The drawing as it was before a change was asked for in words, to go back to. */
@@ -79,6 +81,7 @@ export const nothing: Edits = {
   failed: null,
   saving: false,
   saved: false,
+  asked: null,
 };
 
 /** One sentence about the step from one drawing to the next. */

@@ -4,7 +4,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { card, ground, keptSteps, opener, showDrawing, showMoved } from "./drawnExample";
 import { boxOf, dragTo, hides, holdAt, kept } from "./handOnCards";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const button = (name: string | RegExp) => page.getByRole("button", { name });
 
@@ -105,6 +105,7 @@ describe("a card that is let go over another one", () => {
 
 it("a card that is dragged while a note is written leaves the drawing still after the note", async () => {
   localStorage.clear();
+  using _panel = rememberPanel("hidden");
   const live = liveExample("question");
   await using screen = await live.show();
   await screen.getByRole("button", { name: "Send it back with a note" }).click();

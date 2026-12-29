@@ -3,7 +3,8 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { answering } from "../needs-you/answer-key.ts";
-import type { Tone } from "../parts/state-word.tsx";
+import { useLost } from "../parts/lost.ts";
+import { stepDot, type Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
@@ -45,18 +46,16 @@ const paleLines: Readonly<Record<Tone, string>> = {
   proved: "text-[color-mix(in_srgb,var(--color-success-foreground)_85%,var(--color-foreground))]",
 };
 
-const dots: Readonly<Record<Tone, string>> = {
-  needsYou: "bg-warning",
-  failed: "bg-error",
-  working: "bg-info motion-safe:animate-status-pulse",
-  quiet: "border-2 border-line-loud",
-  proved: "bg-success",
-};
-
-// Filled and grey before it has begun, an empty ring once it is over with nothing proved.
 function Dot({ card }: { readonly card: CardModel }) {
-  const look = card.state === null ? "bg-line-strong" : dots[card.state.tone];
-  return <span className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${look}`} />;
+  const tone = card.state?.tone ?? null;
+  // It beats only while the page hears from the step.
+  const beats = useLost() === null && tone === "working" ? "motion-safe:animate-status-pulse" : "";
+  return (
+    <span
+      data-dot
+      className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${stepDot(tone)} ${beats}`}
+    />
+  );
 }
 
 function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {

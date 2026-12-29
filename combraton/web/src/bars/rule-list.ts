@@ -88,6 +88,16 @@ export function checkedSentence(problems: readonly Problem[]): string {
   return `${rules.length} rules checked, ${rest}`;
 }
 
+/** The same in as few words as a heading or a link has room for: "2 of 18 rules are broken". */
+export function rulesWords(problems: readonly Problem[]): string {
+  const { must, look } = resultsOf(problems);
+  const all = must.length + look.length;
+  const broken = must.filter((one) => one.problems.some(({ level }) => level === "mustFix")).length;
+  if (broken > 0) return `${broken} of ${all} rules ${broken === 1 ? "is" : "are"} broken`;
+  const looks = problems.length;
+  return looks === 0 ? `${all} rules passed` : `${all} rules checked, ${looks} worth a look`;
+}
+
 /** The problems by what the person has to do with them. */
 interface SortedProblems {
   /** An answer of the person is still missing. That is no mistake in the drawing. */

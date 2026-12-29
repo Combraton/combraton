@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import { rememberPanel } from "./liveExample";
 import { placeOf, searchOf } from "./workAddress";
 
 const cards = () => [...document.querySelectorAll<HTMLElement>("[data-step]")];
@@ -95,9 +96,15 @@ const open = async (
   width = 1152,
   start: Partial<WorkPlace> = {},
 ) => {
+  // Without the panel of the whole workflow there is room for both paths.
+  const remembered = rememberPanel("hidden");
   const screen = await render(<Window {...work} width={width} start={start} />);
   const press = (name: string) => screen.getByRole("button", { name, exact: true }).click();
-  return { press, [Symbol.asyncDispose]: () => screen[Symbol.asyncDispose]() };
+  const leave = async () => {
+    remembered[Symbol.dispose]();
+    await screen[Symbol.asyncDispose]();
+  };
+  return { press, [Symbol.asyncDispose]: leave };
 };
 
 describe("a page that was open from the start", () => {
@@ -136,7 +143,7 @@ describe("the path that the person chose", () => {
     await page.press("Reload");
     await expect.poll(panel).toContain("Added a retry queue");
     expect(shown()).toBe("First path");
-    await page.press("Close");
+    await page.press("Show the drawing");
     await expect.poll(panel).toBe("");
     expect(shown()).toBe("First path");
   });
@@ -156,6 +163,7 @@ describe("the first path on a narrow window", () => {
   it("is what a link to it opens", async () => {
     await using page = await open(told("two-paths"), 360, first);
     await expect.poll(shown).toBe("First path");
+    await page.press("More");
     await page.press("Receipt");
     await expect.poll(() => pressed("Which path this receipt is for")).toBe("First path");
   });
@@ -163,7 +171,7 @@ describe("the first path on a narrow window", () => {
   it("stays when one of its cards is closed", async () => {
     await using page = await open(told("two-paths"), 360, { ...first, stepId: "build" });
     await expect.poll(panel).toContain("Added a retry queue");
-    await page.press("Close");
+    await page.press("Show the drawing");
     await expect.poll(panel).toBe("");
     expect(shown()).toBe("First path");
   });
@@ -172,8 +180,11 @@ describe("the first path on a narrow window", () => {
     for (const other of ["Receipt", "All steps"]) {
       await using page = await open(told("two-paths"), 360);
       await expect.poll(shown).toBe("New path");
+      await page.press("More");
       await page.press(other);
       await page.press("First path");
+      // The link leads back too, and in a small window it is behind "More". The name of the work is not.
+      if (wayBack(other) === other) await page.press("More");
       await page.press(wayBack(other));
       await expect.poll(shown).toBe("First path");
     }

@@ -20,7 +20,7 @@ import {
   showMoved,
 } from "./drawnExample";
 import { boxOf, dragTo, hides, holdAt, kept } from "./handOnCards";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
 
 const isOpen = () => document.querySelector("aside") !== null;
 const button = (name: string | RegExp) => page.getByRole("button", { name });
@@ -143,6 +143,7 @@ describe("a card that is held in a run", () => {
 describe("what stands inside a card", () => {
   it("keeps the press: a note is marked, an answer is pressed, and the card stays", async () => {
     localStorage.clear();
+    using _panel = rememberPanel("hidden");
     const live = liveExample("question");
     await using screen = await live.show();
     await screen.getByRole("button", { name: "Send it back with a note" }).click();

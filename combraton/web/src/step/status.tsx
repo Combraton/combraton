@@ -27,7 +27,18 @@ export interface StepOfRun {
 }
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
-export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOfRun) {
+export function StepAbout({
+  work,
+  run,
+  view,
+  step,
+  who,
+  isBoth = false,
+  place = null,
+}: StepOfRun & {
+  /** Which step of how many. A normal chat has none. */
+  readonly place?: string | null;
+}) {
   const runs = isBoth ? twoRuns(work) : null;
   // The one card of a shared step says the same: what a check of one path says is not for both.
   const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
@@ -40,7 +51,7 @@ export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOf
       : who;
   return (
     <>
-      <Facts view={view} who={worked} state={state} />
+      <Facts {...{ view, place, state }} who={worked} />
       {/* Why an agent's step failed is said in the red box, and only there. */}
       {who !== null && isToldAsFailure(view) ? null : <Result view={view} />}
     </>

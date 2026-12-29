@@ -159,6 +159,26 @@ describe("starting and changing a drawing", () => {
     expect(other.summary()).toBe("Their summary");
   });
 
+  it.each([
+    ["in the Plan over the drawing of a small window", { whole: "plan" }, 700],
+    ["over the drawing beside the Plan", { whole: "plan" }, 1152],
+    ["on the page of the workflow", { page: "workflow" }, 1152],
+  ] as const)("says once that an answer was not saved: %s", async (_where, place, width) => {
+    const changeWorkflow = () => Promise.reject(new Error("The connection was lost."));
+    const example = liveExample("edit-blanks", () => ({ changeWorkflow }));
+    await using screen = await example.show(place, width);
+    await screen
+      .getByRole("textbox", { name: "Which command proves that it works?" })
+      .fill("npm test");
+    const notes = () =>
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Not saved yet." })
+        .elements()
+        .filter((note) => note.checkVisibility() && note.closest("[inert]") === null);
+    await expect.poll(notes).toHaveLength(1);
+  });
+
   it("holds Run and Send while a change is not saved, and asks before leaving", async () => {
     await using screen = await changing("edit-failed").show({ stepId: "build" });
     await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
@@ -167,6 +187,7 @@ describe("starting and changing a drawing", () => {
     await expect
       .element(screen.getByText(/Your last change is not saved yet/).first())
       .toBeVisible();
+    await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
     await screen.getByRole("textbox", { name: "What should be different?" }).fill("Shorter");
     await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     const leaving = new Event("beforeunload", { cancelable: true });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { card } from "./drawnExample";
-import { liveExample } from "./liveExample";
+import { liveExample, rememberPanel } from "./liveExample";
 
 const button = (name: string | RegExp) =>
   page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
@@ -34,8 +34,8 @@ describe("the bar of a run", () => {
     await button("The tests failed. Codex fixes it, round 2 of 3.").click();
     await expect.poll(openCard).toBe("build");
     const opened = panel();
-    await screen.getByRole("button", { name: "Close" }).click();
-    await expect.poll(panel).toBe("");
+    await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
+    await expect.poll(openCard).toBeUndefined();
     card("build").querySelector("button")!.click();
     await expect.poll(panel).toBe(opened);
     expect(live.sent).toEqual([]);
@@ -110,7 +110,7 @@ describe("with the keyboard", () => {
     await userEvent.keyboard("{Enter}");
     await expect.poll(openCard).toBe("errors");
     await userEvent.keyboard("{Escape}");
-    await expect.poll(panel).toBe("");
+    await expect.poll(openCard).toBeUndefined();
     expect(document.activeElement).toBe(card("errors").querySelector("button"));
   });
 
@@ -139,6 +139,7 @@ describe("with the keyboard", () => {
 });
 
 it("each bar of two paths opens the step of its own path, and both stay", async () => {
+  using _panel = rememberPanel("hidden");
   await using _screen = await liveExample("paths-both-work").show();
   for (const [name, path] of [
     ["New path", "second"],

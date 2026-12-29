@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
 
+import { SheetContext, SheetLine } from "../frame/step-sheet.tsx";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/index.ts";
 
@@ -26,19 +27,22 @@ const Close = ({ onClose }: { readonly onClose: () => void }) => (
   </Button>
 );
 
-/**
- * The panel on the right of a drawing. It stands beside the drawing while the page has room for both,
- * lies over it on a narrow page, and takes all of a phone. With large letters its head scrolls away.
- */
-export function SidePanel({
-  mark,
-  title,
-  about,
-  actions,
-  onClose,
-  isNarrow = false,
-  children,
-}: {
+const place =
+  "absolute inset-y-0 right-0 z-20 flex w-full max-w-full min-w-0 flex-col border-l [container:panel/size] @max-beside:shadow-xl @min-beside:relative @min-beside:shrink-0";
+
+/** Where a panel stands and how wide it is, which every panel beside a drawing shares. */
+export const panelPlace = `${place} @min-[640px]:w-130 @min-beside:w-125 @min-beside-wide:w-140`;
+const narrowPlace = `${place} @min-[640px]:w-110`;
+
+// Without room for the head and a part below it, both scroll, and only the way back stays.
+const smallScrolls =
+  "flex min-h-0 flex-1 flex-col [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:block [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:overflow-auto";
+const boxes = {
+  plain: `${smallScrolls} [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mt-11 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:border-t`,
+  sheet: `${smallScrolls} overflow-hidden mx-2.5 rounded-t-[14px] border border-b-0 border-input bg-card shadow-card [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mx-0`,
+};
+
+interface PanelProps {
   /** The sign of who does the step. */
   readonly mark?: ReactNode;
   readonly title: string;
@@ -49,30 +53,45 @@ export function SidePanel({
   /** For a list that is read beside something else. */
   readonly isNarrow?: boolean;
   readonly children: ReactNode;
-}) {
+}
+
+/**
+ * The panel on the right of a drawing. It stands beside the drawing while the page has room for both,
+ * lies over it on a narrow page, and takes all of a phone. A step of a drawing is a sheet in it, with
+ * the way back over it.
+ */
+export function SidePanel(props: PanelProps) {
+  const { mark, title, about, actions, onClose, isNarrow = false, children } = props;
   const { PanelRoom } = useHost();
+  const sheet = use(SheetContext);
   return (
     <aside
-      className={`absolute inset-y-0 right-0 z-10 flex w-full max-w-full min-w-0 flex-col border-l bg-card [container:panel/size] @max-beside:shadow-xl @min-beside:relative @min-beside:shrink-0 ${isNarrow ? "@min-[640px]:w-110" : "@min-[640px]:w-125 @min-beside-wide:w-140"}`}
+      aria-label={title}
+      className={`${isNarrow ? narrowPlace : panelPlace} ${sheet ? "bg-secondary" : "bg-card"}`}
     >
       {isNarrow ? null : <PanelRoom isNarrow={false} />}
-      {/* Without room for the head and a part below it, both scroll, and only Close stays. */}
-      <div className="flex min-h-0 flex-1 flex-col [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mt-11 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:block [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:overflow-auto [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:border-t">
+      {sheet ? <SheetLine {...sheet} /> : null}
+      <div className={sheet ? boxes.sheet : boxes.plain}>
         <header className="flex shrink-0 items-start gap-2.5 py-3 ps-4 pe-3.5 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-col">
           {mark ? (
-            <span className="mt-0.5 flex shrink-0 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:absolute [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:top-2.5">
+            <span
+              className={`mt-0.5 flex shrink-0 ${sheet ? "" : "[@container_panel_(max-width:21rem)_or_(max-height:24rem)]:absolute [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:top-2.5"}`}
+            >
               {mark}
             </span>
           ) : null}
           <div className="flex max-w-full min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5 text-muted-foreground">
-            <h2 className="text-[1.0625rem] leading-6 font-bold tracking-tight wrap-anywhere text-foreground">
+            <h2
+              tabIndex={-1}
+              className="rounded-sm text-[1.0625rem] leading-6 font-bold tracking-tight wrap-anywhere text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {title}
             </h2>
             {about}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 empty:hidden">
             {actions}
-            <Close onClose={onClose} />
+            {sheet ? null : <Close onClose={onClose} />}
           </div>
         </header>
         {children}
