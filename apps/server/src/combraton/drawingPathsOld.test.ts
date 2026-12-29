@@ -128,7 +128,12 @@ describe("a run from before", () => {
             yield* app.until(workId, "first", isOver);
             const { state } = yield* app.server.toMerge({ runId });
             yield* app.server.merge({ runId, seen: state });
-            const card = yield* app.until(workId, "first", ({ mergedAt }) => mergedAt !== null);
+            // The sign that files changed is for the open page alone, and never saved.
+            const { filesNews: _, ...card } = yield* app.until(
+              workId,
+              "first",
+              ({ mergedAt }) => mergedAt !== null,
+            );
             return { workId, runId, card, receipt: yield* app.server.receipt({ runId }) };
           }),
         );

@@ -177,7 +177,7 @@ describe("a model of another agent", () => {
           expect(yield* Effect.flip(server.branchFrom({ ...redo, stepId: "build" }))).toMatchObject(
             {
               message: trouble,
-              nextAction: "Change the model in the drawing, then start a new run.",
+              nextAction: "Change the model in the drawing, then press “Run it again”.",
             },
           );
           const second = yield* server.branchFrom({ ...redo, stepId: "tests" });

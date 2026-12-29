@@ -186,6 +186,14 @@ export const BranchedFrom = Schema.Struct({
 });
 export type BranchedFrom = typeof BranchedFrom.Type;
 
+/** The step of an older run that a new run began from. `number` is that of the older run in the list. */
+export const BegunFrom = Schema.Struct({
+  runId: Schema.String,
+  number: Schema.Int,
+  stepId: Schema.String,
+});
+export type BegunFrom = typeof BegunFrom.Type;
+
 /**
  * Where a loop is, for the words at its arrow: "Round 2 of 3". `rounds` is the loop's `max` + 1.
  * After a "Redo" by the person, `round` starts at 1 again.
@@ -256,9 +264,16 @@ export const RunView = Schema.Struct({
   folderRemoved: Schema.optionalKey(Schema.Boolean),
   /** The goal that it was given, where that is another one than the goal of the work now. */
   goal: Schema.optionalKey(Schema.String),
+  /**
+   * It is greater each time that files of the run may have changed, at most every three seconds. Never
+   * saved, and missing when nothing happened in the run since the app was started.
+   */
+  filesNews: Schema.optionalKey(Schema.Finite),
   /** The number of the drawing of now, which a change of it has to name. Missing in an older view. */
   plan: Schema.optionalKey(Schema.Int),
   /** The steps that have begun, so nobody can change them any more. */
   begun: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Missing in a run that began at its first step. The steps that are `reused` are from that run. */
+  begunFrom: Schema.optionalKey(BegunFrom),
 });
 export type RunView = typeof RunView.Type;

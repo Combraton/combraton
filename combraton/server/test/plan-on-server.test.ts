@@ -249,6 +249,8 @@ describe("a change that cannot be", () => {
         yield* place.whileOpen(
           Effect.fnUntraced(function* (server) {
             const { runId } = yield* finish(place, server);
+            // Once it is kept, nothing writes the view of this run anew over what comes now.
+            yield* server.receipt({ runId });
             yield* inDatabase(place, statement);
             expect((yield* Effect.flip(change(runId))).message).toContain(message);
             expect((yield* place.runner.orders).map(({ order }) => order)).toEqual(["start"]);

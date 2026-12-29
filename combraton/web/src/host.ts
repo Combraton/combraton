@@ -4,6 +4,7 @@ import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import type { StartFrom, StepDetails, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { Editors } from "./editors.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -271,6 +272,8 @@ export interface Host {
   readonly RunLines: ComponentType<LogProps>;
   /** The person's home folder on the server, so that a report can leave their name out. */
   readonly homeFolder: string | null;
+  /** `null` when no program can open here, above all when the page is on another computer. */
+  readonly editors: Editors | null;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */

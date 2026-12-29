@@ -3,17 +3,17 @@ import type { BranchResult, ToBranch } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
 import { Chats } from "./chats.ts";
-import { fromRunner, notNow, wrongInput } from "./errors.ts";
+import { fromRunner, notNow, runItAgain, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
 import { untilRead } from "./going-on.ts";
-import { refuseAtWork, refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
 import { chatsIn } from "./run-past.ts";
+import { refuseAtWork, refuseOpen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 import { readEnd } from "./unread-end.ts";
 
@@ -25,12 +25,9 @@ const withoutFolder =
 /** The folder of a path in which nobody works now. It does not matter whether it was merged. */
 const restingFolder = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.endedAt === null) yield* refuseOpen(run);
-  if (run.folderRemoved !== null) return yield* notNow(withoutFolder, "Start a new run.");
+  if (run.folderRemoved !== null) return yield* notNow(withoutFolder, runItAgain);
   if (run.folder === null) {
-    return yield* notNow(
-      "This path never got a folder, so it changed nothing.",
-      "Start a new run.",
-    );
+    return yield* notNow("This path never got a folder, so it changed nothing.", runItAgain);
   }
   yield* refuseAtWork(run);
   return run.folder;

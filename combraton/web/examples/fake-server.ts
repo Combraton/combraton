@@ -3,9 +3,11 @@ import { CallError } from "@combraton/drawing/views";
 
 import type { Calls } from "../src/index.ts";
 import { compareAnswers } from "./compare.ts";
+import { filesAnswers } from "./files.ts";
 import { followAnswers } from "./follow.ts";
 import { type Answers, nothing } from "./lane.ts";
 import { memoryAnswers } from "./memory.ts";
+import { moreRunsAnswers } from "./more-runs.ts";
 import { projectAnswers } from "./projects.ts";
 import { publishAnswers } from "./publish.ts";
 import { startAnswers } from "./start.ts";
@@ -39,7 +41,9 @@ const always: Calls = {
   },
   ...startAnswers,
   ...followAnswers,
+  ...moreRunsAnswers,
   ...compareAnswers,
+  ...filesAnswers,
   ...publishAnswers,
   ...memoryAnswers,
   ...projectAnswers,

@@ -9,6 +9,8 @@ import {
   calls,
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
+import { aboutFiles } from "./files.ts";
+import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
 
@@ -72,6 +74,7 @@ const examples: Examples = {
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
+  ...moreRuns,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -129,6 +132,7 @@ const examples: Examples = {
   },
   receipt: { input: run, answer: example.receipt },
   runResult: { input: run, answer: runResult },
+  ...aboutFiles,
   toBranch: { input: run, answer: inBranch },
   keepBranch: {
     input: { ...run, seen: "state-1", branch: "combraton/mend-it", message: "Mend it" },
@@ -251,6 +255,10 @@ describe("the list of calls", () => {
       "watchAllWork",
       "watchWork",
       "watchTelegram",
+      "listRuns",
+      "showRun",
+      "toRunAgain",
+      "startPlaces",
       "stepDetails",
       "chatRounds",
       "chatGoal",
@@ -260,6 +268,8 @@ describe("the list of calls", () => {
       "toMerge",
       "receipt",
       "runResult",
+      "runFiles",
+      "runFileLines",
       "toBranch",
       "toPullRequest",
       "listOldFolders",

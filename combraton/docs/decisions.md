@@ -173,3 +173,30 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **Ultracode is named like "fast", and only a default can switch it on.** It lets one agent start many others, so a step can cost many times more. It comes along when a step takes the person's default model without naming it. A step that names its model gets only the effort of that default. The settings say so below the agent while it is on. An old app saved it as an effort, which means Extra High with Ultracode.
 - **When another model did the work, that one is named.** An organization may not allow the newest model yet, or it was too busy, and Claude Code then takes another. Its answers say which. That is known only at the end of a step (`workedWith`), so while it works the card still names the model that was asked for.
 - **A list never turns a level into another one.** Sonnet 4.6 with "Max" was started with high, and Opus 4.5 offered a "Max" that it does not have. A test compares each level that we offer with Anthropic's page, and with what Claude Code is started with.
+
+## 29 December 2026: the files of a run while it works
+
+- **Names first, lines when asked.** One call gives the names of all changed files, and another the lines of one. With 1,000 files, all lines at once are 2 MB for each look, the names 150 KB.
+- **Nothing new is saved.** Which step changed a file is worked out from the points that the run saves anyway. Where those are missing, in old runs, the answer is "step not known" and never a guess.
+- **What changes after the last step counts to that step**, until another one starts. A person who edits one of its files in the copy of the run sees those lines there too. The app cannot tell who wrote them.
+- **The server opens a file by the run and its name, not by a path from the page.** Upstream's call for editors takes any path. Ours follows links first and stays in the folder of the run or the project, and only a person may ask.
+- **Upstream's call for editors is a person's too.** `shell.openInEditor` takes any path, and with the Finder it starts an app or a script. So a program's key is refused there. That does not close every way: a key with the right to use terminals can still start something in one. Whether such a key should have that right is not decided.
+- **The Finder points at a folder and does not open it.** On a Mac, opening a folder with the name of an app would start it.
+- **A told file behind a linked folder does not open.** An agent can make such a link, and the name then hides where it leads. The price is that a file in a cloud folder that is a link has to be opened by hand.
+- **A look leaves one copy, and git rests as long as it worked.** Each look had left a whole copy of every changed file in the run's repository, and with many files one look followed the other. A page of a very large run waits longer now, and the agents get the computer.
+
+## 29 December 2026: every run can be opened, and there are three ways to a new one
+
+A piece of work showed only its newest run. The older ones were saved, and nobody could reach them.
+
+- **A run never turns into another one.** Running it again and starting from a step both make a new run, with its own folder, log and receipt. The old one stays as it was.
+- **The drawing of the work changes with its run.** Else the person changes a step in the run, presses "Run it again", and an older drawing runs than the one on their screen. It gets a new number with that, so a page from before the change cannot start it. A step that nobody changed keeps its blanks. If the person has drawn something else for the next run meanwhile, that draft stays, and it is also what the page shows for the next run. The work takes each change once: it is saved together with its number, because a log can be read again and would else undo what the person drew since.
+- **A start from a step is a new run and not a second path**, because a run has at most two paths and the person compares those. It uses the same code to find the place in the log and the files that were saved there. When there are none, as in a run from before they were saved, the start is refused. We never take the files of another moment for them.
+- **It runs the drawing of now.** So the steps that it would keep must be the same in both drawings. Otherwise their results would stand under a text that no agent ever had.
+- **Results that were taken over prove nothing in the new run.** A check that passed there passed on other files. The same rule holds for a second path.
+- **Of all runs that share steps, one can go into the person's folder.** With two of them the folder would hold a mix, such as a file that only the first one made beside the code of the second, and no command ever ran on that. The choice is the person's until then. The changes of the other one are not lost: it can still be kept as a branch, and the refusal says so when that is possible.
+- **Only a person can do all this.** `startRun` stays open for programs and is the first run only, so a script can still start work, but not repeat it without end.
+- **A question starts only the run that it spoke of.** The page sends the number of that run back. When another run came in between, in a second window perhaps, nothing starts, and the answer says so.
+- **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
+- **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
+- **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.

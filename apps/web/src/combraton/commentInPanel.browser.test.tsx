@@ -72,7 +72,7 @@ it("keeps the words of a comment through the tabs, the way back, a failed answer
   server.fails = false;
   server.changed = [];
   change(inRound(2, "working"));
-  await expect.element(screen.getByText("This step changed no files.")).toBeVisible();
+  await expect.element(screen.getByText("This step has changed no files yet.")).toBeVisible();
   await expect.element(box.getByRole("textbox")).toHaveValue("Say why.");
   server.changed = files;
   change(inRound(2, "done"));

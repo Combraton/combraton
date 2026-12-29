@@ -71,20 +71,25 @@ export const largeFileSettings = [
 /** Where Git LFS keeps the large files of a repository, unless the person chose another place. */
 export const largeFilesOf = (gitDir: string) => NodePath.join(gitDir, "lfs");
 
+/** The folder with the objects of the looks at a run begins like this. It stands beside the others. */
+export const looksPrefix = "combraton-look-";
+
 /**
  * Git LFS writes the files it reads, and a setting, into the repository that it runs in. Where git
  * writes objects into the folder of a run, Git LFS does too, and never into the person's repository.
- * It finds the files of both, because git tells it which repositories the run borrows from.
+ * It finds the files of both, because git tells it which repositories the run borrows from. What it
+ * writes for a look stays with the objects of that look, and goes with them.
  */
 const largeFilesInRun = ({ GIT_OBJECT_DIRECTORY: objects }: NodeJS.ProcessEnv = {}) => {
   if (objects === undefined) return [];
   const gitDir = NodePath.dirname(objects);
+  const isLook = NodePath.basename(objects).startsWith(looksPrefix);
   // Git gives the command to a shell.
   const inShell = `'${gitDir.replaceAll("'", "'\\''")}'`;
   const settings = [
     `filter.lfs.process=GIT_DIR=${inShell} git-lfs filter-process`,
     "filter.lfs.required=true",
-    `lfs.storage=${largeFilesOf(gitDir)}`,
+    `lfs.storage=${largeFilesOf(isLook ? objects : gitDir)}`,
     ...largeFileSettings.map(([name, value]) => `${name}=${value}`),
   ];
   return settings.flatMap((setting) => ["-c", setting]);

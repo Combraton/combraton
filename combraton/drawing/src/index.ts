@@ -1,5 +1,12 @@
 export * from "./author-prompt.ts";
-export { changeStepTexts, emptyBlanks, fillBlanks, fillText } from "./blanks.ts";
+export {
+  blanksIn,
+  blanksOfStep,
+  changeStepTexts,
+  emptyBlanks,
+  fillBlanks,
+  fillText,
+} from "./blanks.ts";
 export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
@@ -11,7 +18,8 @@ export { withoutLocalPaths } from "./local-paths.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
 export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
-export { linesChanged } from "./patch-lines.ts";
+export { firstChangedLine, linesChanged } from "./patch-lines.ts";
+export { firstLines } from "./patch-start.ts";
 export * from "./permission-words.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";

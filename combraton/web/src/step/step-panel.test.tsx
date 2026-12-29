@@ -159,6 +159,26 @@ describe("the changes of an earlier round", () => {
   });
 });
 
+describe("the changes of a step", () => {
+  const shown = (files: Parameters<typeof Changes>[0]["files"], isWorking: boolean) =>
+    renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <Changes files={files} isWorking={isWorking} />
+      </HostContext>,
+    );
+
+  it("does not say of a working step that it changed nothing, as if it were over", () => {
+    expect(shown([], true)).toContain("This step has changed no files yet.");
+    expect(shown([], false)).toContain("This step changed no files.");
+  });
+
+  it("does not call a file without lines a picture: it can be too large, or only moved", () => {
+    const page = shown([{ path: "data.sql", how: "changed", patch: null }], false);
+    expect(page).toContain("There are no lines to show.");
+    expect(page).not.toContain("Not a text file");
+  });
+});
+
 describe("all steps", () => {
   it("gives no time to a step that was taken over, and does not call it not started", () => {
     const done = work("done");

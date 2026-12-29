@@ -92,6 +92,36 @@ const lookAtPlace = Effect.fnUntraced(
 );
 
 /**
+ * Whether a folder on the way to a place is a link, or nobody can say it. The person's own home folder
+ * may be one, and so may those of the system right below the root, such as `/tmp` on a Mac.
+ */
+const isBehindALink = Effect.fnUntraced(
+  function* (place: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const { dirname, parse } = yield* Path.Path;
+    const home = yield* HostProcess.HomeDirectory;
+    const { root } = parse(place);
+    let folder = dirname(place);
+    while (folder !== home && dirname(folder) !== root) {
+      if ((yield* onAThread(fs.lstat(folder))).type === "SymbolicLink") return true;
+      folder = dirname(folder);
+    }
+    return false;
+  },
+  Effect.timeout("2 seconds"),
+  Effect.orElseSucceed(() => true),
+);
+
+/** Looks at one told file as it is now, to open it. One behind a linked folder is a link too. */
+export const findTold = Effect.fn("findTold")(function* (told: string) {
+  const place = yield* placeOf(told);
+  if (place === null) return without("notLooked");
+  const found = yield* lookAtPlace(place, DateTime.formatIso(yield* DateTime.now));
+  if (found.state !== "there" || !(yield* isBehindALink(place))) return found;
+  return { ...found, kind: "link" as const };
+});
+
+/**
  * Each told file once, with the words that were told last. What lies in `folder`, where the run
  * worked, is left out: the receipt knows better what was changed there. Only the first files are
  * looked at, the others are "notLooked".
