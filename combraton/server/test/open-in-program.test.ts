@@ -234,7 +234,9 @@ test(
     const login = (yield* Path.Path).join(folder, "login.ts");
     const shown = { folder, editor: "vscode", place: login, line: 2 };
     expect(yield* open("login.ts", 2)).toEqual(shown);
-    expect(yield* open("../combraton.sqlite")).toBe(outside);
+    expect(yield* open("../combraton.sqlite")).toBe(
+      "wrongInput: This file is outside of your project folder, so it does not open from here.",
+    );
     const other = opening(place, server, { kind: "project", projectId: "another" });
     expect(yield* other(null)).toBe("notFound: This project is no longer here.");
   }),

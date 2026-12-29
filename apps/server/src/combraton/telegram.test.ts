@@ -117,6 +117,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
           Layer.succeed(Projects, {
             folderOf: () => Effect.succeed(folder),
             placeOf: (name) => Effect.succeed({ name, kind: "own" }),
+            topOf: (top) => Effect.succeed(top),
           }),
         ),
         Layer.provide(telegram.layer),

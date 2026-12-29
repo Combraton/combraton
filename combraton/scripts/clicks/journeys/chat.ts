@@ -70,9 +70,9 @@ journey(
     await message.press("Enter");
     await see(page, "The owl is in the list now.");
     await see(page, "Done: the change is made in 1 file.");
-    const files = page.getByRole("region", { name: "Changed files" });
-    await see(files, "1 file changed");
-    await files.getByRole("button", { name: /^birds\.mjs/ }).click();
+    await page.getByRole("button", { name: "1 file changed" }).click();
+    const files = panel(page, "Changed files");
+    await files.getByRole("button", { name: /birds\.mjs/ }).click();
     await see(files, /owl/);
   },
 );

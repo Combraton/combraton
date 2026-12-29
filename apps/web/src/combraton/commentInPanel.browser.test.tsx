@@ -24,7 +24,7 @@ const inRound =
   });
 
 it("keeps the words of a comment through the tabs, the way back, a failed answer and a new round", async () => {
-  const server = { fails: false, changed: files };
+  const server = { fails: false, changed: files, round: 1 };
   const thread = makeThreadFixture({ environmentId: here, id: chatId });
   const registry = registryWith((seed) => [
     seed(environmentThreadShells.threadShellAtom(scopeThreadRef(here, chatId)), thread),
@@ -34,7 +34,8 @@ it("keeps the words of a comment through the tabs, the way back, a failed answer
     (base) => ({
       stepDetails: async (input) => {
         if (server.fails) throw new Error("The server is not there.");
-        return { ...(await base.stepDetails(input)), changedFiles: server.changed };
+        const { round, changed: changedFiles } = server;
+        return { ...(await base.stepDetails(input)), round, changedFiles };
       },
     }),
     {
@@ -68,9 +69,10 @@ it("keeps the words of a comment through the tabs, the way back, a failed answer
   const box = screen.getByRole("region", { name: /^Your comment on src\/queue\.ts/ });
   server.fails = true;
   change(inRound(1, "working"));
-  await expect.element(box.getByRole("textbox")).toHaveValue("Say why.");
-  server.fails = false;
-  server.changed = [];
+  // The lines from before stay under the problem, and the comment stays on its line.
+  await expect.element(screen.getByRole("alert")).toBeVisible();
+  await expect.element(field).toHaveValue("Say why.");
+  Object.assign(server, { fails: false, changed: [], round: 2 });
   change(inRound(2, "working"));
   await expect.element(screen.getByText("This step has changed no files yet.")).toBeVisible();
   await expect.element(box.getByRole("textbox")).toHaveValue("Say why.");

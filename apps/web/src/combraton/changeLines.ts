@@ -1,5 +1,6 @@
 // The lines of a change, one after the other as they stand on the screen, for the keyboard and for
 // what a screen reader hears.
+import { showSigns } from "@combraton/drawing";
 import type { FileDiffMetadata, SelectedLineRange } from "@pierre/diffs";
 
 import { buildDiffReviewLines, getDiffReviewSelectionPoint } from "../reviewCommentContext";
@@ -107,5 +108,5 @@ export function inWords(files: readonly ChangedFile[], { id, range }: Marked): s
   if (!line) return "";
   const count = Math.abs(end - at(lines, range.start, range.side)) + 1;
   const many = count === 1 ? "" : `${count} lines marked, `;
-  return `${file.filePath}, ${many}line ${line.number}, ${line.words}`;
+  return `${showSigns(file.filePath)}, ${many}line ${line.number}, ${line.words}`;
 }

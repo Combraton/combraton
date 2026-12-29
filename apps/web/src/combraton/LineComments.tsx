@@ -2,6 +2,7 @@
 // The changes of a step with the app's own comments on lines. They wait in the message box of its chat.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
+import { showSigns } from "@combraton/drawing";
 import type { LineCommentsProps } from "@combraton/web";
 import { type ReactNode, useRef } from "react";
 
@@ -66,6 +67,7 @@ function Commentable({
   step,
   files,
   canSend,
+  renderOpen,
   onChat,
   children,
 }: Omit<LineCommentsProps, "chatId"> & { readonly threadRef: ScopedThreadRef }) {
@@ -84,7 +86,7 @@ function Commentable({
   return (
     <>
       <span ref={box} aria-hidden className="invisible absolute size-4" />
-      {hasLines && drawn.length > 1 ? <FileList files={drawn} inSight={inSight} onGo={go} /> : null}
+      <FileList files={hasLines ? drawn : []} {...{ inSight, renderOpen }} onGo={go} />
       {canSend && (hasLines || count + all.left.length > 0) ? (
         <Head {...{ count, hasLines, onChat }} />
       ) : null}
@@ -101,7 +103,7 @@ function Commentable({
           {...section}
           codeViewKey={step}
           composerDraftTarget={threadRef}
-          howOf={(path) => files.find((file) => file.path === path)?.how ?? "changed"}
+          howOf={(path) => files.find((file) => showSigns(file.path) === path)?.how ?? "changed"}
         />
       ) : (
         children

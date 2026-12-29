@@ -103,6 +103,7 @@ const layerOutside = Layer.mergeAll(
   Layer.succeed(Projects, {
     folderOf: () => Effect.succeed("/project"),
     placeOf: () => Effect.succeed({ name: "~/code/birds", kind: "own" }),
+    topOf: (top) => Effect.succeed(top),
   }),
   layerStore.pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
 ).pipe(Layer.provide(NodeServices.layer));

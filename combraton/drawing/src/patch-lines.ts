@@ -16,11 +16,12 @@ export function firstChangedLine(patch: string): number | null {
 export function linesChanged(
   patch: string,
 ): { readonly added: number; readonly removed: number } | null {
-  if (!/^@@/m.test(patch)) return null;
+  const lines = patch.split("\n");
+  if (!lines.some((line) => line.startsWith("@@"))) return null;
   const count = { added: 0, removed: 0 };
   // The head of a file has lines with the same signs, before its first part.
   let isInPart = false;
-  for (const line of patch.split("\n")) {
+  for (const line of lines) {
     if (line.startsWith("@@")) isInPart = true;
     else if (line.startsWith("diff ")) isInPart = false;
     else if (isInPart && line.startsWith("+")) count.added += 1;

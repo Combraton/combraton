@@ -20,6 +20,7 @@ import "../index.css";
 import { render } from "../../test/render";
 import { environmentPresentations } from "../state/presentation";
 import { environmentThreadDetails, environmentThreadShells } from "../state/threads";
+import { chatGitStatusAtom, vcsEnvironment } from "../state/vcs";
 import { makeThreadFixture } from "../test-fixtures";
 import { callsFor } from "./calls";
 import { ChatEnd } from "./ChatEnd";
@@ -61,14 +62,23 @@ interface Shown {
   readonly turns?: readonly ReturnType<typeof turn>[];
   readonly rows?: readonly Partial<WorkRow>[];
   readonly calls?: Partial<Calls>;
+  /** What the server says of the folder "/plain". */
+  readonly git?: { readonly isRepo: boolean };
   /** With all that stands around the chat on its page. */
   readonly onPage?: boolean;
 }
 
 // Each has a server of its own, because the work of a server is kept.
 let servers = 0;
-async function show({ shell = {}, turns = [], rows = [], calls = {}, onPage }: Shown = {}) {
+async function show({ shell = {}, turns = [], rows = [], calls = {}, git, onPage }: Shown = {}) {
   const here = EnvironmentId.make(`end-${(servers += 1)}`);
+  const folder = vcsEnvironment.status({ environmentId: here, input: { cwd: "/plain" } });
+  const status = {
+    refName: null,
+    headSha: undefined,
+    hasWorkingTreeChanges: false,
+    pr: null,
+  };
   const threadRef = scopeThreadRef(here, threadId);
   Object.assign(callsFor(here), callsOf("draft"), {
     watchAllWork: ((_input, onUpdate) => {
@@ -87,6 +97,7 @@ async function show({ shell = {}, turns = [], rows = [], calls = {}, onPage }: S
   const registry = registryWith((seed) => [
     seed(environmentThreadShells.threadShellAtom(threadRef), thread),
     seed(environmentThreadDetails.checkpointSummariesAtom(threadRef), turns),
+    seed(chatGitStatusAtom(folder), git ? { ...status, ...git } : null),
     seed(environmentPresentations.providersByEnvironmentAtom, new Map([[here, [codex]]])),
   ]);
   return render(
@@ -113,41 +124,22 @@ const itsRow = (change: Partial<WorkRow>): Partial<WorkRow> => ({
   ...change,
 });
 
-describe("the files of the last answer", () => {
-  const files = (screen: Awaited<ReturnType<typeof show>>) =>
-    screen.getByRole("region", { name: "Changed files" });
-
-  it("stand above Done, which says the same number", async () => {
-    const long = `src/${"a-long-folder/".repeat(20)}name with spaces.ts`;
-    await using screen = await show({ turns: [turn("ready", ["a.ts", long])] });
-    await expect.element(files(screen).getByText("2 files changed")).toBeVisible();
-    await expect.element(files(screen).getByText("+4")).toBeVisible();
-    await expect.element(files(screen).getByText("−2")).toBeVisible();
-    await expect.element(files(screen).getByRole("button", { name: "a.ts +2 −1" })).toBeVisible();
-    const card = files(screen).element();
-    expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
-    const done = screen.getByRole("region", { name: "Done" }).element();
-    expect(card.getBoundingClientRect().bottom).toBeLessThan(done.getBoundingClientRect().top);
-    await expect.element(screen.getByText("Done: the change is made in 2 files.")).toBeVisible();
-  });
-
-  it("are six at first, and all of them on a click", async () => {
-    const many = Array.from({ length: 23 }, (_, index) => `file-${index}.ts`);
-    await using screen = await show({ turns: [turn("ready", many)] });
-    const rows = files(screen).getByRole("listitem");
-    await expect.poll(() => rows.elements().length).toBe(6);
-    await files(screen).getByRole("button", { name: "Show all 23 files" }).click();
-    await expect.poll(() => rows.elements().length).toBe(23);
-    // The button is gone, and the keyboard is on the first file that came.
-    await expect.element(files(screen).getByRole("button", { name: /^file-6\.ts/ })).toHaveFocus();
-  });
-
-  it("are left out when none changed and when nobody knows", async () => {
-    for (const status of ["ready", "missing"] as const) {
-      await using screen = await show({ turns: [turn(status, [])] });
-      await expect.element(screen.getByRole("region", { name: "Done" })).toBeVisible();
-      await expect.element(files(screen)).not.toBeInTheDocument();
-    }
+describe("a chat in a folder without git", () => {
+  const says =
+    "The files that an answer changes are not listed here, because this folder has no git.";
+  it.each([
+    ["says that there is no list", false, "missing", true],
+    ["says nothing of git when there is one", true, "missing", false],
+    ["says nothing when the files were counted", false, "ready", false],
+  ] as const)("%s", async (_what, isRepo, status, isSaid) => {
+    await using screen = await show({
+      shell: { worktreePath: "/plain" },
+      turns: [turn(status, [])],
+      git: { isRepo },
+    });
+    await expect.element(screen.getByRole("region", { name: "Done" })).toBeVisible();
+    if (isSaid) await expect.element(screen.getByText(says)).toBeVisible();
+    else await expect.element(screen.getByText(says)).not.toBeInTheDocument();
   });
 });
 
