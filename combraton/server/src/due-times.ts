@@ -2,7 +2,7 @@
 import * as DateTime from "effect/DateTime";
 
 /** How late a run may still start. After that the time was missed. */
-export const LATEST_START = 600_000;
+const LATEST_START = 600_000;
 const EIGHT_DAYS = 8 * 86_400_000;
 const MOST = 10_000;
 

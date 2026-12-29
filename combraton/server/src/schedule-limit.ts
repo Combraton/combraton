@@ -13,7 +13,7 @@ const MINUTE = 60_000;
  * Whether something works in a run now: a command, an agent, or what gets its folder ready. While it
  * only waits for the person, or stands still, its time stands still too.
  */
-export const isAtWork = ({ view, trouble, endedAt }: RunRecord) => {
+const isAtWork = ({ view, trouble, endedAt }: RunRecord) => {
   if (trouble !== null || endedAt !== null) return false;
   if (view === null || view.state === "running") return true;
   return view.steps.some(({ state }) => state === "working");
