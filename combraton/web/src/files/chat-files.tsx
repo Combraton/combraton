@@ -87,7 +87,7 @@ export function ChatFiles({
     );
   return (
     <SidePanel title="Changed files" isNarrow growsWide onClose={onClose}>
-      <div ref={box} className="min-h-0 flex-1 overflow-auto border-t bg-secondary">
+      <div ref={box} className="min-h-0 flex-1 overflow-auto border-t bg-background">
         <FilesView<AnswerFile>
           head={{ count, added, removed, isOver: true, note, button }}
           files={files}
