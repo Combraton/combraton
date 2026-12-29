@@ -2872,6 +2872,17 @@ const make = Effect.gen(function* () {
         const { parent, limits } = yield* loadCaller(scope, ["runs"]);
         const existing = yield* loadScheduledTask(input.scheduledTaskId, limits);
         yield* assertLiveCallerForOtherProject(scope, parent, existing.projectId);
+        // The app shows this text as the person's, so it must stay what the person wrote.
+        if (
+          existing.createdBy === "user" &&
+          input.prompt !== undefined &&
+          input.prompt !== existing.prompt
+        ) {
+          return yield* failure(
+            "invalid_request",
+            "The person made this scheduled task, so only they can change its prompt. Ask them to change it in the app, or make a task of your own.",
+          );
+        }
         if (
           input.bindToCurrentThread === true &&
           (parent === undefined || parent.thread.projectId !== existing.projectId)
