@@ -43,9 +43,9 @@ const writtenWith = (
 ) => {
   if (proposedBy === "person") return writtenAfter(work, after);
   const text = words.trim();
-  return text === ""
-    ? work.written
-    : work.written && [...work.written, { text, at: after.updatedAt }];
+  // Then what they asked for stands only in the chat about the workflow, so nobody has all of it here.
+  if (text === "") return null;
+  return work.written && [...work.written, { text, at: after.updatedAt }];
 };
 
 /**

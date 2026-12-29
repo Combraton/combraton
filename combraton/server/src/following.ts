@@ -18,8 +18,8 @@ import type { Chats } from "./chats.ts";
 import { launchAll, launchFound, readEnds, remakeCards } from "./at-start.ts";
 import { readAnew, setGoingOn, shownOf, untilRead } from "./going-on.ts";
 import type { Live } from "./live.ts";
-import { folderToRunIn, savedSetup } from "./project-setup.ts";
-import type { Projects } from "./projects.ts";
+import { folderMoved, folderToRunIn, savedSetup } from "./project-setup.ts";
+import { Projects } from "./projects.ts";
 import { keepReceipt } from "./receipt.ts";
 import { inputOf, type RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -95,14 +95,21 @@ const giveUp = Effect.fnUntraced(function* (known: Known, runId: string, refusal
 
 /** Makes the run's own folder. The command that prepares it runs here, and only here. */
 const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRecord) {
+  const { projectId, projectFolder: agreed, dueAt } = plan;
+  // Nobody is there who sees where a run of a schedule works, so it is where they said yes to.
+  const now = dueAt === undefined ? null : yield* (yield* Projects).folderOf(projectId);
+  if (now !== null && now !== agreed) {
+    return yield* Effect.fail({ message: `${folderMoved} If that is right, try again.` });
+  }
   // Asked here too, because the folder can be another place by now than at the press on Run.
-  const projectFolder = yield* folderToRunIn(plan.projectId, "try again").pipe(
+  const found = yield* folderToRunIn(projectId, "try again").pipe(
     Effect.mapError(({ message, nextAction }) => ({ message: `${message} ${nextAction}` })),
   );
-  const setup = yield* savedSetup(plan.projectId);
+  // Never read anew for a run that has it: a program could have saved another command since.
+  const setup = plan.setup ?? (yield* savedSetup(projectId));
   const { folder } = yield* (yield* RunFolders).create({
     runId,
-    projectFolder,
+    projectFolder: dueAt === undefined ? found : agreed,
     copyFiles: setup?.copyFiles ?? [],
     prepareCommand: setup?.prepareCommand ?? null,
     from: plan.taken?.files ?? null,

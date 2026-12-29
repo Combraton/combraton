@@ -58,6 +58,7 @@ export type CombratonMcpToolSummaryAction =
   | "memory-ask"
   | "memory-note"
   | "workflow-read"
+  | "workflow-propose"
   | "theme-read"
   | "theme-set"
   | "widget-set"
@@ -491,6 +492,10 @@ const COMBRATON_MCP_TOOL_DEFINITIONS = {
   ),
   memory_ask: tool(["Look up", "Looking up", "Looked up", "memory"], "memory-ask"),
   memory_note: tool(["Write", "Writing", "Wrote", "into the project's memory"], "memory-note"),
+  propose_change: tool(
+    ["Work on", "Working on", "Worked on", "a proposal for the workflow"],
+    "workflow-propose",
+  ),
   workflow_state: tool(["Look at", "Looking at", "Looked at", "the workflow"], "workflow-read"),
   workflow_step: tool(["Look at", "Looking at", "Looked at", "a step"], "workflow-read"),
   workflow_step_chat: tool(["Read", "Reading", "Read", "the chat of a step"], "workflow-read"),

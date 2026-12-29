@@ -1,12 +1,14 @@
 import type { CallError, WorkView } from "@combraton/drawing/views";
 import { createContext, useState } from "react";
 
+import { useCommandsToRead } from "../bars/commands-to-read.tsx";
 import { useCalls } from "../calls.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { asCallError } from "../problems.ts";
 
 /** Starting the drawing of one piece of work, and what stands in its way. */
 export interface StartRun {
+  /** Every way to start a draft comes here: Run, its key, and "Save and run". */
   readonly run: () => Promise<void>;
   readonly starting: boolean;
   /** The project was never asked how to prepare a folder. Ask, then run again. */
@@ -27,9 +29,13 @@ export const RunPressedContext = createContext<Pick<StartRun, "presses" | "giveU
   giveUp: () => undefined,
 });
 
-/** Starts the drawing that the page shows when the person presses Run. */
-export function useStartRun(work: WorkView): StartRun {
+/**
+ * Starts the drawing that the page shows. While a command in it was not read, the press shows that
+ * command and starts nothing. `makeRoom` clears the page right before a start.
+ */
+export function useStartRun(work: WorkView, makeRoom: () => void): StartRun {
   const { startRun } = useCalls();
+  const { askFirst } = useCommandsToRead();
   const { workId } = work;
   // The number of the drawing on the screen, which a save of ours can know before the news does.
   const { version } = useDrawingEdits(work);
@@ -40,7 +46,9 @@ export function useStartRun(work: WorkView): StartRun {
   const setupNeeded = refused?.problem.reason === "setupNeeded";
   const run = async () => {
     // After the setup question goes what the first press named: the drawing that was looked at.
+    if (!setupNeeded && !askFirst()) return;
     const seen = setupNeeded ? refused.seen : version;
+    makeRoom();
     setStarting(true);
     setPresses((before) => before + 1);
     setRefused(null);

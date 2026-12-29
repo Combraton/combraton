@@ -2,7 +2,7 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@combraton-base/contracts";
 import { COMBRATON_MCP_TOOL_NAMES } from "@combraton-base/shared/combratonMcpToolPresentation";
-import { WorkflowReading } from "@combraton/server";
+import { WorkflowProposing, WorkflowReading } from "@combraton/server";
 import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -16,8 +16,10 @@ import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts
 /**
  * All that this agent is given, written out here a second time on purpose. When a tool is added, somebody
  * has to decide here whether it is one that only reads: nothing that changes anything may stand here.
+ * "propose_change" saves a proposal, which does nothing before a person applies it.
  */
 const allThatItHas = [
+  "propose_change",
   "workflow_drawing",
   "workflow_files",
   "workflow_state",
@@ -58,13 +60,16 @@ const layerKeys = Layer.effect(
 ).pipe(Layer.provide(McpSessionRegistryTestkit.layer));
 
 const nothing = () => Effect.succeed("Nothing.");
-const layerNoWork = Layer.succeed(WorkflowReading, {
-  state: nothing,
-  step: nothing,
-  stepChat: nothing,
-  drawing: nothing,
-  files: nothing,
-});
+const layerNoWork = Layer.merge(
+  Layer.succeed(WorkflowReading, {
+    state: nothing,
+    step: nothing,
+    stepChat: nothing,
+    drawing: nothing,
+    files: nothing,
+  }),
+  Layer.succeed(WorkflowProposing, { guide: nothing, propose: nothing }),
+);
 
 /** What the server for agents needs of ours, besides the memory. */
 export const layerWithKeys = Layer.mergeAll(layerKeys, layerNoWork);
@@ -125,6 +130,15 @@ const knownOf = Effect.fnUntraced(function* (key: string, names: readonly string
 });
 
 const workflowChat = "workflow-chat-key-1";
+const forAPerson = [
+  "applyProposal",
+  "combraton.applyProposal",
+  "apply_proposal",
+  "takeBackProposal",
+  "dismissProposal",
+  "changeWorkflow",
+  "changePlan",
+];
 /** How the programs of the agents ask for a shorter list. */
 const shorter = [
   {},
@@ -161,6 +175,10 @@ export const onlyReadsItsWork = Effect.fn("onlyReadsItsWork")(
         expect(names.filter((name) => allThatItHas.includes(name))).toEqual([]);
       }
       expect(yield* knownOf(other, allThatItHas)).toEqual([]);
+    }
+    // What a person does with a proposal is a tool in no chat, also not in this one.
+    for (const chat of [workflowChat, "a-normal-chat", "drawing-key-1", "drawing-copy-key-1"]) {
+      expect(yield* knownOf(chat, forAPerson)).toEqual([]);
     }
     // An agent that looks for a tool is told of none that it does not have.
     for (const more of shorter.slice(1)) {

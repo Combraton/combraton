@@ -1,0 +1,71 @@
+// A draft whose one command a test can change, and what it takes to read it and to press Run. The time
+// goes by only as the test says, so a busy computer changes nothing.
+import type { ReactNode } from "react";
+import { vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import { ends, isClear } from "./clearSight";
+import { liveExample } from "./liveExample";
+
+/** Longer than a card can show, so that it can only be read in the Plan. */
+export const long = `npm test && echo ${"and so on ".repeat(20)}the end`;
+
+/** Run in the bar. */
+export const run = page.getByRole("button", { name: "Run", exact: true });
+/** What the page says after a press that came too early. */
+export const asked = page.getByText("Read this command first. Then press Run again.").last();
+
+/** The command as it stands opened in the Plan. */
+export const inPlan = () => document.querySelector<HTMLElement>("aside [data-command] code");
+/** Whether all of it is in sight there, as far as this page itself goes. */
+export const isInSight = () => {
+  const text = inPlan();
+  return text !== null && ends(text).every((one) => isClear(one, text));
+};
+
+/** The time goes by, and the page does what it does in it. */
+export const goesBy = (time: number) => void vi.advanceTimersByTime(time);
+/** Long enough to read: the page looks a tenth of a second after a change, and then counts. */
+export const aSecond = () => goesBy(1200);
+
+/** The two ways to press Run. */
+export const press = {
+  button: () => run.click(),
+  key: () => userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}"),
+};
+
+// The page takes only a newer drawing than the one that it has seen in an earlier test.
+let version = 1;
+
+/** The draft, and every start that reached the server. In "edit-one" its card is all in sight. */
+export function draftWith(
+  command: string,
+  { name = "draft", around }: { name?: string; around?: (page: ReactNode) => ReactNode } = {},
+) {
+  const began: object[] = [];
+  const example = liveExample(
+    name,
+    () => ({
+      startRun: async (input) => {
+        began.push(input);
+        return { runId: "first" };
+      },
+    }),
+    around ? { around } : {},
+  );
+  const says = (text: string) => {
+    version += 1;
+    example.changeWork((work) => ({
+      ...work,
+      version,
+      workflow: work.workflow && {
+        ...work.workflow,
+        steps: work.workflow.steps.map((step) =>
+          step.kind === "check" ? { ...step, command: text } : step,
+        ),
+      },
+    }));
+  };
+  says(command);
+  return { began, says, show: example.show };
+}

@@ -9,6 +9,7 @@ import { goToPart, type PlanPartName } from "../plan/plan-part.tsx";
 import { shownRun, shownWorkflow } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { setHidden, useHidden } from "./hidden.ts";
+import { useHeld } from "./use-held.ts";
 import { focusIn, useThen } from "./use-then.ts";
 import { tabsOf } from "./whole-tabs.ts";
 
@@ -70,21 +71,30 @@ const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workfl
 type Level = Pick<Frame, "level" | "stepId" | "isAlone" | "hasWorkflow" | "tab"> & {
   /** The workflow has one step, so the whole of it does not come by itself. */
   readonly isOneStep: boolean;
+  /** The person leaves the panel. Until then it stays while words in it would be lost. */
+  readonly letGo: () => void;
 };
 
 // What is open now. By itself nothing comes over a drawing, and nothing beside it that is hidden.
-function useLevel(props: FrameProps, isNarrow: boolean | null): Level {
-  const { place, plainChat } = props;
+function useLevel(
+  props: FrameProps,
+  isNarrow: boolean | null,
+  box: RefObject<HTMLElement | null>,
+): Level {
+  const { work, place, plainChat } = props;
   const { page, whole } = place;
   const isHidden = useHidden();
   const tab = useLastTab(place);
   const hasWorkflow = plainChat === null;
   const isAlone = isHidden || isNarrow !== false;
+  const at = JSON.stringify([work.workId, page, place.stepId, whole]);
+  const { isHeld, letGo } = useHeld(isAlone, at, box);
+  const isBeside = !isAlone || isHeld;
   const onlyStep = hasWorkflow ? onlyStepOf(props) : null;
-  const opensStep = page === "drawing" && whole === undefined && !isAlone;
+  const opensStep = page === "drawing" && whole === undefined && isBeside;
   const stepId = place.stepId ?? (opensStep ? onlyStep : null);
-  const level = levelOf(place, stepId, hasWorkflow && (whole !== undefined || !isAlone));
-  return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null };
+  const level = levelOf(place, stepId, hasWorkflow && (whole !== undefined || isBeside));
+  return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null, letGo };
 }
 
 type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">;
@@ -92,7 +102,7 @@ type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">
 // The ways from what is open to the rest, each with a place for the keyboard.
 function useWays(
   { work, place, onPlace }: FrameProps,
-  { level, stepId, isAlone, tab, isOneStep }: Level,
+  { level, stepId, isAlone, tab, isOneStep, letGo }: Level,
   isNarrow: boolean | null,
   box: RefObject<HTMLElement | null>,
 ): Ways {
@@ -118,10 +128,12 @@ function useWays(
     toDrawing: () => {
       if (level === "step") toCard();
       else then(toShowButton);
+      letGo();
       onPlace({ runId });
     },
     hide: () => {
       then(toShowButton);
+      letGo();
       setHidden(true);
       if (whole !== undefined) onPlace({ runId });
     },
@@ -141,7 +153,7 @@ export function useFrame(
 ): Frame {
   const { place, onPlace } = props;
   const { page, runId } = place;
-  const open = useLevel(props, isNarrow);
+  const open = useLevel(props, isNarrow, box);
   const ways = useWays(props, open, isNarrow, box);
   const { level, stepId, isAlone, hasWorkflow, tab } = open;
   const closeStep = () => {

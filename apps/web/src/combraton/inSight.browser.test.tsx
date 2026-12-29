@@ -35,8 +35,9 @@ async function withCommand(text: string, width: number, height: number) {
 describe("a command that will run", () => {
   it.each(windows)("is named at $width x $height, and one press shows it whole", async (size) => {
     await using _screen = await withCommand(longer, size.width, size.height);
-    // Beside Run, or in the Plan where that lies over the bar.
-    const place = size.width >= 960 ? page : plan;
+    // Beside Run: in the bar, or in the line under the Plan where that lies over the bar.
+    const under = page.getByRole("region", { name: "This drawing" });
+    const place = size.width >= 960 ? page : under;
     const toRead = place.getByRole("button", { name: "1 command to read" });
     await expect.element(toRead).toBeVisible();
     expect(inPlan()).toBeNull();

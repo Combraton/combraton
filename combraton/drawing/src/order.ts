@@ -44,6 +44,9 @@ export function stepsAfter(
 export const isWriter = (step: Step): step is AgentStep =>
   step.kind === "agent" && step.files === "changes";
 
+/** Whether a step looks at the work of others, or lets the person decide about it. */
+export const isGuard = (step: Step): step is Exclude<Step, AgentStep> => step.kind !== "agent";
+
 /** Whether a step runs a command. */
 export const isCheck = (step: Step): step is CheckStep => step.kind === "check";
 

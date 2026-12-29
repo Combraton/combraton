@@ -1,7 +1,7 @@
-// The five tools of the chat about a workflow, as an agent calls them, and who else can call them.
+// The tools of the chat about a workflow, as an agent calls them, and who else can call them.
 import { expect, it } from "@effect/vitest";
 import { CallError } from "@combraton/drawing/views";
-import { WorkflowReading } from "@combraton/server";
+import { WorkflowProposing, WorkflowReading } from "@combraton/server";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@combraton-base/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -12,7 +12,7 @@ import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import { layerWorkflowTools, WorkflowReadingToolkit } from "./workflowTools.ts";
+import { layerWorkflowTools, WorkflowChatToolkit } from "./workflowTools.ts";
 
 const clientInfo = { name: "an agent", version: "1" };
 const mcpClient = McpSchema.McpServerClient.of({
@@ -25,9 +25,13 @@ const mcpClient = McpSchema.McpServerClient.of({
 });
 
 const ours = "workflow-chat:1";
+/** Only here a program works that none of our agents is. */
+const ofAnother = "workflow-chat:of-another-program";
+const agentIn = (chat: string) =>
+  ProviderInstanceId.make(chat === ofAnother ? "another-program" : "codex");
 
-/** What was asked of the work, and by which chat. */
-const makeReading = (asked: unknown[]) => {
+/** What was asked of the work, or proposed for it, and by which chat. */
+const makeWork = (asked: unknown[]) => {
   const answer = (name: string) => (chatId: string, how: object) =>
     Effect.suspend(() => {
       asked.push([name, chatId, how]);
@@ -41,13 +45,19 @@ const makeReading = (asked: unknown[]) => {
             }),
           );
     });
-  return Layer.succeed(WorkflowReading, {
-    state: answer("state"),
-    step: answer("step"),
-    stepChat: answer("stepChat"),
-    drawing: answer("drawing"),
-    files: answer("files"),
-  });
+  return Layer.merge(
+    Layer.succeed(WorkflowReading, {
+      state: answer("state"),
+      step: answer("step"),
+      stepChat: answer("stepChat"),
+      drawing: answer("drawing"),
+      files: answer("files"),
+    }),
+    Layer.succeed(WorkflowProposing, {
+      guide: (chatId) => answer("guide")(chatId, {}),
+      propose: answer("propose"),
+    }),
+  );
 };
 
 const layerApp = Layer.effect(
@@ -55,7 +65,8 @@ const layerApp = Layer.effect(
   Effect.map(ThreadManagement.ThreadManagementService, (real) =>
     ThreadManagement.ThreadManagementService.of({
       ...real,
-      getThreadShell: (id) => Effect.succeed(liveThreadShell(id)),
+      getThreadShell: (id) =>
+        Effect.succeed({ ...liveThreadShell(id), providerInstanceId: agentIn(id) }),
     }),
   ),
 ).pipe(Layer.provideMerge(McpToolkitSupport.makeMcpTestBaseLayer({ name: "workflow-tools" })));
@@ -74,7 +85,7 @@ const callFrom = (chat: string, asked: unknown[], name: string, input: Record<st
       thread: {
         threadId: ThreadId.make(chat),
         providerSessionId: "session-1",
-        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerInstanceId: agentIn(chat),
       },
       client: undefined,
       capabilities: new Set<McpInvocationContext.McpCapability>(),
@@ -83,15 +94,24 @@ const callFrom = (chat: string, asked: unknown[], name: string, input: Record<st
     Effect.provideService(McpSchema.McpServerClient, mcpClient),
     // Without the gate around them, so this shows what the tools themselves do.
     Effect.provide(
-      McpHttpServer.toolkitRegistration(WorkflowReadingToolkit, layerWorkflowTools).pipe(
+      McpHttpServer.toolkitRegistration(WorkflowChatToolkit, layerWorkflowTools).pipe(
         Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-        Layer.provide(makeReading(asked)),
+        Layer.provide(makeWork(asked)),
         Layer.provide(layerApp),
       ),
     ),
   );
 
+const workflow = { steps: [{ id: "build" }, { id: "tests", command: "npm run test:all" }] };
 const calls = [
+  ["propose_change", {}, "guide", {}],
+  [
+    "propose_change",
+    { workflow, why: "All tests." },
+    "propose",
+    { agent: "codex", workflow, why: "All tests." },
+  ],
+  ["propose_change", { workflow }, "propose", { agent: "codex", workflow, why: "" }],
   ["workflow_state", {}, "state", {}],
   ["workflow_step", { step: "build", path: "second" }, "step", { stepId: "build", path: "second" }],
   ["workflow_step_chat", { step: "build", part: 2 }, "stepChat", { stepId: "build", part: 2 }],
@@ -125,9 +145,25 @@ it.effect("no input can name another chat or another work", () =>
     const others = { chatId: "drawing:1", threadId: "drawing:1", workId: "work-2", runId: "run-2" };
     yield* Effect.exit(callFrom(ours, asked, "workflow_state", others));
     for (const one of asked) expect(one).toEqual(["state", ours, {}]);
-    for (const { parametersSchema } of Object.values(WorkflowReadingToolkit.tools)) {
+    for (const { name: tool, parametersSchema } of Object.values(WorkflowChatToolkit.tools)) {
+      const known = tool === "propose_change" ? ["workflow", "why"] : ["step", "path", "part"];
       const names = Object.keys(parametersSchema.fields);
-      expect(names.filter((name) => !["step", "path", "part"].includes(name))).toEqual([]);
+      expect(names.filter((name) => !known.includes(name))).toEqual([]);
     }
+  }),
+);
+
+it.effect("a proposal names its agent by the key of the chat, and only one that we know", () =>
+  Effect.gen(function* () {
+    const asked: unknown[] = [];
+    const says = { workflow, agent: "claude", proposedBy: "person", basedOn: 3, apply: true };
+    yield* Effect.exit(callFrom(ours, asked, "propose_change", says));
+    for (const one of asked) {
+      expect(one).toEqual(["propose", ours, { agent: "codex", workflow, why: "" }]);
+    }
+    const none: unknown[] = [];
+    const { text } = yield* callFrom(ofAnother, none, "propose_change", { workflow });
+    expect(text).toContain("No drawing knows an agent like you.");
+    expect(none).toEqual([]);
   }),
 );

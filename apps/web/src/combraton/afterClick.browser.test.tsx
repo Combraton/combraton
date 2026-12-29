@@ -8,6 +8,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { port } from "./drawnExample";
 import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const build = { name: /^Build the retry queue\. / };
 const panel = page.getByRole("complementary", { name: "Build the retry queue" });
@@ -26,7 +27,7 @@ describe("Run, while the panel of a step is open", () => {
     };
     await using _ = await liveExample("draft", () => ({ startRun })).show({ stepId: "build" });
     await expect.element(panel).toBeVisible();
-    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await pressRun();
     await expect.element(panel).not.toBeInTheDocument();
     expect(began).toHaveLength(1);
   });

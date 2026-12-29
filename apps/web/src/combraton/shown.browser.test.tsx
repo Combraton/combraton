@@ -13,6 +13,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
 import { nameTip } from "./NameTip";
+import { pressRun } from "./pressRun";
 
 const command = [
   "node -e '",
@@ -262,7 +263,7 @@ describe("what was typed or changed", () => {
   it("keeps the setup question open when marked text is let go beside it", async () => {
     const live = liveExample("draft");
     await using screen = await live.show();
-    await screen.getByRole("button", { name: "Run", exact: true }).click();
+    await pressRun();
     const input = screen.getByRole("textbox", { name: "Command that makes a new copy ready" });
     await expect.element(input).toBeVisible();
     const dialog = find("dialog")();

@@ -69,7 +69,12 @@ export function WorkflowHead({
           <DrawingIcon className="size-4" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="text-[1.0625rem] leading-5.5 font-bold tracking-tight">{workflowTitle}</h2>
+          <h2
+            tabIndex={-1}
+            className="rounded-sm text-[1.0625rem] leading-5.5 font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {workflowTitle}
+          </h2>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] leading-4.5 text-muted-foreground">
             <p className="min-w-0 wrap-anywhere">{words}</p>
             <Dots work={work} run={run} />

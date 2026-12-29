@@ -1,6 +1,8 @@
 export * from "./answer.ts";
 export { agentsLeftAtWork, keyOf } from "./at-work.ts";
 export { START_POINT } from "./brief.ts";
+export { planEventFor } from "./change-plan.ts";
+export { type CheckAtWork, ChecksAtWork, type Printed } from "./checks-at-work.ts";
 export { layerDrawingRuns } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";

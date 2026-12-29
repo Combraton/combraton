@@ -11,7 +11,7 @@ import {
   reader,
   writer,
 } from "../test/fixtures.ts";
-import { describeChange } from "./change.ts";
+import { describeChange, describeChanges } from "./change.ts";
 import { builtInTemplates } from "./templates.ts";
 import type { Workflow } from "./workflow.ts";
 
@@ -34,7 +34,7 @@ const isBetween = { after: ["ask"] };
 describe("describeChange", () => {
   it.each<{ says: string; after: Workflow; before?: Workflow }>([
     {
-      says: "Codex now checks before Claude Code builds.",
+      says: "The loop of “Review the change” no longer covers “Build it”, and 1 more change.",
       after: order("review", "build", "proof", "decide"),
     },
     {
@@ -50,7 +50,7 @@ describe("describeChange", () => {
       after: order("build", "review", "decide"),
     },
     {
-      says: "Claude Code now builds after the tests run, so nothing proves the result.",
+      says: "Claude Code now builds after the tests run, so nothing proves the result, and 1 more change.",
       after: order("review", "proof", "build", "decide"),
     },
     { says: "The review no longer sends the work back.", after: { ...good, loops: [] } },
@@ -131,7 +131,7 @@ describe("describeChange", () => {
       after: changeStep(good, "decide", { question: "Ship it?" }),
     },
     {
-      says: "At “Decide what happens” you can now choose “Yes” or “No”.",
+      says: "At “Decide what happens” you can no longer choose “Stop here”, which ended the work, and 3 more changes.",
       after: changeStep(good, "decide", {
         answers: [
           { say: "Yes", then: "continue" },
@@ -231,12 +231,15 @@ describe("describeChange", () => {
     const after = changeStep(changeStep(good, "proof", { after: ["build"] }), "decide", {
       after: ["proof", "review"],
     });
-    expect(describeChange(good, after)).toBe("Codex now checks while the tests run.");
+    expect(describeChanges(good, after)).toEqual([
+      "“Run the tests” no longer waits for the review “Review the change”.",
+      "Codex now checks while the tests run.",
+    ]);
   });
 
   it("has nothing to say when the same will happen", () => {
     const words = { ...good, name: "Other", summary: "Other", useWhen: "Other" };
-    const renamed = changeStep(words, "build", { name: "Make it", gives: "the work" });
+    const renamed = changeStep(words, "build", { name: "Make it" });
     const turned = { ...renamed, steps: renamed.steps.toReversed() };
     const longWay = changeStep(turned, "decide", { after: ["proof", "build"] });
     expect(describeChange(good, good)).toBeNull();

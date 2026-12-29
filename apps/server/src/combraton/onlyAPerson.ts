@@ -27,6 +27,11 @@ export const callers = {
   runAgain: "person",
   startFromStep: "person",
   copyWork: "person",
+  // It starts work again and again while nobody looks. Pausing is one too: an agent could hide by it
+  // that nothing runs any more.
+  saveSchedule: "person",
+  pauseSchedule: "person",
+  removeSchedule: "person",
   merge: "person",
   keepBranch: "person",
   openPullRequest: "person",
@@ -42,20 +47,28 @@ export const callers = {
   changeWorkflow: "person",
   // What is written there stands in the chat as the person's question.
   askWorkflow: "person",
+  // An agent proposes them, and could have been talked into it by a text that it read.
+  applyProposal: "person",
+  takeBackProposal: "person",
+  dismissProposal: "person",
   // An account that is allowed answers for the person.
   connectTelegram: "person",
   allowTelegramAccount: "person",
 
   watchAllWork: "anyone",
   watchWork: "anyone",
+  watchCheck: "anyone",
   watchTelegram: "anyone",
   createWork: "anyone",
   stopDrawing: "anyone",
   archiveWork: "anyone",
   startRun: "anyone",
+  listProposals: "anyone",
+  showProposal: "anyone",
   listRuns: "anyone",
   showRun: "anyone",
   toRunAgain: "anyone",
+  toSchedule: "anyone",
   startPlaces: "anyone",
   takeBackPermission: "anyone",
   stopStep: "anyone",

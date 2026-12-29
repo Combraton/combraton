@@ -23,7 +23,7 @@ const problemOf = (event: RunEvent, step: Step): string | null => {
       // A command has no other event that says it was stopped.
       if (step.kind !== "check") return null;
       if (event.why === "restarted") return "was cut off by a stop of the app";
-      return event.why === "youStopped" ? "was stopped" : null;
+      return event.why === "youStopped" || event.why === "runEnded" ? "was stopped" : null;
     default:
       return null;
   }

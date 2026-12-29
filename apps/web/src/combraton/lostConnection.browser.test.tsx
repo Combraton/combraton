@@ -104,4 +104,27 @@ describe("a page that lost its connection", () => {
     live.lose();
     await expect.element(screen.getByRole("alert")).toMatchTextContent(/at 10:42\./);
   });
+
+  it("names the day once that is not today, in every place", async () => {
+    using clockNow = vi.spyOn(Date, "now");
+    const at = (day: number, hour: number) =>
+      void clockNow.mockReturnValue(new Date(2026, 11, day, hour, 10).getTime());
+    at(28, 23);
+    const live = losing("running");
+    await using screen = await live.show({}, 1440);
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel).toBeVisible();
+    live.lose();
+    await expect.element(panel.getByText("Last seen at 23:10", { exact: true })).toBeVisible();
+    at(29, 9);
+    await expect
+      .element(panel.getByText("Last seen at 23:10 yesterday", { exact: true }))
+      .toBeVisible();
+    const card = document.querySelector("[data-step='read']");
+    expect(card?.textContent).toContain("Last seen at work, 23:10 yesterday");
+    at(31, 9);
+    await expect
+      .element(screen.getByRole("alert"))
+      .toMatchTextContent(/^This page lost its connection at 23:10 on 28 Dec\. /);
+  });
 });

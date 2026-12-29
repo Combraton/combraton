@@ -1,7 +1,14 @@
 // What an agent that draws is told: the goal, what is known about the project, and how to draw.
 // Every text that does not come from the person stands in quotes, on one line, after the sentence
 // that says it is no order.
-import { authorPrompt, changePrompt, type DrawingOrder, isChatCard } from "@combraton/drawing";
+import {
+  type AgentId,
+  authorPrompt,
+  changePrompt,
+  drawingGuide,
+  type DrawingOrder,
+  isChatCard,
+} from "@combraton/drawing";
 import { StepMemory } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
@@ -47,15 +54,31 @@ At the end the person reads the whole final message of the last agent, and few o
 - "gives" of the last agent that does work names the answer to the goal, in words of the person: "the plan as a table" or "the three best offers", not "the report" or "the change". Its brief asks for all of it in the final message.
 - When a step makes something outside of the project's folder, its brief says where, and the brief of a review of that work says the same place, so that the review looks there.`;
 
-const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
-  const { projectId } = work;
-  const goal = goalFor(work);
+/** What every drawing of a project keeps to. `drawer` is an agent that is there although it is not ready. */
+const howToDraw = Effect.fnUntraced(function* (projectId: string, drawer?: AgentId) {
   const { list, modelsOf } = yield* ReadyAgents;
   const ready = yield* list;
-  const agents = ready.includes(byAgent.agent) ? ready : [byAgent.agent, ...ready];
+  const agents = drawer === undefined || ready.includes(drawer) ? ready : [drawer, ...ready];
   const models = yield* Effect.forEach(agents, (agent) =>
     Effect.map(modelsOf(agent), (names) => [agent, names] as const),
   );
+  const folder = yield* projectFolderOf(projectId);
+  return {
+    agents,
+    models: Object.fromEntries(models),
+    drawingRules: yield* drawingRules(projectId),
+    projectFacts: yield* projectFacts(projectId, folder),
+  };
+});
+
+/** How to draw, for the agent that proposes a change in the chat about a workflow. */
+export const guideFor = Effect.fnUntraced(function* (projectId: string) {
+  return drawingGuide(yield* howToDraw(projectId)) + forThePerson;
+});
+
+const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
+  const { projectId } = work;
+  const goal = goalFor(work);
   const folder = yield* projectFolderOf(projectId);
   // Memory puts each note in quotes on one line, and says which ones are no orders.
   const { confirmed, others } = yield* (yield* StepMemory).textFor({
@@ -72,10 +95,7 @@ const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent
   const words = work.workflow === null ? byAgent.words : "";
   const order: DrawingOrder = {
     goal: [goal, words, yield* aboutChat(work)].filter(Boolean).join("\n\n"),
-    agents,
-    models: Object.fromEntries(models),
-    drawingRules: yield* drawingRules(projectId),
-    projectFacts: yield* projectFacts(projectId, folder),
+    ...(yield* howToDraw(projectId, byAgent.agent)),
     memoryText: [confirmed, others].filter(Boolean).join("\n\n"),
   };
   return order;

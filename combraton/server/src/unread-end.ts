@@ -5,6 +5,7 @@ import * as Exit from "effect/Exit";
 
 import { fromRunner, notNow } from "./errors.ts";
 import { isPlanEvent, takePlan } from "./plan-changes.ts";
+import { nothingElseWasDone } from "./proposal-list.ts";
 import { readLog } from "./read-log.ts";
 import { keepReceipt } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
@@ -46,6 +47,7 @@ const catchUp = Effect.fnUntraced(function* (runId: string) {
   const events = yield* readLog(runId);
   const last = events.findLast(({ event }) => isPlanEvent(event));
   if (last !== undefined) yield* drawAnew(runId, last);
+  yield* nothingElseWasDone(yield* (yield* Store).run(runId));
   yield* remake(new Map([[runId, events]]), runId, (run) => {
     const { endedUnread, ...seen } = run.seen;
     // Another call has read it meanwhile.

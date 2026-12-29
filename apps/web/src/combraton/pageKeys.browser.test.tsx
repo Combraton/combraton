@@ -5,6 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { keysFrom } from "./keys";
 import { aMoment, liveExample, sheet } from "./liveExample";
+import { untilRead } from "./pressRun";
 import { places } from "./unsavedPlaces";
 
 const cards = () => document.querySelectorAll("[data-step]").length;
@@ -58,6 +59,7 @@ describe("the keys of a drawing nobody has clicked", () => {
         return new Promise<never>(() => undefined);
       },
     }));
+    await untilRead();
     await userEvent.keyboard("{ControlOrMeta>}{Enter}{Enter}{/ControlOrMeta}");
     await expect.poll(() => asked.length).toBe(1);
     await aMoment();

@@ -176,9 +176,9 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 
 ## 29 December 2026: the chat about a workflow
 
-- **It is safe because of what its agent does not have, not because of what it is told.** The agent reads what other agents wrote, and a text can try to give it orders. So it gets five tools that read its own work and no other tool of ours, and its program can write nowhere. Texts of others are marked as such too, but nothing hangs on that.
+- **It is safe because of what its agent does not have, not because of what it is told.** The agent reads what other agents wrote, and a text can try to give it orders. So it gets five tools that read its own work, one that saves a proposal, and no other tool of ours, and its program can write nowhere. Texts of others are marked as such too, but nothing hangs on that.
 - **A list in a test names all that it has.** It goes through every tool of the server. A tool that is added later is hidden in this chat, and one that is added to it turns the test red until somebody decides.
-- **The lock does not look at the mode of the chat.** A person can switch any chat to full access, and in this one that changes nothing. A change to a workflow will be proposed there and applied by a button.
+- **The lock does not look at the mode of the chat.** A person can switch any chat to full access, and in this one that changes nothing. A change to a workflow is proposed there and applied by a button.
 - **Only Claude Code, Codex and MiniMax answer.** What another program does with "read only, and ask for nothing", nobody has looked at. Gemini is out until somebody has tried it: its program asks before each thing, and nothing but our "no" would hold it.
 - **Claude Code reads files, Codex only our tools.** Claude Code has `Read`, `Glob` and `Grep`, and none that writes. The sandbox of Codex is no wall: a command that the person allowed for ever, in a rule of their own, runs outside of it, also when the chat only reads. So Codex gets no commands here, and with them it loses the files. Its tool for patches cannot be taken away, but the sandbox refuses every patch. It also gets no other agents, plugins, hooks or web.
 - **Hooks of the person do not run in it.** They are commands too. Of the settings in the launch arguments of Claude Code only the variables count, because MiniMax needs them. What an administrator has set for a whole computer can still apply.
@@ -188,6 +188,24 @@ A shell of an agent could run `combraton auth session issue`, and with that key 
 - **The person's own chat has no end there.** When a run began in a chat of the person, this agent sees nothing from before the run, but all that the person wrote there after it, also about other things.
 - **An answer has at most about 9,500 bytes.** A program may cut a longer one without a word, as that of Gemini does, and then an agent would think it had read everything. A long text comes in parts, and each part says how many there are and which are missing. Of a chat the last part comes first.
 - **What the person asks there is told to no step and is not remembered.** It is a question about the work. As a word to a step it would change what the next agent does.
+
+## 29 December 2026: a proposal in the chat about a workflow
+
+- **The tool saves, the person applies.** The tool has nothing in its hands that changes a drawing or a run. The three calls that decide are a person's, refused to every program's key, and one file of the server leads to them. A test reads our code and names it.
+- **The server knows which drawing the agent saw.** It notes the last one that the agent read in all its parts. An agent that could name it could also claim to know one that it never read. The note is not saved, so after a start of the app the agent reads once more.
+- **The page never works out what a press does.** `showProposal` gives the drawing after it, each new command as a shell gets it, which steps run and which can be repeated, and one name for all of that. The press sends the name back.
+- **When only a part can be done, the server makes the part.** It must pass the checker as a whole drawing by itself, and a new step whose only input was refused is left out with it. When nothing can stand alone, there is no button.
+- **A part takes nothing away.** The server cannot tell what replaces what: a removed check may have been safe to remove only because of the new one that is left out. So as soon as anything is left out, no step and no way back is removed, no check, review or question becomes another one while a new step is missing, and no command runs earlier than now. The person loses a little of the proposal, and never a guard.
+- **"Take it back" does not go back in the log.** It is a new change of the person with what is still as the proposal left it. After the end of a run it is refused, because any change there lets the run go on.
+- **A change that an agent proposed goes into the log without words.** The words of a change count as the person's own, for later steps and in the memory. What they wrote in the chat about the workflow is shown beside the proposal and told to no step.
+- **After such a change none of the person's older words is quoted**, as after a change by hand: nobody can tell which of them still hold.
+- **What an agent may write only when it was asked for is marked, not refused.** That is another agent, model or effort, and an agent that may now change files. The server cannot tell what the person meant, but they can.
+- **A proposal cannot touch how the folder of a run is made**, or which ignored files are copied. A drawing has no place for that, and an unknown field is refused.
+- **What an agent is told or hands on is read whole**, before and after, like a command. Both are instructions, and the agent in the chat wrote them.
+- **After a run that was merged, given up or has no folder any more, a proposal is for the next run.** It changes the drawing as an edit by hand does there, and starts nothing. While a run is open or can go on it is for that run, so there is never a choice that the agent could get wrong. Once another run has begun, it can be neither applied nor taken back.
+- **"Nobody knows whether this was done" is an answer.** When the app stopped in the middle of a press and the log cannot be read, the proposal is neither open nor applied. It can only be discarded, if it was open before, and a log that is read later still says what was done.
+- **What waits for less is told first.** A step that no longer waits for the person's answer, for a check or for a review looks like one moved arrow, and lets work run without them. So it stands before all other changes, also when the step came several steps later.
+- **A proposal never touches a schedule.** Applied, it can pause one, because the person said yes to another drawing, and it says so before the press. The agent can read the schedule and has nothing to change it with.
 
 ## 29 December 2026: the files of a run while it works
 
@@ -225,3 +243,47 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
 - **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
 - **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.
+
+## 29 December 2026: the panel beside a drawing
+
+- **Run looks ready, and asks first when a command was not read.** The first press starts nothing: it opens the commands that nobody saw whole, and the bar says to press again. A grey Run with a reason was the other way. But then the person has to find what to read, and here the press shows it. A command counts as read once each of its lines was in clear sight for a second in one go, on its card or in the Plan.
+- **To be in sight is not enough.** At first it was, and then a double click on Run started a command that it had only just opened. So the press asks how long the same text stood there. A new text begins from zero, and a page in the background does not count. This is also so for a short command that its card shows whole. The bar names only what is out of sight, because a command that somebody is looking at needs no way to it.
+- **The browser says what lies over a command, not a list of ours.** A list of our windows and menus would miss the next one, and then Run could start what an agent changed behind it. So the page asks at points along each line what is on top. Our own strip, bar and soft edges are measured as well, because the pointer goes through some of them. What else lets the pointer through, such as a small tip, is not noticed.
+- **A page that hangs reads nothing.** Between two looks at most 300 ms count. A busy computer makes reading take longer, but it never begins anew for that.
+- **One place asks, before every start of a draft.** "Save and run" and a new try after the server refused go through it too. They do not ask twice, because the commands were read before.
+- **A panel does not go by itself while words in it would be lost.** In a smaller window, or when another window hides it, it stays over the drawing until the words are sent or the person closes it. The other way was to keep the words of each form and to bring them back. That is one more store for every form, and the person would not see where their words went.
+- **"Who changed the drawing" says less where the page does not know.** The server keeps one sentence for the last change, whoever made it, and the last agent that drew. A change by hand after one by an agent, or a change that a step of a run proposed, cannot be told from others. So it says "Changed" there, without a name or a time.
+- **The path that is not on the screen is told as a button.** It says what that path does and leads to it, where its Stop is. Two Stops in one bar would need a name on each, and in a small window a third row.
+
+## 29 December 2026: a whole workflow on a schedule
+
+- **A run by the clock is the person's run without the click.** It starts the same way and has the same rights, questions and permissions. It never answers, allows or merges anything.
+- **The person agrees to one drawing, its commands, the folder of the project, and what gets a new folder ready.** When one of them is another later, the schedule pauses until they switch it on again. Any program that talks to our server can save the setup of a project, so without this it could put a command into a run that nobody looks at. A change that the person makes in such a run pauses it too: they said yes to that run, and not to every one after it.
+- **A run keeps what gets its folder ready.** It is what was agreed to, or for the person's own run what was saved when they pressed. It is not read again when the folder is made or when the app starts again, because another command could have been saved in between. Only "Try again" by the person takes the one of now: they may just have mended it. A run of a schedule also stands still when its project has another folder by then.
+- **What a chat says is kept at the yes too.** A drawing that was made from a chat takes its goal from there, and an agent can go on in a copy of it. A run by the clock takes both as they were when the person said yes. What they write there later goes along only after a new yes, and it pauses nothing. Their own start reads the chat anew, as before.
+- **Only a person makes, changes, pauses, switches on or removes a schedule.** Everybody can read it.
+- **A second run never starts while one is open**, whoever started it, and also when it waits for the person or stands still. The times in between are skipped and counted, and the next one is not made up for.
+- **What was missed is one line.** A time counts for ten minutes, because a run at noon for nine o'clock can surprise the person at their work. After a week with the app closed nothing starts at once. Times during a pause are not missed: the person knows that it stands still.
+- **The reason of a missed time is never a guess.** "Slept" is said only when nobody looked at the clock at that time, and "not running" only when the app was closed. In another time zone the line names the zone, because in the one before the time may never have been due. In all other cases it says only that the start came too late.
+- **A new time zone counts from the next look on.** Node keeps the zone that the computer had at the start, so the app asks it to look again. On Windows that does not work: there a new zone counts after the next start of the app.
+- **A schedule is read closely once a minute, at its time, and after a change.** The look every five seconds reads only a few plain columns, because this runs on a battery too.
+- **A clock that was put back starts nothing twice.** The line of a due time stays when a run belongs to it. Lines about times that come after all are taken away.
+- **The limit is for work, from one minute to a day.** Waiting for the person does not count, or an evening would end a run that only had a question. Its end is told as the end by the schedule, and never as the person's. So the runner keeps what stopped a step: a person, or the end of the run. Then its last line is "This command was stopped, because the run was ended.", also when the person ended it.
+- **No dates, only days of the week or every few hours.** So there is no 31 February. The app's own rules for scheduled chats give the times, also when summer time begins and ends, so both lists always agree.
+- **Our own table, and not the scheduled tasks of the app.** Those send a text to a chat, agents can change them, and they know nothing of a drawing. We use only their clock.
+
+## 29 December 2026: whose words they are
+
+- **The lines of an imported chat are not the person's words.** An import can come from another computer, and nobody can tell who typed them. A drawing that is made from such a chat takes its goal from what the person wrote after the import. The chat itself shows everything as before.
+- **No agent changes the text of a scheduled task that a person made.** The app shows that text as theirs, and an agent could put its own there. The guard is in the tool of the agents, and nowhere else: a program with a key to the app can still change such a task. Agents can still switch it off, move it, or delete it, and change what an agent made.
+
+## 29 December 2026: what a check prints while it runs
+
+A check of ten minutes showed nothing until it ended.
+
+- **It is kept in memory only, and only its end.** When the command ends, its output is saved as before (the last 20,000 letters). After a restart the command begins anew, and so does what is shown.
+- **It is a call of its own, and each page looks once a second.** As a part of the run it would have gone to every open page, with the whole run, at each line. The command never waits for a page, and many pages cost as much as one.
+- **Keys are taken out before the cut, and half words wait.** Output comes in pieces, so a key can arrive in two of them, and nobody can tell from the first half that it is one. So a long word at the end is a "…" until it is over. A password with spaces is held back from its first quote or tag on, because only the end shows that it is one. The price is a "…" or a "[hidden]" now and then in a harmless line. This finds what looks like a key and not every secret.
+- **An ended check has the same kind of lines** (`lastLines`), beside the saved output. That one is still as the command printed it, also with a key in it.
+- **Stop keeps what the person just watched.** A command that somebody stops often hangs, and its last lines say where. So they are saved, with "You stopped this command." on a line below. The step that is done again reads them too. The pause, the receipt and Telegram do not have them.
+- **Telegram never gets what an agent said in full.** At the limit of a loop it had sent up to 800 letters of each side. Now it sends the short line of both cards, and says that the rest is in the app.

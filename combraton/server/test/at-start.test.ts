@@ -16,6 +16,7 @@ import { Projects } from "../src/projects.ts";
 import type { RunRecord } from "../src/records.ts";
 import { layerStore, Store } from "../src/store.ts";
 import { layerChats } from "./fake-chats.ts";
+import { layerClockOf } from "./fake-clock.ts";
 import { layerReadyOf } from "./fake-ready.ts";
 import { layerDatabase, makeTestPlace, startWork, type TestPlace } from "./testkit.ts";
 
@@ -77,6 +78,7 @@ const followingOver = (place: TestPlace, wait: () => Effect.Effect<void>) => {
       topOf: (top) => Effect.succeed(top),
     }),
     layerReadyOf(place.agents),
+    layerClockOf(place.clock),
     layerChats(place.agents, place.chats, place.asText),
     layerEmpty,
     NodeServices.layer,

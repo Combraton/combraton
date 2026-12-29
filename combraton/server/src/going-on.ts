@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 
 import { notNow } from "./errors.ts";
+import { nothingElseWasDone } from "./proposal-list.ts";
 import { readLog } from "./read-log.ts";
 import { type RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -33,6 +34,7 @@ export const readAnew = Effect.fn("readAnew")(function* (known: Known, runId: st
     const run = yield* (yield* Store).run(runId);
     const events = yield* readLog(runId);
     yield* Effect.forEach(events, takeIn(known, runId, shownOf(run)), { discard: true });
+    yield* nothingElseWasDone(run);
     yield* setGoingOn(runId, false);
   });
   yield* read.pipe(

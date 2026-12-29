@@ -77,7 +77,7 @@ describe("a run whose drawing changed", () => {
     // The receipt can be given to others, so what the person said is not on it.
     expect(planLines(run, events)).toEqual([
       { name: "You changed the workflow", line: question },
-      { name: "You changed the workflow", line: command },
+      { name: "You changed the workflow as Codex proposed", line: command },
       { name: "You went on after the end", line: "" },
     ]);
   });
@@ -86,11 +86,14 @@ describe("a run whose drawing changed", () => {
     const wroteBefore = [{ text: "Mend it" }];
     const plan = { ...runRecord().plan, wroteBefore };
     const given = { stepId: "build", changes: [{ part: "brief", text: "Mend it well" }] } as const;
-    const byAgent = [drawn("planChanged", { proposedBy: "claude" })];
+    const byAgent = [drawn("planChanged", { proposedBy: "claude", words: "Lint it too" })];
+    // From the chat about the workflow: what they asked for there stands nowhere here.
+    const withoutWords = [drawn("planChanged", { proposedBy: "claude" })];
     const wrote = (events: readonly RunEvent[], one = plan) =>
       after(events, runRecord({ plan: one })).run.plan.wroteBefore;
     expect(wrote([drawn("planChanged")])).toBeUndefined();
     expect(wrote(byAgent)).toEqual(wroteBefore);
+    expect(wrote(withoutWords)).toBeUndefined();
     expect(wrote(byAgent, { ...plan, given })).toBeUndefined();
   });
 

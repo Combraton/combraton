@@ -18,6 +18,7 @@ import { Following } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
+import type { PlanEvent } from "./plan-changes.ts";
 import { folderToRunIn, refuseWithoutProject } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { isSameDrawing, Store } from "./store.ts";
@@ -145,9 +146,19 @@ const edited = Effect.fnUntraced(function* (
   return next;
 });
 
-/** Saves an edit by hand, also one with mistakes: the person mends them later. */
-export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
+/**
+ * What an agent proposed is no edit by hand. What the person asked for stands only in the chat about the
+ * workflow then, so nobody has all of their words here. `follow-run.ts` does the same for a run.
+ */
+const proposedTo = ({ changedByHand }: WorkRecord) => ({ changedByHand, written: null });
+
+/**
+ * Saves another drawing of a work, also one with mistakes: the person mends them later. The pages hear
+ * of it with `Live.refresh`, which cannot be called before a transaction around this is over.
+ */
+export const saveEdit = Effect.fn("saveEdit")(function* (
   input: CallInput<"changeWorkflow">,
+  by: PlanEvent["proposedBy"] = "person",
 ) {
   const { workId, basedOn } = input;
   const values = cleanAnswers(input.values);
@@ -163,10 +174,20 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
   const updatedAt = DateTime.formatIso(yield* DateTime.now);
   const { version } = yield* store.changeWork(workId, (work) =>
-    edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence }),
+    edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence }).pipe(
+      Effect.map((next) => (by === "person" ? next : { ...next, ...proposedTo(work) })),
+    ),
   );
-  yield* (yield* Live).refresh(workId);
   return { problems, canRun, change: sentence === null ? null : { sentence }, version };
+});
+
+/** Saves an edit by hand. */
+export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
+  input: CallInput<"changeWorkflow">,
+) {
+  const saved = yield* saveEdit(input);
+  yield* (yield* Live).refresh(input.workId);
+  return saved;
 });
 
 /**

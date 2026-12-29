@@ -12,6 +12,10 @@ import type { Frame } from "./use-frame.ts";
 import { WorkflowHead, workflowTitle } from "./workflow-head.tsx";
 import { WorkflowTabs } from "./workflow-tabs.tsx";
 
+// Where the head and the tabs would leave no room below them, all of it scrolls.
+const lowScrolls =
+  "flex min-h-0 flex-1 flex-col [@container_panel_(max-height:24rem)]:block [@container_panel_(max-height:24rem)]:overflow-auto";
+
 /** What stands beside a drawing while no card is chosen. */
 export function WorkflowPanel({
   work,
@@ -30,26 +34,28 @@ export function WorkflowPanel({
   return (
     <aside aria-label={workflowTitle} data-level="workflow" className={`${panelPlace} bg-card`}>
       <PanelRoom isNarrow={false} />
-      <WorkflowHead work={withEdits(work, run, drawing)} run={run}>
-        {frame.isNarrow ? (
-          <ShowDrawing onPress={frame.toDrawing} />
-        ) : (
-          <Button
-            size="icon"
-            className="size-8"
-            aria-label="Hide this panel"
-            title="Hide this panel"
-            onClick={frame.hide}
-          >
-            <PanelRightIcon aria-hidden />
-          </Button>
-        )}
-      </WorkflowHead>
-      <WorkflowTabs
-        {...{ work, run, place, onPlace }}
-        tab={frame.tab}
-        onTab={(whole) => onPlace({ runId: place.runId, whole })}
-      />
+      <div className={lowScrolls}>
+        <WorkflowHead work={withEdits(work, run, drawing)} run={run}>
+          {frame.isNarrow ? (
+            <ShowDrawing onPress={frame.toDrawing} />
+          ) : (
+            <Button
+              size="icon"
+              className="size-8"
+              aria-label="Hide this panel"
+              title="Hide this panel"
+              onClick={frame.hide}
+            >
+              <PanelRightIcon aria-hidden />
+            </Button>
+          )}
+        </WorkflowHead>
+        <WorkflowTabs
+          {...{ work, run, place, onPlace }}
+          tab={frame.tab}
+          onTab={(whole) => onPlace({ runId: place.runId, whole })}
+        />
+      </div>
     </aside>
   );
 }

@@ -15,8 +15,11 @@ import {
   placeOf,
   type Shared,
   stoppable,
+  type StoppedBy,
   type Stops,
+  withWhoStopped,
 } from "./at-work.ts";
+import { type ChecksAtWork, layerChecksAtWork } from "./checks-at-work.ts";
 import { RunnerError } from "./errors.ts";
 import type { RunFolders } from "./folders.ts";
 import { readHistory } from "./history.ts";
@@ -39,6 +42,7 @@ type Needs =
   | StepRunner
   | StepMemory
   | CommandEnvironment
+  | ChecksAtWork
   | FileSystem.FileSystem
   | ChildProcessSpawner.ChildProcessSpawner;
 
@@ -52,6 +56,7 @@ export class RunWork extends Context.Service<
     readonly stop: (step: {
       readonly runId: string;
       readonly stepId: string;
+      readonly by: StoppedBy;
     }) => Effect.Effect<void, RunnerError>;
     /** For the answers of the person, which stand in the same rows as those of the app itself. */
     readonly shared: Shared;
@@ -90,7 +95,11 @@ const doWork = Effect.fn("RunWork.work")(function* (
   });
   const work = Effect.fnUntraced(function* (step: AgentStep | ReviewStep) {
     const agentEnd = yield* stoppable(shared.stops, placeOf(runId, step.id), (stopped) =>
-      workOn({ ...found, step, filesBefore: before, stopped, shared }),
+      workOn({ ...found, step, filesBefore: before, stopped, shared }).pipe(
+        Effect.flatMap((done) =>
+          Effect.map(withWhoStopped(done.end, stopped), (end) => ({ ...done, end })),
+        ),
+      ),
     );
     const { chatId, ...how } = agentEnd;
     ended.push(agentEnd);
@@ -193,13 +202,15 @@ const stop = (stops: Stops) =>
   Effect.fn("RunWork.stop")(function* ({
     runId,
     stepId,
+    by,
   }: {
     readonly runId: string;
     readonly stepId: string;
+    readonly by: StoppedBy;
   }) {
     const stopped = stops.get(placeOf(runId, stepId));
-    // First, so that no second agent starts after a crash.
-    if (stopped !== undefined) yield* Deferred.succeed(stopped, undefined);
+    // First, so that no second agent starts after a crash. Who stopped it first is the one who did.
+    if (stopped !== undefined) yield* Deferred.succeed(stopped, by);
     const agent = agentAtWork(runId, stepId, yield* (yield* RunLog).read(runId));
     if (agent !== null) return yield* (yield* StepRunner).stopStep(agent);
     if (stopped !== undefined) return;
@@ -207,7 +218,7 @@ const stop = (stops: Stops) =>
     return yield* new RunnerError({ why: "notNow", message });
   });
 
-/** Works with the agents, folders and events that it is given. */
+/** Works with the agents, folders and events that it is given. It also gives the checks at work. */
 export const layerRunWork = Layer.effect(
   RunWork,
   Effect.gen(function* () {
@@ -219,4 +230,4 @@ export const layerRunWork = Layer.effect(
       stop: flow(stop(shared.stops), here),
     });
   }),
-);
+).pipe(Layer.provideMerge(layerChecksAtWork));

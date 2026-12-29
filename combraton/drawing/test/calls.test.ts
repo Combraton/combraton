@@ -13,7 +13,10 @@ import { aboutFiles } from "./files.ts";
 import { inBranch } from "./in-branch.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
+import { proposals } from "./proposals.ts";
 import { runResult } from "./run-result.ts";
+import { aboutSchedules } from "./schedule.ts";
+import { watching } from "./watching.ts";
 
 type Examples = {
   readonly [Name in CallName]: {
@@ -30,9 +33,7 @@ const step = { runId: "run-1", stepId: "fix" };
 const inProject = { projectId: "project-1" };
 
 const examples: Examples = {
-  watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
-  watchWork: { input: { workId: "work-1" }, answer: { type: "whole", work: example.work } },
-  watchTelegram: { input: {}, answer: example.telegram },
+  ...watching,
   createWork: {
     input: {
       ...inProject,
@@ -43,12 +44,7 @@ const examples: Examples = {
     answer: { workId: "work-1" },
   },
   changeWorkflow: {
-    input: {
-      workId: "work-1",
-      basedOn: 3,
-      workflow,
-      values: { test_command: "npm test" },
-    },
+    input: { workId: "work-1", basedOn: 3, workflow, values: { test_command: "npm test" } },
     answer: {
       problems: [problem],
       canRun: false,
@@ -63,8 +59,10 @@ const examples: Examples = {
     input: { workId: "work-1", words: "Is it done?", by: { agent: "codex", model: null } },
     answer: { chatId: "workflow-chat:1" },
   },
+  ...proposals,
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   ...moreRuns,
+  ...aboutSchedules,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -244,7 +242,11 @@ describe("the list of calls", () => {
     expect(reading.map(([name]) => name)).toEqual([
       "watchAllWork",
       "watchWork",
+      "watchCheck",
       "watchTelegram",
+      "listProposals",
+      "showProposal",
+      "toSchedule",
       "listRuns",
       "showRun",
       "toRunAgain",

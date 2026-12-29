@@ -150,6 +150,73 @@ const chatsAboutWorkflows = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN workflow_chat_json TEXT`;
 });
 
+const proposedChanges = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE proposals (
+      proposal_id TEXT PRIMARY KEY,
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      run_id TEXT,
+      last_run_id TEXT,
+      agent TEXT NOT NULL,
+      before_json TEXT NOT NULL,
+      workflow_json TEXT NOT NULL,
+      why TEXT NOT NULL,
+      asked TEXT,
+      made_at TEXT NOT NULL,
+      state TEXT NOT NULL,
+      decided_at TEXT,
+      changes_json TEXT NOT NULL,
+      commands INTEGER NOT NULL,
+      sent_json TEXT,
+      done_json TEXT
+    )
+  `;
+  yield* sql`CREATE INDEX proposals_of_work ON proposals (work_id)`;
+  // The person decides about one at a time.
+  yield* sql`CREATE UNIQUE INDEX open_proposal ON proposals (work_id) WHERE state = 'open'`;
+});
+
+const schedules = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE schedules (
+      work_id TEXT PRIMARY KEY REFERENCES works (work_id) ON DELETE CASCADE,
+      times_json TEXT NOT NULL,
+      minutes INTEGER NOT NULL,
+      agreed_json TEXT NOT NULL,
+      workflow_json TEXT NOT NULL,
+      from_chat_json TEXT,
+      agreed_at TEXT NOT NULL,
+      first_at TEXT,
+      paused_json TEXT,
+      handled_until TEXT NOT NULL,
+      zone TEXT NOT NULL
+    )
+  `;
+  // One row for a due time, so that no two starts can ever use the same one.
+  yield* sql`
+    CREATE TABLE schedule_times (
+      work_id TEXT NOT NULL REFERENCES schedules (work_id) ON DELETE CASCADE,
+      due_at TEXT NOT NULL,
+      state TEXT NOT NULL,
+      text TEXT NOT NULL,
+      count INTEGER NOT NULL,
+      since_at TEXT NOT NULL,
+      run_id TEXT,
+      PRIMARY KEY (work_id, due_at)
+    )
+  `;
+  // Beside the schedules, because a run keeps its limit when its schedule is removed.
+  yield* sql`
+    CREATE TABLE run_limits (
+      run_id TEXT PRIMARY KEY REFERENCES runs (run_id) ON DELETE CASCADE,
+      minutes INTEGER NOT NULL,
+      worked_ms INTEGER NOT NULL
+    )
+  `;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -163,4 +230,6 @@ export const migrations = {
   "0009_words_before_runs": wordsBeforeRuns,
   "0010_new_goals": newGoals,
   "0011_chats_about_workflows": chatsAboutWorkflows,
+  "0012_schedules": schedules,
+  "0013_proposals": proposedChanges,
 };

@@ -12,8 +12,10 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Semaphore from "effect/Semaphore";
+import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
+import type { AppClock } from "./app-clock.ts";
 import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import { Chats } from "./chats.ts";
 import { makeDoing } from "./doing.ts";
@@ -21,9 +23,11 @@ import { notFound } from "./errors.ts";
 import { makeFileNews } from "./file-news.ts";
 import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
+import { openProposalOf } from "./proposal-list.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
+import { scheduleViewOf } from "./schedule-view.ts";
 import { Store } from "./store.ts";
 import { type Rows, rowUpdates, workUpdates } from "./updates.ts";
 import { workRow, workView } from "./work-view.ts";
@@ -85,8 +89,21 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
   return { kept: yield* (yield* Store).chatsOf(workId), closed: closed.flat() };
 });
 
-const viewOf = (work: WorkRecord, runs: readonly RunRecord[], goal: string | null) =>
-  Effect.map(modelHints(work), (hints) => workView({ ...work, goal: goal ?? "" }, runs, hints));
+const viewOf = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  runs: readonly RunRecord[],
+  goal: string | null,
+) {
+  const view = workView({ ...work, goal: goal ?? "" }, runs, yield* modelHints(work));
+  const proposal = yield* openProposalOf(work.workId, runs);
+  // Work must stay in sight also when its schedule cannot be read.
+  const schedule = yield* scheduleViewOf(work.workId, runs).pipe(Effect.orElseSucceed(() => null));
+  return {
+    ...view,
+    ...(proposal && { proposal }),
+    ...(schedule && { schedule }),
+  } satisfies WorkView;
+});
 
 /** The goal to show: of the run that goes on, or else what the next run would get. */
 const goalToShow = Effect.fnUntraced(function* (
@@ -197,10 +214,10 @@ const makeMerges = () => {
 const canHaveNewGoal = ({ origin, runs }: WorkView) =>
   origin.kind === "chat" && runs.every(({ endedAt }) => endedAt !== null);
 
+type Needs = AppClock | Chats | DrawingRuns | ReadyAgents | SqlClient.SqlClient | Store;
+
 const make = Effect.gen(function* () {
-  const here = Effect.provideContext(
-    yield* Effect.context<Chats | DrawingRuns | ReadyAgents | Store>(),
-  );
+  const here = Effect.provideContext(yield* Effect.context<Needs>());
   const one = yield* Semaphore.make(1);
   // Before anybody looks, so that a folder that is still whole can be used.
   yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));
