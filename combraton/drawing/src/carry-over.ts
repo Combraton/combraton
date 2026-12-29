@@ -3,6 +3,7 @@
 import * as Equal from "effect/Equal";
 
 import { blanksIn, blanksOfStep } from "./blanks.ts";
+import { notInPart } from "./carry-part.ts";
 import { quoted } from "./words.ts";
 import type { Blank, Loop, Step, Workflow } from "./workflow.ts";
 
@@ -101,6 +102,30 @@ function oneMore(
   return null;
 }
 
+const drawnFrom = (parts: Iterable<Part>) => {
+  const all = [...parts];
+  return { steps: all.map(({ step }) => step), loops: all.flatMap(({ loops }) => loops) };
+};
+
+/** What of the change fits, and why each other step stays. With one of these it is only a part. */
+function allThatFits(carry: Carry, wanted: readonly string[]) {
+  const { to, now } = carry;
+  const [after, present] = [partsOf(to), partsOf(now)];
+  const why = staying(carry, wanted);
+  // Each time one more step stays, so this comes to an end.
+  for (;;) {
+    const parts = resultOf(carry, wanted, why);
+    const result = { ...now, ...drawnFrom(parts.values()) };
+    const done = wanted.filter((id) => !why.has(id) && !isSame(present.get(id), after.get(id)));
+    const isNewLeft = [...why.keys()].some((id) => after.has(id) && !present.has(id));
+    const more =
+      oneMore(carry, parts, wanted, why) ??
+      (why.size === 0 ? null : notInPart({ now, to, result, done, isNewLeft }));
+    if (more === null) return { why, parts };
+    why.set(...more);
+  }
+}
+
 /** The steps in the order of now. Each new one stands behind the step that it follows in the change. */
 function inOrder({ to, now }: Carry, parts: Parts): readonly Part[] {
   const order = now.steps.map(({ id }) => id).filter((id) => parts.has(id));
@@ -129,8 +154,8 @@ const textsWith = ({ from, to, now }: Carry) => {
 
 /**
  * The drawing of `now` with the change that leads from `from` to `to`. A step that has begun or that
- * was changed since stays, and so does what cannot stand without it. `left` names these with a reason.
- * The result still has to go through the checker.
+ * was changed since stays, and so does what cannot stand without it. `left` names these with a reason,
+ * and what is done then is held to the rules in `carry-part.ts`. The result still has to go through the checker.
  */
 export function carryOver(carry: Carry): {
   readonly workflow: Workflow;
@@ -141,15 +166,7 @@ export function carryOver(carry: Carry): {
   const wanted = [...new Set([...before.keys(), ...after.keys()])].filter(
     (id) => !isSame(before.get(id), after.get(id)),
   );
-  const why = staying(carry, wanted);
-  let parts = resultOf(carry, wanted, why);
-  let more = oneMore(carry, parts, wanted, why);
-  // Each time one more step stays, so this comes to an end.
-  while (more !== null) {
-    why.set(...more);
-    parts = resultOf(carry, wanted, why);
-    more = oneMore(carry, parts, wanted, why);
-  }
+  const { why, parts } = allThatFits(carry, wanted);
   if (why.size === 0 && isSame(from, now)) return { workflow: to, left: [] };
   const left = [...why].map(([stepId, reason]): LeftStep => {
     const [old, next] = [before.get(stepId), after.get(stepId)];
@@ -157,11 +174,15 @@ export function carryOver(carry: Carry): {
     return { stepId, name: (next ?? old)?.step.name ?? stepId, what, why: reason };
   });
   const ordered = inOrder(carry, parts);
-  const steps = ordered.map(({ step }) => step);
-  const drawn = { ...now, steps, loops: ordered.flatMap(({ loops }) => loops) };
-  const blanks = blanksWith(carry);
+  const drawn = { ...now, ...drawnFrom(ordered) };
+  const { steps } = drawn;
   // The words over the drawing tell of the whole change, so they only go along with all of it.
-  if (left.length === 0) return { workflow: { ...drawn, ...textsWith(carry), blanks }, left };
+  if (left.length === 0) {
+    return { workflow: { ...drawn, ...textsWith(carry), blanks: blanksWith(carry) }, left };
+  }
+  // No question to the person becomes another one, or their answer would stand under it.
+  const isNew = ({ id }: Blank) => !now.blanks.some((blank) => blank.id === id);
+  const blanks = [...now.blanks, ...to.blanks.filter(isNew)];
   const texts = [drawn.name, drawn.summary, drawn.useWhen].flatMap(blanksIn);
   const used = new Set([...texts, ...steps.flatMap((step) => [...blanksOfStep(step)])]);
   return { workflow: { ...drawn, blanks: blanks.filter(({ id }) => used.has(id)) }, left };

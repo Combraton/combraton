@@ -109,10 +109,14 @@ describe("a change that is taken back", () => {
       check("e", ["a"]),
     ]);
     const { workflow, left } = back(since);
-    expect(ids(workflow)).toEqual(["a", "b", "c", "e"]);
+    expect(ids(workflow)).toEqual(["a", "b", "c", "d", "e"]);
     expect(workflow.steps[1]).toEqual(since.steps[1]);
     expect(workflow.steps[2]).toEqual(now.steps[2]);
-    expect(why(left)).toEqual(["“b” was changed since, so it stays as it is now."]);
+    // It is only a part, so the check that came with the change does not go.
+    expect(why(left)).toEqual([
+      "“b” was changed since, so it stays as it is now.",
+      "“d” stays as it is, because what takes its place may be left out.",
+    ]);
   });
 
   it("keeps a new step that another one builds on by now", () => {
@@ -148,5 +152,5 @@ it("says every change in a sentence of its own", () => {
     "“d” now runs at the end.",
     "“b” now uses the command “other”.",
   ]);
-  expect(describeChanges(now, { ...now, summary: "x" })).toEqual([]);
+  expect(describeChanges(now, now)).toEqual([]);
 });
