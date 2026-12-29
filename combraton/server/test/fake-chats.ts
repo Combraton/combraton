@@ -14,12 +14,19 @@ export interface FakeTalk {
   /** The chats that were begun, and what was written into them later, the first one first. */
   readonly begun: NewWorkflowChat[];
   readonly written: Parameters<WorkflowChats["Service"]["write"]>[0][];
+  /** Nothing can be written into a chat now. */
+  isClosed: boolean;
   /** What is in any chat, by its id. */
   readonly entries: Map<string, readonly ChatEntry[]>;
 }
 
 /** No such chat yet. */
-export const makeTalk = (): FakeTalk => ({ begun: [], written: [], entries: new Map() });
+export const makeTalk = (): FakeTalk => ({
+  begun: [],
+  written: [],
+  isClosed: false,
+  entries: new Map(),
+});
 
 const layerWorkflowChats = ({ talk, chatNames }: TestAgents) =>
   Layer.succeed(WorkflowChats, {
@@ -29,7 +36,10 @@ const layerWorkflowChats = ({ talk, chatNames }: TestAgents) =>
         talk.begun.push(chat);
         chatNames.set(chat.chatId, chat.title);
       }),
-    write: (message) => Effect.sync(() => void talk.written.push(message)),
+    write: (message) =>
+      Effect.suspend(() =>
+        talk.isClosed ? Effect.fail(gone) : Effect.sync(() => void talk.written.push(message)),
+      ),
     entriesOf: (chatId) =>
       Effect.suspend(() => {
         const entries = talk.entries.get(chatId);
