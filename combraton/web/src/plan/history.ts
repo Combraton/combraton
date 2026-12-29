@@ -17,16 +17,15 @@ const youAsked = ({ goal }: WorkView) => {
   return asked === "" ? [] : [`You had asked: “${asked}”`];
 };
 
-// An agent is at the first drawing, or none came of it. The person can have stopped it too.
+// An agent is at the first drawing, or none came of it. The person can have stopped it too. The page
+// says why where the drawing would be, so it does not stand here again.
 function notDrawn(work: WorkView): PlanEvent | null {
-  const { drawnBy, workflow, problems } = work;
+  const { drawnBy, workflow } = work;
   if (drawnBy === null || workflow !== null) return null;
   const name = agentNames[drawnBy.agent];
   const at = drawnBy.startedAt;
   if (drawnBy.isDrawing) return { at, what: `${name} is drawing it`, more: youAsked(work) };
-  const why = problems.filter(({ rule }) => rule === 0).map(({ text }) => text);
-  const what = `${name} began to draw it, and no drawing came`;
-  return { at, what, more: [...why, ...youAsked(work)] };
+  return { at, what: `${name} began to draw it, and no drawing came`, more: youAsked(work) };
 }
 
 // The first drawing. Its time is known until an agent draws again, and every change by one leaves a

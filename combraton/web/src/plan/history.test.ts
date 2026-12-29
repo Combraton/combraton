@@ -58,7 +58,8 @@ describe("the first drawing", () => {
       {
         at: drawnAt,
         what: "Claude Code began to draw it, and no drawing came",
-        more: [text, asked],
+        // Why is said once, where the drawing would be.
+        more: [asked],
       },
     ]);
   });
