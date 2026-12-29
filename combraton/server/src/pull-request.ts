@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 
 import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { untilRead } from "./going-on.ts";
 import { lookAtBranch, nameOfAll, refuseText } from "./keep-branch.ts";
 import type { RunRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
@@ -36,7 +37,9 @@ export const toPullRequest = Effect.fn("toPullRequest")(function* ({
 }: {
   readonly runId: string;
 }) {
-  return (yield* lookAtAll(yield* (yield* Store).run(runId))).request;
+  const store = yield* Store;
+  yield* untilRead((yield* store.run(runId)).workId, runId);
+  return (yield* lookAtAll(yield* store.run(runId))).request;
 });
 
 interface Input {

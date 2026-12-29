@@ -9,6 +9,7 @@ import {
   calls,
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
+import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
 
@@ -72,6 +73,7 @@ const examples: Examples = {
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
+  ...moreRuns,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -251,6 +253,10 @@ describe("the list of calls", () => {
       "watchAllWork",
       "watchWork",
       "watchTelegram",
+      "listRuns",
+      "showRun",
+      "toRunAgain",
+      "startPlaces",
       "stepDetails",
       "chatRounds",
       "chatGoal",

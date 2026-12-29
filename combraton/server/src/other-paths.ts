@@ -4,18 +4,21 @@ import type { RunLog } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import type { Chats } from "./chats.ts";
-import { otherPathOf } from "./new-run.ts";
+import { relativesOf, whoDid } from "./family.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { quotesNow } from "./words-now.ts";
 
-/** The other path as `run` sees it. Of its steps, only those that were taken over had the files of here. */
-const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null => {
-  const other = otherPathOf(run, runs);
-  if (other === undefined) return null;
-  const isSecond = run.branchedFrom?.runId === other.runId;
-  const steps = isSecond ? run.plan.reused.map((one) => one.stepId) : [];
-  return { runId: other.runId, taken: { steps, before: run.startedAt } };
+/**
+ * The runs that share steps with `run`, as it sees them. Of their steps, only those that were taken over
+ * from there had the files of here.
+ */
+const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): readonly OtherPath[] => {
+  const taken = run.plan.reused.map(({ stepId }) => ({ stepId, by: whoDid(run, stepId, runs) }));
+  return relativesOf(run, runs).map(({ runId }) => {
+    const steps = taken.filter(({ by }) => by.runId === runId).map(({ stepId }) => stepId);
+    return { runId, taken: { steps, before: run.startedAt } };
+  });
 };
 
 /** What `ask` of the memory has to know about the runs of a project. */
@@ -54,21 +57,19 @@ export const unsureSteps = Effect.fnUntraced(function* (projectId: string) {
 });
 
 /**
- * What counts for this run, or for an agent that is in none. Left out are its own other path, and
- * in all other work each path that the person did not take when they merged the one beside it.
+ * What counts for this run, or for an agent that is in none. Left out are the runs that share steps
+ * with it, and in all other work those that the person did not take when they merged one beside them.
  */
 export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: RunRecord | null) {
   const runs = (yield* (yield* Store).runs).filter(({ plan }) => plan.projectId === projectId);
   const merged = runs.filter(({ mergedAt }) => mergedAt !== null);
-  const own = run === null ? null : seenFrom(run, runs);
-  const notTaken = merged.map((one) => seenFrom(one, runs));
+  const own = run === null ? [] : seenFrom(run, runs);
+  const notTaken = merged.flatMap((one) => seenFrom(one, runs));
   const works = (yield* (yield* Store).works).filter(({ archived }) => archived);
   const putAway = new Set(works.map(({ workId }) => workId));
   const here = Effect.provideContext(yield* Effect.context<Chats | RunLog | Store>());
   const counts: WhatCounts = {
-    otherPaths: [own, ...notTaken]
-      .filter((path) => path !== null)
-      .filter(({ runId }) => runId !== run?.runId),
+    otherPaths: [...own, ...notTaken].filter(({ runId }) => runId !== run?.runId),
     unsureSteps: runs.flatMap(unsureIn),
     settledRuns: runs
       .filter((one) => one.workId !== run?.workId && one.plan.wroteBefore !== undefined)

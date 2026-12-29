@@ -22,6 +22,10 @@ export const callers = {
   // Both can go past a check that failed, and their note reaches the agents as the person's words.
   continueRun: "person",
   branchFrom: "person",
+  // More work after an end, and a goal in the person's words. A program starts only a first run.
+  runAgain: "person",
+  startFromStep: "person",
+  copyWork: "person",
   merge: "person",
   keepBranch: "person",
   openPullRequest: "person",
@@ -44,6 +48,10 @@ export const callers = {
   stopDrawing: "anyone",
   archiveWork: "anyone",
   startRun: "anyone",
+  listRuns: "anyone",
+  showRun: "anyone",
+  toRunAgain: "anyone",
+  startPlaces: "anyone",
   takeBackPermission: "anyone",
   stopStep: "anyone",
   endRun: "anyone",

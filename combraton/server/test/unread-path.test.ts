@@ -35,17 +35,31 @@ it.live.each(["first", "second"] as const)(
           const name = unread === "first" ? "the first path" : "the new path";
           const message = `Combraton has not read yet how far ${name} of this work is.`;
           const { workId } = ids;
+          const send = { seen: "", title: "Mend it", body: "Mended", uncommittedToo: false };
+          const callsFor = (runId: string) => [
+            Effect.asVoid(server.toMerge({ runId })),
+            Effect.asVoid(server.toBranch({ runId })),
+            Effect.asVoid(server.toPullRequest({ runId })),
+            Effect.asVoid(server.openPullRequest({ runId, ...send })),
+          ];
           const calls = [
-            server.toMerge({ runId: ids[unread] }),
-            server.toBranch({ runId: ids[unread] }),
-            server.archiveWork({ workId, archived: true }),
+            ...callsFor(ids[unread]),
+            Effect.asVoid(server.archiveWork({ workId, archived: true })),
           ];
           for (const call of calls) {
-            expect((yield* Effect.flip(Effect.asVoid(call))).message).toBe(message);
+            expect((yield* Effect.flip(call)).message).toBe(message);
           }
           const other = unread === "first" ? ids.second : ids.first;
-          const merging = yield* Effect.exit(server.toMerge({ runId: other }));
-          expect(JSON.stringify(merging)).not.toContain(message);
+          // The app was ended in a merge of this one, and has to ask first what became of it.
+          yield* inDatabase(
+            place,
+            (sql) => sql`UPDATE runs SET seen_json = json_set(seen_json, '$.merging', json('true'))
+              WHERE run_id = ${other}`,
+          );
+          for (const call of callsFor(other)) {
+            const answer = yield* Effect.exit(call);
+            expect(JSON.stringify(answer)).not.toContain(message);
+          }
           yield* server.endRun({ runId: other });
           // The first one was over already, so there is nothing to order.
           const orders = yield* place.runner.orders;

@@ -1,5 +1,5 @@
 // Where in the first path a second one begins: with which files, and which steps it takes over.
-import { type Step, stepsAfter, stepsBefore } from "@combraton/drawing";
+import { type Step, stepsAfter, stepsBefore, type Workflow } from "@combraton/drawing";
 import type { BranchKind } from "@combraton/drawing/views";
 import type { FilePoint, NumberedRunEvent } from "@combraton/runner";
 
@@ -36,6 +36,20 @@ const endOf = (events: readonly NumberedRunEvent[], stepId: string) =>
       event.stepId === stepId,
   )?.number ?? 0;
 
+/**
+ * The first start of a step after all that it builds on had its last end. It is `undefined` when the
+ * step has not run since then.
+ */
+export const startOf = (
+  workflow: Workflow,
+  events: readonly NumberedRunEvent[],
+  stepId: string,
+): Start | undefined => {
+  const before = [...(stepsBefore(workflow).get(stepId) ?? [])];
+  const begins = Math.max(0, ...before.map((id) => endOf(events, id)));
+  return startsIn(events).find((start) => start.stepId === stepId && start.number > begins);
+};
+
 /** Whether the run could go on past a step: it is done, or the person went on without it. */
 export const isPassed = ({ steps, letThrough }: Progress, stepId: string) =>
   steps.get(stepId)?.state === "done" || letThrough.has(stepId);
@@ -51,10 +65,8 @@ export function branchPoint(
 ): BranchPoint {
   const { workflow } = progress;
   const starts = startsIn(events);
-  const before = [...(stepsBefore(workflow).get(stepId) ?? [])];
-  const begins = Math.max(0, ...before.map((id) => endOf(events, id)));
   const lastStart = (id: string) => starts.findLast((start) => start.stepId === id);
-  const itself = starts.find((start) => start.stepId === stepId && start.number > begins);
+  const itself = startOf(workflow, events, stepId);
   const place = kind === "branch" ? endOf(events, stepId) + 1 : (itself?.number ?? Infinity);
   // A question has no files of its own. They are those of whatever starts next.
   const next = starts.find(({ number, files }) => number >= place && files !== null);

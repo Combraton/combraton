@@ -13,6 +13,7 @@ import {
 import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
+import { sourceIdOf } from "./new-run.ts";
 import { isSettled, unsureSteps } from "./other-paths.ts";
 import { quoteFrom } from "./persons-words.ts";
 import { folderNow, type RunRecord } from "./records.ts";
@@ -116,9 +117,8 @@ export const keepNotes = Effect.fn("keepNotes")(
     const notes = yield* notesIn(run, events);
     if (notes.length === 0) return;
     const { archived } = yield* (yield* Store).work(run.workId);
-    const { startedAt, branchedFrom } = run;
     const doneRun = isSettled(run, archived)
-      ? { startedAt, branchedFrom: branchedFrom?.runId ?? null }
+      ? { startedAt: run.startedAt, branchedFrom: sourceIdOf(run) }
       : null;
     yield* (yield* ProjectMemory).save({
       project: projectOfRun(run),

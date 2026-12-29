@@ -93,6 +93,17 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
   };
 }
 
+// All runs of a piece of work, one more, and a copy.
+const aboutMoreRuns = (server: EnvironmentId) => ({
+  listRuns: ask(server, "listRuns"),
+  showRun: ask(server, "showRun"),
+  toRunAgain: ask(server, "toRunAgain"),
+  runAgain: ask(server, "runAgain"),
+  startPlaces: ask(server, "startPlaces"),
+  startFromStep: ask(server, "startFromStep"),
+  copyWork: ask(server, "copyWork"),
+});
+
 const makeCalls = (server: EnvironmentId): Calls => ({
   watchAllWork: watch(server, "watchAllWork"),
   watchWork: watch(server, "watchWork"),
@@ -103,6 +114,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   stopDrawing: ask(server, "stopDrawing"),
   archiveWork: ask(server, "archiveWork"),
   startRun: ask(server, "startRun"),
+  ...aboutMoreRuns(server),
   answer: ask(server, "answer"),
   takeBackPermission: ask(server, "takeBackPermission"),
   stopStep: ask(server, "stopStep"),
