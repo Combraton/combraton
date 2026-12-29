@@ -9,6 +9,7 @@ import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { Select } from "../parts/select.tsx";
 import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { noChoice } from "../receipt/typed.ts";
@@ -48,17 +49,13 @@ function StepField({
 }) {
   return (
     <Field label="Go back to the end of">
-      <select
-        value={place.stepId}
-        onChange={(event) => onChange(event.target.value)}
-        className={fieldLook}
-      >
+      <Select value={place.stepId} onChange={(event) => onChange(event.target.value)}>
         {places.map(({ stepId }) => (
           <option key={stepId} value={stepId}>
             {showSentence(steps.find(({ id }) => id === stepId)?.name ?? stepId)}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

@@ -6,6 +6,8 @@ import * as Equal from "effect/Equal";
 
 import type { Calls } from "../src/index.ts";
 import type { Answers } from "./lane.ts";
+import { mending } from "./live-mender.ts";
+import { decided, isTaken, writesStep } from "./live-writer.ts";
 
 const elsewhere = () =>
   new CallError({
@@ -24,7 +26,11 @@ const askedFor =
     change: (next: Partial<WorkView>) => void,
     redraw: (workflow: Workflow) => Workflow,
   ): Calls["askForChange"] =>
-  async () => {
+  async ({ mends }) => {
+    if (mends) {
+      writesStep(now, change, mends.stepId);
+      return {};
+    }
     const before = now().workflow;
     const startedAt = new Date().toISOString();
     change({
@@ -40,6 +46,16 @@ const askedFor =
     }, 1500);
     return {};
   };
+
+// The person stops the agent, or has decided on the words that it wrote.
+function stopped(work: WorkView): Partial<WorkView> {
+  if (work.drawnBy?.mends) return decided(work);
+  const lastChange = "The drawing is as it was. You stopped Claude Code.";
+  const next = work.workflow
+    ? { state: "draft" as const, lastChange }
+    : { state: "couldNotDraw" as const };
+  return { ...next, drawnBy: done(work) };
+}
 
 /**
  * The calls of one example whose drawing changes. `redraw` is what an agent makes of it, `meanwhile`
@@ -61,10 +77,17 @@ export function liveDraft(
     const { problems, canRun } = changed.workflow
       ? checkWorkflow(changed.workflow, "person")
       : { problems: changed.problems, canRun: false };
-    work = { ...changed, problems, canRun, version };
+    const isBusy = changed.drawnBy?.isDrawing === true;
+    work = { ...changed, problems, canRun: canRun && !isBusy, version };
     for (const listener of listeners) listener({ type: "whole", work });
   };
+  const close = (next: Partial<WorkView>) => {
+    const { proposal: _closed, ...rest } = work;
+    work = rest;
+    change(next);
+  };
   return {
+    ...mending(() => work, change, close),
     watchWork: (_input, onUpdate) => {
       listeners.add(onUpdate);
       onUpdate({ type: "whole", work });
@@ -76,15 +99,14 @@ export function liveDraft(
       if (basedOn !== work.version) throw elsewhere();
       const sentence = work.workflow && describeChange(work.workflow, workflow);
       change({ workflow, values, lastChange: sentence ?? work.lastChange });
+      if (isTaken(work)) change(decided(work));
       return { problems: work.problems, canRun: work.canRun, change: null, version: work.version };
     },
     askForChange: askedFor(() => work, change, redraw),
-    stopDrawing: async () => {
-      const lastChange = "The drawing is as it was. You stopped Claude Code.";
-      const next = work.workflow
-        ? { state: "draft" as const, lastChange }
-        : { state: "couldNotDraw" as const };
-      change({ ...next, drawnBy: done(work) });
+    stopDrawing: async ({ seen }) => {
+      const { startedAt, isDrawing } = work.drawnBy ?? {};
+      const isBehind = seen && (seen.startedAt !== startedAt || seen.isDrawing !== isDrawing);
+      if (!isBehind) change(stopped(work));
       return {};
     },
   };

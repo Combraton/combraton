@@ -30,7 +30,7 @@ import { useEditors } from "./editors";
 import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
-import { ChatProblems, StepChat } from "./StepChat";
+import { ChatProblems, ChatTurnOf, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
 import { useProjectName } from "./projectName";
 import { useProjectWays } from "./projectWays";
@@ -78,6 +78,15 @@ function ServerWorkflowChat(props: ComponentProps<Host["WorkflowChat"]>) {
   );
 }
 
+function ServerChatTurnOf(props: ComponentProps<Host["ChatTurnOf"]>) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children(null)
+  ) : (
+    <ChatTurnOf environmentId={environmentId} {...props} />
+  );
+}
+
 function ServerProjectChats(props: ComponentProps<Host["ProjectChats"]>) {
   const environmentId = use(ServerContext);
   return environmentId === null ? null : (
@@ -96,6 +105,17 @@ function ServerRunLines(props: LogProps) {
     </Suspense>
   );
 }
+
+const serverChats: Pick<
+  Host,
+  "StepChat" | "ChatTurnOf" | "ChatProblems" | "RunLines" | "WorkflowChat"
+> = {
+  StepChat: ServerStepChat,
+  ChatTurnOf: ServerChatTurnOf,
+  ChatProblems: ServerChatProblems,
+  RunLines: ServerRunLines,
+  WorkflowChat: ServerWorkflowChat,
+};
 
 const LineCommentsView = lazy(() => import("./LineComments"));
 
@@ -178,10 +198,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     },
     PageHeader,
     AgentPicture,
-    StepChat: ServerStepChat,
-    ChatProblems: ServerChatProblems,
-    RunLines: ServerRunLines,
-    WorkflowChat: ServerWorkflowChat,
+    ...serverChats,
     versions,
     AgentText,
     Patch,

@@ -1,11 +1,35 @@
 // What a person can really see of a page: nothing cuts it off, covers it, or fades over it.
 
+// Two words that stand beside each other are in one line.
+function inLines(words: readonly DOMRect[]): readonly DOMRect[] {
+  const lines: DOMRect[] = [];
+  for (const word of words) {
+    const last = lines.at(-1);
+    if (!last || word.top > last.top + last.height / 2) {
+      lines.push(word);
+      continue;
+    }
+    const [left, top] = [Math.min(last.left, word.left), Math.min(last.top, word.top)];
+    const [right, bottom] = [Math.max(last.right, word.right), Math.max(last.bottom, word.bottom)];
+    lines[lines.length - 1] = new DOMRect(left, top, right - left, bottom - top);
+  }
+  return lines;
+}
+
 /** The lines of a text, as they are broken on the screen now. */
 export function linesOf(text: Element): readonly DOMRect[] {
-  const all = document.createRange();
-  all.selectNodeContents(text);
-  // A line break has a box too, without any width.
-  return [...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
+  const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  const found: DOMRect[] = [];
+  while (nodes.nextNode()) {
+    const { currentNode } = nodes;
+    // What stands between two words can reach out of a line, and there is nothing in it to see.
+    if (currentNode.textContent?.trim() === "") continue;
+    const all = document.createRange();
+    all.selectNodeContents(currentNode);
+    // A line break has a box too, without any width.
+    found.push(...[...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0));
+  }
+  return inLines(found);
 }
 
 /** The first and the last of them. */

@@ -109,7 +109,7 @@ function Parts({
     <>
       {hasParts ? (
         <>
-          <Section title="The brief">
+          <Section title="What it is told">
             <Cards cards={brief} onChange={onChange} />
           </Section>
           <Section title="Hand-offs">

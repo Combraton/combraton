@@ -2,6 +2,7 @@ import type { Step } from "@combraton/drawing";
 import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { useRef, useState } from "react";
 
+import { CommandBox } from "../parts/command-box.tsx";
 import { Part } from "./step-plan.tsx";
 import { useStepDetails, Waiting } from "./details.tsx";
 import { failingLine } from "./output.ts";
@@ -9,8 +10,6 @@ import { RoundPicker } from "./rounds.tsx";
 import { WentWrong } from "./went-wrong.tsx";
 
 type Command = NonNullable<StepDetails["command"]>;
-
-const commandLook = "rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs wrap-anywhere";
 
 function howItEnded({ exitCode }: Command): string {
   return exitCode === null
@@ -39,7 +38,7 @@ function Ended({ command }: { readonly command: Command }) {
         />
       ) : null}
       <Part title="Command">
-        <code className={commandLook}>{command.command}</code>
+        <CommandBox>{command.command}</CommandBox>
         {failed ? null : <p className="text-xs text-muted-foreground">{howItEnded(command)}</p>}
       </Part>
       <Part title="Output">
@@ -85,7 +84,7 @@ export function CheckBody({
         <Ended command={command} />
       ) : (
         <Part title="Command">
-          <code className={commandLook}>{step.command}</code>
+          <CommandBox>{step.command}</CommandBox>
           <p className="text-xs text-muted-foreground">
             {running ? "It is running." : "It did not run in this round."}
           </p>

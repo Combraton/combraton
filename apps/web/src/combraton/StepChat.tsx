@@ -1,5 +1,6 @@
 // The chat of a step in our panel: the app's own chat, or its lines alone when nobody can write.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
+import { threadRuntimeIsActive } from "@combraton-base/client-runtime/state/shell";
 import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import { turnItemDetailRevision } from "@combraton-base/client-runtime/work-log/item-detail";
 import type { Host } from "@combraton/web";
@@ -8,7 +9,7 @@ import { type ComponentProps, lazy, Suspense, useState } from "react";
 import { ExpandedImageDialog } from "../components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "../components/chat/ExpandedImagePreview";
 import type { TurnItemSource } from "../components/chat/timelineRowContext";
-import { useThreadHistory, useThreadProjection } from "../state/entities";
+import { useThreadHistory, useThreadProjection, useThreadShell } from "../state/entities";
 import { orchestrationEnvironment } from "../state/orchestration";
 import { useTurnItemDetail } from "../state/queries";
 import { threadEnvironment } from "../state/threads";
@@ -138,6 +139,21 @@ function ProblemsOfChat({
   const output = item?.type === "command_execution" ? (item.output ?? null) : null;
   const problems = last && output !== null ? [...found.slice(0, -1), { ...last, output }] : found;
   return children(problems, whole);
+}
+
+/** Hands the newest turn of a chat to what waits for its answer. */
+export function ChatTurnOf({
+  environmentId,
+  chatId,
+  children,
+}: ComponentProps<Host["ChatTurnOf"]> & { readonly environmentId: EnvironmentId }) {
+  const shell = useThreadShell(
+    chatId === null ? null : scopeThreadRef(environmentId, ThreadId.make(chatId)),
+  );
+  const run = shell?.latestRun ?? null;
+  return children(
+    run === null ? null : { id: run.runId, isOver: !threadRuntimeIsActive(shell?.runtime) },
+  );
 }
 
 /** Hands what went wrong in a step's chat to what shows it. */

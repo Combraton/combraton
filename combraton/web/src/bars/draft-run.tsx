@@ -7,9 +7,9 @@ import { waitSentence } from "../drawing/words.ts";
 import { whyNotRun } from "../edit/checks.ts";
 import { History } from "../edit/history.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { whyBusy } from "../edit/writing.ts";
 import { useHost } from "../host.ts";
 import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
-import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { useLost } from "../parts/lost.ts";
@@ -23,15 +23,15 @@ import { countsOf } from "./run-words.ts";
 function useWhyOff(work: WorkView): string | null {
   const edits = useDrawingEdits(work);
   const isLost = useLost() !== null;
-  const { workflow, values, drawnBy } = work;
+  const { workflow, values } = work;
   if (isLost) return "Run is off until this page is connected again.";
-  if (drawnBy?.isDrawing) return `Run is off while ${agentNames[drawnBy.agent]} draws.`;
+  const busy = whyBusy(work);
+  if (busy !== null) return `Run is off while ${busy}.`;
   const held = workflow ? whyNotRun(edits, { workflow, values }, work.version) : null;
   if (held !== null) return `Run is off. ${held}`;
   if (work.canRun) return null;
-  const broken = work.problems.filter((one) => one.level === "mustFix");
-  const more = broken.length > 1 ? ` And ${broken.length - 1} more to mend.` : "";
-  return `Run is off. ${broken[0]?.text ?? "This drawing cannot run yet."}${more}`;
+  const broken = work.problems.find((one) => one.level === "mustFix");
+  return `Run is off. ${broken?.text ?? "This drawing cannot run yet."}`;
 }
 
 // Why the last press started nothing. It is always on the page, so that a screen reader hears it.

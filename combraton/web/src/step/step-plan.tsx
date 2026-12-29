@@ -78,6 +78,14 @@ export function StepPlan({
       <Part title="What it is told">
         <p className={textLook}>{fill(step.brief)}</p>
       </Part>
+      {workflow.steps.map((next) =>
+        // The card of that check may cut its command.
+        next.kind === "check" && next.after.includes(step.id) && next.command.trim() !== "" ? (
+          <Part key={next.id} title="The check after it runs">
+            <CommandBox>{fill(next.command)}</CommandBox>
+          </Part>
+        ) : null,
+      )}
     </>
   );
 }

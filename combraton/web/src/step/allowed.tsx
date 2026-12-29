@@ -4,6 +4,7 @@ import type { AllowedForRun, RunView } from "@combraton/drawing/views";
 
 import { useCalls } from "../calls.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
+import { CommandText } from "../parts/command-text.tsx";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
@@ -18,7 +19,11 @@ export function ByItself({ run, stepId }: { readonly run: RunView; readonly step
     <ul className="flex flex-col gap-1 text-[0.8125rem] text-muted-foreground">
       {all.map(({ command, folder, at }) => (
         <li key={`${folder}\n${command}`} className="wrap-anywhere">
-          {byItself} <code className={codeLook}>{showCommand(command)}</code> {inFolder(folder)}
+          {byItself}{" "}
+          <code className={codeLook}>
+            <CommandText>{showCommand(command)}</CommandText>
+          </code>{" "}
+          {inFolder(folder)}
           {howOften(at.length)}
         </li>
       ))}
@@ -37,7 +42,9 @@ function Allowed({ runId, allowed }: { readonly runId: string; readonly allowed:
       <div className="flex flex-wrap items-start gap-2">
         {/* Grows with the letters, so that the button goes below when both have no room in a line. */}
         <div className="flex min-w-0 flex-1 basis-48 flex-col rounded-lg border bg-muted px-2.5 py-1.5">
-          <code className={codeLook}>{command}</code>
+          <code className={codeLook}>
+            <CommandText>{command}</CommandText>
+          </code>
           <span className="text-xs wrap-anywhere text-muted-foreground">{where}</span>
         </div>
         <Button

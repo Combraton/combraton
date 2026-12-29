@@ -25,6 +25,7 @@ import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
 import { WorkflowCopies } from "./workflow-copies.ts";
 import { writtenAfter, writtenAtStart } from "./written.ts";
+import { isWritingStep, withWordsTaken } from "./written-step.ts";
 
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
@@ -123,7 +124,8 @@ const edited = Effect.fnUntraced(function* (
     readonly workflow: Workflow;
   },
 ) {
-  if (work.drawingState === "drawing") return yield* isBeingDrawn();
+  const isWriting = isWritingStep(work);
+  if (work.drawingState === "drawing" && !isWriting) return yield* isBeingDrawn();
   if (work.version !== basedOn) {
     return yield* notNow(
       "This drawing was changed somewhere else in the meantime.",
@@ -136,14 +138,14 @@ const edited = Effect.fnUntraced(function* (
     workflow,
     values,
     title: titleOf({ ...work, workflow, values }),
-    drawingState: "draft",
+    drawingState: isWriting ? "drawing" : "draft",
     changedByHand: work.changedByHand || !isSameDrawing(work, { workflow, values }),
     startedFromStep: cardOfChat(work, workflow),
     lastChange: lastChange ?? work.lastChange,
     written: writtenAfter(work, { workflow, values, updatedAt }),
     updatedAt,
   };
-  return next;
+  return withWordsTaken(next);
 });
 
 /**

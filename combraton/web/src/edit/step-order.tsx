@@ -1,12 +1,13 @@
+// Where a step stands in the drawing: what it starts after, what comes next, and the menu that moves it.
 import { type Step, stepsAfter } from "@combraton/drawing";
+import { EllipsisIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
-import { Button } from "../parts/button.tsx";
-import { fieldName } from "../parts/field.tsx";
+import { ClosedLine, PlainLine } from "../parts/closed-line.tsx";
+import { Menu } from "../parts/menu.tsx";
+import { kindEntries } from "./add-here.tsx";
 import type { Drawing } from "./drawing-store.ts";
-import type { Changes } from "./store-state.ts";
-import { LoopFields } from "./loop-fields.tsx";
 import {
   addStepAfter,
   changeStep,
@@ -15,13 +16,7 @@ import {
   removeStep,
   type StepKind,
 } from "./step-edits.ts";
-
-const kinds: readonly (readonly [StepKind, string])[] = [
-  ["review", "A review"],
-  ["agent", "An agent"],
-  ["check", "A command"],
-  ["question", "A question to you"],
-];
+import type { Changes } from "./store-state.ts";
 
 interface OrderProps {
   readonly step: Step;
@@ -29,10 +24,20 @@ interface OrderProps {
   readonly store: Changes;
 }
 
-function ComesAfter({ step, drawing, store }: OrderProps) {
+const namesOf = ({ workflow, values }: Drawing, are: (step: Step) => boolean) =>
+  workflow.steps.filter(are).map(({ name }) => filled(name, workflow, values));
+
+/** The line with the steps that this one starts after. */
+export function AfterLine({
+  step,
+  drawing,
+  store,
+  isWrong,
+}: OrderProps & { readonly isWrong: boolean }) {
   const { workflow, values } = drawing;
   const later = stepsAfter(workflow, step.id);
   const others = workflow.steps.filter(({ id }) => id !== step.id && !later.has(id));
+  const names = namesOf(drawing, ({ id }) => step.after.includes(id));
   const toggle = (id: string) =>
     store.change((now) => ({
       ...now,
@@ -41,65 +46,41 @@ function ComesAfter({ step, drawing, store }: OrderProps) {
         after: old.after.includes(id) ? old.after.filter((one) => one !== id) : [...old.after, id],
       })),
     }));
+  if (others.length === 0 && !isWrong) {
+    return <PlainLine label="Starts after" says="Nothing, it is the first step" />;
+  }
   return (
-    <fieldset className="flex flex-col gap-1 text-sm">
-      <legend className={`mb-1.5 ${fieldName}`}>Starts after</legend>
-      {others.length === 0 ? <p className="text-muted-foreground">It is the first step.</p> : null}
-      {others.map((other) => (
-        <label key={other.id} className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-primary"
-            checked={step.after.includes(other.id)}
-            onChange={() => toggle(other.id)}
-          />
-          <span className="wrap-anywhere">{filled(other.name, workflow, values)}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-function AddAfter({ onAdd }: { readonly onAdd: (kind: StepKind) => void }) {
-  return (
-    <div role="group" aria-label="Add a step after this one" className="flex flex-col gap-1.5">
-      <p className={fieldName}>Add a step after this one</p>
-      <div className="flex flex-wrap gap-2">
-        {kinds.map(([kind, words]) => (
-          <Button
-            key={kind}
-            size="small"
-            // The second click of a double click is no second step.
-            onClick={(event) => event.detail < 2 && onAdd(kind)}
-          >
-            {words}
-          </Button>
+    <ClosedLine
+      label="Starts after"
+      says={names.length === 0 ? "Nothing, it starts at once" : names.join(", ")}
+      mustOpen={isWrong}
+    >
+      <fieldset className="flex flex-col gap-1.5 text-sm">
+        <legend className="sr-only">Starts after</legend>
+        {others.map((other) => (
+          <label key={other.id} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="accent-primary"
+              checked={step.after.includes(other.id)}
+              onChange={() => toggle(other.id)}
+            />
+            <span className="wrap-anywhere">{filled(other.name, workflow, values)}</span>
+          </label>
         ))}
-      </div>
-    </div>
+      </fieldset>
+    </ClosedLine>
   );
 }
 
-function Move({ step, drawing, store }: OrderProps) {
-  const move = (how: typeof moveEarlier) =>
-    store.change((now) => ({ ...now, workflow: how(now.workflow, step.id) ?? now.workflow }));
+/** The line with the steps that wait for this one. */
+export function NextLine({ step, drawing }: Pick<OrderProps, "step" | "drawing">) {
+  const names = namesOf(drawing, ({ after }) => after.includes(step.id));
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        size="small"
-        disabled={moveEarlier(drawing.workflow, step.id) === null}
-        onClick={() => move(moveEarlier)}
-      >
-        Move earlier
-      </Button>
-      <Button
-        size="small"
-        disabled={moveLater(drawing.workflow, step.id) === null}
-        onClick={() => move(moveLater)}
-      >
-        Move later
-      </Button>
-    </div>
+    <PlainLine
+      label="Goes on to"
+      says={names.length === 0 ? "Nothing, it is the last step" : names.join(", ")}
+    />
   );
 }
 
@@ -110,18 +91,14 @@ export function focusNeighbour(step: Step, { workflow }: Drawing) {
   document.querySelector<HTMLElement>(`[data-step="${CSS.escape(next)}"] button`)?.focus();
 }
 
-/** Where the step stands: what it starts after, its loop, a next step, and taking it out. */
-export function StepOrder({
-  step,
-  drawing,
-  store,
-  onAdded,
-  onRemoved,
-}: OrderProps & {
-  /** A step was added after this one. */
+interface MenuProps extends OrderProps {
+  readonly onRename: () => void;
   readonly onAdded: (stepId: string) => void;
   readonly onRemoved: () => void;
-}) {
+}
+
+// What the entries of the menu do to the drawing.
+function useActs({ step, drawing, store, onAdded, onRemoved }: MenuProps) {
   const ready = useHost().agents.map(({ agent }) => agent);
   const add = (kind: StepKind) => {
     const { stepId } = addStepAfter(drawing.workflow, step.id, kind, ready);
@@ -131,27 +108,46 @@ export function StepOrder({
     }));
     if (stepId !== null) onAdded(stepId);
   };
+  const move = (how: typeof moveEarlier) => ({
+    isOff: how(drawing.workflow, step.id) === null,
+    onPick: () =>
+      store.change((now) => ({ ...now, workflow: how(now.workflow, step.id) ?? now.workflow })),
+  });
   const remove = () => {
     focusNeighbour(step, drawing);
     store.change((now) => ({ ...now, workflow: removeStep(now.workflow, step.id) }));
     onRemoved();
   };
+  return { add, move, remove };
+}
+
+/**
+ * What is seldom done with a step: another name, another place, or taking it out. A step can be added
+ * here too, because the plus on the drawing is out of reach where the panel lies over it.
+ */
+export function StepMenu(props: MenuProps) {
+  const { add, move, remove } = useActs(props);
   return (
-    <div className="flex flex-col gap-4">
-      <LoopFields step={step} drawing={drawing} store={store} />
-      <ComesAfter step={step} drawing={drawing} store={store} />
-      <Move step={step} drawing={drawing} store={store} />
-      <AddAfter onAdd={add} />
-      <div>
-        <Button
-          size="small"
-          look="danger"
-          disabled={drawing.workflow.steps.length === 1}
-          onClick={remove}
-        >
-          Remove step
-        </Button>
-      </div>
-    </div>
+    <Menu
+      label="More for this step"
+      sign={<EllipsisIcon aria-hidden />}
+      className="size-8.5!"
+      parts={[
+        {
+          entries: [
+            { says: "Rename", onPick: props.onRename },
+            { says: "Move earlier", ...move(moveEarlier) },
+            { says: "Move later", ...move(moveLater) },
+            {
+              says: "Remove step",
+              onPick: remove,
+              isOff: props.drawing.workflow.steps.length === 1,
+              isDanger: true,
+            },
+          ],
+        },
+        { title: "Add a step after this one", entries: kindEntries(add) },
+      ]}
+    />
   );
 }

@@ -57,7 +57,7 @@ describe("the Plan of a drawing that has not run", () => {
     const page = plan("edit-broken");
     expect(page).toMatch(/3 of \d+ rules are broken/);
     expect(count(page, ">Fix it<")).toBe(2);
-    expect(count(page, ">Open the step<")).toBe(3);
+    expect(count(page, ">Go to the step<")).toBe(3);
   });
 
   it("shows what only the server can find, in the list and in the step", () => {
@@ -197,13 +197,14 @@ describe("the panel of a step", () => {
     expect(page).toContain("MiniMax (not ready)");
   });
 
-  it("has a named field for everything an agent's step says", () => {
+  it("has who does it first, then what it is told, and says the rest in closed lines", () => {
     const page = panel("edit", "build");
-    for (const label of ["Name", "Agent", "Model", "Effort", "What it is told", "Files"]) {
-      expect(page).toContain(`>${label}<`);
-    }
-    expect(page).toContain("Add a step after this one");
-    expect(page).toContain("Remove step");
+    const labels = ["Agent", "Model", "Effort", "What it is told", "Hands on", "Files"];
+    const places = labels.map((label) => page.indexOf(`>${label}<`));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
+    expect(page).not.toContain(">Name<");
+    expect(page).not.toMatch(/<details[^>]* open/);
   });
 
   it("has the answers of a question, and the command and loop of a check", () => {

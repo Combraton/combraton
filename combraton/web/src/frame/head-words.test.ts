@@ -1,8 +1,9 @@
-import { rowsOf } from "@combraton/drawing";
+import { rowsOf, type Workflow } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
+import { layoutOf } from "../drawing/places.ts";
 import { dotTones, headWords, stepPlace } from "./head-words.ts";
 
 const example = (name: string): WorkView => {
@@ -49,10 +50,34 @@ describe("the place of a step", () => {
     const turned = { ...workflow, steps: workflow.steps.toReversed() };
     expect(stepPlace(workflow, first ?? "")).toBe(`Step 1 of ${all}`);
     expect(stepPlace(workflow, second ?? "")).toBe(`Step 2 of ${all}`);
-    // Two beside each other follow the saved order. The last row is below them in any order.
+    // The last row is below them in any order.
     const last = rowsOf(workflow).at(-1)?.at(-1) ?? "";
     expect(stepPlace(workflow, last)).toBe(`Step ${all} of ${all}`);
     expect(stepPlace(turned, last)).toBe(`Step ${all} of ${all}`);
+  });
+
+  // Under "read" and "errors" stand two more, each below its own. They were saved the other way round.
+  it("is the same in the line over a large drawing, in the head and in the dots", () => {
+    const { workflow } = run;
+    const [read, errors, plan, asks] = workflow.steps;
+    const steps = [
+      read!,
+      errors!,
+      { ...plan!, id: "of-errors", after: ["errors"] },
+      { ...asks!, id: "of-read", after: ["read"] },
+    ];
+    const drawing: Workflow = { ...workflow, loops: [], steps };
+    for (const free of [null, "of-read", "read"]) {
+      const places = new Map(
+        free === null ? [] : [[free, { x: 900, y: 700, free: true }] as const],
+      );
+      const { order } = layoutOf(drawing, new Map(), 1, places);
+      const line = order.map((_, at) => `Step ${at + 1} of ${steps.length}`);
+      expect(order.map((id) => stepPlace(drawing, id))).toEqual(line);
+      expect(order.indexOf("of-read")).toBe(2);
+    }
+    const work = { ...running, runs: [], state: "draft", problems: [], workflow: drawing } as const;
+    expect(dotTones(work, null)).toEqual([null, null, "needsYou", null]);
   });
 
   it("says that there is only one, and nothing of a step that is not there", () => {

@@ -3,11 +3,13 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { answering } from "../needs-you/answer-key.ts";
+import { CommandText } from "../parts/command-text.tsx";
 import { useLost } from "../parts/lost.ts";
 import { stepDot, type Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
-import { duration } from "../step/times.ts";
+import { WholeName } from "../parts/whole-name.tsx";
+import { duration, tookBetween } from "../step/times.ts";
 import { type CardModel, onlyReads } from "./cards.ts";
 import { type Box, cardWidth } from "./geometry.ts";
 import { isSmall, type Whose } from "./two-paths.ts";
@@ -60,9 +62,8 @@ function Dot({ card }: { readonly card: CardModel }) {
 
 function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
   const now = useNow(times.endedAt === null);
-  if (times.startedAt === null) return null;
-  const end = times.endedAt === null ? now : Date.parse(times.endedAt);
-  return <span>{duration(Math.max(0, end - Date.parse(times.startedAt)))}</span>;
+  const took = tookBetween(times.startedAt, times.endedAt ?? now);
+  return took === null ? null : <span>{duration(took)}</span>;
 }
 
 function Besides({ children }: { readonly children: string }) {
@@ -93,9 +94,25 @@ function Who({ card }: { readonly card: CardModel }) {
 // A small card with a result needs no word for these. That it is at work, or was taken over, it says.
 const plainEnds = ["Finished", "Answered"];
 
+// The model and the effort of a step that has not started, on one line. A longer name shows whole under
+// the pointer, which the line takes from the button of the card behind it, and so it opens the card too.
+const Uses = ({ words, onOpen }: { readonly words: string; readonly onOpen: () => void }) => (
+  <WholeName name={words}>
+    <span
+      onClick={onOpen}
+      className="pointer-events-auto line-clamp-1 cursor-pointer break-all text-soft"
+    >
+      {words}
+    </span>
+  </WholeName>
+);
+
+// How many letters of a command a line of a card has. A card is as wide as its letters are large.
+const lettersInLine = 26;
+
 // A small card has only its state or its result, on one line.
-function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
-  const { state, during, command, showsCommand, says, requests, warning, step } = card;
+function Words({ card, whose, onOpen }: Pick<CardProps, "card" | "whose" | "onOpen">) {
+  const { state, during, command, showsCommand, says, uses, requests, warning, step } = card;
   // The check of a draft shows its command, and its state only when there is something to say.
   const quiet = showsCommand && state === null;
   const small = isSmall(card, whose);
@@ -109,18 +126,20 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
       className={`flex min-w-0 flex-col text-[0.8125rem] leading-[1.35] ${small ? "pt-px" : "ps-7.5"}`}
     >
       {small ? null : <Who card={card} />}
-      {quiet ? null : (
+      {quiet ? null : uses !== null ? (
+        <Uses words={uses} onOpen={onOpen} />
+      ) : (
         <span className={`wrap-anywhere ${small || isNow ? "line-clamp-1" : clamps[tone]} ${look}`}>
           {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
-      {command === null || !showsCommand ? null : (
-        // A command gets one line more, and the drawing shows whole what is cut all the same.
+      {command === null || command.trim() === "" || !showsCommand ? null : (
+        // Without a command the card says so already. A command gets one line more, and the drawing shows whole what is cut all the same.
         <span
           data-command-line={step.id}
           className={`line-clamp-3 font-mono wrap-anywhere ${pale ? "" : "text-soft"}`}
         >
-          {command.trim() === "" ? "No command yet" : command}
+          <CommandText lineHas={lettersInLine}>{command}</CommandText>
         </span>
       )}
       {/* What the person is asked is never cut. */}
@@ -226,7 +245,7 @@ export function Card(props: CardProps) {
           </span>
           <Dot card={card} />
         </span>
-        <Words card={card} whose={whose} />
+        <Words card={card} whose={whose} onOpen={props.onOpen} />
       </div>
       {children ? (
         <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>

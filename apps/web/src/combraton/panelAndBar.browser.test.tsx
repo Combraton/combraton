@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
+import { pressInMenu, rename } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
 const changing = (name: string) => {
@@ -52,11 +53,10 @@ describe("with the editor of a step open", () => {
   );
 
   it("the keys of the drawing do nothing in a field, and Delete removes the card that has the keyboard", async () => {
-    await using screen = await changing("edit").show({ stepId: "review" });
-    const panel = screen.getByRole("complementary");
-    const name = panel.getByRole("textbox", { name: "Name", exact: true });
-    await name.click();
-    await userEvent.keyboard("{Delete}{Backspace}");
+    await using _screen = await changing("edit").show({ stepId: "review" });
+    // The whole name is chosen, so the keyboard first goes to its end.
+    await rename();
+    await userEvent.keyboard("{ArrowRight}{Delete}{Backspace}");
     await aMoment();
     expect(card(/^Review the chang\./).elements()).toHaveLength(1);
     (card(/^Review the chang\./).element() as HTMLElement).focus();
@@ -83,7 +83,7 @@ describe("with the editor of a step open", () => {
 
   it("one message says that the step is gone, also from the panel", async () => {
     await using _screen = await changing("edit").show({ stepId: "review" }, 1184);
-    await page.getByRole("button", { name: "Remove step" }).click();
+    await pressInMenu("Remove step");
     await expect.element(page.getByText("Step removed", { exact: true })).toBeVisible();
     expect(
       page

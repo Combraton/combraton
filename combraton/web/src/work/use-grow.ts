@@ -65,6 +65,8 @@ export function growingEdits({
     nameOf: () => `“${chat.title}”`,
     onMessage,
     add: (kind) => add(addWith(drawingOfChat(chat), kind, chatStepId, agents)),
+    // The chat has no plus below it.
+    addAfter: () => null,
     // It waits for the chat also when it was dropped on the ground: the chat is done already.
     addAgent: (_from, place) => add(addAgent(drawingOfChat(chat), chatStepId, agents), place),
     remove: () => onMessage({ words: "This is the chat itself, so it stays." }),

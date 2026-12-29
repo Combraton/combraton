@@ -26,7 +26,7 @@ describe("adding a step", () => {
 
   it("asks for what only the person can say: the brief and the command", () => {
     expect(mustFix(addStepAfter(drawing, "review", "agent", []).workflow)).toContain(
-      "“New step” has no brief.",
+      "“New step” does not say what the agent should do.",
     );
     expect(mustFix(addStepAfter(drawing, "review", "check", []).workflow)).toContain(
       "“Run a command” has no command.",

@@ -7,6 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { fakeTimers } from "../../test/render";
 import { ends, isClear, largeLetters, linesOf } from "./clearSight";
 import { aMoment, liveExample } from "./liveExample";
+import { aSecond } from "./oneCommand";
 import { aReading, untilRead } from "./pressRun";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
@@ -98,17 +99,21 @@ describe("a command on a card", () => {
   it("does not count while the open panel covers it", async () => {
     // Nothing is looked at before the window is as small as it is meant to be.
     using _time = fakeTimers();
-    await using _screen = await liveExample("edit-one").show({ stepId: "only" }, 700, 760);
+    await using _screen = await liveExample("edit-commands").show({ stepId: "notify" }, 700, 760);
     await page.viewport(700, 760);
     const toDrawing = page.getByRole("button", { name: "Show the drawing" });
     await expect.element(toDrawing).toBeVisible();
-    // The bar lies under the panel, so its button is only there again with the drawing.
-    vi.advanceTimersByTime(1000);
+    await expect
+      .element(page.getByRole("textbox", { name: "Command that must pass" }))
+      .toBeVisible();
+    // The panel shows the command of its own check. The other one stands on a card under it.
+    aSecond();
     const named = () => [...document.querySelectorAll("main button")].map((one) => one.textContent);
     await expect.poll(named).toContain("1 command to read");
     await toDrawing.click();
     await expect.element(toDrawing).not.toBeInTheDocument();
-    vi.advanceTimersByTime(1000);
+    await expect.poll(() => isRead(onCard("all"))).toBe(true);
+    aSecond();
     await expect.element(toRead).not.toBeInTheDocument();
   });
 });

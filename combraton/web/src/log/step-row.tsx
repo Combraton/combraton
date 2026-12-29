@@ -6,6 +6,7 @@ import { type ReactNode, useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { arriveAt } from "../drawing/use-arrival.ts";
+import { stepPlace } from "../frame/head-words.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
@@ -132,7 +133,7 @@ export function StepRow({
   const openStep = useOpenStep(run, onPlace);
   const { runId } = run;
   const count = run.workflow.steps.length;
-  const at = run.workflow.steps.findIndex(({ id }) => id === stepId) + 1;
+  const place = stepId === null ? null : stepPlace(run.workflow, stepId);
   return (
     <div
       role="group"
@@ -141,8 +142,8 @@ export function StepRow({
     >
       <WaysBack {...{ run, stepId, onPlace }} />
       <span className="text-[0.8125rem] whitespace-nowrap text-muted-foreground">
-        {at > 0
-          ? `Step ${at} of ${count}${isEarlier ? ", earlier try" : ""}`
+        {place !== null
+          ? `${place}${isEarlier ? ", earlier try" : ""}`
           : count === 1
             ? "1 step"
             : `${count} steps`}

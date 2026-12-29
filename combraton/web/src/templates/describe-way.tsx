@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { AgentOptions } from "../parts/agent-options.tsx";
+import { Field, fieldLook, FieldOfButton } from "../parts/field.tsx";
+import { Select } from "../parts/select.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { useModelName } from "../parts/model-name.ts";
-import { ModelSelect } from "../parts/model-select.tsx";
+import { ModelPicker } from "../parts/model-picker.tsx";
 import { useSend } from "../use-send.ts";
 import { useNewPlace, wayTexts } from "./kept.ts";
 
@@ -59,32 +61,30 @@ function WhoWrites({
 }) {
   const nameOf = useModelName();
   return (
-    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-48">
+    <div className="flex flex-wrap gap-3 [&>:not(p)]:flex-1 [&>:not(p)]:basis-48">
       <Field label="Who writes it">
-        <select
+        <Select
           value={agent}
           onChange={(event) => {
             const picked = agents.find((one) => one.agent === event.target.value);
             // A model belongs to its agent.
             if (picked) onPick({ agent: picked.agent, model: null });
           }}
-          className={fieldLook}
         >
-          {agents.map((one) => (
-            <option key={one.agent} value={one.agent}>
-              {agentNames[one.agent]}
-            </option>
-          ))}
-        </select>
+          <AgentOptions chosen={agent} />
+        </Select>
       </Field>
-      <Field label="Model">
-        <ModelSelect
-          agent={agent}
-          model={model}
-          onChange={(next) => onPick({ agent, model: next })}
-          className={fieldLook}
-        />
-      </Field>
+      <FieldOfButton label="Model">
+        {(labelledBy) => (
+          <ModelPicker
+            agent={agent}
+            model={model}
+            onChange={(next) => onPick({ agent, model: next })}
+            className={fieldLook}
+            labelledBy={labelledBy}
+          />
+        )}
+      </FieldOfButton>
       {gone === null ? null : (
         <p role="status" className="w-full text-sm text-muted-foreground">
           {nameOf(agent, gone)} is not offered any more, so the usual one writes the template.

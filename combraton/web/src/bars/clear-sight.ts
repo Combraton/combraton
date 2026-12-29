@@ -4,6 +4,7 @@
 import type { Box } from "../drawing/geometry.ts";
 import { readable } from "../drawing/view.ts";
 import type { Line, Spot } from "./read-commands.ts";
+import { isField, linesOfField } from "./typed-text.ts";
 
 type Span = readonly [from: number, to: number];
 
@@ -39,11 +40,39 @@ export function linesWithin(lines: readonly Box[], free: Box): readonly Line[] {
   });
 }
 
+const around = (one: Box, other: Box): Box => ({
+  left: Math.min(one.left, other.left),
+  top: Math.min(one.top, other.top),
+  right: Math.max(one.right, other.right),
+  bottom: Math.max(one.bottom, other.bottom),
+});
+
+/** The lines that these words make: a word that stands beside the one before is in the same line. */
+export function linesFrom(words: readonly Box[]): readonly Box[] {
+  const lines: Box[] = [];
+  for (const word of words) {
+    const last = lines.at(-1);
+    const isBeside = last !== undefined && word.top < (last.top + last.bottom) / 2;
+    if (isBeside) lines[lines.length - 1] = around(last, word);
+    else lines.push(word);
+  }
+  return lines;
+}
+
 function linesOf(text: Element): readonly Box[] {
-  const all = document.createRange();
-  all.selectNodeContents(text);
-  // A line break has a box too, without any width.
-  return [...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
+  if (isField(text)) return linesOfField(text);
+  const words: Box[] = [];
+  const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  const one = document.createRange();
+  while (nodes.nextNode()) {
+    const { textContent } = nodes.currentNode;
+    // The gap at the end of a line can reach out of its place, and there is nothing in it to read.
+    if (textContent === null || textContent.trim() === "") continue;
+    one.selectNodeContents(nodes.currentNode);
+    // A line break has a box too, without any width.
+    words.push(...[...one.getClientRects()].filter(({ width, height }) => width > 0 && height > 0));
+  }
+  return linesFrom(words);
 }
 
 const overlap = (one: Box, other: Box): Box => ({

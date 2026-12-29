@@ -1,4 +1,4 @@
-import { type SetupRecord } from "../src/records.ts";
+import { type SetupRecord } from "../src/project-setup.ts";
 import { onWindows } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";

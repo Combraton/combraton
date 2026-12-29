@@ -293,3 +293,25 @@ A check of ten minutes showed nothing until it ended.
 - **An ended check has the same kind of lines** (`lastLines`), beside the saved output. That one is still as the command printed it, also with a key in it.
 - **Stop keeps what the person just watched.** A command that somebody stops often hangs, and its last lines say where. So they are saved, with "You stopped this command." on a line below. The step that is done again reads them too. The pause, the receipt and Telegram do not have them.
 - **Telegram never gets what an agent said in full.** At the limit of a loop it had sent up to 800 letters of each side. Now it sends the short line of both cards, and says that the rest is in the app.
+
+## 30 December 2026: the fields of a step
+
+- **The effort stays with a new model that offers it.** Before, it always went. Where the new one does not offer it, a sentence says what was lost, and Undo brings it back.
+- **The usual model and effort stand first with their name**, as "Medium (usual)". "The usual one (Medium)" was cut in the narrow row exactly where the name began.
+- **The name is a field only when somebody wants to change it**, for a new step, and where it is wrong. It stands in the head already, and one field less is open.
+- **The menu and the list of models use the browser's own popover.** It lies over everything, and closes at a press beside it. So it needs no new package, and a command under it does not count as read.
+- **An agent that writes one step does not lock the drawing.** The server takes the person's edits meanwhile, and puts only the words for this step into the drawing as it is at the end. That goes field by field: when both wrote in the same field, the person's words stay there and a notice asks. All the other fields get the words of the agent.
+- **"Stop" and "Keep it" say what the page saw**: when that agent began, and whether it was still at work. A window that is behind could else stop another agent, or keep words that it never showed.
+- **Steps are counted in one order**, row by row as the drawing is read. The line over a large drawing had counted a card on the free ground as the last one, and the head of its step did not.
+- **The server takes only missing words from the answer.** An agent that also changes a command elsewhere, or adds a step, changes nothing with that. A command it wrote counts as unread.
+- **A step that cannot run yet is yellow and no longer red.** It is not a failure: the person has something to finish.
+- **A loop is counted in one way: how often the work goes back.** The drawing said "max 3" rounds where the panel said "at most 2 times". During a run "round 2 of 3" stays, because there it names the round.
+- **What no single step can mend is only proposed.** It touches more than the one card that the person looks at, so they see all of it before anything changes. It goes to the workflow's chat, which has the calls for it already. Gemini cannot propose yet, so the button names another agent that is ready.
+- **The commands of a proposal are read before "Apply"**, by the same rule as before Run: a second in clear sight. What came with "Apply" is one step of Undo.
+- **A line of a command ends at a space.** The browser also broke after a hyphen, so `--dry-run` could stand in two lines and be read as something else. Only a word that is longer than the whole line is cut inside. What is copied stays the command, letter for letter.
+- **Beside its own step a broken rule says "This step"** and not the name again. A sentence that is about several steps keeps their names.
+- **A command can be read in the field where it is typed**, by the rule for every other place: each line in clear sight for a second. It does not count while the server does not have it yet, or while the field hides a part of it or breaks a line. No field can be kept from breaking a line after a hyphen. Then, and where the person's answers change it, the whole command stands below the field, and only that counts.
+- **A large drawing is not made smaller than can be read.** A line says what is out of sight instead. It counts a step as seen when the middle of its card is, so that a card that is cut a little does not come and go.
+- **Whether the line is there never depends on the room that it takes itself.** Else it would come and go for ever in a window of just that height.
+- **The small picture is only a picture.** The buttons in the line lead to the same places, with the keyboard too, so a screen reader hears nothing of it.
+- **A saved time that cannot be read shows no time.** The page would have said "NaN" there. A sum then says "At least".

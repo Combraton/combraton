@@ -71,7 +71,6 @@ export function whyNotRun(edits: Edits, drawing: Drawing, shown: number): string
   if (unsent) return unsent;
   // The answer to a save can be here before the drawing that it made.
   if (edits.version !== shown) return "Saving…";
-  const [first, ...more] = problemsBeforeRun(drawing).filter(({ level }) => level === "mustFix");
-  if (!first) return null;
-  return more.length > 0 ? `${first.text} And ${more.length} more to mend.` : first.text;
+  // The line over the drawing and the Plan say how many there are.
+  return problemsBeforeRun(drawing).find(({ level }) => level === "mustFix")?.text ?? null;
 }
