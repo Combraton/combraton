@@ -10,7 +10,7 @@ import { environmentOf } from "./spawnWithoutT3AgentHomes.ts";
 /**
  * Starts a watcher and then becomes the agent, which keeps its process number. The watcher holds
  * the end of a pipe from the server. When the pipe closes and no line came, the server is gone,
- * and the watcher stops the whole group: politely, and five seconds later for good. (By upstream.)
+ * and the watcher stops the whole group: politely, and five seconds later for good.
  */
 // fd 4 gates the launch until the server has recorded the process it is about to become.
 // The shell enters the cwd itself: as a native cwd, a mount that hangs chdir freezes the server.
@@ -25,6 +25,7 @@ export const WATCHED_AGENT_SCRIPT = [
   'exec "$@" 3<&-',
 ].join("\n");
 
+// Only this line on fd 3 is ours. The rest of the script is what upstream wrote for Claude Code.
 const line = Stream.make(new TextEncoder().encode("\n"));
 
 /** The command with a watcher beside it, or nothing where it has to start as it is. */
