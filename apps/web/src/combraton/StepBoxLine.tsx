@@ -23,7 +23,7 @@ const Whom = ({ agent }: { readonly agent: AgentId | null }) =>
     <span className="font-semibold text-foreground">the agent</span>
   ) : (
     <>
-      <span aria-hidden className="me-1 inline-flex align-text-bottom">
+      <span aria-hidden className="ms-0.5 me-1.5 inline-flex align-text-bottom">
         <AgentPicture agent={agent} />
       </span>
       <span className="font-semibold text-foreground">{agentNames[agent]}</span>
