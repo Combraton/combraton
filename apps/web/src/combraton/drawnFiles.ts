@@ -1,5 +1,7 @@
 // The files of a change as the app draws them, and which of them the person sees.
+import { showSigns } from "@combraton/drawing";
 import type { LineCommentsProps } from "@combraton/web";
+import type { FileDiffMetadata } from "@pierre/diffs";
 import { useMessages } from "gt-react";
 import { useRef, useState } from "react";
 
@@ -10,6 +12,19 @@ import {
   getRenderablePatch,
   resolveFileDiffPath,
 } from "../lib/diffRendering";
+
+/**
+ * The file with its name as a person may see it, so that no hidden sign turns it round. It is only to be
+ * drawn: a comment needs the name that the file has.
+ */
+export function withShownName(file: FileDiffMetadata): FileDiffMetadata {
+  const { prevName } = file;
+  return {
+    ...file,
+    name: showSigns(file.name),
+    ...(prevName === undefined ? {} : { prevName: showSigns(prevName) }),
+  };
+}
 
 /** A file, with its lines where it has any. */
 export type DrawnFile = ReturnType<typeof useDrawn>[number];

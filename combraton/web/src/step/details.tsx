@@ -1,3 +1,4 @@
+import { showSigns } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 import { useMemo } from "react";
 
@@ -5,6 +6,7 @@ import { useCalls } from "../calls.ts";
 import { follower, useFollowed } from "../files/follower.ts";
 import { useHost } from "../host.ts";
 import type { LineCommentsProps } from "../line-comments.ts";
+import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import type { Answered } from "../use-answer.ts";
 import { SteadyBox, useSteadyLines } from "./steady-lines.tsx";
@@ -12,6 +14,8 @@ import { SteadyBox, useSteadyLines } from "./steady-lines.tsx";
 /** What is known of a round of a step. `last` is the answer from before a problem. */
 export interface AnsweredDetails extends Answered<StepDetails> {
   readonly last: StepDetails | null;
+  /** Asks once more. */
+  readonly again: () => void;
 }
 
 /**
@@ -31,7 +35,7 @@ export function useStepDetails(
   );
   const { value: last, problem } = useFollowed(question, news);
   // Details from before would look like those of now.
-  return { value: problem ? null : last, problem, last };
+  return { value: problem ? null : last, problem, last, again: question.again };
 }
 
 // Only the files as they are now can be compared, so the lines shown may be a later round's.
@@ -44,7 +48,7 @@ function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
       <ul className="flex flex-col gap-1">
         {files.map((file) => (
           <li key={file.path} className="font-mono text-xs wrap-anywhere">
-            {file.path}
+            {showSigns(file.path)}
           </li>
         ))}
       </ul>
@@ -66,7 +70,7 @@ function Difference({
     <section className="flex shrink-0 flex-col gap-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="min-w-0 font-mono text-xs wrap-anywhere">
-          {file.path}, {file.how}
+          {showSigns(file.path)}, {file.how}
         </h3>
         {renderOpen?.(file)}
       </div>
@@ -142,7 +146,19 @@ export function ChangesTab({
 }
 
 /** Says why the details are missing, or that they are on the way. */
-export function Waiting({ answered }: { readonly answered: Answered<StepDetails> }) {
-  if (answered.problem) return <ProblemNote problem={answered.problem} />;
+export function Waiting({
+  answered: { problem, again },
+}: {
+  readonly answered: Pick<AnsweredDetails, "problem" | "again">;
+}) {
+  if (problem) {
+    return (
+      <ProblemNote problem={problem}>
+        <Button size="small" onClick={again}>
+          Try again
+        </Button>
+      </ProblemNote>
+    );
+  }
   return <p className="text-sm text-muted-foreground">Loading…</p>;
 }

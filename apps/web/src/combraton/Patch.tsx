@@ -11,6 +11,7 @@ import {
   useDiffThemeName,
 } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
+import { withShownName } from "./drawnFiles";
 
 function DrawnFiles({ files }: { readonly files: readonly FileDiffMetadata[] }) {
   const themeType = useRenderedAppearance();
@@ -42,5 +43,5 @@ export default function Patch({ patch }: { readonly patch: string }) {
   if (drawn?.kind === "raw") {
     return <pre className="overflow-x-auto rounded-md bg-muted/40 p-2 text-xs">{drawn.text}</pre>;
   }
-  return <DrawnFiles files={drawn?.files ?? []} />;
+  return <DrawnFiles files={(drawn?.files ?? []).map(withShownName)} />;
 }

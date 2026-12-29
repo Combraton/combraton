@@ -1,4 +1,4 @@
-import type { StepDetails, StepView } from "@combraton/drawing/views";
+import type { RunView, StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type ChatShow, useHost } from "../host.ts";
@@ -205,11 +205,9 @@ export const stepInRun = (runId: string, { stepId, reused }: StepView): string |
   reused ? null : `${runId}:${stepId}`;
 
 interface RecordedProps {
-  readonly runId: string;
+  readonly run: RunView;
   readonly view: StepView;
   readonly tab: "changes" | "given";
-  /** The one of the run. It grows when an agent may have written a file. */
-  readonly filesNews?: number | undefined;
   /** Whether the files are still in a folder. */
   readonly canOpen: boolean;
   /** Nothing can be said to an agent whose folder is gone. */
@@ -224,16 +222,16 @@ interface RecordedProps {
 
 /** What the step changed, or what it was given, in the round the person picked. */
 export function Recorded({
-  runId,
+  run,
   view,
   tab,
-  filesNews,
   canOpen,
   comments,
   given,
   copy,
   failure,
 }: RecordedProps) {
+  const { runId, filesNews } = run;
   const [round, setRound] = useState<number | null>(null);
   // Asked again when the changes are opened, and then as often as a working agent may have written.
   const isLive = tab === "changes" && view.state === "working" && round === null;
@@ -256,7 +254,7 @@ export function Recorded({
           isWorking={view.state === "working"}
           // A step taken over from the first path has its chat there.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
-          renderOpen={canOpen ? (file) => <OpenChanged {...{ runId, file }} /> : undefined}
+          renderOpen={canOpen ? (file) => <OpenChanged {...{ run, file }} /> : undefined}
         />
       ) : details === null ? (
         <Waiting answered={answered} />

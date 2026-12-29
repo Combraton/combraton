@@ -2,7 +2,7 @@
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
 import type { RunView, StepDetails } from "@combraton/drawing/views";
-import type { Editors, LineCommentsProps } from "@combraton/web";
+import type { Editors, Host, LineCommentsProps } from "@combraton/web";
 import { RegistryContext } from "@effect/atom-react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -12,6 +12,7 @@ import { makeThreadFixture } from "../test-fixtures";
 import LineComments from "./LineComments";
 import { patchOf } from "./lineCommentsExample";
 import { aMoment, liveExample } from "./liveExample";
+import Patch from "./Patch";
 import { registryWith } from "./sidebarExample";
 
 const step = page.getByRole("complementary", { name: "Build the retry queue" });
@@ -35,7 +36,7 @@ const withComments = {
 };
 
 /** The step "build" at work, whose changes the test decides. */
-function atWork(takesComments = false) {
+function atWork(takesComments = false, drawing: Partial<Pick<Host, "Patch">> = {}) {
   let files = [file("a.ts", "@@ -4 +4 @@\n-one\n+two\n")];
   let round = 1;
   let isFailing = false;
@@ -56,7 +57,7 @@ function atWork(takesComments = false) {
     },
   });
   const example = liveExample("files", calls, {
-    host: { editors, ...(takesComments ? withComments : {}) },
+    host: { editors, ...drawing, ...(takesComments ? withComments : {}) },
     around: (shown) => <RegistryContext value={registry}>{shown}</RegistryContext>,
   });
   const news = (filesNews: number) => (run: RunView) => ({
@@ -67,6 +68,10 @@ function atWork(takesComments = false) {
   return {
     opened,
     asked: () => asked,
+    /** What fails now would go well with another try, and nobody tells the page. */
+    mend: () => {
+      isFailing = false;
+    },
     show: async () => {
       const screen = await example.show({ stepId: "build", tab: "changes" });
       await awayFromLines();
@@ -106,6 +111,26 @@ describe("the changes of a step", () => {
     tell(2, [file("c.ts", "@@ -1 +1 @@\n-one\n+two\n")]);
     await expect.element(words("c.ts, changed")).toBeVisible();
     await expect.element(step.getByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("are asked for again on a click after a problem", async () => {
+    const { show, tell, mend } = atWork();
+    await using _screen = await show();
+    tell(1, "fails");
+    await expect.element(step.getByRole("alert")).toBeVisible();
+    mend();
+    await step.getByRole("button", { name: "Try again" }).click();
+    await expect.element(step.getByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])("show signs that turn a name round, with comments: %s", async (takes) => {
+    const { show, tell } = atWork(takes, { Patch });
+    await using _screen = await show();
+    const lines = "@@ -1 +1 @@\n-one\n+two\n";
+    tell(1, [file("report\u202Etxt.sh", lines), { ...file("no\u202Eno", lines), patch: null }]);
+    await expect.element(words("report<U+202E>txt.sh").first()).toBeVisible();
+    await expect.element(words("no<U+202E>no").first()).toBeVisible();
+    await expect.element(words("\u202E")).not.toBeInTheDocument();
   });
 
   it("say when only the end of a line is another one", async () => {

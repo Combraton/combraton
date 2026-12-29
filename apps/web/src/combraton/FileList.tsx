@@ -1,5 +1,6 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
 // The files of a change, above it: how much changed in each, and which one is in sight.
+import { showSigns } from "@combraton/drawing";
 import { type LineCommentsProps, LinesChanged } from "@combraton/web";
 import { endsWords, placesOf } from "@combraton/web/patch-rows";
 import type { FileDiffMetadata } from "@pierre/diffs";
@@ -24,7 +25,7 @@ function FileLine({
   readonly onGo: (fileKey: string) => void;
 }) {
   const [first] = lines;
-  const name = <span className="min-w-0 flex-1 font-mono wrap-anywhere">{path}</span>;
+  const name = <span className="min-w-0 flex-1 font-mono wrap-anywhere">{showSigns(path)}</span>;
   if (first === undefined) {
     return (
       <div className={rowLook}>

@@ -12,6 +12,7 @@ import { resolveFileDiffPath, useDiffThemeName } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
 import { firstLine, inWords, moved, type MoveKey } from "./changeLines";
 import { lineAt, type PointedLine, rangeBetween } from "./changePointer";
+import { withShownName } from "./drawnFiles";
 import type { ShownFile, useLineCommenting } from "./useLineCommenting";
 
 type Commenting = ReturnType<typeof useLineCommenting>;
@@ -157,8 +158,8 @@ type ViewProps = Pick<
   /** The file that is at the top. */
   readonly inSight: string | null;
   readonly onScroll: () => void;
-  /** Whether a file was added, changed or removed. */
-  readonly howOf: (path: string) => string;
+  /** Whether a file was added, changed or removed, by its name as it is shown. */
+  readonly howOf: (shownPath: string) => string;
 };
 
 /** The change itself. */
@@ -183,7 +184,11 @@ export function ChangeView({
         {...props}
         className="min-h-0 flex-1 overflow-auto rounded-lg border [--diffs-font-size:0.8125rem] [--diffs-line-height:1.25rem]"
         viewerRef={viewer}
-        files={files.map((file) => ({ ...file, collapsed: false }))}
+        files={files.map((file) => ({
+          ...file,
+          fileDiff: withShownName(file.fileDiff),
+          collapsed: false,
+        }))}
         pendingFiles={[]}
         commenting={all.commenting}
         options={useLook()}
