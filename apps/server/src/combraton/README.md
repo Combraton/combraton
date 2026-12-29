@@ -13,6 +13,9 @@ answer to "Before a run". The person can delete any.
 step begins anew in the same folder after the next start. Claude Code, Codex and Gemini use the same script. When the agent
 ends in any other way, the server writes one line and the watcher goes at once.
 
+On macOS nothing else stops the agent then. On Linux the helper that starts the programs of the server (`ProcessLauncher.ts`)
+stops them for good at once. There the watcher is the second guard, for when the helper did not start or was killed too.
+
 ## The two memory tools
 
 `memoryTools.ts` gives every agent in a chat `memory_ask` and `memory_note`. The project comes from the chat that calls and

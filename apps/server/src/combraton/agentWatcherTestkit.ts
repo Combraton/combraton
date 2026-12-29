@@ -51,13 +51,15 @@ export const startAgent = Effect.fnUntraced(function* (
   else yield* startGemini(program, folder);
 });
 
-/** All that the starts need, with the program starter of the real server. */
-export const layerStarts = Layer.mergeAll(
-  ProcessLauncher.layerServer,
+/** All that the starts need, as when the helper of `ProcessLauncher.ts` did not start on Linux. */
+export const layerWithoutHelper = Layer.mergeAll(
   PortScanner.layerTest,
   NodeCrypto.layer,
   Layer.succeed(ProviderEventLoggers, { native: undefined, canonical: undefined }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
+
+/** The same, with the program starter of the real server. */
+export const layerStarts = ProcessLauncher.layerServer.pipe(Layer.provideMerge(layerWithoutHelper));
 
 /** Wraps an agent as on Linux, with this program in the place of `systemd-run`. */
 export const layerWrapped = (systemdRun: string) =>

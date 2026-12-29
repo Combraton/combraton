@@ -8,6 +8,7 @@ import * as NodeURL from "node:url";
 import * as NodeUtil from "node:util";
 
 import { describe, expect, it } from "@effect/vitest";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -17,10 +18,10 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { endsWithServer, WATCHED_AGENT_SCRIPT } from "./agentWatcher.ts";
-import { probeTheWait } from "./agentWatcherProbe.testkit.ts";
 import { layerStarts, startAgent, type Watched } from "./agentWatcherTestkit.ts";
 
 const onWindows = NodePath.sep === "\\";
+const onLinux = HostProcess.Platform.defaultValue() === "linux";
 const slow = { timeout: 60_000 };
 const server = NodeURL.fileURLToPath(new URL("./agentWatcherServer.testkit.ts", import.meta.url));
 const agents: ReadonlyArray<Watched> = ["codex", "gemini"];
@@ -36,18 +37,12 @@ while :; do echo x >> "$dir/beats"; sleep 0.1; done
 
 const run = NodeUtil.promisify(NodeChildProcess.execFile);
 
-/** What stood in a group at each look, for the message of a test that fails. */
-const looks: Array<string> = [];
-
 /** The numbers of all processes in the group that this one leads. */
 const groupOf = (leader: number) =>
   Effect.promise(async () => {
-    const { stdout } = await run("ps", ["-A", "-ww", "-o", "pid=,pgid=,stat=,args="]);
-    const rows = stdout.split("\n").map((row) => row.trim().split(/\s+/));
-    const members = rows.filter(([, group]) => Number(group) === leader);
-    const look = members.map((row) => row.slice(2, 7).join(" ")).join(" | ");
-    if (looks.at(-1) !== look) looks.push(look);
-    return members.map(([pid]) => Number(pid));
+    const { stdout } = await run("ps", ["-A", "-o", "pid=,pgid="]);
+    const rows = stdout.split("\n").map((row) => row.trim().split(/\s+/).map(Number));
+    return rows.flatMap(([pid = 0, group]) => (group === leader ? [pid] : []));
   });
 
 /** Looks at the group again and again until it is so. The test runs out of time when it never is. */
@@ -88,17 +83,19 @@ const withAgent = Effect.fn("withAgent")(function* (text: string) {
 });
 
 /** Kills a small server that has started this agent, and says how long the agent went on. */
-const killServer = Effect.fn("killServer")(function* (agent: Watched, first = "", wrapper = "") {
+const killServer = Effect.fn("killServer")(function* (
+  agent: Watched,
+  { first = "", wrapper = "", starter = "as the server" } = {},
+) {
   const { folder, program, started, allGone } = yield* withAgent(writes(first));
   const systemdRun = NodePath.join(folder, "systemd-run");
   NodeFS.writeFileSync(systemdRun, wrapper, { mode: 0o755 });
-  const args = [server, agent, program, folder, ...(wrapper === "" ? [] : [systemdRun])];
+  const args = [server, agent, program, folder, starter, ...(wrapper === "" ? [] : [systemdRun])];
   const small = yield* Effect.acquireRelease(
     Effect.sync(() => NodeChildProcess.spawn(process.execPath, args, { stdio: "ignore" })),
     (child) => Effect.sync(() => child.kill("SIGKILL")),
   );
   const pid = yield* started;
-  looks.length = 0;
   small.kill("SIGKILL");
   const [goneAfter] = yield* Effect.timed(
     until(
@@ -129,11 +126,22 @@ describe.skipIf(onWindows).each(agents)("%s", (agent) => {
     "is gone too when it does not listen to a polite stop",
     () =>
       Effect.gen(function* () {
-        // It says itself that it does not listen: otherwise it never gets as far as its loop.
-        const { seconds } = yield* killServer(agent, "trap '' TERM; kill -TERM $$");
-        const seen = `${yield* Effect.promise(probeTheWait)}\n${looks.join("\n")}`;
-        // Five seconds of grace, and some room for a busy computer.
-        expect(seconds, seen).toBeGreaterThan(4);
+        const { seconds } = yield* killServer(agent, { first: "trap '' TERM" });
+        // Five seconds of grace, and some room for a busy computer. On Linux the helper that starts
+        // the programs of the server is quicker: it stops them for good as soon as the server is gone.
+        if (!onLinux) expect(seconds).toBeGreaterThan(4);
+        expect(seconds).toBeLessThan(10);
+      }).pipe(Effect.scoped),
+    slow,
+  );
+
+  // Elsewhere the server has no helper, so there this is the test above.
+  it.live.skipIf(!onLinux)(
+    "has its five seconds on Linux too when the helper did not start",
+    () =>
+      Effect.gen(function* () {
+        const { seconds } = yield* killServer(agent, { first: "trap '' TERM", starter: "plain" });
+        expect(seconds).toBeGreaterThan(4);
         expect(seconds).toBeLessThan(10);
       }).pipe(Effect.scoped),
     slow,
@@ -144,7 +152,7 @@ describe.skipIf(onWindows).each(agents)("%s", (agent) => {
     () =>
       Effect.gen(function* () {
         const wrapper = '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done; shift\nexec "$@"\n';
-        const { seconds } = yield* killServer(agent, "", wrapper);
+        const { seconds } = yield* killServer(agent, { wrapper });
         expect(seconds).toBeLessThan(6);
       }).pipe(Effect.scoped),
     slow,
