@@ -1,7 +1,7 @@
 import { expect, type Page } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
+import { card, letAgentDraw, openChats, panel, press, runFirst, see } from "../on-screen.ts";
 import { buildOwl, draw } from "../plays.ts";
 import { git } from "../project.ts";
 
@@ -9,6 +9,7 @@ const lost = "Not in your folder yet. Its changes would be gone.";
 const off = "Finished. You removed its folder, so it cannot be merged any more.";
 
 const openOldFolders = async (page: Page) => {
+  await openChats(page);
   await press(page, "Settings");
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
   await press(page, "Show old folders");

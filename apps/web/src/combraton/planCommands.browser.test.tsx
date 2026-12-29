@@ -34,17 +34,19 @@ describe("the commands in the Plan", () => {
 
   it("open one after the other as the bar leads there, whole and in clear sight", async () => {
     await using _screen = await liveExample("edit-commands").show();
+    // The bar counts what was read a moment after it was in sight.
+    const readNext = async () => {
+      const before = toRead.element().textContent;
+      await toRead.click();
+      await expect.poll(() => toRead.elements()[0]?.textContent).not.toBe(before);
+    };
     await expect.element(toRead).toBeVisible();
-    await toRead.click();
+    await readNext();
     await expect.poll(() => isRead(inPlan("notify"))).toBe(true);
     await expect
       .element(row("Run the notification tests"))
       .toHaveAttribute("aria-expanded", "true");
-    while (toRead.elements().length > 0) {
-      const before = toRead.element().textContent;
-      await toRead.click();
-      await expect.poll(() => toRead.elements()[0]?.textContent).not.toBe(before);
-    }
+    while (toRead.elements().length > 0) await readNext();
     // Read once, it stays read, also when its line is cut again.
     await row("Run the notification tests").click();
     await aMoment();

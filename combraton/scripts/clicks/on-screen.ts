@@ -22,8 +22,15 @@ export const see = (page: Page | Locator, text: string | RegExp): Promise<void> 
 export const press = (page: Page | Locator, name: string): Promise<void> =>
   page.getByRole("button", { name, exact: true }).click();
 
+/** Opens the list of chats at the side. In this window it folds beside a drawing and its panel. */
+export async function openChats(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Toggle main sidebar" });
+  if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+}
+
 /** Starts a new chat in the made up project, which the app asks for. */
 export async function newChat(page: Page): Promise<void> {
+  await openChats(page);
   await press(page, "New chat");
   await page.getByRole("dialog").getByRole("option", { name: /birds/ }).click();
 }
