@@ -1,5 +1,5 @@
 // The files that a run changed until now, and which of its steps changed which of them.
-import { linesChanged } from "@combraton/drawing";
+import { isInLfs, linesChanged } from "@combraton/drawing";
 import type { FileChange, RunPlace } from "@combraton/drawing/views";
 import type { FileDifference, Moment, NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -41,6 +41,9 @@ export interface RunChanges {
 }
 
 const withoutLines = ({ path, how, patch }: FileChange): FileDifference => {
+  if (patch !== null && isInLfs(patch)) {
+    return { path, how, added: null, removed: null, inLfs: true };
+  }
   // A patch without a line is of an empty file, or of one with another mode.
   const lines = patch === null ? { added: null, removed: null } : linesChanged(patch);
   return { path, how, ...(lines ?? { added: 0, removed: 0 }) };

@@ -262,6 +262,7 @@ describe("the list of calls", () => {
       "runResult",
       "runFiles",
       "runFileLines",
+      "runFilePicture",
       "toBranch",
       "toPullRequest",
       "listOldFolders",

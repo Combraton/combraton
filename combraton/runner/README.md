@@ -180,7 +180,8 @@ above, can change at any time: it is read anew with each move.
 
 - `src/slot.ts`: `StepRunner`, which runs one step with an agent.
 - `src/folders.ts`: `RunFolders`, the separate folders of the runs. `compare`, `linesOf` and `patchesBetween` say what differs
-  between two saved points, or between one and the files as they are now. They change nothing, so they may be asked while an agent works.
+  between two saved points, or between one and the files as they are now. `pictureOf` gives a changed picture at one of the two.
+  They change nothing, so they may be asked while an agent works.
 - `src/permissions.ts`: what the person allowed for a whole run, and the yes that the app gives because of it.
 - `src/step-memory.ts`: `StepMemory`, the two texts that memory adds to a brief: what the person confirmed, and what
   only agents said.

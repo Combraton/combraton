@@ -1,9 +1,10 @@
 // How the fake folders tell two moments of a run apart. A moved file is one with exactly the same
 // text, and every patch has one part with all lines of the file.
+import type { PictureSide, RunFilePicture } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
 import { RunnerError } from "../errors.ts";
-import type { FileDifference, FileLines, Moment } from "../folders.ts";
+import type { FileDifference, FileLines, Moment, PictureAsked } from "../folders.ts";
 import { filesAt } from "./file-points.ts";
 import { changedNames, type Files, readKeptFiles } from "./folder-files.ts";
 
@@ -50,6 +51,18 @@ export const fileLines = (before: Files, now: Files, path: string): FileLines | 
     bytesBefore: old?.length ?? null,
     bytesNow: fresh?.length ?? null,
   };
+};
+
+/** One side of such a file. Every text is a picture here, so that a test can read back which one it is. */
+export const pictureOf = (
+  { before, now }: Record<PictureSide, Files>,
+  { path, side }: Pick<PictureAsked, "path" | "side">,
+): RunFilePicture | null => {
+  const file = differencesOf(before, now).find((one) => one.path === path);
+  if (file === undefined) return null;
+  const text = side === "now" ? now.get(path) : before.get(file.movedFrom ?? path);
+  if (text === undefined) return { noPicture: "notThere", width: null, height: null, bytes: null };
+  return { type: "image/png", width: 1, height: 1, bytes: text.length, data: btoa(text) };
 };
 
 /** The files of a moment. `states` are those that an answer gave a name before. */

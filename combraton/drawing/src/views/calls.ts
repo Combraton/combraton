@@ -13,7 +13,7 @@ import { ProjectWork } from "./project-work.ts";
 import { proposalCalls } from "./proposal.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt, RunResult } from "./receipt.ts";
-import { OpenWhere, RunFileLines, RunFiles } from "./run-files.ts";
+import { OpenWhere, PictureSide, RunFileLines, RunFilePicture, RunFiles } from "./run-files.ts";
 import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
@@ -48,10 +48,12 @@ export class CallError extends Schema.TaggedError<CallError>()("CallError", {
 const nothing = Schema.Struct({});
 const text = Schema.String;
 const textOrNull = Schema.NullOr(Schema.String);
+const intOrNull = Schema.NullOr(Schema.Int);
 /** Who does something from now on. Without `effort` the model takes its usual one. */
 const by = Schema.NullOr(
   Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
 );
+const changedFile = { runId: text, path: text, stepId: textOrNull, round: intOrNull };
 
 /** The list. On the wire, each name has "combraton." in front. */
 export const calls = {
@@ -186,10 +188,9 @@ export const calls = {
   /** Which files a run changed until now, by name. Ask again when `filesNews` of the run is another. */
   runFiles: read({ runId: text }, RunFiles),
   /** What the whole run or one step changed in one of them. Without `round` it is the step's last one. */
-  runFileLines: read(
-    { runId: text, path: text, stepId: textOrNull, round: Schema.NullOr(Schema.Int) },
-    RunFileLines,
-  ),
+  runFileLines: read(changedFile, RunFileLines),
+  /** The same file as a picture, before or after that change. `path` only picks it from the list. */
+  runFilePicture: read({ ...changedFile, side: PictureSide }, RunFilePicture),
   /**
    * Shows a file in a program on the computer of the server, or the folder when `path` is `null`. Only
    * for a person who sits there. `editor` is one of the programs that the app found, by its id.

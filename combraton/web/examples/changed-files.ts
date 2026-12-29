@@ -1,6 +1,7 @@
 // Runs with many kinds of changed files: written now, new, moved, gone, far too large, no text.
 import type { RunFile, RunFileLines, RunFiles, RunPlace } from "@combraton/drawing/views";
 
+import { boat } from "./boat.ts";
 import { type Answers, fails, type Lane, slowly } from "./lane.ts";
 import { minute, runAt, step, work } from "./story.ts";
 
@@ -127,11 +128,12 @@ const special: Readonly<Record<string, Partial<RunFileLines>>> = {
   "src/notify/old-send.ts": { patch: gone, bytesNow: null },
 };
 
-/** Answers for a run with these files. */
+/** Answers for a run with these files. Each picture among them is that of a boat. */
 export const answersFor = (
   files: readonly RunFile[],
   change: Partial<RunFiles> = {},
-): Pick<Required<Answers>, "runFiles" | "runFileLines"> => ({
+): Pick<Required<Answers>, "runFiles" | "runFileLines" | "runFilePicture"> => ({
+  runFilePicture: ({ side }) => Promise.resolve(boat[side]),
   runFiles: ({ runId }) => Promise.resolve(filesOf(runId, files, change)),
   runFileLines: ({ runId, path }) =>
     Promise.resolve(

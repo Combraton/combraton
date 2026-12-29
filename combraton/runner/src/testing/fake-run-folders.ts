@@ -7,7 +7,7 @@ import type * as PlatformError from "effect/PlatformError";
 
 import { RunnerError } from "../errors.ts";
 import { type Between, type FilePoint, type NewRunFolder, RunFolders } from "../folders.ts";
-import { differencesOf, fileLines, filesOf } from "./fake-compare.ts";
+import { differencesOf, fileLines, filesOf, pictureOf } from "./fake-compare.ts";
 import { filesAt, folderProblem, savePointOf } from "./file-points.ts";
 import {
   changedNames,
@@ -125,7 +125,7 @@ const readBoth = Effect.fnUntraced(function* (
 /** The questions about two moments, for a way to read the files of both. */
 const comparing = (
   read: (between: Between) => Effect.Effect<Record<"before" | "now", Files>, RunnerError>,
-): Pick<RunFolders["Service"], "compare" | "linesOf" | "patchesBetween"> => ({
+): Pick<RunFolders["Service"], "compare" | "linesOf" | "pictureOf" | "patchesBetween"> => ({
   compare: (between) =>
     Effect.map(read(between), ({ before, now }) => ({
       state: stateOf(now),
@@ -133,6 +133,7 @@ const comparing = (
     })),
   linesOf: ({ path, ...between }) =>
     Effect.map(read(between), ({ before, now }) => fileLines(before, now, path)),
+  pictureOf: (asked) => Effect.map(read(asked), (both) => pictureOf(both, asked)),
   patchesBetween: (between) =>
     Effect.map(read(between), ({ before, now }) =>
       changedNames(before, now).map(changeOf(before, now)),
