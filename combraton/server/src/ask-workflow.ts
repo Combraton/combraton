@@ -11,7 +11,7 @@ import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Live } from "./live.ts";
 import { nameOfModel } from "./models.ts";
 import { ReadyAgents } from "./ready-agents.ts";
-import type { WorkflowChat, WorkRecord } from "./records.ts";
+import type { WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { type WhoAnswers, WorkflowChats } from "./workflow-chats.ts";
 import { copyFor, WorkflowCopies } from "./workflow-copies.ts";
@@ -58,24 +58,27 @@ const usualFor = Effect.fnUntraced(function* ({ byAgent }: WorkRecord) {
   );
 });
 
-type Copy = Effect.Success<ReturnType<typeof copyFor>>;
-
-const keepChat = Effect.fnUntraced(function* (workId: string, workflowChat: WorkflowChat) {
+/**
+ * Has the copy ready and saves it with its time and its chat. Both at once, also when the page goes
+ * away: the next question would give a copy without a time a later one.
+ */
+const readyCopy = Effect.fnUntraced(function* (work: WorkRecord, chatId: string) {
+  const workflowChat = { chatId, ...(yield* copyFor(work)) };
   const { changeWork } = yield* Store;
-  return yield* changeWork(workId, (now) => Effect.succeed({ ...now, workflowChat }));
-});
+  const saved = yield* changeWork(work.workId, (now) => Effect.succeed({ ...now, workflowChat }));
+  return { saved, folder: workflowChat.folder };
+}, Effect.uninterruptible);
 
 /** Begins the chat. Its id is saved before, so that a chat that is there is always known. */
 const begin = Effect.fnUntraced(function* (
   work: WorkRecord,
-  { words, copy, by }: { words: string; copy: Copy; by: WhoAnswers | null },
+  { words, by }: { words: string; by: WhoAnswers | null },
 ) {
   const { workId, projectId, title } = work;
-  const { folder } = copy;
   const chats = yield* WorkflowChats;
   const who = by ?? (yield* usualFor(work));
   const chatId = chats.idOf(yield* (yield* SecureRandom.SecureRandom).uuidV4());
-  const saved = yield* keepChat(workId, { chatId, ...copy });
+  const { saved, folder } = yield* readyCopy(work, chatId);
   const text = firstMessage(saved, yield* (yield* Store).runsOf(workId), words);
   yield* chats
     .begin({ ...who, chatId, projectId, folder, title: `About: ${title}`, text })
@@ -95,16 +98,15 @@ export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<
       return yield* notNow("This work is in the archive.", "Unarchive it first.");
     }
     const by = input.by === null ? null : yield* chosen(input.by);
-    const copy = yield* copyFor(work);
     const chatId = work.workflowChat?.chatId;
     const name =
       chatId === undefined
         ? null
         : yield* (yield* Chats).nameOf(chatId).pipe(Effect.catch(fromRunner));
     if (chatId === undefined || name === null) {
-      return { chatId: yield* begin(work, { words, copy, by }) };
+      return { chatId: yield* begin(work, { words, by }) };
     }
-    if (work.workflowChat?.copiedAt !== copy.copiedAt) yield* keepChat(workId, { chatId, ...copy });
+    yield* readyCopy(work, chatId);
     const { write } = yield* WorkflowChats;
     yield* write({ chatId, text: words, by }).pipe(Effect.catch(fromRunner));
     return { chatId };

@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Chats } from "./chats.ts";
+import { Following } from "./following.ts";
 import { folderToRunIn } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -23,17 +24,22 @@ export class WorkflowCopies extends Context.Service<
   }
 >()("@combraton/server/workflow-copies/WorkflowCopies") {}
 
+const now = Effect.map(DateTime.now, DateTime.formatIso);
+
 /**
- * Makes the copy of a work with the project's files as they are now, and gives it with that moment.
- * One that is there stays, with its own.
+ * Makes the copy of a work with the project's files as they are now, and gives it with that time. One
+ * that is there stays, with its own time. When nobody knows that, the copy is made anew.
  */
 export const copyFor = Effect.fn("copyFor")(function* (work: WorkRecord) {
   const { workId, projectId, workflowChat } = work;
+  const { create, remove } = yield* RunFolders;
   const projectFolder = yield* folderToRunIn(projectId, "ask again");
-  // Before the copy is made: of a merge in between, nobody says that it is in there.
-  const copiedAt = workflowChat?.copiedAt ?? DateTime.formatIso(yield* DateTime.now);
-  const from = { projectFolder, copyFiles: [], prepareCommand: null, from: null };
-  const { folder } = yield* (yield* RunFolders).create({ runId: workId, ...from }).pipe(
+  const known = workflowChat?.copied;
+  const from = known?.from ?? (yield* now);
+  const how = { runId: workId, projectFolder, copyFiles: [], prepareCommand: null, from: null };
+  const old = workflowChat !== null && known === undefined ? workflowChat.folder : null;
+  const { folder } = yield* (old === null ? Effect.void : remove(old)).pipe(
+    Effect.andThen(create(how)),
     Effect.tapError((error) => Effect.logWarning("A copy to read could not be made", error)),
     Effect.mapError(
       ({ message }) =>
@@ -44,7 +50,9 @@ export const copyFor = Effect.fn("copyFor")(function* (work: WorkRecord) {
         }),
     ),
   );
-  return { folder, copiedAt };
+  // A merge writes down its time after its files went over. In its row, that has happened.
+  const until = known?.until ?? (yield* (yield* Following).evenUnread(workId)(now));
+  return { folder, copied: { from, until } };
 });
 
 const removeOld = Effect.fn("WorkflowCopies.remove")(
@@ -55,9 +63,12 @@ const removeOld = Effect.fn("WorkflowCopies.remove")(
     const { chatId, folder } = workflowChat;
     // Its agent still reads there. The copy goes when the work is archived the next time.
     if (yield* (yield* Chats).isAtWork(chatId)) return;
+    // Its time goes first. If the app stops in between, no later copy gets the time of this one.
+    const withoutTime = { chatId, folder };
+    yield* store.changeWork(workId, (saved) =>
+      Effect.succeed({ ...saved, workflowChat: withoutTime }),
+    );
     yield* (yield* RunFolders).remove(folder);
-    const withoutCopy = { chatId, folder };
-    yield* store.changeWork(workId, (now) => Effect.succeed({ ...now, workflowChat: withoutCopy }));
   },
   (work, workId) =>
     Effect.catch(work, (error) =>

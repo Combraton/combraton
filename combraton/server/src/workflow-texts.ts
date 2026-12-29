@@ -84,19 +84,21 @@ const drawingText = (work: WorkRecord, { runs, workflow, version }: WorkView): s
   ];
 };
 
-/** Nobody makes the copy anew when a run is merged later, so what is in it hangs on the two times. */
-const copyText = (copiedAt: string, runs: readonly RunRecord[]): string => {
-  const made = `# Your copy of the project\nIt was made ${copiedAt}, from the files as they were then.`;
-  const before = runs.flatMap(({ startedAt, mergedAt }) =>
-    mergedAt === null || mergedAt > copiedAt
-      ? []
-      : [
-          `The run that began ${startedAt} was merged into the project before that, at ${mergedAt}, so what its steps changed is in it.`,
-        ],
-  );
+type Copied = NonNullable<NonNullable<WorkRecord["workflowChat"]>["copied"]>;
+
+/** Nobody makes the copy anew when a run is merged later, so what is in it hangs on the times. */
+const copyText = ({ from, until }: Copied, runs: readonly RunRecord[]): string => {
+  const made = `# Your copy of the project\nIt was made ${from}, from the files as they were then.`;
+  const merged = runs.flatMap(({ startedAt, mergedAt }) => {
+    if (mergedAt === null || mergedAt > until) return [];
+    const run = `The run that began ${startedAt} was merged into the project`;
+    return mergedAt > from
+      ? `${run} while the copy was made, so what its steps changed may be in it, or only a part of it.`
+      : `${run} before that, at ${mergedAt}, so what its steps changed is in it.`;
+  });
   const none =
-    "No run of this workflow was merged into the project before that, so what its steps changed is not in it.";
-  return [made, ...(before.length === 0 ? [none] : before)].join(" ");
+    "Combraton merged no run of this workflow before that. Of a merge outside of Combraton it does not know.";
+  return [made, ...(merged.length === 0 ? [none] : merged)].join(" ");
 };
 
 /** Where a work stands. The short one is for the first message, and has no results. */
@@ -108,9 +110,9 @@ export function stateText(
   const view = workView(work, runs);
   const goal = view.runs.at(-1)?.goal ?? view.goal;
   const older = runs.length - view.runs.length;
-  const copiedAt = work.workflowChat?.copiedAt;
+  const copied = work.workflowChat?.copied;
   return [
-    ...(copiedAt === undefined ? [] : [copyText(copiedAt, runs)]),
+    ...(copied === undefined ? [] : [copyText(copied, runs)]),
     `# What the person wants\n${theirs(goal)}`,
     drawingText(work, view).join("\n"),
     ...view.runs.map((run) => runText(run, isShort)),
