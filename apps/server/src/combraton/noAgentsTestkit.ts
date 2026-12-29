@@ -5,6 +5,7 @@ import {
   type ChatNow,
   Chats,
   CombratonServer,
+  Programs,
   ReadyAgents,
   RunBranches,
   WorkflowChats,
@@ -44,7 +45,13 @@ export const layerChatsOf = (
     doing: () => Stream.never,
   });
 
-/** No agent is ready to work. */
+// No program of the computer that the test runs on.
+const layerNoPrograms = Layer.mock(Programs, {});
+
+// No branch, no pull request and no program either. A test that makes a branch brings its own.
+const layerNoWayOut = Layer.merge(Layer.mock(RunBranches, {}), layerNoPrograms);
+
+/** No agent is ready, and nobody knows one model from another. */
 export const layerNoneReady = Layer.succeed(ReadyAgents, {
   list: Effect.succeed([]),
   offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
@@ -53,8 +60,10 @@ export const layerNoneReady = Layer.succeed(ReadyAgents, {
   worksWith: Effect.fn("ReadyAgents.worksWith")(() => Effect.succeed(null)),
 });
 
-/** For tests in which nobody asks about a workflow. */
-export const layerNoWorkflowChats = Layer.mock(WorkflowChats, { idOf: (key) => key });
+const layerNoWorkflowChats = Layer.mock(WorkflowChats, { idOf: (key) => key });
+
+/** For tests in which nobody opens a program or asks about a workflow. */
+export const layerNobodyAsks = Layer.merge(layerNoPrograms, layerNoWorkflowChats);
 
 /** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
 export const layerNoAgents = Layer.mergeAll(
@@ -63,8 +72,7 @@ export const layerNoAgents = Layer.mergeAll(
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
   layerNoWorkflowChats,
-  // A test that makes a branch or a pull request brings its own.
-  Layer.mock(RunBranches, {}),
+  layerNoWayOut,
 );
 
 const everyCall = Object.fromEntries(

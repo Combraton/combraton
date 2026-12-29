@@ -4,8 +4,10 @@ import * as Effect from "effect/Effect";
 
 import { Chats } from "./chats.ts";
 import { countWhileAsking } from "./files-while-asking.ts";
+import { followRun } from "./follow-run.ts";
 import { Live } from "./live.ts";
-import { takePlan } from "./plan-changes.ts";
+import { isOfNewest } from "./new-run.ts";
+import { isPlanEvent, takePlan } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { keepNotes } from "./step-notes.ts";
@@ -68,6 +70,34 @@ const tellWhileAsking = Effect.fnUntraced(
 export const isLast = ({ event }: NumberedRunEvent) =>
   event.type === "finished" || event.type === "ended";
 
+/**
+ * Gives the work of a run the drawing that this event is about to give the run. Only the first time:
+ * when the log is read again, the work may have another one by now, or another number for this one.
+ */
+export const drawAnew = Effect.fnUntraced(function* (
+  runId: string,
+  { event, at, number }: NumberedRunEvent,
+) {
+  if (!isPlanEvent(event)) return;
+  const store = yield* Store;
+  const tell = Effect.gen(function* () {
+    const run = yield* store.run(runId);
+    if (number <= (run.seen.followed ?? 0)) return;
+    // The log of an older run can be read late. The person has begun another one from this drawing then.
+    if (isOfNewest(run, yield* store.runsOf(run.workId))) {
+      yield* store.changeWork(run.workId, (work) =>
+        Effect.succeed(followRun(work, run, event, at)),
+      );
+    }
+    yield* store.changeRun(runId, (saved) => ({
+      ...saved,
+      seen: { ...saved.seen, followed: number },
+    }));
+  });
+  // Together, or a stop of the app in between would lose the event for the work, or count it twice.
+  yield* store.inOneGo(tell);
+});
+
 /** Saves what a run is after the newest of its events, and tells the pages. */
 const saveNewest = Effect.fnUntraced(function* (
   known: Known,
@@ -78,6 +108,8 @@ const saveNewest = Effect.fnUntraced(function* (
   if (event.event.type === "stepEnded") yield* keepNotes(runId, known.get(runId) ?? []);
   const endedAt = isLast(event) ? event.at : null;
   const run = yield* (yield* Store).run(runId);
+  // Before the run is saved, or a stop of the app in between would leave the work behind for good.
+  yield* drawAnew(runId, event);
   const seen = yield* whatIsSeen(run, event).pipe(
     Effect.catchTags({
       RunnerError: ({ message, cause }) =>

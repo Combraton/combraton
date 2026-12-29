@@ -1,4 +1,4 @@
-import { agentNames, checkWorkflow, type Problem } from "@combraton/drawing";
+import { agentNames, checkWorkflow, type Problem, thePath } from "@combraton/drawing";
 import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 
 import { isOwnStop } from "./ask-to-draw.ts";
@@ -56,7 +56,7 @@ const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => 
  */
 const withCutOffMerge = (view: RunView, { seen, path }: RunRecord): RunView => {
   if (!seen.merging) return view;
-  const { message, nextAction } = mayBeMerged(path);
+  const { message, nextAction } = mayBeMerged(thePath[path]);
   const now = `${message} ${nextAction}`;
   return { ...view, now, pause: view.pause && { ...view.pause, text: now, actions: ["end"] } };
 };
@@ -66,6 +66,10 @@ const withoutFolder = (view: RunView, { folderRemoved }: RunRecord): RunView =>
 
 const withGoal = (view: RunView, { plan }: RunRecord, shown: string): RunView =>
   plan.goal === shown ? view : { ...view, goal: plan.goal };
+
+/** A run as the page of its work shows it, beside the goal that this work has now. */
+export const shownRun = (run: RunRecord, goal: string): RunView =>
+  withGoal(withoutFolder(withCutOffMerge(run.view ?? runView(run, []), run), run), run, goal);
 
 /**
  * Everything the drawing screen shows of a piece of work. `runs` are all of its runs, and `hints` is
@@ -80,9 +84,7 @@ export function workView(
   // Checked each time, so that a better checker is also there for work that was saved before.
   const problems = [...problemsOf(work), ...hints];
   const goal = goalOf(work);
-  const views = shownRuns(runs).map((run) =>
-    withGoal(withoutFolder(withCutOffMerge(run.view ?? runView(run, []), run), run), run, goal),
-  );
+  const views = shownRuns(runs).map((run) => shownRun(run, goal));
   return {
     workId: work.workId,
     projectId: work.projectId,

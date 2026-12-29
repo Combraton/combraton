@@ -20,6 +20,8 @@ interface OpenRound {
   readonly key: string;
   readonly runId: string;
   readonly chatId: string;
+  /** Not while it waits for the person. */
+  readonly isAtWork: boolean;
 }
 
 const keyOf = ({ runId }: RunView, { stepId, round, chatId }: StepView) =>
@@ -31,8 +33,9 @@ const openRounds = (run: RunView): readonly OpenRound[] =>
     : run.steps.flatMap((step) => {
         const { chatId, state } = step;
         // One that waits for the person goes on in the same chat after the answer.
-        const isOpen = (state === "working" || state === "needsYou") && chatId !== null;
-        return isOpen ? [{ key: keyOf(run, step), runId: run.runId, chatId }] : [];
+        const isAtWork = state === "working";
+        if (chatId === null || !(isAtWork || state === "needsYou")) return [];
+        return [{ key: keyOf(run, step), runId: run.runId, chatId, isAtWork }];
       });
 
 /** Lays the words over the steps that work. A run without any stays the same object. */
@@ -52,6 +55,8 @@ interface Around {
   /** What the agent of a chat does, from now on. `null` when there are no words for it. */
   readonly doing: (chatId: string) => Stream.Stream<string | null, RunnerError>;
   readonly tell: Effect.Effect<unknown>;
+  /** Hears each time that an agent of a run begins or finishes something, and if any is at it. */
+  readonly acts?: (runId: string, isAtIt: boolean) => Effect.Effect<unknown>;
 }
 
 const makeWords = () => ({
@@ -121,19 +126,42 @@ const makeWarnings = () => {
   };
 };
 
+/** Hands on whether any agent of a run is at it. */
+const makeHearing = ({ rounds, newest }: ReturnType<typeof makeWords>, acts: Around["acts"]) => {
+  const atIt = new Set<string>();
+  // Two that read can work at the same time.
+  const isAnyAtIt = (runId: string) =>
+    [...rounds.values()]
+      .flat()
+      .some((one) => one.runId === runId && one.isAtWork && newest.has(one.key));
+  const hear = (runId: string) => {
+    const isAtIt = isAnyAtIt(runId);
+    if (isAtIt) atIt.add(runId);
+    else atIt.delete(runId);
+    return acts?.(runId, isAtIt) ?? Effect.void;
+  };
+  return {
+    hear,
+    hearIfOther: (runId: string) =>
+      isAnyAtIt(runId) === atIt.has(runId) ? Effect.void : hear(runId),
+  };
+};
+
 /** Listens to the chats of open steps for as long as its scope is open. */
-export const makeDoing = Effect.fnUntraced(function* ({ doing, tell }: Around) {
+export const makeDoing = Effect.fnUntraced(function* ({ doing, tell, acts }: Around) {
   const words = makeWords();
   const { rounds, newest, told } = words;
   const telling = yield* makeTelling(words, tell);
   const listening = yield* FiberMap.make<string>();
   const warnOf = makeWarnings();
 
+  const { hear, hearIfOther } = makeHearing(words, acts);
+
   const listen = ({ key, runId, chatId }: OpenRound) => {
     const take = (now: string | null) => {
       if (now === null) newest.delete(key);
       else newest.set(key, now);
-      return telling.soon(runId);
+      return Effect.andThen(telling.soon(runId), hear(runId));
     };
     return listenTo(doing(chatId), { take, warn: warnOf(chatId) });
   };
@@ -157,6 +185,8 @@ export const makeDoing = Effect.fnUntraced(function* ({ doing, tell }: Around) {
       for (const round of open) {
         yield* FiberMap.run(listening, round.key, listen(round), { onlyIfMissing: true });
       }
+      // The step of an agent that was at it can be over by now, or wait for the person.
+      for (const { runId } of runs) yield* hearIfOther(runId);
     }),
     /** The work with what its agents do now. */
     over: (work: WorkView): WorkView => {

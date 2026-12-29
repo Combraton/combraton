@@ -3,6 +3,7 @@ import type { RunAnswer, RunResult, StepView } from "@combraton/drawing/views";
 import { besideResult, type NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
+import { rootOf } from "./family.ts";
 import { resultOf } from "./project-work.ts";
 import { receipt } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
@@ -39,10 +40,10 @@ function answerOf(run: RunRecord, events: readonly NumberedRunEvent[]): RunAnswe
   return { stepId, name: step.name, agent, line, said: line.includes(said) ? null : said, reused };
 }
 
-// A second path has files from the first one, and those are as old as that run.
-const beganOf = Effect.fnUntraced(function* ({ branchedFrom, startedAt }: RunRecord) {
-  const first = branchedFrom && (yield* (yield* Store).run(branchedFrom.runId));
-  return { own: startedAt, taken: first?.startedAt ?? startedAt };
+// What a run took over is as old as the run that all of it goes back to.
+const beganOf = Effect.fnUntraced(function* (run: RunRecord) {
+  const runs = yield* (yield* Store).runsOf(run.workId);
+  return { own: run.startedAt, taken: rootOf(run, runs).startedAt };
 });
 
 /** What came out of a run, worked out from what is saved of it and from the disk as it is now. */

@@ -102,7 +102,7 @@ describe("the folders of old runs", () => {
 
             const gone =
               "You removed the folder of this path, so its changes cannot go into yours any more.";
-            const { first, second } = both;
+            const { workId, first, second } = both;
             const list = yield* Effect.flip(server.toMerge({ runId: second }));
             const merge = yield* Effect.flip(server.merge({ runId: second, seen: "" }));
             expect([list.message, merge.message]).toEqual([gone, gone]);
@@ -114,8 +114,8 @@ describe("the folders of old runs", () => {
               "This run has ended.",
             );
             // A new run starts from the person's own files, as always.
-            const again = yield* server.startRun({ workId: both.workId, seen: 1 });
-            yield* until(both.workId, "first", (one) => one.runId === again.runId && isOver(one));
+            const again = yield* server.runAgain({ workId, seen: 1, number: 2 });
+            yield* until(workId, "first", (one) => one.runId === again.runId && isOver(one));
           }),
         );
         expect(yield* readProject(project.folder)).toEqual(mine);
@@ -137,7 +137,7 @@ describe("the folders of old runs", () => {
               const refused = yield* Effect.flip(app.server.branchFrom({ ...branch(runId), kind }));
               expect(refused).toMatchObject({
                 message: "The folder of this run is gone, so nothing can start from it.",
-                nextAction: "Start a new run.",
+                nextAction: expect.stringContaining("Press “Run it again”"),
               });
             }
           }),

@@ -11,6 +11,7 @@ import { layerChats } from "./chats.ts";
 import { layerDatabase } from "./database.ts";
 import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
 import { layerRunFolders } from "./folders.ts";
+import { layerPrograms } from "./programs.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
 import { layerReadyAgents } from "./readyAgents.ts";
 import { layerRunBranches } from "./runBranches.ts";
@@ -26,6 +27,7 @@ export const layerCombraton = layerTelegram.pipe(
   Layer.provideMerge(layerMemory),
   Layer.provide(layerRunFolders),
   Layer.provide(layerRunBranches),
+  Layer.provide(layerPrograms),
   Layer.provide(layerReadyAgents),
   Layer.provide([layerChats, layerWorkflowChats]),
   Layer.provide(layerDatabase),

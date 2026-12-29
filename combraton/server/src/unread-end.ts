@@ -4,12 +4,12 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 
 import { fromRunner, notNow } from "./errors.ts";
-import { takePlan } from "./plan-changes.ts";
+import { isPlanEvent, takePlan } from "./plan-changes.ts";
 import { readLog } from "./read-log.ts";
 import { keepReceipt } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
-import { remake } from "./take-in.ts";
+import { drawAnew, remake } from "./take-in.ts";
 
 /** The runner itself waits up to 3 seconds for an agent that is slow to stop. */
 const LONGEST_END = "6 seconds";
@@ -44,6 +44,8 @@ const catchUp = Effect.fnUntraced(function* (runId: string) {
   yield* readLog(runId);
   yield* askToEnd(runId);
   const events = yield* readLog(runId);
+  const last = events.findLast(({ event }) => isPlanEvent(event));
+  if (last !== undefined) yield* drawAnew(runId, last);
   yield* remake(new Map([[runId, events]]), runId, (run) => {
     const { endedUnread, ...seen } = run.seen;
     // Another call has read it meanwhile.
@@ -66,7 +68,7 @@ export const readEnd = Effect.fn("readEnd")(function* (run: RunRecord) {
     Effect.catch(() =>
       notNow(
         "The log of this path cannot be read, so nobody knows how far it came.",
-        `Its files are still in ${run.folder ?? "its folder"}. Take what you need from there by hand, or start a new run.`,
+        `Its files are still in ${run.folder ?? "its folder"}. Take what you need from there by hand, or press “Run it again”.`,
       ),
     ),
   );

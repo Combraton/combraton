@@ -1,6 +1,7 @@
 // What is saved of a piece of work and of its runs: one record for one row of a table.
 import { AgentId, Workflow } from "@combraton/drawing";
 import {
+  BegunFrom,
   BranchedFrom,
   DrawingCheck,
   FileChange,
@@ -146,7 +147,7 @@ export const WorkRecord = Schema.Struct({
 );
 export type WorkRecord = typeof WorkRecord.Type;
 
-/** What a second path has from the first one, besides what the runner is told. */
+/** What a run has from the one that it left at a step, besides what the runner is told. */
 export const TakenOver = Schema.Struct({
   /** The files that it starts with. */
   files: FilePoint,
@@ -164,13 +165,15 @@ export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
     taken: Schema.optionalKey(TakenOver),
     /** What the person had typed for the work when this run began. Missing when nobody can tell. */
     wroteBefore: Schema.optionalKey(Schema.Array(Written)),
+    /** The step of an older run where this one began. Missing when it began at the first step. */
+    begunFrom: Schema.optionalKey(BegunFrom),
   }),
 );
 export type RunPlan = typeof RunPlan.Type;
 
 /** What the runner is given for a run in this folder. */
 export const inputOf = ({ plan }: { readonly plan: RunPlan }, folder: string): RunInput => {
-  const { taken: _taken, wroteBefore: _wrote, ...input } = plan;
+  const { taken: _taken, wroteBefore: _wrote, begunFrom: _begun, ...input } = plan;
   return { ...input, folder };
 };
 
@@ -200,6 +203,11 @@ export const Seen = Schema.Struct({
   ),
   /** The drawing that the run began with. Missing when it was never changed. */
   begunWith: Schema.optionalKey(Workflow),
+  /**
+   * The number of the last event with a changed drawing that the work was told of. The log can be read
+   * again, and the person may have drawn something else since. Missing when there was none.
+   */
+  followed: Schema.optionalKey(Schema.Int),
   /** The person changed the drawing, and nobody read yet whether the run went on after its end. */
   goingOn: Schema.optionalKey(Schema.Boolean),
   /** The person ended the run while its log could not be read, and it was not read since. */

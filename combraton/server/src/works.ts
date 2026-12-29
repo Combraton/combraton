@@ -28,7 +28,7 @@ import { writtenAfter, writtenAtStart } from "./written.ts";
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
 /** How a new piece of work begins: with a drawing, or with the agent that will draw it. */
-const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">) {
+const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">, copyOf?: string) {
   const { from, chatId, projectId, goal } = input;
   if (from.kind === "agent") {
     if ((yield* wordsForAgent(goal)) === "") {
@@ -41,9 +41,11 @@ const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">) {
     return start;
   }
   if (from.kind === "workflow") {
-    const origin: Origin = chatId === null ? { kind: "person" } : { kind: "chat", chatId };
+    const byPerson: Origin = { kind: "person", ...(copyOf !== undefined && { copyOf }) };
+    const origin: Origin = chatId === null ? byPerson : { kind: "chat", chatId };
     const workflow = yield* readable(from.workflow);
-    return { origin, workflow, values: {}, byAgent: null } satisfies Start;
+    const values = cleanAnswers(from.values ?? {});
+    return { origin, workflow, values, byAgent: null } satisfies Start;
   }
   const { templateId } = from;
   const values = cleanAnswers(from.values);
@@ -64,11 +66,17 @@ const readable = Effect.fnUntraced(function* (workflow: Workflow) {
   );
 });
 
-/** Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet. */
-export const createWork = Effect.fn("createWork")(function* (input: CallInput<"createWork">) {
+/**
+ * Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet.
+ * `copyOf` is the work that it was copied from.
+ */
+export const createWork = Effect.fn("createWork")(function* (
+  input: CallInput<"createWork">,
+  copyOf?: string,
+) {
   const { projectId, chatId } = input;
   yield* refuseWithoutProject(projectId);
-  const start = yield* startOf(input);
+  const start = yield* startOf(input, copyOf);
   // Empty in a drawing of a chat, whose goal is what the chat says when a run starts.
   const goal = input.goal.trim();
   const { workflow } = start;

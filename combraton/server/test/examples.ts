@@ -8,7 +8,7 @@ import type {
   StepEnd,
 } from "@combraton/runner";
 
-import { nothingSeen, type RunRecord } from "../src/records.ts";
+import { nothingSeen, type RunRecord, type WorkRecord } from "../src/records.ts";
 
 /** Codex builds, Claude reviews, the tests prove it, and the person decides. */
 export const workflow: Workflow = {
@@ -85,6 +85,31 @@ export const runRecord = (change: Partial<RunRecord> = {}): RunRecord => ({
   seen: nothingSeen,
   ...change,
 });
+
+/** A piece of work with the small drawing, before its first run. */
+export const workRecord: WorkRecord = {
+  workId: "work-1",
+  projectId: "project-1",
+  goal: "",
+  title: "Mend the login",
+  origin: { kind: "person" },
+  drawingState: "draft",
+  byAgent: null,
+  startedFromChat: null,
+  startedFromStep: null,
+  workflow,
+  values: {},
+  version: 1,
+  sentBack: 0,
+  lastChange: null,
+  written: [],
+  changedByHand: false,
+  replaces: null,
+  workflowChat: null,
+  archived: false,
+  createdAt: "2026-12-24T09:00:00.000Z",
+  updatedAt: "2026-12-24T09:00:00.000Z",
+};
 
 /** Numbers the events from 1, one minute apart. */
 export const numbered = (events: readonly RunEvent[]): readonly NumberedRunEvent[] =>

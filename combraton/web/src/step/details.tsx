@@ -52,7 +52,7 @@ function Difference({ file }: { readonly file: StepDetails["changedFiles"][numbe
         {file.path}, {file.how}
       </h3>
       {file.patch === null ? (
-        <p className="text-xs text-muted-foreground">Not a text file.</p>
+        <p className="text-xs text-muted-foreground">There are no lines to show.</p>
       ) : (
         <Patch patch={file.patch} />
       )}
@@ -64,13 +64,20 @@ function Difference({ file }: { readonly file: StepDetails["changedFiles"][numbe
 export function Changes({
   files,
   earlier = false,
+  isWorking = false,
 }: {
   readonly files: StepDetails["changedFiles"];
   readonly earlier?: boolean;
+  /** Its agent is still at it, so more can come. */
+  readonly isWorking?: boolean;
 }) {
   if (earlier) return <Names files={files} />;
   if (files.length === 0) {
-    return <p className="text-sm text-muted-foreground">This step changed no files.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {isWorking ? "This step has changed no files yet." : "This step changed no files."}
+      </p>
+    );
   }
   return files.map((file) => <Difference key={file.path} file={file} />);
 }
@@ -79,10 +86,12 @@ export function Changes({
 export function ChangesTab({
   answered,
   earlier,
+  isWorking,
   comments,
 }: {
   readonly answered: Answered<StepDetails>;
   readonly earlier: boolean;
+  readonly isWorking: boolean;
   /** Where the comments go. `null` for a step that has no chat of its own here. */
   readonly comments: Pick<LineCommentsProps, "chatId" | "step" | "canSend" | "onChat"> | null;
 }) {
@@ -90,7 +99,11 @@ export function ChangesTab({
   const { value, problem } = answered;
   const files = value?.changedFiles ?? [];
   const shown =
-    value === null ? <Waiting answered={answered} /> : <Changes files={files} earlier={earlier} />;
+    value === null ? (
+      <Waiting answered={answered} />
+    ) : (
+      <Changes files={files} earlier={earlier} isWorking={isWorking} />
+    );
   if (comments === null || (value === null && problem === null)) return shown;
   // Also without a line to show: a comment that was begun on one still stands there.
   return (

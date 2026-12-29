@@ -74,6 +74,17 @@ const reached = {
   PanelRoom: () => null,
 };
 
+const editors: Host["editors"] = {
+  ready: [
+    { id: "vscode", name: "VS Code" },
+    { id: "file-manager", name: "Finder" },
+  ],
+  chosen: "vscode",
+  choose: () => undefined,
+  open: () => Promise.resolve(),
+  openFolder: () => Promise.resolve(),
+};
+
 const waysOut = (go: (address: string) => void) => ({
   newChat: () => go(addressOf("start")),
   newWorkflow: () => go(addressOf("start")),
@@ -125,6 +136,7 @@ export function fakeHost(go: (address: string) => void): Host {
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
+    editors,
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     ...changes,
   };

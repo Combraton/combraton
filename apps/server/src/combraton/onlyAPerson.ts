@@ -16,15 +16,22 @@ import { isOurChat } from "./stepChats.ts";
 /**
  * Each of our calls, and who may make it. "person" is for what a run must never decide about itself:
  * its answers, what leaves its folder, what is gone for good, and what agents are told as the person's word.
+ * The programs of the person's computer are theirs too.
  */
 export const callers = {
   answer: "person",
   // Both can go past a check that failed, and their note reaches the agents as the person's words.
   continueRun: "person",
   branchFrom: "person",
+  // More work after an end, and a goal in the person's words. A program starts only a first run.
+  runAgain: "person",
+  startFromStep: "person",
+  copyWork: "person",
   merge: "person",
   keepBranch: "person",
   openPullRequest: "person",
+  // It opens a program on the person's computer.
+  openInProgram: "person",
   removeOldFolder: "person",
   saveMemory: "person",
   decideMemory: "person",
@@ -46,6 +53,10 @@ export const callers = {
   stopDrawing: "anyone",
   archiveWork: "anyone",
   startRun: "anyone",
+  listRuns: "anyone",
+  showRun: "anyone",
+  toRunAgain: "anyone",
+  startPlaces: "anyone",
   takeBackPermission: "anyone",
   stopStep: "anyone",
   endRun: "anyone",
@@ -58,6 +69,8 @@ export const callers = {
   toMerge: "anyone",
   receipt: "anyone",
   runResult: "anyone",
+  runFiles: "anyone",
+  runFileLines: "anyone",
   toBranch: "anyone",
   toPullRequest: "anyone",
   listOldFolders: "anyone",
@@ -119,8 +132,11 @@ const isIntoOurChat = (method: string, payload: unknown) => {
   );
 };
 
+// The app's own call shows any path, and on a Mac the Finder starts an app or a script that way.
 const isForAPerson = (method: string, payload: unknown) =>
-  forAPerson.has(method) || isIntoOurChat(method, payload);
+  method === WS_METHODS.shellOpenInEditor ||
+  forAPerson.has(method) ||
+  isIntoOurChat(method, payload);
 
 /** What a program reads that wants a code for a link: whoever comes over a link can count as a person. */
 export const NO_LINK_CODE =

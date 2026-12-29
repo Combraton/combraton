@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 
 import type { Handlers } from "../src/index.ts";
 import { workflow } from "./examples.ts";
+import { again } from "./more-runs.ts";
 import { build, finished, makeGiven, noted } from "./path-notes.ts";
 import { projectId, pushAll, setup, startWork, type TestPlace, watchUntil } from "./testkit.ts";
 
@@ -43,9 +44,10 @@ export const inWords = Effect.fnUntraced(function* (desk: Desk, words: string) {
   yield* drawn(desk);
 });
 
-/** Presses Run. */
+/** Presses Run, or "Run it again" where a run is there already. */
 export const run = Effect.fnUntraced(function* (desk: Desk) {
-  const { version: seen } = yield* drawn(desk);
+  const { version: seen, runs } = yield* drawn(desk);
+  if (runs.length > 0) return yield* again(desk.server, desk.workId);
   return (yield* desk.server.startRun({ workId: desk.workId, seen })).runId;
 });
 

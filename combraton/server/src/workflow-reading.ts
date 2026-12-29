@@ -12,7 +12,7 @@ import { fromRunner, wrongInput } from "./errors.ts";
 import { partOf, theirs } from "./others-words.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { eventsOf, withTaken } from "./run-past.ts";
-import { whereDone } from "./step-details.ts";
+import { whereDone } from "./where-done.ts";
 import { layerStore, Store } from "./store.ts";
 import { shownRuns, workView } from "./work-view.ts";
 import { type ChatEntry, WorkflowChats } from "./workflow-chats.ts";

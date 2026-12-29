@@ -4,6 +4,7 @@ export * from "./combraton-server.ts";
 export type { Handlers } from "./handlers.ts";
 export { migrations } from "./migration.ts";
 export { layerProjectContents, ProjectContents } from "./project-contents.ts";
+export * from "./programs.ts";
 export * from "./projects.ts";
 export * from "./ready-agents.ts";
 export * from "./run-branches.ts";

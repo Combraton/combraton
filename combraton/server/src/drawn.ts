@@ -14,9 +14,12 @@ import * as Equal from "effect/Equal";
 import { cardOfChat, titleOf } from "./goal.ts";
 import type { ByAgent, DrawingCopy, WorkRecord } from "./records.ts";
 
+/** What is said of another drawing when `describeChange` finds nothing that will happen differently. */
+export const onlyWords = "Only names and descriptions are different now.";
+
 const saidAboutChange = (agent: AgentId, before: Workflow, after: Workflow): string => {
   if (Equal.equals(before, after)) return `${agentNames[agent]} left the drawing as it was.`;
-  return describeChange(before, after) ?? "Only names and descriptions are different now.";
+  return describeChange(before, after) ?? onlyWords;
 };
 
 /** The work with something new about the agent that draws. */

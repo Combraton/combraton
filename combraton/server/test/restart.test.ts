@@ -1,3 +1,4 @@
+import type { WorkView } from "@combraton/drawing/views";
 import type { RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
@@ -18,6 +19,12 @@ import {
   startWork,
   watchUntil,
 } from "./testkit.ts";
+
+/** The sign that files changed is never saved, and begins anew with each start of the app. */
+const withoutSigns = (work: WorkView) => ({
+  ...work,
+  runs: work.runs.map(({ filesNews: _, ...run }) => run),
+});
 
 describe("after the app was started again", () => {
   const reopened = (events: readonly RunEvent[]) =>
@@ -56,7 +63,7 @@ describe("after the app was started again", () => {
           yield* Deferred.await(hasFirst);
           yield* place.runner.push(runId, { type: "finished" });
           const [first, ...later] = yield* Fiber.join(page);
-          expect(first).toEqual({ type: "whole", work: shown });
+          expect(first?.type === "whole" && withoutSigns(first.work)).toEqual(withoutSigns(shown));
           // The runner has sent all its events again, and the page got only the new one.
           expect(later.filter(({ type }) => type === "run")).toMatchObject([
             { run: { state: "done" } },

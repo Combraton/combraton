@@ -24,7 +24,11 @@ export const Origin = Schema.Union([
     name: Schema.String,
   }),
   Schema.Struct({ kind: Schema.Literal("chat"), chatId: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("person") }),
+  Schema.Struct({
+    kind: Schema.Literal("person"),
+    /** The work that this one is a copy of. */
+    copyOf: Schema.optionalKey(Schema.String),
+  }),
 ]);
 export type Origin = typeof Origin.Type;
 
@@ -121,8 +125,8 @@ export const WorkView = Schema.Struct({
   /** The chat about this whole workflow. Missing before the person wrote the first words there. */
   workflowChatId: Schema.optionalKey(Schema.String),
   /**
-   * The newest run with the path "first", and the "second" that came from it if there is one. Older
-   * runs stay saved, but are not here.
+   * The newest run with the path "first", and the "second" that came from it if there is one. The
+   * calls `listRuns` and `showRun` give the older ones.
    */
   runs: Schema.Array(RunView),
 });

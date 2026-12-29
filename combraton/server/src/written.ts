@@ -2,6 +2,7 @@
 import type { Workflow } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 
+import { withoutWho } from "./done-by.ts";
 import type { WorkRecord, Written } from "./records.ts";
 
 type Filled = Pick<WorkRecord, "workflow" | "values">;
@@ -27,9 +28,7 @@ export const writtenAtStart = (work: Omit<Work, "written">, at: string): readonl
 /** A drawing without who does each step, and how hard they think. */
 const bare = ({ steps, ...rest }: Workflow) => ({
   ...rest,
-  steps: steps.map((step) =>
-    "agent" in step ? { ...step, agent: null, model: null, effort: null } : step,
-  ),
+  steps: steps.map(withoutWho),
 });
 
 // Another agent on a card takes nothing back, unless the person had asked for one.

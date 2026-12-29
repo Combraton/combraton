@@ -50,6 +50,12 @@ describe("a run whose drawing changed", () => {
     expect(pause).toMatchObject({ stepId: null, actions: ["continue", "end"] });
   });
 
+  it("stays marked as not read, because its log can hold more than the change", () => {
+    const run = runRecord();
+    const marked = { ...run, seen: { ...run.seen, goingOn: true } };
+    expect(after([{ type: "finished" }, drawn("wentOn")], marked).run.seen.goingOn).toBe(true);
+  });
+
   it("has one line in the log for each change, against the drawing that held then", () => {
     const { run, events } = after([
       ...proved,

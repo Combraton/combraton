@@ -16,6 +16,8 @@ type Answer<A> = Effect.Effect<A, CallError>;
 export class Store extends Context.Service<
   Store,
   {
+    /** Saves all that these steps change, or nothing when one of them fails or the app stops. */
+    readonly inOneGo: <A>(steps: Answer<A>) => Answer<A>;
     /** All of them, the newest first. */
     readonly works: Answer<readonly WorkRecord[]>;
     /** Whether a project has any work, archived or not, also when its row cannot be read. */
@@ -210,6 +212,7 @@ const storeChats = (sql: SqlClient.SqlClient) => ({
 export const layerStore = Layer.effect(
   Store,
   Effect.map(SqlClient.SqlClient, (sql) => ({
+    inOneGo: inOneGo(sql),
     ...storeWorks(sql),
     ...storeRuns(sql),
     ...storeChanges(sql),

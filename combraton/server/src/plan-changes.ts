@@ -17,20 +17,21 @@ import { inputOf, type RunRecord } from "./records.ts";
 /** The event that gave a run another drawing. */
 export type PlanEvent = Extract<RunEvent, { readonly type: "planChanged" | "wentOn" }>;
 
-const isPlanEvent = (event: RunEvent): event is PlanEvent =>
+/** Whether an event gave a run another drawing. */
+export const isPlanEvent = (event: RunEvent): event is PlanEvent =>
   event.type === "planChanged" || event.type === "wentOn";
 
 /** The run with the drawing of an event that brought one. After "wentOn" it is open again. */
 export function takePlan(run: RunRecord, event: RunEvent): RunRecord {
   if (!isPlanEvent(event)) return run;
   const { wroteBefore, ...plan } = run.plan;
-  const { goingOn: _goingOn, ...seen } = run.seen;
   // What the person changed by hand may take their older words back, and nobody can tell which.
   const isKnown = event.proposedBy !== "person" && plan.given === undefined;
   return {
     ...run,
     plan: { ...withPlan(plan, event.workflow), ...(isKnown && wroteBefore && { wroteBefore }) },
-    seen: { ...seen, begunWith: seen.begunWith ?? run.plan.workflow },
+    // Its mark stays (`going-on.ts`): the log can hold more, and the pages have not seen this yet.
+    seen: { ...run.seen, begunWith: run.seen.begunWith ?? run.plan.workflow },
     // One that was merged comes here only when its events are read anew. Its receipt says what went over.
     ...(event.type === "wentOn" && run.mergedAt === null && { endedAt: null, receipt: null }),
   };

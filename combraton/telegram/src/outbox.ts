@@ -11,7 +11,7 @@ import { type Line, lookAgain } from "./line.ts";
 import { sameShown, type Shown, withEnding } from "./message.ts";
 import type { AllowedAccount, SentMessage } from "./store.ts";
 import { finishedMessage } from "./finished.ts";
-import { type Button, finished, type Waiting, waitingOf } from "./wanted.ts";
+import { type Button, finishedOf, isFinished, type Waiting, waitingOf } from "./wanted.ts";
 
 // How something ended that nobody decided in Telegram.
 function endingOf(work: WorkView, { runId, event }: SentMessage): string {
@@ -63,7 +63,7 @@ const isStillRight = Effect.fnUntraced(function* (
 ) {
   const work = works.get(message.workId);
   if (
-    message.event !== finished &&
+    !isFinished(message.event) &&
     !(work && waitingOf(work).some((one) => isSame(message, one)))
   ) {
     return false;
@@ -83,7 +83,7 @@ const send = Effect.fnUntraced(function* (line: Line, accountId: string, message
     (status) => void refused.add(status === 403 ? accountId : name),
   );
   if (messageId === null) return;
-  yield* store.addMessage({ ...message, accountId, messageId, canChange: event !== finished });
+  yield* store.addMessage({ ...message, accountId, messageId, canChange: !isFinished(event) });
 });
 
 // Shows new words and buttons, unless the message has come to its end while we waited for our turn.
@@ -122,7 +122,8 @@ const tellFinished = Effect.fnUntraced(function* (
     .receipt({ runId: run.runId })
     .pipe(Effect.orElseSucceed(() => null));
   const shown = finishedMessage(work, run, receipt);
-  const message = { workId: work.workId, runId: run.runId, event: finished, shown, buttons: [] };
+  const { runId } = run;
+  const message = { workId: work.workId, runId, event: finishedOf(run), shown, buttons: [] };
   for (const { accountId } of accounts) {
     yield* line.oneAtATime.withPermit(send(line, accountId, message));
   }
@@ -141,7 +142,7 @@ const tellWork = Effect.fnUntraced(function* (line: Line, work: WorkView) {
     }
   }
   for (const run of work.runs.filter(({ state }) => state === "done")) {
-    const event = { runId: run.runId, event: finished };
+    const event = { runId: run.runId, event: finishedOf(run) };
     const missing = accounts.filter(
       ({ accountId, allowedAt }) => (run.endedAt ?? "") > allowedAt && !isTold(accountId, event),
     );
@@ -193,7 +194,7 @@ export const followWork = Effect.fnUntraced(function* (line: Line, work: WorkVie
   // Written down at once, also while Telegram cannot be reached: if the same thing happens a second
   // time in the meantime, it is news.
   for (const message of yield* line.store.messagesOf(work.workId)) {
-    if (message.isOver || message.event === finished) continue;
+    if (message.isOver || isFinished(message.event)) continue;
     const now = waiting.find((one) => isSame(message, one));
     const isAgain =
       now?.canRepeat && message.decidedAt !== null && message.decidedAt <= settledSince;

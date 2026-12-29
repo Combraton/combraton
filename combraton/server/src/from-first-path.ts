@@ -1,16 +1,21 @@
-// What a second path is told of the steps that it takes over from the first one.
+// What a run is told of the steps that it takes over: a second path from the first one, or a new run
+// from an older one.
 import type { Step } from "@combraton/drawing";
+import type { BranchKind } from "@combraton/drawing/views";
 import {
   answerAt,
   besideResult,
+  type FilePoint,
   type NumberedRunEvent,
   type ReusedStep,
   type RunEvent,
+  saidIn,
 } from "@combraton/runner";
 
+import type { First } from "./branch.ts";
 import type { Progress } from "./progress.ts";
 import type { RunPlan } from "./records.ts";
-import { changedBy, type EndedRound } from "./run-past.ts";
+import { changedBy, type EndedRound, endedRounds, withTaken } from "./run-past.ts";
 
 const lines = (...texts: readonly string[]) => texts.filter((text) => text !== "").join("\n");
 
@@ -101,3 +106,39 @@ export function takenEvents(
     )
     .map((one) => ({ ...one, number: one.number - last, event: shortened(one.event) }));
 }
+
+/** What a run keeps of the one that it leaves: also what that one had taken over itself. */
+export const takenFrom = (
+  { run, progress, events }: First,
+  { files, kept }: { readonly files: FilePoint; readonly kept: readonly string[] },
+): Required<Pick<RunPlan, "reused" | "taken">> => {
+  const all = withTaken(run, events);
+  return {
+    reused: reusedSteps(run, progress, events, kept),
+    taken: { files, events: takenEvents(all, endedRounds(run, all), kept) },
+  };
+};
+
+type Told = Pick<First, "run" | "folder" | "events">;
+
+const saidUntil = ({ run, folder, events }: Told, until = Infinity) =>
+  saidIn(
+    { ...run.plan, folder },
+    events.filter(({ number }) => number < until),
+  );
+
+/** What was said to a step of the other run after the new one left it. */
+export const saidLaterIn = (first: Told, stepId: string, until: number) =>
+  saidUntil(first)
+    .slice(saidUntil(first, until).length)
+    .filter(({ to }) => to.includes(stepId));
+
+/**
+ * What was said before the new run left the other one. A step that is done again hears all that was
+ * said to itself, also later: nothing that the person asked of it may get lost.
+ */
+export const saidBeforeIn = (
+  first: Told,
+  { stepId, kind }: { readonly stepId: string; readonly kind: BranchKind },
+  until: number,
+) => [...saidUntil(first, until), ...(kind === "redo" ? saidLaterIn(first, stepId, until) : [])];
