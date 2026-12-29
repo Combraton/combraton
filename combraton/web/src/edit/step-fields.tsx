@@ -2,7 +2,7 @@ import type { Step } from "@combraton/drawing";
 import { type ReactNode, useId, useState } from "react";
 
 import { filled } from "../drawing/words.ts";
-import { CommandText } from "../parts/command-text.tsx";
+import { CommandBox } from "../parts/command-box.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { BriefField, FilesLine, GivesLine, WhoFields } from "./agent-fields.tsx";
 import { AnswerFields } from "./answer-fields.tsx";
@@ -78,13 +78,14 @@ function CommandField({
       <p id={about} className="-mt-2.5 text-xs text-muted-foreground">
         It runs on your computer. It passes only if the command exits with 0. No agent judges it.
       </p>
-      {whole === step.command || Object.keys(drawing.values).length === 0 ? null : (
-        <p className="text-xs">
-          With your answers it runs:{" "}
-          <code className="font-mono wrap-anywhere whitespace-pre-wrap">
-            <CommandText>{whole}</CommandText>
-          </code>
-        </p>
+      {whole.trim() === "" ? null : (
+        // Read here it counts for Run. In the field it does not: there it can scroll, and be half typed.
+        <div data-command={step.id} className="flex flex-col gap-1 text-xs">
+          <p className="font-semibold">
+            {whole === step.command ? "This runs" : "With your answers it runs"}
+          </p>
+          <CommandBox>{whole}</CommandBox>
+        </div>
       )}
     </>
   );

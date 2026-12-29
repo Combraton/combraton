@@ -12,6 +12,7 @@ import { StepMark } from "../parts/step-mark.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
+import { CommandTurn } from "./command-turn.tsx";
 import type { Drawing } from "./drawing-store.ts";
 import { forgetAdded, isAdded, tellAdded } from "./just-added.ts";
 import { NameField, StepFields } from "./step-fields.tsx";
@@ -158,6 +159,7 @@ function OneStep(props: FormProps) {
       }
       onClose={onClose}
     >
+      <CommandTurn workflow={drawing.workflow} stepId={stepId} onOpen={onOpen} />
       <div
         ref={keepKeyboard}
         {...savedAsTyped}

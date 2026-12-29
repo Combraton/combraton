@@ -170,6 +170,10 @@ it works? What is happening now, or what went wrong?
 6. Arrows say what is handed on, in one to five plain words. A loop says it in words: "Goes back if the
    review finds problems. Round 2 of 3".
 7. No ids, no jargon, and never colour alone. Every colour also has a word.
+8. Nothing lies on a card. A drawing that is larger than its place stays readable, and a line says which steps are
+   in sight, who is at work, and how many are above and below. In a run it stands in the place of the story, so that
+   it takes no more of the drawing. The small picture of the whole stands only where the drawing leaves room for it, and
+   the zoom buttons go into the line when the drawing is too wide to stand beside them.
 
 ### One piece of work, two views
 
@@ -199,6 +203,10 @@ only when what is in it must be mended. What is seldom done, a new name, another
 a small menu in the head. A step is added where it will stand: with the plus on the arrow below the open card, and
 only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
 over the drawing. Neither the plus nor the words beside it ever lie on a card.
+
+The panel of a check shows its command a second time under the field: whole, with the person's answers in it. Only
+there it counts as read for Run, because a field can scroll, and shows what is typed and not what will run. With
+several checks a row in the head leads from command to command.
 
 What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
 app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It

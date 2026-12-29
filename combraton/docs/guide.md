@@ -98,7 +98,8 @@ this in your browser. In a small window the panel lies over the drawing, and **S
 You can change a drawing only before its first run. For another try, use a new path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. The **Plan** lists all of them. Open one to read it
-whole. While a line of one was never in sight, large enough to read, the bar says **1 command to
+whole. The panel of a check shows its command whole too, as it will run with your answers, and **Next command** and
+**Before** lead from one to the other. What you read there counts. While a line of one was never in sight, large enough to read, the bar says **1 command to
 read** and leads there. **Run** starts nothing before each line was in sight for a second, and a changed command
 begins anew. The time stands still while a menu or a window lies over it. Until then a press opens the commands in the
 **Plan**, and you press again when you have read them. What agents run themselves is not listed.
@@ -159,6 +160,11 @@ commands and what they printed, and names of files. It works together with **Eve
 keyboard is, and the keyboard goes to the card of that step. Escape does not close it while you have words in
 a field there. What you typed and did not send is there again when you open the step. On the receipt and under
 **Compare**, Escape leads back to the drawing.
+
+When a drawing does not fit on the screen, the line over it says which steps you see, such as **You see steps 3 to 10
+of 12**, and who is at work. **2 above** and **2 below** lead to the others, one step at a time. During a run **Show
+who is at work** brings the working steps back into sight. Where there is room, a small picture of the whole drawing
+stands over the zoom buttons, with a frame around what you see. **Fit** shows all of it.
 
 **What changed**, at the left of a wide drawing without the panel, lists what happened, the newest on top: what each step gave,
 which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line

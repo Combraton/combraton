@@ -304,3 +304,8 @@ A check of ten minutes showed nothing until it ended.
 - **The commands of a proposal are read before "Apply"**, by the same rule as before Run: a second in clear sight. What came with "Apply" is one step of Undo.
 - **A line of a command ends at a space.** The browser also broke after a hyphen, so `--dry-run` could stand in two lines and be read as something else. Only a word that is longer than the whole line is cut inside. What is copied stays the command, letter for letter.
 - **Beside its own step a broken rule says "This step"** and not the name again. A sentence that is about several steps keeps their names.
+- **The command stands twice in the panel of a check**: in its field, and below it as it will run. The second one is what counts as read. So a person can read all commands in the panels and never open the Plan.
+- **A large drawing is not made smaller than can be read.** A line says what is out of sight instead. It counts a step as seen when the middle of its card is, so that a card that is cut a little does not come and go.
+- **Whether the line is there never depends on the room that it takes itself.** Else it would come and go for ever in a window of just that height.
+- **The small picture is only a picture.** The buttons in the line lead to the same places, with the keyboard too, so a screen reader hears nothing of it.
+- **A saved time that cannot be read shows no time.** The page would have said "NaN" there. A sum then says "At least".
