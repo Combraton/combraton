@@ -52,13 +52,6 @@ describe("the picture in a file", () => {
   it.each([
     ["the frame is larger", gifOf(1, 1, [[0, 0, 8000, 8000]])],
     ["the frame lies far out", gifOf(1, 1, [[7000, 7000, 1000, 1000]])],
-    [
-      "only a later frame is larger",
-      gifOf(9, 9, [
-        [0, 0, 9, 9],
-        [0, 0, 8000, 8000],
-      ]),
-    ],
   ])("is as large as a browser draws it, whatever its head says: %s", (_what, file) => {
     const size = { width: 8000, height: 8000 };
     expect(pictureIn(file, "a.gif")).toEqual({
@@ -66,6 +59,14 @@ describe("the picture in a file", () => {
       ...size,
       bytes: file.length,
     });
+  });
+
+  it("is no larger than the first frame of a GIF, as a browser cuts the later ones", () => {
+    const later = gifOf(9, 9, [
+      [0, 0, 9, 9],
+      [0, 0, 300, 200],
+    ]);
+    expect(pictureIn(later, "a.gif")).toMatchObject({ type: "image/gif", width: 9, height: 9 });
   });
 
   it("does not believe a JPEG that says two sizes", () => {

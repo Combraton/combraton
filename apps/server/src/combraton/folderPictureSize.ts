@@ -8,23 +8,23 @@ const wordAt = (file: Buffer, offset: number) => at(file, offset) + 256 * at(fil
 /** How many bytes a table of colours takes, by the byte that tells of it. */
 const tableIn = (flags: number) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
 
-/** The size of a GIF, with room for the farthest frame. `null` when it has no frame. */
+/**
+ * The size of a GIF, with room for its first frame: a browser enlarges the picture for that one and
+ * cuts the later ones. `null` when it has no frame.
+ */
 const gifSize = (file: Buffer, { width, height }: ImageDimensions): ImageDimensions | null => {
   let offset = 13 + tableIn(at(file, 10));
-  let [right, bottom, hasFrame] = [width, height, false];
-  while (offset < file.length) {
-    if (at(file, offset) === 0x2c) {
-      right = Math.max(right, wordAt(file, offset + 1) + wordAt(file, offset + 5));
-      bottom = Math.max(bottom, wordAt(file, offset + 3) + wordAt(file, offset + 7));
-      hasFrame = true;
-      offset += 11 + tableIn(at(file, offset + 9));
-    } else if (at(file, offset) === 0x21) offset += 2;
-    else break;
-    // Its content comes in pieces. Each says how long it is, and one without a length is the last.
+  // What stands before it comes in pieces. Each says how long it is, and one without a length is the last.
+  while (at(file, offset) === 0x21) {
+    offset += 2;
     while (at(file, offset) !== 0) offset += 1 + at(file, offset);
     offset += 1;
   }
-  return hasFrame ? { width: right, height: bottom } : null;
+  if (at(file, offset) !== 0x2c) return null;
+  return {
+    width: Math.max(width, wordAt(file, offset + 1) + wordAt(file, offset + 5)),
+    height: Math.max(height, wordAt(file, offset + 3) + wordAt(file, offset + 7)),
+  };
 };
 
 /**
