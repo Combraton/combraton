@@ -13,12 +13,12 @@ import type * as Scope from "effect/Scope";
 
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerOnlyLooks } from "./branchLookTestkit.ts";
+import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
 import { layerAppOn, type OpenApp, openerOf } from "./drawingPathsAppTestkit.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
 import { layerChatsOf, layerNobodyAsks, layerNoneReady } from "./noAgentsTestkit.ts";
 
 export type { OpenApp };
-
 const projectId = "project-1";
 
 /** A normal chat in which an agent worked in the project's own folder. */
@@ -91,6 +91,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
   const chatsAtWork = new Set<string>();
+  const clock = makeTurnedClock();
   const obey: FakeAgent = (step, chat) => {
     told.push(step);
     const agent = agents[step.title] ?? (() => Effect.succeed({ result: `Did ${step.title}` }));
@@ -102,9 +103,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
       Layer.provide(NodeServices.layer),
     ),
   );
-  const folderOf = Effect.fnUntraced(function* () {
-    return yield* Effect.succeed(project.folder);
-  });
+  const folderOf = () => Effect.succeed(project.folder);
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf, placeOf }),
@@ -112,11 +111,13 @@ export const makePlace = Effect.fn("makePlace")(function* (
     layerChatsOf(chats, chatsAtWork),
     layerNobodyAsks,
     layerNoMemory,
+    layerTurnedClock(clock),
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
     madeUp,
   );
-  return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
+  const open = openerOf(layerAppOn(data, outside));
+  return { project, data, told, chats, chatsAtWork, clock, open };
 });
 
 /** Runs a test with the programs of this computer, and removes its folders after it. */

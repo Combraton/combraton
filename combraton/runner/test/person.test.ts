@@ -106,7 +106,7 @@ describe("the person", () => {
         }).pipe(Effect.provide(run.layer));
         expect(types(run.events()).at(-1)).toBe("ended");
         expect(run.events()).toContainEqual(
-          expect.objectContaining({ end: expect.objectContaining({ why: "youStopped" }) }),
+          expect.objectContaining({ end: expect.objectContaining({ why: "runEnded" }) }),
         );
       }),
     ),

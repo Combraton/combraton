@@ -93,11 +93,13 @@ describe("what goes over the socket", () => {
   });
 
   it("names the runs that paused on their own, not those that the person stopped", () => {
-    const paused = (why: "youStopped" | "agentFailed") => {
+    const paused = (why: "youStopped" | "runEnded" | "agentFailed") => {
       const pause = { type: "paused", stepId: "build", why, text: "Paused." } as const;
       return workRow(work, after([started("build"), pause])).pausedRunIds;
     };
     expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
+    // The end of the run follows at once, and that is told.
+    expect(paused("runEnded")).toEqual([]);
   });
 
   it("never closes the chat in which the work began, as it is the person's own", () => {

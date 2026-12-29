@@ -12,8 +12,10 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Semaphore from "effect/Semaphore";
+import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
+import type { AppClock } from "./app-clock.ts";
 import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import { Chats } from "./chats.ts";
 import { makeDoing } from "./doing.ts";
@@ -25,6 +27,7 @@ import { openProposalOf } from "./proposal-list.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
+import { scheduleViewOf } from "./schedule-view.ts";
 import { Store } from "./store.ts";
 import { type Rows, rowUpdates, workUpdates } from "./updates.ts";
 import { workRow, workView } from "./work-view.ts";
@@ -93,7 +96,13 @@ const viewOf = Effect.fnUntraced(function* (
 ) {
   const view = workView({ ...work, goal: goal ?? "" }, runs, yield* modelHints(work));
   const proposal = yield* openProposalOf(work.workId, runs);
-  return { ...view, ...(proposal && { proposal }) } satisfies WorkView;
+  // Work must stay in sight also when its schedule cannot be read.
+  const schedule = yield* scheduleViewOf(work.workId, runs).pipe(Effect.orElseSucceed(() => null));
+  return {
+    ...view,
+    ...(proposal && { proposal }),
+    ...(schedule && { schedule }),
+  } satisfies WorkView;
 });
 
 /** The goal to show: of the run that goes on, or else what the next run would get. */
@@ -205,10 +214,10 @@ const makeMerges = () => {
 const canHaveNewGoal = ({ origin, runs }: WorkView) =>
   origin.kind === "chat" && runs.every(({ endedAt }) => endedAt !== null);
 
+type Needs = AppClock | Chats | DrawingRuns | ReadyAgents | SqlClient.SqlClient | Store;
+
 const make = Effect.gen(function* () {
-  const here = Effect.provideContext(
-    yield* Effect.context<Chats | DrawingRuns | ReadyAgents | Store>(),
-  );
+  const here = Effect.provideContext(yield* Effect.context<Needs>());
   const one = yield* Semaphore.make(1);
   // Before anybody looks, so that a folder that is still whole can be used.
   yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));

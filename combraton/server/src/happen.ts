@@ -129,6 +129,11 @@ function sidesOf(progress: Progress, stepId: string): NonNullable<Pause["sides"]
   });
 }
 
+const stopLines: Readonly<Partial<Record<Pause["why"], string>>> = {
+  youStopped: "You stopped it.",
+  runEnded: "Stopped.",
+};
+
 function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
   const ofCommand = why === "checkFailed" || why === "loopLimit" ? stepId : null;
   const output = ofCommand === null ? null : (progress.outputs.get(ofCommand) ?? null);
@@ -150,7 +155,7 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
     change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at });
     warn(progress, stepId, text);
   } else if (stoppedHalfway(why)) {
-    const line = why === "youStopped" ? "You stopped it." : text;
+    const line = stopLines[why] ?? text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
   } else if (state !== "failed") {
     change(progress, stepId, { state: "failed", line: text, endedAt: at });

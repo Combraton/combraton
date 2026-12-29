@@ -167,10 +167,11 @@ const continueRun = Effect.fn("DrawingRuns.continueRun")(function* (how: {
 const stopAtWork = Effect.fnUntraced(function* (runId: string) {
   const work = yield* RunWork;
   const stepIds = stepsAtWork(yield* (yield* RunLog).read(runId));
-  yield* Effect.forEach(stepIds, (stepId) => Effect.ignore(work.stop({ runId, stepId })), {
-    concurrency: "unbounded",
-    discard: true,
-  });
+  yield* Effect.forEach(
+    stepIds,
+    (stepId) => Effect.ignore(work.stop({ runId, stepId, by: "endOfRun" })),
+    { concurrency: "unbounded", discard: true },
+  );
 });
 
 /** Stops what this process works on for a run, without its log. */
@@ -179,7 +180,9 @@ const stopHere = Effect.fnUntraced(function* (runId: string) {
   const runner = yield* StepRunner;
   const isOfRun = ([place]: readonly [string, unknown]) => place.startsWith(placeOf(runId, ""));
   // First, so that no agent starts any more.
-  for (const [, stopped] of [...stops].filter(isOfRun)) yield* Deferred.succeed(stopped, undefined);
+  for (const [, stopped] of [...stops].filter(isOfRun)) {
+    yield* Deferred.succeed(stopped, "endOfRun");
+  }
   yield* Effect.forEach(
     [...agents].filter(isOfRun),
     ([, agent]) => Effect.ignore(runner.stopStep(agent)),
@@ -228,7 +231,7 @@ const stopStep = Effect.fn("DrawingRuns.stopStep")(function* (step: {
   readonly stepId: string;
 }) {
   yield* openRun(step.runId);
-  yield* (yield* RunWork).stop(step);
+  yield* (yield* RunWork).stop({ ...step, by: "person" });
 });
 
 /** Runs whole drawings on any engine, with any runner behind the slot. */

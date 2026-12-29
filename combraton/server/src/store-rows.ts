@@ -30,5 +30,5 @@ export const readEach = <A, E>(
 /** Changes rows in one go, or not at all. */
 export const inOneGo =
   (sql: SqlClient.SqlClient) =>
-  <A>(steps: Answer<A>): Answer<A> =>
+  <A, R>(steps: Effect.Effect<A, CallError, R>): Effect.Effect<A, CallError, R> =>
     sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));

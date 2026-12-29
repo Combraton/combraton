@@ -16,6 +16,7 @@ import {
 } from "@combraton/runner";
 import { layerRunEngineInMemory } from "@combraton/runner/testing";
 import {
+  type AppClock,
   type Chats,
   CombratonServer,
   layer,
@@ -60,6 +61,7 @@ export interface OpenApp {
 }
 
 type Outside =
+  | AppClock
   | Chats
   | CommandEnvironment
   | Programs
