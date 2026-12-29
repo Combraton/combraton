@@ -9,6 +9,7 @@ import { BlankAnswers } from "../edit/blank-answers.tsx";
 import { ChangeInWords } from "../edit/change-in-words.tsx";
 import { everyProblem } from "../edit/checks.ts";
 import type { Drawing } from "../edit/drawing-store.ts";
+import { Notices } from "../edit/notices.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
 import { savedAsTyped } from "../work/keeps-words.ts";
@@ -86,6 +87,12 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
   const open = (stepId: string) => onPlace({ stepId });
   return (
     <>
+      {canChange ? (
+        // Beside the drawing the strip over it says this. Here nobody could see that strip.
+        <div className="pt-3.25 empty:hidden @min-beside/work:hidden">
+          <Notices edits={edits} />
+        </div>
+      ) : null}
       {canChange ? <PlanBroken {...{ drawing, broken, store }} onOpen={open} /> : null}
       {canChange && drawing.workflow.blanks.length > 0 ? (
         <PlanAnswers missing={missing.length}>

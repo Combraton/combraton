@@ -12,9 +12,17 @@ import { useDrawingEdits } from "./use-drawing-edits.ts";
  * Over a drawing that has not run yet, only what cannot wait: who is drawing it, what an agent made of
  * it, and what to decide so that it is saved. Everything else about it stands in the Plan.
  */
-export function EditBar({ work }: { readonly work: WorkView }) {
+export function EditBar({
+  work,
+  isStepOpen = false,
+}: {
+  readonly work: WorkView;
+  /** The panel of a step says itself what to decide about saving. */
+  readonly isStepOpen?: boolean;
+}) {
   const edits = useDrawingEdits(work);
   const { both, failed, news, loopGone } = edits;
+  const hasNotice = both.length > 0 || failed !== null || news !== null || loopGone !== null;
   const bar =
     work.state === "drawing" ? (
       // A new drawing begins with its own clock and its own Stop.
@@ -24,7 +32,7 @@ export function EditBar({ work }: { readonly work: WorkView }) {
     ) : work.workflow ? (
       <>
         <ChangeAnswered work={work} />
-        {both.length > 0 || failed || news || loopGone ? (
+        {hasNotice && !isStepOpen ? (
           <Strip edge="waiting">
             <div className="py-1.5">
               <Notices edits={edits} />

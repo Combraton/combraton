@@ -79,7 +79,8 @@ export function WorkflowPage({
   const { runId } = place;
   const run = shownRun(work, runId);
   return (
-    <main data-level="workflow" className="@container/work flex min-h-0 flex-1 flex-col bg-card">
+    // Not a container called "work": there is no drawing beside these tabs that says things for them.
+    <main data-level="workflow" className="@container flex min-h-0 flex-1 flex-col bg-card">
       <div className="mx-auto w-full max-w-190">
         <WorkflowHead work={withEdits(work, run, drawing)} run={run}>
           <Button size="small" onClick={frame.leave ?? frame.toDrawing}>

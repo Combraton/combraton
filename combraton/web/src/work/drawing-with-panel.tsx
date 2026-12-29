@@ -21,7 +21,7 @@ import { StepPanel } from "../step/step-panel.tsx";
 import { keepsWords } from "./keeps-words.ts";
 import { shownRun } from "./reading.ts";
 import { useKeyboardBack } from "./use-keyboard-back.ts";
-import { useStartRun } from "./use-start-run.ts";
+import { RunPressedContext, useStartRun } from "./use-start-run.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 interface Props extends WorkScreenProps {
@@ -75,13 +75,21 @@ function Both(props: Props) {
           above={
             <>
               {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-              {draft ? <EditBar work={work} /> : <LeftUnsaved work={work} />}
+              {draft ? (
+                <EditBar work={work} isStepOpen={level === "step"} />
+              ) : (
+                <LeftUnsaved work={work} />
+              )}
             </>
           }
         />
       </main>
       {isOver ? <Veil onPress={frame.close} /> : null}
-      {level === null ? null : <Panel {...props} draft={draft} level={level} />}
+      {level === null ? null : (
+        <RunPressedContext value={start}>
+          <Panel {...props} draft={draft} level={level} />
+        </RunPressedContext>
+      )}
       {start.setupNeeded ? (
         <SetupQuestion
           projectId={work.projectId}

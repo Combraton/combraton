@@ -26,9 +26,11 @@ function atWork(run: RunView): string {
   );
   const [first] = steps;
   if (!first) return "Working";
-  if (steps.length === 1) return `“${showSentence(first.name)}” is working`;
+  if (steps.length === 1 && all > 1) return `“${showSentence(first.name)}” is working`;
   const agents = steps.filter(({ kind }) => kind === "agent" || kind === "review").length;
-  return `${agents === steps.length ? counted(agents, "agent") : counted(steps.length, "step")} working`;
+  const working = `${agents === steps.length ? counted(agents, "agent") : counted(steps.length, "step")} working`;
+  // The name of the only step stands right beside it, on its card.
+  return all === 1 ? `${working}, 1 step` : working;
 }
 
 /** Where the whole workflow is. What waits for the person comes before everything else. */

@@ -1,5 +1,5 @@
 import type { CallError, WorkView } from "@combraton/drawing/views";
-import { useState } from "react";
+import { createContext, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
@@ -12,11 +12,20 @@ export interface StartRun {
   /** The project was never asked how to prepare a folder. Ask, then run again. */
   readonly setupNeeded: boolean;
   readonly problem: CallError | null;
-  /** The person does not want to answer the setup question now. */
+  /** The person does not want to answer the setup question now, or did something else since. */
   readonly giveUp: () => void;
-  /** Shows what stood in the way of a change instead, so that only the newest problem is seen. */
-  readonly tell: (problem: CallError | null) => void;
+  /** How often Run was pressed here. */
+  readonly presses: number;
 }
+
+/**
+ * The last press on Run, for what else can be refused beside it: only the newest refusal is shown.
+ * Without a drawing there is no Run.
+ */
+export const RunPressedContext = createContext<Pick<StartRun, "presses" | "giveUp">>({
+  presses: 0,
+  giveUp: () => undefined,
+});
 
 /** Starts the drawing that the page shows when the person presses Run. */
 export function useStartRun(work: WorkView): StartRun {
@@ -25,18 +34,18 @@ export function useStartRun(work: WorkView): StartRun {
   // The number of the drawing on the screen, which a save of ours can know before the news does.
   const { version } = useDrawingEdits(work);
   const [starting, setStarting] = useState(false);
+  const [presses, setPresses] = useState(0);
   // What stood in the way, and the number that the press on Run named.
-  const [refused, setRefused] = useState<{ problem: CallError; seen?: number } | null>(null);
-  const problem = refused?.problem ?? null;
-  const setupNeeded = refused?.seen !== undefined && problem?.reason === "setupNeeded";
+  const [refused, setRefused] = useState<{ problem: CallError; seen: number } | null>(null);
+  const setupNeeded = refused?.problem.reason === "setupNeeded";
   const run = async () => {
     // After the setup question goes what the first press named: the drawing that was looked at.
-    const seen = setupNeeded ? refused?.seen : undefined;
-    const named = seen ?? version;
+    const seen = setupNeeded ? refused.seen : version;
     setStarting(true);
+    setPresses((before) => before + 1);
     setRefused(null);
-    await startRun({ workId, seen: named }).catch((error: unknown) =>
-      setRefused({ problem: asCallError(error), seen: named }),
+    await startRun({ workId, seen }).catch((error: unknown) =>
+      setRefused({ problem: asCallError(error), seen }),
     );
     setStarting(false);
   };
@@ -44,8 +53,8 @@ export function useStartRun(work: WorkView): StartRun {
     run,
     starting,
     setupNeeded,
-    problem: setupNeeded ? null : problem,
+    problem: setupNeeded || refused === null ? null : refused.problem,
     giveUp: () => setRefused(null),
-    tell: (next) => setRefused(next && { problem: next }),
+    presses,
   };
 }

@@ -2,7 +2,7 @@
 // what the agent made of it.
 import type { CallError, WorkView } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
-import { useState } from "react";
+import { use, useState } from "react";
 
 import { Strip, stripRow } from "../bars/strip.tsx";
 import { useCalls } from "../calls.ts";
@@ -12,6 +12,7 @@ import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { asCallError } from "../problems.ts";
+import { RunPressedContext } from "../work/use-start-run.ts";
 import { bringTogether } from "./bring-together.ts";
 import { whyNotAsk } from "./checks.ts";
 import type { Asked, DrawingStore } from "./drawing-store.ts";
@@ -76,11 +77,13 @@ export function ChangeAnswered({ work }: { readonly work: WorkView }) {
 function useAsk(work: WorkView, held: string | null, words: string, onSent: () => void) {
   const { askForChange } = useCalls();
   const { drawing, store } = useDrawingEdits(work);
-  const [problem, setProblem] = useState<CallError | null>(null);
+  const { presses, giveUp } = use(RunPressedContext);
+  const [refused, setRefused] = useState<{ problem: CallError; presses: number } | null>(null);
   const ask = async () => {
     const { workId, workflow, lastChange } = work;
     if (held !== null || words.trim() === "" || !workflow || !drawing) return;
-    setProblem(null);
+    setRefused(null);
+    giveUp();
     const drawnAt = work.drawnBy?.startedAt ?? null;
     store.ask({ before: drawing, shown: workflow, lastChange, drawnAt });
     try {
@@ -88,11 +91,15 @@ function useAsk(work: WorkView, held: string | null, words: string, onSent: () =
       onSent();
     } catch (error) {
       store.forget();
-      setProblem(asCallError(error));
+      setRefused({ problem: asCallError(error), presses });
     }
   };
-  return { ask, problem };
+  // Another press on Run since then has an answer of its own.
+  return { ask, problem: refused?.presses === presses ? refused.problem : null };
 }
+
+// The field can stand at the lower edge of the Plan, and a refusal under it would not be seen.
+const intoSight = (note: HTMLElement | null) => note?.scrollIntoView({ block: "nearest" });
 
 /** The field, and why nothing can be sent now. While an agent is asked it is off. */
 export function ChangeInWords({ work }: { readonly work: WorkView }) {
@@ -135,7 +142,11 @@ export function ChangeInWords({ work }: { readonly work: WorkView }) {
         </Button>
       </div>
       {held !== null && words.trim() !== "" ? <p className="text-xs">{held}</p> : null}
-      {problem === null ? null : <ProblemNote problem={problem} />}
+      {problem === null ? null : (
+        <div ref={intoSight}>
+          <ProblemNote problem={problem} />
+        </div>
+      )}
     </form>
   );
 }

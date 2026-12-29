@@ -93,6 +93,12 @@ describe("the words under “The whole workflow”", () => {
     );
   });
 
+  it("say of the only step that there is one", () => {
+    const only = long(1, 0);
+    const steps = only.steps.map((step) => ({ ...step, state: "working" as const }));
+    expect(wordsOf({ ...only, steps })).toBe("1 agent working, 1 step");
+  });
+
   it("say first what waits for the person", () => {
     const asks = example("question").runs[0];
     if (!asks) throw new Error("The example has no run.");
