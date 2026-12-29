@@ -4,6 +4,7 @@ import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
 import { layer as layerMemory, migrations as memoryMigrations } from "@combraton/memory";
 import {
+  ChecksAtWork,
   DrawingRuns,
   type RunEvent,
   RunFolders,
@@ -49,6 +50,7 @@ import { type FakeClock, layerClockOf, makeClock } from "./fake-clock.ts";
 import { layerFakePrograms } from "./fake-programs.ts";
 import { layerFakeProjects } from "./fake-projects.ts";
 import { type FakeReady, layerReadyOf } from "./fake-ready.ts";
+import { makePlace } from "./make-place.ts";
 import { makeAsked } from "./note-asked.ts";
 import { type InServer, inServer, layerWithPlans } from "./plans.ts";
 
@@ -78,20 +80,6 @@ const layerWithMemory = layerWithPlans.pipe(
   Layer.provideMerge(layerMemory),
 );
 
-/** A project folder with a lock file and a secret, and a database file beside it. */
-const makePlace = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const place = yield* fs.makeTempDirectoryScoped({ prefix: "a server é " });
-  const project = path.join(place, "my project");
-  yield* fs.makeDirectory(path.join(project, ".git"), { recursive: true });
-  const files = { "package-lock.json": "{}", "login.ts": "old", ".gitignore": ".env", ".env": "x" };
-  for (const [name, text] of Object.entries(files)) {
-    yield* fs.writeFileString(path.join(project, name), text);
-  }
-  return { project, database: path.join(place, "combraton.sqlite") };
-});
-
 /** The agents of a test. It can change them at any time. */
 export interface TestAgents extends FakeReady {
   answer: FakeAgent; // What an agent does that is asked for a drawing.
@@ -115,6 +103,7 @@ export interface TestPlace {
   readonly folders: Context.Service.Shape<typeof RunFolders>;
   readonly log: Context.Service.Shape<typeof RunLog>;
   readonly projects: Context.Service.Shape<typeof Projects>;
+  readonly checks: Context.Service.Shape<typeof ChecksAtWork>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** The chats of the app, and those that came only as a text. */
@@ -200,6 +189,7 @@ export const makeTestPlace = Effect.gen(function* () {
     folders: Context.get(outside, RunFolders),
     log: Context.get(outside, RunLog),
     projects: Context.get(outside, Projects),
+    checks: Context.get(outside, ChecksAtWork),
     ...madeUp,
     steps,
     whileOpen: (work) =>

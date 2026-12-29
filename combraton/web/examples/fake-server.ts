@@ -35,6 +35,7 @@ const always: Calls = {
     }
     return noStop;
   },
+  watchCheck: (_input, onUpdate) => (onUpdate({ atWork: null }), noStop),
   watchTelegram: (_input, onUpdate) => {
     onUpdate({ state: "off", botName: null, problem: null, accounts: [] });
     return noStop;

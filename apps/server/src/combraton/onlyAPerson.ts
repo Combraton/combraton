@@ -53,6 +53,7 @@ export const callers = {
 
   watchAllWork: "anyone",
   watchWork: "anyone",
+  watchCheck: "anyone",
   watchTelegram: "anyone",
   createWork: "anyone",
   stopDrawing: "anyone",
