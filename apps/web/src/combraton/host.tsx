@@ -118,7 +118,8 @@ function Patch({ patch }: { readonly patch: string }) {
   );
 }
 
-function AgentPicture({ agent }: { readonly agent: AgentId }) {
+/** The small picture of an agent. It has no name, so that has to stand beside it. */
+export function AgentPicture({ agent }: { readonly agent: AgentId }) {
   if (agent === "minimax") return <MiniMaxMark aria-hidden className="size-4" />;
   const driverKind = driverOfAgent[agent];
   if (driverKind === undefined) return null;
