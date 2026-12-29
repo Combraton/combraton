@@ -156,11 +156,6 @@ it.each([
     place: "Your note for “Plan the retry rules”",
   },
   {
-    example: "edit",
-    field: "What should be different?",
-    place: "Your words in “Change the drawing”",
-  },
-  {
     example: "could-not-draw",
     field: "Anything to add to your goal? You can leave this empty.",
     place: "Your words to add to the goal",
@@ -181,6 +176,25 @@ it.each([
   }
   // The field is gone with its words, so there is nothing left to go back to.
   expect(places()).toEqual([]);
+});
+
+it("keeps the words about a drawing that were not sent, until they are gone", async () => {
+  const place = ["Your words in “Change the drawing”"];
+  const live = liveExample("edit");
+  const field = page.getByRole("textbox", { name: "What should be different?" });
+  {
+    await using _screen = await live.show();
+    await field.fill("  ");
+    expect(places()).toEqual([]);
+    await field.fill("Let Codex review it");
+    await expect.poll(places).toEqual(place);
+  }
+  await aMoment();
+  expect(places()).toEqual(place);
+  await using _screen = await live.show();
+  await expect.element(field).toHaveValue("Let Codex review it");
+  await field.fill("");
+  await expect.poll(places).toEqual([]);
 });
 
 it("names a note to a question also where nothing shows it, until its words are gone", async () => {
