@@ -6,7 +6,8 @@ import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 
 import { RunnerError } from "../errors.ts";
-import { type FilePoint, type NewRunFolder, RunFolders } from "../folders.ts";
+import { type Between, type FilePoint, type NewRunFolder, RunFolders } from "../folders.ts";
+import { differencesOf, fileLines, filesOf } from "./fake-compare.ts";
 import { filesAt, folderProblem, savePointOf } from "./file-points.ts";
 import {
   changedNames,
@@ -109,12 +110,42 @@ const listIgnored = Effect.fnUntraced(function* (folder: string) {
   return changedNames(yield* readKeptFiles(folder), yield* readFolder(folder));
 });
 
+/** Reads the files of two moments. `states` keeps those that got a name, as git keeps a tree. */
+const readBoth = Effect.fnUntraced(function* (
+  starts: Starts,
+  states: Map<string, Files>,
+  { folder, from, to }: Between,
+) {
+  const how = { folder, start: yield* startOf(starts, folder), states };
+  const both = { before: yield* filesOf(from, how), now: yield* filesOf(to, how) };
+  states.set(stateOf(both.now), both.now);
+  return both;
+});
+
+/** The questions about two moments, for a way to read the files of both. */
+const comparing = (
+  read: (between: Between) => Effect.Effect<Record<"before" | "now", Files>, RunnerError>,
+): Pick<RunFolders["Service"], "compare" | "linesOf" | "patchesBetween"> => ({
+  compare: (between) =>
+    Effect.map(read(between), ({ before, now }) => ({
+      state: stateOf(now),
+      files: differencesOf(before, now),
+    })),
+  linesOf: ({ path, ...between }) =>
+    Effect.map(read(between), ({ before, now }) => fileLines(before, now, path)),
+  patchesBetween: (between) =>
+    Effect.map(read(between), ({ before, now }) =>
+      changedNames(before, now).map(changeOf(before, now)),
+    ),
+});
+
 const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const context = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const parent = yield* fs.makeTempDirectoryScoped({ prefix: "run folders é " });
   const starts: Starts = new Map();
+  const states = new Map<string, Files>();
   const run = <A>(
     work: Effect.Effect<
       A,
@@ -140,6 +171,7 @@ const make = Effect.gen(function* () {
     personsFiles: () => Effect.succeed([]),
     mergeRisks: () => Effect.succeed({ linesLost: [], filesLost: [], hasMovedOn: false }),
     since: ({ folder, from }) => run(since(folder, from)),
+    ...comparing((between) => run(readBoth(starts, states, between))),
     mergeInto: (how) =>
       run(startOf(starts, how.folder).pipe(Effect.flatMap((start) => merge(start, how)))),
     // No merge here is ever cut off.

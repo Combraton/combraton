@@ -96,6 +96,20 @@ reasons and the limits are in `combraton/docs/decisions.md`. One more limit: a f
 accent that was committed in the other of its two spellings (an old repository with
 `core.precomposeunicode` off) shows twice after a change, and the merge calls it a clash.
 
+`folderCompare.ts` compares two saved points, or one with the files as they are now, for the list of changed files. It works with an
+index of its own, so it never gets in the way of an agent that uses git there.
+
+To look at the files as they are now, git writes each changed one down. `folderLooks.ts` puts that into a folder of its own in the
+repository of the run, `combraton-look-` and six letters, and keeps there only what the newest look needs: one copy of each changed file,
+however often it grows. The next look takes away what an app that broke down left there, and nothing with another name. The points
+that a step saves are never written there.
+
+## Showing a file in an editor
+
+`programs.ts` hands a place to upstream's `ExternalLauncher`. `@combraton/server` has checked the place before. It always hands over a position, also
+an empty one, because without it a file name that ends in `:12` is taken for a line. In the Finder a file or folder is only pointed at (`open -R`): without that,
+macOS would start a folder whose name ends in `.app`. Only a person may ask for it, see `onlyAPerson.ts`.
+
 Beside the folder of a run are two small files. `merge.json` is there only during a merge or a restore,
 so that a start after a crash can undo it or clear up. `merged.json` names the last merge that went
 through, for when the app ended before it could tell anybody.
@@ -119,7 +133,7 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   refuses `git switch` to that branch there.
 - A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
   the branch, `git status` shows the files of that commit as changed.
-- `onlyAPerson.test.ts` holds the rule that no tool of an agent, no step and no message starts any of this.
+- `onlyAPerson.test.ts` and `onlyAPersonCode.test.ts` hold the rule that no tool of an agent, no step and no message starts any of this.
 
 ## Only a person
 
@@ -130,6 +144,9 @@ person's. What a program made, and everything made from it, never is: a code and
 
 In our chats (`isOurChat`) a program may send only the few commands that stand in that file. A new kind of chat needs its
 name in `stepChats.ts`, beside `namesOf`, and a new call that writes into a chat needs a line in `callsIntoAChat`.
+
+Upstream's own call for editors, `shell.openInEditor`, takes any path, so it is a person's too. A key that may use terminals can
+still start a program there.
 
 This stops the plain ways, it is no wall: every program that runs as the same user can read the server's files and
 sign a session itself, or leave its parents and ask again.

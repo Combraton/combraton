@@ -93,6 +93,12 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
   };
 }
 
+const aboutFiles = (server: EnvironmentId) => ({
+  runFiles: ask(server, "runFiles"),
+  runFileLines: ask(server, "runFileLines"),
+  openInProgram: ask(server, "openInProgram"),
+});
+
 // All runs of a piece of work, one more, and a copy.
 const aboutMoreRuns = (server: EnvironmentId) => ({
   listRuns: ask(server, "listRuns"),
@@ -102,6 +108,12 @@ const aboutMoreRuns = (server: EnvironmentId) => ({
   startPlaces: ask(server, "startPlaces"),
   startFromStep: ask(server, "startFromStep"),
   copyWork: ask(server, "copyWork"),
+});
+
+const aboutTelegram = (server: EnvironmentId) => ({
+  connectTelegram: ask(server, "connectTelegram"),
+  allowTelegramAccount: ask(server, "allowTelegramAccount"),
+  disconnectTelegram: ask(server, "disconnectTelegram"),
 });
 
 const makeCalls = (server: EnvironmentId): Calls => ({
@@ -131,6 +143,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   merge: ask(server, "merge"),
   receipt: ask(server, "receipt"),
   runResult: ask(server, "runResult"),
+  ...aboutFiles(server),
   toBranch: ask(server, "toBranch"),
   keepBranch: ask(server, "keepBranch"),
   toPullRequest: ask(server, "toPullRequest"),
@@ -150,9 +163,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   decideMemory: ask(server, "decideMemory"),
   changeMemory: ask(server, "changeMemory"),
   turnMemory: ask(server, "turnMemory"),
-  connectTelegram: ask(server, "connectTelegram"),
-  allowTelegramAccount: ask(server, "allowTelegramAccount"),
-  disconnectTelegram: ask(server, "disconnectTelegram"),
+  ...aboutTelegram(server),
 });
 
 const made = new Map<EnvironmentId, Calls>();

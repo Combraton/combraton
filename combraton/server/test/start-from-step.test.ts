@@ -102,6 +102,22 @@ describe("the places to start from", () => {
 
 describe("a run from a step in the middle", () => {
   onServer(
+    "names the step of the older run beside its files, and gives the lines of that step",
+    Effect.fnUntraced(function* (place, server) {
+      const old = yield* firstRun(place, server, failed);
+      const from = { runId: old.runId, stepId: "tests", seen: 1, number: 2 };
+      const { runId } = yield* server.startFromStep(from);
+      yield* lastStart(place, runId);
+      const { files } = yield* server.runFiles({ runId });
+      expect(files).toMatchObject([{ path: "login.ts", how: "changed", steps: ["build"] }]);
+      const asked = { runId, path: "login.ts", stepId: "build", round: null };
+      const lines = yield* server.runFileLines(asked);
+      expect(lines).toMatchObject({ runId, stepId: "build", noLines: null, rounds: [1] });
+      expect(lines.patch).toContain("+build\n");
+    }),
+  );
+
+  onServer(
     "is a new run with the files of that moment and the results before it",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId } = yield* firstRun(place, server, failed);

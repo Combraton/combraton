@@ -34,7 +34,7 @@ export function FileList({
             <li key={path} className={rowLook}>
               {name}
               {patch === null ? (
-                <span className="shrink-0 text-muted-foreground">Not a text file.</span>
+                <span className="shrink-0 text-muted-foreground">No lines to show.</span>
               ) : null}
             </li>
           );
