@@ -10,7 +10,12 @@ import { Sections } from "./sections.tsx";
 const sections = (receipt = firstReceipt, run = firstRun) =>
   renderToStaticMarkup(
     <CallsContext value={callsOf("done")}>
-      <Sections receipt={receipt} run={run} decided={new Map()} onDecided={() => undefined} />
+      <Sections
+        {...{ receipt, run }}
+        decided={new Map()}
+        onDecided={() => undefined}
+        onPlace={() => undefined}
+      />
     </CallsContext>,
   );
 

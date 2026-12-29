@@ -15,13 +15,18 @@ export interface OpenPoint {
 
 type OfRun = Pick<RunView, "workflow" | "steps">;
 
+// How the server begins a line that an agent wrote. The name of the step follows.
+const byAgent = "Not checked in “";
+
 // What agents wrote down as not checked, with the line that the server makes of the same words.
 const written = ({ workflow, steps }: OfRun) =>
   workflow.steps.flatMap((step) => {
     if (!("agent" in step)) return [];
     const notes = steps.find(({ stepId }) => stepId === step.id)?.notChecked ?? [];
     return notes.map((note) => ({
-      line: asSentence(`Not checked in “${step.name}”: ${oneLine(note)}`),
+      line: asSentence(`${byAgent}${step.name}”: ${oneLine(note)}`),
+      // The step can have another name by now than the one that the server wrote down.
+      ending: asSentence(`”: ${oneLine(note)}`),
       point: {
         words: `“${shown(note)}”`,
         source: `${agentNames[step.agent]} wrote this in “${shown(step.name)}”.`,
@@ -30,17 +35,25 @@ const written = ({ workflow, steps }: OfRun) =>
   });
 
 // The lines of the server that are not among the words of the agents. One that nobody knows stays.
-function seenByApp(open: readonly string[], known: readonly string[]): readonly OpenPoint[] {
-  const left = [...known];
-  return open.flatMap((line) => {
-    const at = left.indexOf(line);
-    if (at === -1) {
-      const who = line.startsWith("Not checked in “") ? "An agent wrote" : "The app saw";
-      return [{ words: shown(line), source: `${who} this in the run.` }];
-    }
-    left.splice(at, 1);
-    return [];
-  });
+function seenByApp(
+  open: readonly string[],
+  notes: ReturnType<typeof written>,
+): readonly OpenPoint[] {
+  const left = [...notes];
+  // Each note stands for one line, so a line that is there twice is not lost.
+  const isNew =
+    (isSame: (note: (typeof left)[number], line: string) => boolean) => (line: string) => {
+      const at = left.findIndex((note) => isSame(note, line));
+      if (at !== -1) left.splice(at, 1);
+      return at === -1;
+    };
+  return open
+    .filter(isNew((note, line) => note.line === line))
+    .filter(isNew(({ ending }, line) => line.startsWith(byAgent) && line.endsWith(ending)))
+    .map((line) => {
+      const who = line.startsWith(byAgent) ? "An agent wrote" : "The app saw";
+      return { words: shown(line), source: `${who} this in the run.` };
+    });
 }
 
 /** Everything that is open after a run: the words of agents first, then what the app saw. */
@@ -49,10 +62,7 @@ export function openPoints(run: OfRun, { open, files }: RunResult): readonly Ope
   const outside = `${many(files.length, "file")} outside the project.`;
   return [
     ...notes.map(({ point }) => point),
-    ...seenByApp(
-      open,
-      notes.map(({ line }) => line),
-    ),
+    ...seenByApp(open, notes),
     ...(files.length === 0 ? [] : [{ words: outside, source: toldSource(run.workflow, files) }]),
   ];
 }

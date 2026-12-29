@@ -53,6 +53,37 @@ describe("what is not checked", () => {
     expect(points.at(-1)?.source).toBe("An agent wrote this in the run.");
   });
 
+  it("shows a line once when its step was renamed after the run began", () => {
+    // The run keeps the name it was started with, and the page can know the step by a newer one.
+    const open = ["Not checked in “Look at the change”: One."];
+    expect(openPoints(noted("One"), result({ open }))).toEqual([
+      { words: "“One”", source: "Claude Code wrote this in “Review the change”." },
+    ]);
+  });
+
+  it("keeps the lines of two steps with one name apart, also when they say the same", () => {
+    const run = runAt("Finished.", [
+      step("review", "done", { notChecked: ["One", "Two"] }),
+      step("build", "done", { notChecked: ["One"] }),
+    ]);
+    const twins = {
+      ...run,
+      workflow: {
+        ...run.workflow,
+        steps: run.workflow.steps.map((one) =>
+          one.id === "build" || one.id === "review" ? { ...one, name: "Work" } : one,
+        ),
+      },
+    };
+    const line = (words: string) => `Not checked in “Work”: ${words}.`;
+    const points = openPoints(twins, result({ open: [line("One"), line("One"), line("Two")] }));
+    expect(points).toEqual([
+      { words: "“One”", source: "Codex wrote this in “Work”." },
+      { words: "“One”", source: "Claude Code wrote this in “Work”." },
+      { words: "“Two”", source: "Claude Code wrote this in “Work”." },
+    ]);
+  });
+
   it("still quotes an agent when the server's list has not come with it", () => {
     expect(openPoints(noted("One"), result())).toHaveLength(1);
   });

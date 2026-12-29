@@ -14,9 +14,16 @@ journey("a step is stopped at work, and goes on", play, async ({ page }) => {
   await card(page, "Add the bird.").click();
   await see(panel(page, "Add the bird"), "Running sleep");
   await press(panel(page, "Add the bird"), "Stop");
-  await see(page, "Paused. You stopped this step.");
-  await see(page, "Continue goes on where it stopped.");
-  await press(page, "Continue");
+  // The bar names the place, and the panel of the step, which is open, asks what to do.
+  const bar = page.getByRole("region", { name: "This run" });
+  await see(bar, "Paused at");
+  await see(bar, "You stopped this step.");
+  const question = panel(page, "Add the bird").getByRole("region", {
+    name: "The run waits. What should happen now?",
+  });
+  await see(question, "You stopped this step.");
+  await see(question, "Continue goes on where it stopped.");
+  await press(question, "Continue");
   await see(page, "“Run the tests” passed.");
 });
 

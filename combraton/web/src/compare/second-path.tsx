@@ -85,7 +85,11 @@ function Ways({ run, step, kinds, beside, isBegun, began, onCompare, onStarted }
   );
 }
 
-const whyClosed = ({ mergedAt, folderRemoved }: RunView): string | null => {
+const whyClosed = ({ mergedAt, folderRemoved, pause }: RunView): string | null => {
+  // Nobody pressed a button for this one: the folder went away outside of the app.
+  if (pause?.why === "folderMissing") {
+    return "The folder of this run is gone, so nothing can start from it.";
+  }
   if (mergedAt !== null) {
     return "The first path is in your folder already, so another one could never go there.";
   }

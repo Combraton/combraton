@@ -29,6 +29,11 @@ function Next({
   return sentence === null ? null : <p>{sentence}</p>;
 }
 
+// The error usually stands at the end of what was printed.
+const toItsEnd = (box: HTMLElement | null) => {
+  if (box) box.scrollTop = box.scrollHeight;
+};
+
 // Both sides of a disagreement, and what a command printed where no step shows it.
 function Told({ pause, isOfStep }: { readonly pause: Pause; readonly isOfStep: boolean }) {
   return (
@@ -53,8 +58,11 @@ function Told({ pause, isOfStep }: { readonly pause: Pause; readonly isOfStep: b
         <section>
           <h4 className="font-semibold">What the command printed</h4>
           <pre
+            ref={toItsEnd}
+            role="region"
+            aria-label="What the command printed"
             tabIndex={0}
-            className="mt-1 max-h-36overflow-auto rounded-lg border bg-background p-2 font-mono text-xs whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-1 max-h-36 overflow-auto rounded-lg border bg-background p-2 font-mono text-xs whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {keysHidden(pause.output)}
           </pre>

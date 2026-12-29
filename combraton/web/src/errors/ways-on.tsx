@@ -81,7 +81,7 @@ function NoteBack({
   return (
     <form
       {...savedAsTyped}
-      className="flex flex-col gap-2 py-2.5 first:pt-0"
+      className={`flex flex-col gap-2 pb-2.5 ${isMain ? "" : "border-t pt-2.5"}`}
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -194,7 +194,7 @@ export function WaysOn(props: WaysProps) {
         ) : null}
         {has("end") ? <End actions={actions} /> : null}
       </ul>
-      {againFirst && note ? <div className="mt-2.5 border-t">{note}</div> : null}
+      {againFirst && note ? <div className="mt-2.5">{note}</div> : null}
     </div>
   );
 }

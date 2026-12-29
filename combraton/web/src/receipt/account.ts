@@ -1,7 +1,16 @@
 // What a receipt says beyond its own fields: what the run's steps add to it, and its plain text.
-import { oneLine, receiptText } from "@combraton/drawing";
-import type { NoteView, Receipt, RunView } from "@combraton/drawing/views";
+import {
+  agentNames,
+  commandLimit,
+  keysHidden,
+  oneLine,
+  receiptText,
+  type ResultText,
+} from "@combraton/drawing";
+import type { NoteView, Receipt, RunResult, RunView } from "@combraton/drawing/views";
 
+import { type OpenPoint, openPoints } from "../result/open-points.ts";
+import { endedWords, toldAbout, wholeAnswer } from "../result/result-words.ts";
 import { doneBy } from "./done-by.ts";
 import { branchWords, isOver, pathNames } from "./words.ts";
 
@@ -94,17 +103,49 @@ const answerNotes = (receipt: Receipt, run: RunView): readonly NoteView[] =>
     files: [],
   }));
 
-/** The whole receipt as text, for someone who was not there. */
+/** All that was not proved, each with who says so. A passed command is never all there is to know. */
+export function openAll(
+  { runId, notProved, proved }: Receipt,
+  run: RunView,
+  result: RunResult | null,
+): readonly OpenPoint[] {
+  const files = result?.files ?? [];
+  const points = openPoints(run, { runId, answer: null, open: notProved, files });
+  const limit = { words: commandLimit, source: "This is true for every check." };
+  return proved.length > 0 ? [...points, limit] : points;
+}
+
+// What came out, in the words of the agent, and the files outside that agents told of.
+function resultText(run: RunView, result: RunResult | "unread"): ResultText {
+  if (result === "unread") return { lines: ["The result could not be read."], words: null };
+  const { answer, files } = result;
+  const ended = endedWords(run);
+  const who =
+    answer === null
+      ? "No last answer of an agent is kept for this run."
+      : `${agentNames[answer.agent]} said this in “${answer.name}”:`;
+  const outside = files.map((file) => [file.path, toldAbout(file)].filter(Boolean).join(": "));
+  return {
+    lines: ended === null ? [who] : [ended, who],
+    words: answer === null ? null : wholeAnswer(answer),
+    outside,
+  };
+}
+
+/** The whole receipt as text, for someone who was not there, in the order of the page. */
 export function textToCopy(
   receipt: Receipt,
   {
     run,
     paths,
     decided,
+    result = null,
   }: {
     readonly run: RunView;
     readonly paths: number;
     readonly decided: ReadonlyMap<string, boolean>;
+    /** `null` for a run that is not over, and "unread" for a result that did not come. */
+    readonly result?: RunResult | "unread" | null;
   },
 ): string {
   // How the run stands and how the path started hold names, answers, notes and errors from outside.
@@ -119,8 +160,12 @@ export function textToCopy(
   const notesDropped = (receipt.notesDropped ?? 0) + droppedHere.length;
   const text = receiptText(
     { ...receipt, done, decisions, notesDropped },
-    { onlyOwnSteps: run.path === "second" },
+    {
+      onlyOwnSteps: run.path === "second",
+      result: result === null ? null : resultText(run, result),
+      open: openAll(receipt, run, result === "unread" ? null : result),
+    },
   );
   const merged = receipt.mergedAt ? ["It was merged into the project folder, not committed."] : [];
-  return [top, ...branch, ...merged, "", text].join("\n");
+  return keysHidden([top, ...branch, ...merged, "", text].join("\n"));
 }

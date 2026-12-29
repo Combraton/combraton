@@ -294,11 +294,16 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 
 ## The receipt
 
-When a run is over, press **Receipt**. It says what was **Asked**, what was **Done**, what was **Proved** by a
-command, what was **Not proved**, your **Decisions**, notes from the agents, and cost and time. Read **Not
-proved** before you merge: it lists steps that did not finish and changes that no command checked. An agent that reports no
-cost is named. "No file was changed in this project's folder" is said of that folder alone: an agent can have made a file
-elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
+When a run is over, press **Receipt**. It begins with the **Result**: the last answer of an agent, the changed
+files, and files outside of the project that agents told of. Then comes what was **Not proved**, each line with
+who says so, and what was **Proved** by a command. Below stand what was **Asked** and **Done**, your
+**Decisions**, notes from the agents, and cost and time. An agent that reports no cost is named.
+
+Read **Not proved** before you merge: it lists what an agent did not check, steps that did not finish and
+changes that no command checked. Its first lines stand beside the button that merges too, here and in
+**Compare**. "No file was changed in this project's folder" is said of that folder alone: an agent can have
+made a file elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and
+**Copy text** copies that. What looks like a key or a password is hidden in both.
 
 **Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
 runs again, and what that cost the last time. A kept step can still work again when a later one sends work back,

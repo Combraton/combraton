@@ -85,6 +85,55 @@ describe("each state in which a run stands still", () => {
     expect(buttonsOf(question.element())).toEqual(["Try again", "End the run"]);
   });
 
+  it("a command that printed 300 lines, with the last one and the buttons in sight", async () => {
+    const live = liveExample("prepare-failed");
+    const output = Array.from({ length: 300 }, (_, at) => `npm error line ${at + 1}`).join("\n");
+    live.change((run) => ({ ...run, pause: run.pause && { ...run.pause, output } }));
+    await using screen = await live.show();
+    const printed = screen.getByRole("region", { name: "What the command printed" });
+    await expect.element(printed).toBeVisible();
+    const box = printed.element();
+    expect(box.clientHeight).toBeLessThanOrEqual(144);
+    // The error usually stands at the end.
+    expect(box.scrollTop + box.clientHeight).toBeGreaterThanOrEqual(box.scrollHeight - 1);
+    const question = screen.getByRole("region", { name: "The run waits. What should happen now?" });
+    const edge = question.element().getBoundingClientRect().bottom;
+    for (const name of ["Change the command", "Try again", "End the run"]) {
+      const button = question.getByRole("button", { name }).element().getBoundingClientRect();
+      expect(button.bottom).toBeLessThanOrEqual(Math.min(edge, innerHeight));
+    }
+  });
+
+  it.each([
+    [1440, 900],
+    [390, 844],
+  ])("a cut-off check, with its remark as high as its text at %i × %i", async (width, height) => {
+    await page.viewport(width, height);
+    const live = liveExample("cut-off-check");
+    await using screen = await live.show({ stepId: "tests" }, width, height);
+    const remark = () => {
+      const words = screen.container.querySelector("aside .bg-warning\\/8");
+      if (!words?.parentElement) throw new Error("There is no remark.");
+      return words.parentElement;
+    };
+    await expect.element(question).toBeVisible();
+    const fold = question.getByRole("button", { name: "Decide" });
+    if (fold.elements().length > 0) await fold.click();
+    await expect.poll(() => remark().scrollHeight - remark().clientHeight).toBeLessThanOrEqual(0);
+    expect(remark().clientHeight).toBeGreaterThan(40);
+    // One that is very long scrolls, and leaves room for what the command printed.
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map((step) =>
+        step.stepId === "tests"
+          ? { ...step, warning: "It may have done its work. ".repeat(80) }
+          : step,
+      ),
+    }));
+    await expect.poll(() => remark().scrollHeight).toBeGreaterThan(400);
+    expect(remark().clientHeight).toBeLessThanOrEqual(128);
+  });
+
   it("a merge that was cut off, after which there is only the end", async () => {
     const live = liveExample("stopped");
     const text = "The app was stopped during a merge.";

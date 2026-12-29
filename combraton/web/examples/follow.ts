@@ -3,6 +3,7 @@ import type { Workflow } from "@combraton/drawing";
 import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton/drawing/views";
 
 import { connectionLost } from "../src/index.ts";
+import { filesAnswers } from "./files.ts";
 import { givenIn } from "./given.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
@@ -212,6 +213,16 @@ export const follow: Lane = {
   answers: {
     "allowed-for-run": { receipt: () => Promise.resolve(receiptOfAllowed) },
     "connection-lost": { watchWork: lost },
+    // No step has started, so no file can have changed.
+    "prepare-failed": {
+      runFiles: async (input) => ({
+        ...(await filesAnswers.runFiles(input)),
+        files: [],
+        count: 0,
+        added: 0,
+        removed: 0,
+      }),
+    },
     "sent-back": { runLog: () => Promise.resolve(sentBackLog) },
     changing: {
       watchWork: oneByOne(

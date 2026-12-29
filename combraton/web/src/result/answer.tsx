@@ -83,7 +83,7 @@ function Folded({
   readonly isOpen: boolean;
   readonly onTurn: () => void;
   /** Hears whether the answer is long enough to be folded. */
-  readonly onLong: (isLong: boolean) => void;
+  readonly onLong: ((isLong: boolean) => void) | undefined;
   readonly copy: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -91,14 +91,14 @@ function Folded({
   const box = useRef<HTMLDivElement>(null);
   const height = useHeight(box);
   const isLong = height > longFrom;
-  useLayoutEffect(() => onLong(isLong), [isLong, onLong]);
+  useLayoutEffect(() => onLong?.(isLong), [isLong, onLong]);
   const isFolded = isLong && !isOpen;
   const Arrow = isOpen ? ChevronUpIcon : ChevronDownIcon;
   return (
     <div className="flex flex-col items-start gap-1.5">
       <div
         id={id}
-        className={`relative w-full ${isFolded ? "max-h-58 overflow-hidden after:absolute after:inset-x-0 after:bottom-0 after:h-11 after:bg-linear-to-t after:from-background after:to-transparent" : ""}`}
+        className={`relative w-full ${isFolded ? "max-h-58 overflow-hidden mask-[linear-gradient(to_top,transparent,black_2.75rem)]" : ""}`}
         // What is out of sight must not take the keyboard.
         inert={isFolded}
       >
@@ -136,7 +136,7 @@ export function Answer({
   readonly answer: RunAnswer;
   readonly isOpen: boolean;
   readonly onTurn: () => void;
-  readonly onLong: (isLong: boolean) => void;
+  readonly onLong: ((isLong: boolean) => void) | undefined;
   readonly onStep: (stepId: string) => void;
 }) {
   const { AgentText } = useHost();

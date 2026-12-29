@@ -7,13 +7,17 @@ import { TakeDialog } from "./take-dialog.tsx";
 import type { Merged } from "./take-notes.tsx";
 import { thePath } from "./words.ts";
 
-const waitWords = (run: RunView): string | null => {
+/** Why a path cannot be merged now, or `null` when it can. */
+export const waitWords = (run: RunView): string | null => {
   if (run.folderRemoved) return "You removed its folder, so it cannot be merged any more.";
   if (run.state === "running") return "It is still working.";
   return run.state === "needsYou" ? "It waits for your answer first." : null;
 };
 
-/** The button that starts a merge. It asks first, with the list of what would change. */
+/**
+ * The button that starts a merge. It asks first, with the list of what would change. What nobody
+ * checked has to stand beside it: outside of the Result, `TakeBeside` shows both.
+ */
 export function TakePath({
   run,
   paths,

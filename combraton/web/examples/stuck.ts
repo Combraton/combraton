@@ -31,6 +31,7 @@ export const couldNotPrepare = runAt(
       why: "prepareFailed",
       text: "npm install failed, so no step has started.",
       output: [
+        ...Array.from({ length: 40 }, (_, at) => `npm warn deprecated old-package-${at + 1}@1.0.0`),
         "npm error code ERESOLVE",
         "npm error ERESOLVE could not resolve",
         "npm error While resolving: fernpost@2.4.0",
@@ -104,6 +105,7 @@ const disagree = runAt(
   ],
   {
     state: "paused",
+    loops: loops(1, 3),
     pause: {
       stepId: "review",
       why: "loopLimit",

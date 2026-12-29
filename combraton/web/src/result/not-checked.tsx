@@ -15,7 +15,8 @@ const hearLow = (listener: () => void) => {
 };
 const isLowNow = () => matchMedia(low).matches;
 
-function Point({ words, source }: OpenPoint) {
+/** One line of what is open, with who says so under it. */
+export function Point({ words, source }: OpenPoint) {
   return (
     <li className="grid grid-cols-[0.75rem_1fr] text-[0.8125rem] leading-4.75">
       <span aria-hidden className="mt-1.75 size-1 bg-warning-foreground" />
@@ -49,42 +50,68 @@ function Points({
   );
 }
 
+function Top({
+  title,
+  isOpen,
+  onTurn,
+}: {
+  readonly title: string;
+  readonly isOpen: boolean;
+  /** `null` when every line is in sight. */
+  readonly onTurn: (() => void) | null;
+}) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 className="flex-1 text-[0.8125rem] font-semibold">{title}</h3>
+      {onTurn ? (
+        <Button size="small" aria-expanded={isOpen} onClick={onTurn}>
+          {isOpen ? "Show fewer" : "Read them"}
+        </Button>
+      ) : (
+        <span className="text-xs text-muted-foreground">Only what was written down</span>
+      )}
+    </div>
+  );
+}
+
 /** The first lines, and the rest on a click. `canMerge` says that the person can merge beside it. */
 export function NotChecked({
   runId,
   points,
   canMerge,
+  isUnderPage = false,
+  path = null,
 }: {
   readonly runId: string;
   readonly points: readonly OpenPoint[];
   readonly canMerge: boolean;
+  /** In the row at the lower edge of a page, which has less room than the foot of the Result. */
+  readonly isUnderPage?: boolean;
+  /** "the new path", where the work has two. */
+  readonly path?: string | null;
 }) {
   const { open } = useKeptResult(runId);
   const isOpen = useOpen(open).has("notChecked");
-  const most = useSyncExternalStore(hearLow, isLowNow, () => false) ? 1 : 3;
-  const isLong = points.length > most;
-  const seen = isOpen ? points : points.slice(0, most);
+  const usual = isUnderPage ? 2 : 3;
+  const first = useSyncExternalStore(hearLow, isLowNow, () => false) ? 1 : usual;
+  const isLong = points.length > first;
+  const seen = isOpen ? points : points.slice(0, first);
   const more = points.length - seen.length;
-  const title = canMerge ? "Not checked, before you merge" : "Not checked";
+  const where = path === null ? "" : ` on ${path}`;
+  const title = `Not checked${where}${canMerge ? ", before you merge" : ""}`;
   return (
     <section
       data-result="notChecked"
       tabIndex={-1}
       aria-label="Not checked"
-      className="flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      // Under a page the row must stay low, or it would no longer stay at the lower edge.
+      className={`flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${isOpen && isUnderPage ? "max-h-40" : ""}`}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="flex-1 text-[0.8125rem] font-semibold">
-          {more > 0 ? `${points.length} things were not checked` : title}
-        </h3>
-        {isLong ? (
-          <Button size="small" aria-expanded={isOpen} onClick={() => open.turn("notChecked")}>
-            {isOpen ? "Show fewer" : "Read them"}
-          </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">Only what was written down</span>
-        )}
-      </div>
+      <Top
+        title={more > 0 ? `${points.length} things were not checked${where}` : title}
+        isOpen={isOpen}
+        onTurn={isLong ? () => open.turn("notChecked") : null}
+      />
       {points.length === 0 ? (
         <p className="text-[0.8125rem] text-muted-foreground">
           Nothing is written down here. That does not mean that everything was checked.

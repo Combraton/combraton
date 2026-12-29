@@ -51,12 +51,12 @@ export function step(stepId: string, state: StepState, change: Partial<StepView>
   };
 }
 
-/** The loops of the story, for a run. Only the one from the tests ever goes back. */
-export const loops = (testRound: number): readonly LoopView[] =>
+/** The loops of the story, for a run: how often the tests and the review were reached. */
+export const loops = (testRound: number, reviewRound = 1): readonly LoopView[] =>
   pickupWorkflow.loops.map(({ from, backTo, max }) => ({
     from,
     backTo,
-    round: from === "tests" ? testRound : 1,
+    round: from === "tests" ? testRound : reviewRound,
     rounds: max + 1,
   }));
 

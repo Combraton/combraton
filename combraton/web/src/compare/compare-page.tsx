@@ -10,7 +10,7 @@ import { PageButtons, PageColumn, PageGround, PageTop } from "../parts/page.tsx"
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { shownReceipt, shownRun, shownSummary } from "../receipt/shown.ts";
 import { MergedNote, type Merged } from "../receipt/take-notes.tsx";
-import { TakePath } from "../receipt/take-path.tsx";
+import { TakeBeside } from "../receipt/take-beside.tsx";
 import { newsOf } from "../receipt/words.ts";
 import { useAnswer } from "../use-answer.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -175,7 +175,7 @@ function startWords({ branchedFrom, workflow }: RunView): string | null {
     : `Both start after ${name}. Everything before is shared.`;
 }
 
-// The choice, the new path first because the person asked for it.
+// The choice, the new path first because the person asked for it, each with what nobody checked on it.
 function TakeOne({
   runs: [first, second],
   onTaken,
@@ -186,7 +186,7 @@ function TakeOne({
   return (
     <PageButtons>
       {[second, first].map((run) => (
-        <TakePath
+        <TakeBeside
           key={run.runId}
           run={run}
           paths={2}

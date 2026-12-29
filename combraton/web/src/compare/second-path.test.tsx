@@ -77,6 +77,12 @@ describe("starting a second path", () => {
     );
   });
 
+  it("is off too when the folder went away by itself, as the server would refuse it", () => {
+    const off = panel("folder-gone", "build");
+    expect(off).toContain(' disabled=""');
+    expect(off).toContain("The folder of this run is gone, so nothing can start from it.");
+  });
+
   it("stands in the panel of a step that has ended", () => {
     const work = works.get("done");
     if (!work) throw new Error("There is no finished example.");
