@@ -1,6 +1,7 @@
 // Joins the examples of all lanes. Add yours to the file of your lane, not here.
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
+import { changedFiles } from "./changed-files.ts";
 import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
 import { given } from "./given.ts";
@@ -23,6 +24,7 @@ export const lanes: readonly Lane[] = [
   twoPaths,
   given,
   sharedCheck,
+  changedFiles,
 ];
 
 const all = lanes.flatMap((lane) => lane.works);

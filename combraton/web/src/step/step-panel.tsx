@@ -106,6 +106,8 @@ function Body(props: BodyProps) {
         <Recorded
           key={step.id}
           runId={run.runId}
+          filesNews={run.filesNews}
+          canOpen={!folderRemoved}
           {...{ view, tab, given, failure, copy }}
           comments={{
             canSend: !folderRemoved,

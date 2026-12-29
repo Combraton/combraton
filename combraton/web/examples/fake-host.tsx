@@ -137,7 +137,9 @@ export function fakeHost(go: (address: string) => void): Host {
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
-    editors,
+    // "away" in the address stands for a page on another computer.
+    editors: new URLSearchParams(location.search).has("away") ? null : editors,
+    noEditors: "away",
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     ...changes,
   };

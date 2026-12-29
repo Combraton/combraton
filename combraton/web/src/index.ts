@@ -14,7 +14,6 @@ export {
   type ChatShow,
   type Host,
   HostContext,
-  type LineCommentsProps,
   type OldDraft,
   type LogChat,
   type LogLine,
@@ -26,7 +25,8 @@ export {
   wholeTabs,
   type WorkPlace,
 } from "./host.ts";
-export type { Editors } from "./editors.ts";
+export type { Editors, NoEditors } from "./editors.ts";
+export type { LineCommentsProps } from "./line-comments.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
 export { ranWords } from "./log/event-words.ts";
 export {

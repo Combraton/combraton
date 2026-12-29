@@ -29,10 +29,10 @@ describe("beside the drawing", () => {
       .element(workflow.getByRole("heading", { name: "The whole workflow" }))
       .toBeVisible();
     await expect
-      .element(workflow.getByRole("tab", { name: "Plan" }))
+      .element(workflow.getByRole("tab", { name: /^Changes/ }))
       .toHaveAttribute("aria-selected", "true");
     // Only what has something to show is offered.
-    expect(workflow.getByRole("tab").elements()).toHaveLength(1);
+    expect(workflow.getByRole("tab").elements()).toHaveLength(2);
   });
 
   it("stands a step once its card is chosen, and one press leads back", async () => {
@@ -76,7 +76,7 @@ describe("beside the drawing", () => {
     expect(workflow.elements()).toHaveLength(0);
     await show.click();
     await expect.element(workflow).toBeVisible();
-    await expect.element(workflow.getByRole("tab", { name: "Plan" })).toHaveFocus();
+    await expect.element(workflow.getByRole("tab", { name: /^Changes/ })).toHaveFocus();
   });
 
   it("is there again on the next page once it was shown again", async () => {

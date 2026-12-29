@@ -1,11 +1,13 @@
 import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { type ChatShow, type LineCommentsProps, useHost } from "../host.ts";
+import { type ChatShow, useHost } from "../host.ts";
+import type { LineCommentsProps } from "../line-comments.ts";
 import { chatBeside } from "../keys/words.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
 import { ChangesTab, useStepDetails, Waiting } from "./details.tsx";
+import { OpenChanged } from "./open-changed.tsx";
 import { RoundPicker } from "./rounds.tsx";
 import { Tabs } from "./tabs.tsx";
 
@@ -202,19 +204,14 @@ export function ChatTab({
 export const stepInRun = (runId: string, { stepId, reused }: StepView): string | null =>
   reused ? null : `${runId}:${stepId}`;
 
-/** What the step changed, or what it was given, in the round the person picked. */
-export function Recorded({
-  runId,
-  view,
-  tab,
-  comments,
-  given,
-  copy,
-  failure,
-}: {
+interface RecordedProps {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** The one of the run. It grows when an agent may have written a file. */
+  readonly filesNews?: number | undefined;
+  /** Whether the files are still in a folder. */
+  readonly canOpen: boolean;
   /** Nothing can be said to an agent whose folder is gone. */
   readonly comments: Pick<LineCommentsProps, "canSend" | "onChat">;
   /** The tab "Given", for these details. They can be of an earlier round. */
@@ -223,10 +220,24 @@ export function Recorded({
   readonly copy?: ReactNode;
   /** What went wrong. */
   readonly failure?: ReactNode;
-}) {
+}
+
+/** What the step changed, or what it was given, in the round the person picked. */
+export function Recorded({
+  runId,
+  view,
+  tab,
+  filesNews,
+  canOpen,
+  comments,
+  given,
+  copy,
+  failure,
+}: RecordedProps) {
   const [round, setRound] = useState<number | null>(null);
-  // Asked again when the changes are opened: a working agent has changed more since.
-  const news = `${view.round} ${view.state} ${tab}`;
+  // Asked again when the changes are opened, and then as often as a working agent may have written.
+  const isLive = tab === "changes" && view.state === "working" && round === null;
+  const news = `${view.round} ${view.state} ${tab} ${isLive ? filesNews : ""}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
   const [chatId, step] = [view.chatId, stepInRun(runId, view)];
@@ -240,10 +251,12 @@ export function Recorded({
       {tab === "changes" ? (
         <ChangesTab
           answered={answered}
+          round={round ?? view.round}
           earlier={round !== null}
           isWorking={view.state === "working"}
           // A step taken over from the first path has its chat there.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
+          renderOpen={canOpen ? (file) => <OpenChanged {...{ runId, file }} /> : undefined}
         />
       ) : details === null ? (
         <Waiting answered={answered} />

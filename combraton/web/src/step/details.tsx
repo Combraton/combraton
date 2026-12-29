@@ -1,10 +1,18 @@
 import type { StepDetails } from "@combraton/drawing/views";
-import { useCallback } from "react";
+import { useMemo } from "react";
 
 import { useCalls } from "../calls.ts";
-import { type LineCommentsProps, useHost } from "../host.ts";
+import { follower, useFollowed } from "../files/follower.ts";
+import { useHost } from "../host.ts";
+import type { LineCommentsProps } from "../line-comments.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { type Answered, useAnswer } from "../use-answer.ts";
+import type { Answered } from "../use-answer.ts";
+import { SteadyBox, useSteadyLines } from "./steady-lines.tsx";
+
+/** What is known of a round of a step. `last` is the answer from before a problem. */
+export interface AnsweredDetails extends Answered<StepDetails> {
+  readonly last: StepDetails | null;
+}
 
 /**
  * What the server knows about one round of a step, `null` meaning the latest. `news` changes when
@@ -15,15 +23,15 @@ export function useStepDetails(
   stepId: string,
   news: string,
   round: number | null,
-): Answered<StepDetails> {
+): AnsweredDetails {
   const { stepDetails } = useCalls();
-  const ask = useCallback(
-    () => stepDetails({ runId, stepId, round }),
+  const question = useMemo(
+    () => follower(() => stepDetails({ runId, stepId, round })),
     [stepDetails, runId, stepId, round],
   );
-  const { value, problem } = useAnswer(ask, news);
+  const { value: last, problem } = useFollowed(question, news);
   // Details from before would look like those of now.
-  return problem ? { value: null, problem } : { value, problem };
+  return { value: problem ? null : last, problem, last };
 }
 
 // Only the files as they are now can be compared, so the lines shown may be a later round's.
@@ -44,13 +52,24 @@ function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
   );
 }
 
-function Difference({ file }: { readonly file: StepDetails["changedFiles"][number] }) {
+type RenderOpen = LineCommentsProps["renderOpen"];
+
+function Difference({
+  file,
+  renderOpen,
+}: {
+  readonly file: StepDetails["changedFiles"][number];
+  readonly renderOpen: RenderOpen;
+}) {
   const { Patch } = useHost();
   return (
     <section className="flex shrink-0 flex-col gap-1">
-      <h3 className="font-mono text-xs wrap-anywhere">
-        {file.path}, {file.how}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="min-w-0 font-mono text-xs wrap-anywhere">
+          {file.path}, {file.how}
+        </h3>
+        {renderOpen?.(file)}
+      </div>
       {file.patch === null ? (
         <p className="text-xs text-muted-foreground">There are no lines to show.</p>
       ) : (
@@ -65,11 +84,13 @@ export function Changes({
   files,
   earlier = false,
   isWorking = false,
+  renderOpen,
 }: {
   readonly files: StepDetails["changedFiles"];
   readonly earlier?: boolean;
   /** Its agent is still at it, so more can come. */
   readonly isWorking?: boolean;
+  readonly renderOpen?: RenderOpen;
 }) {
   if (earlier) return <Names files={files} />;
   if (files.length === 0) {
@@ -79,37 +100,44 @@ export function Changes({
       </p>
     );
   }
-  return files.map((file) => <Difference key={file.path} file={file} />);
+  return files.map((file) => <Difference key={file.path} {...{ file, renderOpen }} />);
 }
 
 /** The tab "Changes" of a step: the same, with comments on the lines. */
 export function ChangesTab({
   answered,
+  round,
   earlier,
   isWorking,
   comments,
+  renderOpen,
 }: {
-  readonly answered: Answered<StepDetails>;
+  readonly answered: AnsweredDetails;
+  /** The round that the person looks at. */
+  readonly round: number;
   readonly earlier: boolean;
   readonly isWorking: boolean;
   /** Where the comments go. `null` for a step that has no chat of its own here. */
   readonly comments: Pick<LineCommentsProps, "chatId" | "step" | "canSend" | "onChat"> | null;
+  readonly renderOpen?: RenderOpen;
 }) {
   const { LineComments } = useHost();
-  const { value, problem } = answered;
-  const files = value?.changedFiles ?? [];
-  const shown =
-    value === null ? (
-      <Waiting answered={answered} />
-    ) : (
-      <Changes files={files} earlier={earlier} isWorking={isWorking} />
-    );
-  if (comments === null || (value === null && problem === null)) return shown;
-  // Also without a line to show: a comment that was begun on one still stands there.
+  const { problem } = answered;
+  const { box, files, isOld, showNewest } = useSteadyLines(answered, round);
+  const shown = files === null ? null : <Changes {...{ files, earlier, isWorking, renderOpen }} />;
+  const isWaiting = files === null && problem === null;
   return (
-    <LineComments {...comments} files={earlier ? [] : files}>
-      {shown}
-    </LineComments>
+    <SteadyBox {...{ box, isOld }} onNewest={showNewest}>
+      {files === null || problem ? <Waiting answered={answered} /> : null}
+      {comments === null || isWaiting ? (
+        shown
+      ) : (
+        // Also without a line to show: a comment that was begun on one still stands there.
+        <LineComments {...comments} files={earlier ? [] : (files ?? [])} renderOpen={renderOpen}>
+          {shown}
+        </LineComments>
+      )}
+    </SteadyBox>
   );
 }
 
