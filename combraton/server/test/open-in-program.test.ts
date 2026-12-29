@@ -1,10 +1,12 @@
 // What a person can have shown in a program: what lies in the folder of a run or of a project, and the
 // files that a result names. Every other path is refused, however it is written.
 import type { CallError, OpenWhere } from "@combraton/drawing/views";
+import { onWindows } from "@combraton/runner/testing";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import type { Handlers } from "../src/index.ts";
 import { stateOf, test, withChange } from "./old-folders.ts";
@@ -35,12 +37,14 @@ test(
     const open = opening(place, server, { kind: "run", runId: run.runId });
     yield* run.write("a folder ü/new file.ts", "one\n");
     const { folder } = run;
-    const file = { folder, editor: "vscode", place: `${folder}/a folder ü/new file.ts` };
+    const { join } = yield* Path.Path;
+    const file = { folder, editor: "vscode", place: join(folder, "a folder ü", "new file.ts") };
     expect(yield* open("a folder ü/new file.ts", 7)).toEqual({ ...file, line: 7 });
     expect(yield* open("a folder ü/new file.ts")).toEqual({ ...file, line: null });
     // No program knows a line before the first one.
     expect(yield* open("a folder ü/new file.ts", 0)).toEqual({ ...file, line: null });
-    expect(yield* open("a folder ü/../login.ts")).toMatchObject({ place: `${folder}/login.ts` });
+    const login = { place: join(folder, "login.ts") };
+    expect(yield* open("a folder ü/../login.ts")).toMatchObject(login);
     expect(yield* open(null)).toEqual({ folder, editor: "vscode", place: folder, line: null });
   }),
 );
@@ -50,13 +54,18 @@ test(
   Effect.fnUntraced(function* (place, server) {
     const run = yield* runAtWork(place, server);
     const open = opening(place, server, { kind: "run", runId: run.runId });
+    const path = yield* Path.Path;
+    // A file that is there, on every computer: one that is not would be refused as gone.
+    const toProject = path.relative(run.folder, path.join(place.project, "login.ts"));
+    const wayOut = toProject.replaceAll("\\", "/");
+    expect(wayOut).toMatch(/^\.\.\/.*login\.ts$/);
     const refused = [
       "",
       `${run.folder}/login.ts`,
       `${place.project}/login.ts`,
       "/etc/hosts",
-      "../../../../../../../../../../etc/hosts",
-      "a/../../../../../../../../../../etc/hosts",
+      wayOut,
+      `a/../${wayOut}`,
       "//server/share/file.ts",
       "\\\\server\\share\\file.ts",
       "C:\\Windows\\win.ini",
@@ -64,11 +73,11 @@ test(
       "login.ts\n/etc/hosts",
       "login.ts\0",
     ];
-    for (const path of refused) expect(yield* open(path), JSON.stringify(path)).toBe(outside);
+    for (const name of refused) expect(yield* open(name), JSON.stringify(name)).toBe(outside);
     expect(yield* open("not here.ts")).toBe(gone);
     // They are names in this folder and no way out of it: nobody makes a home folder of the first.
-    for (const path of ["~/login.ts", "file:///etc/hosts", "%2e%2e/login.ts"]) {
-      expect(yield* open(path), path).toBe(gone);
+    for (const name of ["~/login.ts", "file:///etc/hosts", "%2e%2e/login.ts"]) {
+      expect(yield* open(name), name).toBe(gone);
     }
   }),
 );
@@ -90,8 +99,9 @@ test(
     expect(yield* open("out")).toBe(outside);
     expect(yield* open("nowhere.ts")).toBe(gone);
     // The program gets the file itself, and not a link that could lead to another place by then.
-    expect(yield* open("in.ts")).toMatchObject({ place: `${folder}/login.ts` });
-    expect(yield* open("around/around/login.ts")).toMatchObject({ place: `${folder}/login.ts` });
+    const login = { place: (yield* Path.Path).join(folder, "login.ts") };
+    expect(yield* open("in.ts")).toMatchObject(login);
+    expect(yield* open("around/around/login.ts")).toMatchObject(login);
   }),
 );
 
@@ -115,6 +125,7 @@ test(
     const run = yield* runAtWork(place, server);
     const open = opening(place, server, { kind: "run", runId: run.runId });
     const { folder } = run;
+    const { join } = yield* Path.Path;
     yield* run.write("Süd/Page.ts", "one\n");
     // A Mac keeps "ü" as one letter or as two, and finds the file by both. Linux does not.
     for (const other of [folder.toUpperCase(), folder.normalize("NFD")]) {
@@ -122,13 +133,13 @@ test(
       const link = `${folder}/link ${other.length}`;
       yield* fs.symlink(`${other}/login.ts`, link);
       const shown = yield* open(`link ${other.length}`);
-      expect(shown).toMatchObject({ place: `${folder}/login.ts` });
+      expect(shown).toMatchObject({ place: join(folder, "login.ts") });
       yield* fs.remove(link);
     }
     for (const name of ["SÜD/PAGE.TS", "Süd/Page.ts".normalize("NFD")]) {
       const isThere = yield* fs.exists(`${folder}/${name}`);
       const shown = yield* open(name);
-      if (isThere) expect(shown).toMatchObject({ place: `${folder}/${name}` });
+      if (isThere) expect(shown).toMatchObject({ place: join(folder, name) });
       else expect(shown).toBe(gone);
     }
   }),
@@ -140,11 +151,13 @@ test(
     const run = yield* runAtWork(place, server);
     const open = opening(place, server, { kind: "run", runId: run.runId });
     yield* run.write("deep/file.ts", "one\n");
-    expect(yield* open("deep")).toMatchObject({ place: `${run.folder}/deep` });
+    const { join } = yield* Path.Path;
+    expect(yield* open("deep")).toMatchObject({ place: join(run.folder, "deep") });
   }),
 );
 
 const notNamed = "wrongInput: The result of this run does not name this file.";
+const elsewhere = "notNow: This is a link to another place.";
 
 test(
   "a file outside opens only when the result names it, and never through a link",
@@ -160,18 +173,54 @@ test(
     const made = [...paths, "/dev/null"].map((path) => ({ path, what: "The plan" }));
     yield* run.begin("build");
     yield* run.end("build", { made });
+    const { join } = yield* Path.Path;
     yield* Effect.gen(function* () {
-      const plan = { folder: null, editor: "vscode", place: `${home}/plan.md`, line: null };
+      const plan = { folder: null, editor: "vscode", place: join(home, "plan.md"), line: null };
       expect(yield* open("~/plan.md")).toEqual(plan);
       expect(yield* open(`${home}/plan.md`)).toEqual(plan);
       expect(yield* open("~/secret.md")).toBe(notNamed);
       expect(yield* open("~/../secret.md")).toBe(notNamed);
       expect(yield* open(null)).toBe(notNamed);
-      expect(yield* open("~/link.md")).toBe("notNow: This is a link to another place.");
+      expect(yield* open("~/link.md")).toBe(elsewhere);
       expect(yield* open("~/gone.md")).toBe(gone);
       expect(yield* open("//server/x.md")).toBe("notNow: Nobody could look at this file.");
-      expect(yield* open("/dev/null")).toBe("notNow: This is neither a file nor a folder.");
+      const noFile = "notNow: This is neither a file nor a folder.";
+      // Windows has no file of this name.
+      expect(yield* open("/dev/null")).toBe(onWindows ? gone : noFile);
     }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
+  }),
+);
+
+test(
+  "a file that the result names does not open when a folder on the way to it is a link",
+  Effect.fnUntraced(function* (place, server) {
+    const fs = yield* FileSystem.FileSystem;
+    const { join } = yield* Path.Path;
+    const run = yield* runAtWork(place, server);
+    const open = opening(place, server, { kind: "told", runId: run.runId });
+    const top = yield* fs.makeTempDirectoryScoped({ prefix: "a home é " });
+    yield* fs.makeDirectory(join(top, "real", "keys"), { recursive: true });
+    yield* fs.writeFileString(join(top, "real", "keys", "secret.md"), "nobody told of it");
+    yield* fs.symlink(join(top, "real"), join(top, "home"));
+    yield* fs.symlink(join(top, "real", "keys"), join(top, "real", "notes"));
+    const paths = ["~/notes/secret.md", "~/keys/secret.md", join(top, "home", "keys")];
+    yield* run.begin("build");
+    yield* run.end("build", { made: paths.map((path) => ({ path, what: "Notes" })) });
+    const openAll = Effect.forEach(paths, (path) => open(path));
+    const at = (...names: readonly string[]) => ({ place: join(top, ...names) });
+    // The person's own home folder may be a link: that is no agent's work.
+    const [byLink, byName, whole] = yield* openAll.pipe(
+      Effect.provideService(HostProcess.HomeDirectory, join(top, "home")),
+    );
+    expect(byLink).toBe(elsewhere);
+    expect(byName).toMatchObject(at("home", "keys", "secret.md"));
+    expect(whole).toMatchObject(at("home", "keys"));
+    const others = yield* openAll.pipe(
+      Effect.provideService(HostProcess.HomeDirectory, join(top, "real")),
+    );
+    expect(others[0]).toBe(elsewhere);
+    expect(others[1]).toMatchObject(at("real", "keys", "secret.md"));
+    expect(others[2]).toBe(elsewhere);
   }),
 );
 
@@ -180,12 +229,9 @@ test(
   Effect.fnUntraced(function* (place, server) {
     const open = opening(place, server, { kind: "project", projectId });
     const folder = place.project;
-    expect(yield* open("login.ts", 2)).toEqual({
-      folder,
-      editor: "vscode",
-      place: `${folder}/login.ts`,
-      line: 2,
-    });
+    const login = (yield* Path.Path).join(folder, "login.ts");
+    const shown = { folder, editor: "vscode", place: login, line: 2 };
+    expect(yield* open("login.ts", 2)).toEqual(shown);
     expect(yield* open("../combraton.sqlite")).toBe(outside);
     const other = opening(place, server, { kind: "project", projectId: "another" });
     expect(yield* other(null)).toBe("notFound: This project is no longer here.");
@@ -199,10 +245,8 @@ test(
     const { state } = yield* server.toMerge({ runId });
     yield* server.merge({ runId, seen: state });
     const open = opening(place, server, { kind: "run", runId });
-    expect(yield* open("login.ts")).toMatchObject({
-      folder: place.project,
-      place: `${place.project}/login.ts`,
-    });
+    const login = (yield* Path.Path).join(place.project, "login.ts");
+    expect(yield* open("login.ts")).toMatchObject({ folder: place.project, place: login });
     expect(yield* open("../combraton.sqlite")).toBe(outside);
   }),
 );

@@ -4,6 +4,7 @@ import { it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
@@ -59,7 +60,7 @@ export const test = <E>(
   work: (
     place: TestPlace,
     server: Handlers,
-  ) => Effect.Effect<void, E, FileSystem.FileSystem | Scope.Scope>,
+  ) => Effect.Effect<void, E, FileSystem.FileSystem | Path.Path | Scope.Scope>,
 ) =>
   it.live(name, () =>
     Effect.gen(function* () {

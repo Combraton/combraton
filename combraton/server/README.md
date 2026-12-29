@@ -181,15 +181,23 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 `runFiles` gives the names of the files that a run changed until now, and `runFileLines` the lines of one of them, of the whole
 run or of one step. Both work while the agents do, and nothing of it is saved.
 
-- **A look at the folder is shared** (`run-looks.ts`): there is never more than one at a time for a run, and at most one in three
-  seconds. `filesNews` in the view of a run is a number that grows when an agent has done something that can change a file
-  (`file-news.ts`), so a page asks again only then.
+- **A look at the folder is shared** (`run-looks.ts`): there is never more than one at a time for a run. After each one git rests
+  three seconds, or as long as the look took when that was longer. A page that asks in the meantime gets the last look, or waits when
+  something happened since. With many thousand new files on a busy computer that can be most of a minute. The times of the files are
+  read once for each look (`written-at.ts`).
+- **While a call reads the files of a look, the next one waits**, because it takes the files of the last one away. So a call asks for
+  one look only: a second one in the same scope would wait for itself.
+- `filesNews` in the view of a run is a number that grows when an agent has done something that can change a file
+  (`file-news.ts`), so a page asks again only then. A step that waits for the person does nothing (`isAtWork` in `doing.ts`).
 - **A step stands beside a file only when the saved points of the run say so** (`file-works.ts`). A step that only reads, and a
   review, never do. A run from before these points says "step not known". When the folder is removed, the answer comes
   from `kept_changes`.
+- **A file that was moved keeps its steps** (`file-history.ts`). It is followed back through the steps, by the older name from each
+  move on, and the lines of a step come with the name that the file had then.
 - **`openInProgram` shows a file and never starts one** (`open-in-program.ts`). `inside-folder.ts` follows every link first and
   then asks whether the place lies in the folder of the run or of the project. A file outside counts only when the result of the run
-  names it. An agent can still swap a file in the moment between that look and the program.
+  names it, and not when it or a folder on the way to it is a link. So a file in a cloud folder that is a link in the home folder
+  is refused too. An agent can still swap a file in the moment between that look and the program.
 
 ## Two paths
 
@@ -325,8 +333,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
 - `src/run-result.ts`: what came out of a run. `src/told-files.ts` looks at the files outside its folder, and `src/told-paths.ts` takes
   their paths out of the lines that others may read.
-- `src/run-files.ts` and `src/run-file-lines.ts`: the two calls for the files of a run. `src/run-changes.ts` is what both start from, and
-  `src/step-files.ts` the files of one step for its details.
+- `src/run-files.ts` and `src/run-file-lines.ts`: the two calls for the files of a run. `src/run-changes.ts` is what both start from,
+  `src/file-history.ts` which steps changed a file, and `src/step-files.ts` the files of one step for its details.
 - `src/open-in-program.ts`: shows a file or a folder in a program. `src/programs.ts` is what the app gives for it.
 - `src/errors.ts`: errors that several calls share.
 

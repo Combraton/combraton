@@ -122,8 +122,11 @@ const isIntoOurChat = (method: string, payload: unknown) => {
   );
 };
 
+// The app's own call shows any path, and on a Mac the Finder starts an app or a script that way.
 const isForAPerson = (method: string, payload: unknown) =>
-  forAPerson.has(method) || isIntoOurChat(method, payload);
+  method === WS_METHODS.shellOpenInEditor ||
+  forAPerson.has(method) ||
+  isIntoOurChat(method, payload);
 
 /** What a program reads that wants a code for a link: whoever comes over a link can count as a person. */
 export const NO_LINK_CODE =
