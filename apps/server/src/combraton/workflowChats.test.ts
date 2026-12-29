@@ -43,6 +43,9 @@ const after = Effect.fnUntraced(function* (turns: number) {
 const wantsToPush: MadeUpAgent = ({ mayI }) =>
   Effect.map(mayI("git push"), (yes) => ({ said: yes ? "I pushed." : "I may not." }));
 
+// Put together here, so that no file of ours holds anything that looks like a real key.
+const secret = ["DB_PASSWORD", "Zq7Vn2KdHunter"].join("=");
+
 it.live("the app knows such a chat by its id alone", () =>
   withTurns(
     () => [],
@@ -58,6 +61,8 @@ it.live("begins in its folder, asks before everything, and tells what was said a
       ({ runs }) =>
         runs("git log").pipe(
           Effect.andThen(runs("npm test", { exitCode: 2, output: `${"x".repeat(900)}\n1 broke` })),
+          // The last 500 characters begin right behind the "=", where nothing says any more what it is.
+          Effect.andThen(runs("env", { exitCode: 1, output: `${secret}${" y".repeat(243)}` })),
           Effect.as({ said: "All is well." }),
         ),
     ],
@@ -82,6 +87,10 @@ it.live("begins in its folder, asks before everything, and tells what was said a
         [
           "action",
           `Running npm test\nIt failed with 2. It printed at the end:\n${"x".repeat(492)}\n1 broke`,
+        ],
+        [
+          "action",
+          `Running env\nIt failed with 1. It printed at the end:\nSWORD=[hidden]${" y".repeat(243)}`,
         ],
         ["agent", "All is well."],
       ]);

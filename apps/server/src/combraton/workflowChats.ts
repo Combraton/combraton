@@ -1,5 +1,6 @@
 // The chats about whole workflows, as normal chats of the app. What their agents may do is not decided
 // here: workflowLock.ts, workflowTools.ts and the programs of the agents hold them to reading.
+import { keysHidden } from "@combraton/drawing";
 import type { RunnerError } from "@combraton/runner";
 import {
   type ChatEntry,
@@ -100,7 +101,8 @@ interface Said extends Pick<ChatEntry, "who" | "text"> {
 const actionWords = (item: OrchestrationV2TurnItem): string | null => {
   const words = doingWords(item);
   if (words === null || item.type !== "command_execution" || !item.exitCode) return words;
-  const printed = (item.output ?? "").trim().slice(-LONGEST_OUTPUT);
+  // Keys go before the cut: behind it could stand a password without the word that names it.
+  const printed = keysHidden((item.output ?? "").trim()).slice(-LONGEST_OUTPUT);
   return `${words}\nIt failed with ${item.exitCode}.${printed === "" ? "" : ` It printed at the end:\n${printed}`}`;
 };
 
