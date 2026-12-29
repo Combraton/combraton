@@ -6,11 +6,13 @@ import { topRoom } from "../bars/room.ts";
 import { Announce } from "../drawing/announce.tsx";
 import { Canvas } from "../drawing/canvas.tsx";
 import { cardsOf } from "../drawing/cards.ts";
+import { LargePlacesAround } from "../drawing/large-places.tsx";
 import { Said, useSaid } from "../drawing/said.tsx";
 import { Stage } from "../drawing/stage.tsx";
 import { type CanvasHand, Tools } from "../drawing/tools.tsx";
 import { setLoop } from "../edit/step-edits.ts";
 import { useCanvasEdits } from "../edit/use-canvas-edits.ts";
+import { useUsedBy } from "../parts/model-name.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { TemplateBar } from "./template-bar.tsx";
@@ -20,6 +22,7 @@ import type { TemplateEdits, TemplateStore } from "./template-store.ts";
 import type { Saving } from "./use-save-template.ts";
 
 interface CanvasProps {
+  readonly projectId: string;
   /** The places of moved cards are kept for this name. */
   readonly id: string;
   readonly edits: TemplateEdits;
@@ -57,34 +60,39 @@ const noRun = { run: null, plainChat: null, startedFromChat: null };
 
 /** The drawing of a template, which the person changes like a draft. */
 export function TemplateCanvas(props: CanvasProps) {
-  const { id, edits, store, problems, saving, openId, onOpen } = props;
+  const { projectId, id, edits, store, problems, saving, openId, onOpen } = props;
   const hand = useRef<CanvasHand>(null);
   const { say, ...said } = useSaid({ past: edits.past, store });
   const drawing = edits.mine;
   const { workflow, values } = drawing;
   const canvas = useCanvasEdits({ drawing, store, openId, onOpen, onMessage: say });
-  const cards = cardsOf({ ...noRun, workflow, values, problems });
+  const cards = cardsOf({ ...noRun, workflow, values, problems, usedBy: useUsedBy(projectId) });
   const setMax = ({ from, backTo }: Loop, max: number) =>
     store.change((now) => ({ ...now, workflow: setLoop(now.workflow, from, backTo, max) }));
   const tools = <Tools key="tools" hand={hand} />;
   const bar = { edits, store, problems, saving, tools, said: <Said {...said} /> };
   return (
-    <Stage top={<Top {...props} />} bottom={<TemplateBar {...bar} isStepOpen={openId !== null} />}>
-      {(covered) => (
-        <>
-          <Canvas
-            workId={id}
-            canAdd
-            run={null}
-            canChange
-            edits={canvas}
-            answers={() => null}
-            onMax={setMax}
-            {...{ workflow, cards, covered, openId, onOpen, hand }}
-          />
-          <Announce cards={cards} />
-        </>
-      )}
-    </Stage>
+    <LargePlacesAround>
+      <Stage
+        top={<Top {...props} />}
+        bottom={<TemplateBar {...bar} isStepOpen={openId !== null} />}
+      >
+        {(covered) => (
+          <>
+            <Canvas
+              workId={id}
+              canAdd
+              run={null}
+              canChange
+              edits={canvas}
+              answers={() => null}
+              onMax={setMax}
+              {...{ workflow, cards, covered, openId, onOpen, hand }}
+            />
+            <Announce cards={cards} />
+          </>
+        )}
+      </Stage>
+    </LargePlacesAround>
   );
 }

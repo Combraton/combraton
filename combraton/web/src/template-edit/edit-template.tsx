@@ -80,6 +80,7 @@ function Editor({ projectId, place, list, store }: PageProps & { readonly store:
       <main {...unsavedMark(holdsMore)} className={ground}>
         <TemplateCanvas
           {...shared}
+          projectId={projectId}
           id={`template ${projectId} ${id}`}
           saving={{ ...saved, cancel }}
           openId={stepId}
@@ -90,6 +91,7 @@ function Editor({ projectId, place, list, store }: PageProps & { readonly store:
         <div hidden={list.isOpen} className="contents">
           <StepForm
             {...{ ...shared, projectId, stepId }}
+            work={null}
             drawing={edits.mine}
             saved={<StepSaid edits={edits} store={store} />}
             onClose={() => open(null)}

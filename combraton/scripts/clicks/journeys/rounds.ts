@@ -22,7 +22,7 @@ journey(
   },
   async ({ page }) => {
     await drawFromTemplate(page);
-    await see(page, "max 4");
+    await see(page, "at most 3 times");
     await runFirst(page);
     await see(page, "Waiting for your answer: Decide what happens.");
     await see(page, "Round 2 of 4");

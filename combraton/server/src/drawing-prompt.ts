@@ -5,9 +5,12 @@ import {
   type AgentId,
   authorPrompt,
   changePrompt,
+  checkWorkflow,
   drawingGuide,
   type DrawingOrder,
   isChatCard,
+  missingWords,
+  stepPrompt,
 } from "@combraton/drawing";
 import { StepMemory } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -107,5 +110,11 @@ export const promptFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent:
   const order = yield* orderFor(work, byAgent);
   if (workflow === null) return authorPrompt(order) + forThePerson;
   const isFromAFile = origin.kind === "template" && isShared(origin.templateId);
-  return changePrompt(order, { workflow, words: byAgent.words, isFromAFile }) + forThePerson;
+  if (byAgent.mends === undefined) {
+    return changePrompt(order, { workflow, words: byAgent.words, isFromAFile }) + forThePerson;
+  }
+  const { stepId } = byAgent.mends;
+  const missing = missingWords(checkWorkflow(workflow, "person").problems, stepId);
+  const broken = missing.map(({ rule }) => rule);
+  return stepPrompt(order, { workflow, isFromAFile }, { stepId, broken }) + forThePerson;
 });

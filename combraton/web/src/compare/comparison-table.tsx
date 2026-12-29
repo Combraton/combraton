@@ -4,6 +4,7 @@ import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import { branchWords, costWords, counted, isOver, pathNames, thePath } from "../receipt/words.ts";
 import { Point } from "../result/not-checked.tsx";
@@ -81,15 +82,18 @@ function Tried({ path }: { readonly path: Path }) {
 }
 
 // A command of several lines keeps them.
-const code =
-  "block font-mono text-xs font-normal wrap-anywhere whitespace-pre-wrap text-muted-foreground";
+const Command = ({ children }: { readonly children: string }) => (
+  <code className="block font-mono text-xs font-normal wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+    <CommandText>{showCommand(children)}</CommandText>
+  </code>
+);
 
 function Outcome({ cell, shared }: { readonly cell: CheckCell | null; readonly shared: boolean }) {
   if (cell === null) return <p className="text-muted-foreground">This path has no such check.</p>;
   return (
     <div className="flex flex-col gap-0.5">
       <StateWord {...cell.look} />
-      {shared ? null : <code className={code}>{showCommand(cell.command)}</code>}
+      {shared ? null : <Command>{cell.command}</Command>}
       <span>{cell.line}</span>
     </div>
   );
@@ -101,7 +105,7 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   const title = (
     <>
       <span className="block">Check: {name}</span>
-      {shared ? <code className={code}>{showCommand(commands[0] ?? "")}</code> : null}
+      {shared ? <Command>{commands[0] ?? ""}</Command> : null}
     </>
   );
   return (

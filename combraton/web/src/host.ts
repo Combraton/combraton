@@ -4,9 +4,12 @@ import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import type { StartFrom, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { ChatProblem, ChatTurn } from "./chat-news.ts";
 import type { Editors, NoEditors } from "./editors.ts";
 import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
+
+export type { ChatProblem } from "./chat-news.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
 export interface ReadyAgent {
@@ -48,20 +51,6 @@ export interface WorkPlace {
 
 /** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */
 export type ChatShow = "everything" | "problems" | "messages";
-
-/** Something in a chat that went wrong. */
-export interface ChatProblem {
-  /** A command that failed, a file change that did not happen, something said, or work cut off. */
-  readonly kind: "command" | "change" | "told" | "unfinished";
-  /** The command, the file, what was said, or what was cut off. */
-  readonly subject: string;
-  /** How a failed command ended, when the agent says so. */
-  readonly exitCode: number | null;
-  /** What the failed command printed, or `null` when no command was it. */
-  readonly output: string | null;
-  /** When a usage limit ends, if the agent said so. */
-  readonly resetsAt: string | null;
-}
 
 /** A template that is being changed: its name in the address, and the step that is open. */
 export interface TemplatePlace {
@@ -241,6 +230,11 @@ export interface Host {
     readonly readOnly?: boolean;
     /** The step in its run, whose message goes along when it gets another chat. */
     readonly step?: string | null;
+  }>;
+  /** Hands the newest turn of a chat to `children`, or `null` before the first one and without a chat. */
+  readonly ChatTurnOf: ComponentType<{
+    readonly chatId: string | null;
+    readonly children: (turn: ChatTurn | null) => ReactNode;
   }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is

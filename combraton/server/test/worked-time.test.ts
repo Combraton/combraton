@@ -80,6 +80,15 @@ describe("how long the agent of a step worked", () => {
     expect(workedOf(viewOf([started("tests")]), "tests")).toBeUndefined();
   });
 
+  it("is still a number when a saved time cannot be read, so that the run can be saved", () => {
+    const events = numbered([started("build"), ended("build")]);
+    for (const broken of [0, 1]) {
+      const read = events.map((one, index) => (index === broken ? { ...one, at: "nothing" } : one));
+      const worked = workedOf(runView(runRecord(), read), "build");
+      expect(worked).toEqual({ milliseconds: 0, since: null });
+    }
+  });
+
   it("never goes down in a run, whatever happens in it", () => {
     for (let seed = 1; seed <= 60; seed += 1) {
       const events = madeUpRun(workflow, seed).map((one, index): NumberedRunEvent => ({

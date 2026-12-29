@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
 import { type Drawing, DrawingStore } from "./drawing-store.ts";
+import { takeWordsBack } from "./writing.ts";
 
 // One store for each work of each server. It lives on when the page is left, so that what is not
 // saved yet still gets saved, and undo is still there on the way back.
@@ -34,6 +35,12 @@ export function useDrawingEdits(work: WorkView) {
   useEffect(() => {
     if (workflow) store.see({ workflow, values }, version);
   }, [store, workflow, values, version]);
+  const { mends, startedAt } = work.drawnBy ?? {};
+  useEffect(() => {
+    const { before, after } = mends ?? {};
+    if (!before || !after || startedAt === undefined) return;
+    store.didForThem(startedAt, (now) => takeWordsBack(now, { before, after }));
+  }, [store, mends, startedAt]);
   const drawing: Drawing | null = edits.mine ?? (workflow ? { workflow, values } : null);
   // The number of the drawing that is on the screen.
   return { ...edits, version: edits.mine ? edits.version : version, drawing, store };

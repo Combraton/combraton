@@ -67,6 +67,18 @@ describe("who does a step", () => {
     );
   });
 
+  it("stands on the cards of a draft without a second Claude under the first", () => {
+    const place = { ...plainDrawing, stepId: null };
+    const draft = { work: work("edit"), place, onPlace: () => undefined, problem: null };
+    // The list of the real agent has the whole name, "Claude" with it.
+    const models = [{ model: "claude-opus-5-6", name: "Claude Opus 5.6" }];
+    const html = show(<WorkScreen {...draft} plainChat={null} />, {
+      agents: [{ agent: "claude", models }],
+    });
+    expect(html).toContain(">Opus 5.6, Medium<");
+    expect(html).not.toContain("Claude Opus 5.6, Medium");
+  });
+
   it("is after the start what the agent got, and only the agent when nobody kept that", () => {
     const got = { model: "claude-opus-5-5", effort: "low" };
     expect(page("done", { worksWith: got })).toContain("Claude Code, Opus 5.5, effort Low");

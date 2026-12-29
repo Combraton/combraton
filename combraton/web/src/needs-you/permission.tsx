@@ -4,6 +4,7 @@ import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
 import { Button } from "../parts/button.tsx";
+import { CommandText } from "../parts/command-text.tsx";
 import type { Sending } from "../use-send.ts";
 import { Numbered } from "./answer-buttons.tsx";
 
@@ -16,7 +17,7 @@ function Wanted({ request }: { readonly request: Permission }) {
     <>
       <div className="flex flex-col gap-0.5 rounded-lg border bg-muted px-2.5 py-2 text-xs">
         <pre className="font-mono wrap-anywhere whitespace-pre-wrap">
-          {showCommand(request.detail)}
+          <CommandText>{showCommand(request.detail)}</CommandText>
         </pre>
         {request.folder === undefined ? null : (
           <span className="wrap-anywhere text-muted-foreground">{inFolder(request.folder)}</span>

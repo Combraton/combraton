@@ -6,7 +6,7 @@ import { ranLook } from "../drawing/looks.ts";
 import { pathNames } from "../receipt/words.ts";
 import { lastLines } from "../step/output.ts";
 import { safeText } from "../step/safe-text.ts";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
 import { whoDoes } from "./log-steps.ts";
 import { isWrong } from "./trouble.ts";
@@ -34,8 +34,8 @@ function stepLines({ work, run }: RunFacts, clean: Clean): readonly string[] {
     if (view === undefined) return [];
     const { word } = ranLook(step, view, takenFrom(work, run, view));
     const { startedAt, endedAt, round } = view;
-    const time =
-      startedAt && endedAt ? `, ${duration(Date.parse(endedAt) - Date.parse(startedAt))}` : "";
+    const took = tookBetween(startedAt, endedAt);
+    const time = took === null ? "" : `, ${duration(took)}`;
     const head = `${index + 1}. ${clean(step.name)} (${whoDoes(step)}), round ${round}${time}`;
     return [`${head}: ${word}. ${clean(view.line)}`.trimEnd()];
   });

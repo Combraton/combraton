@@ -17,6 +17,7 @@ import { bringTogether } from "./bring-together.ts";
 import { whyNotAsk } from "./checks.ts";
 import type { Asked, DrawingStore } from "./drawing-store.ts";
 import { useDrawingEdits } from "./use-drawing-edits.ts";
+import { whyBusy } from "./writing.ts";
 
 // What the person typed and did not send, by the work it is for. A look elsewhere loses none of it.
 const typed = new KeptUnsaved<string>();
@@ -110,7 +111,9 @@ export function ChangeInWords({ work }: { readonly work: WorkView }) {
   const answer = "Say over the drawing first whether you keep the last change.";
   const waits = asked !== null && isAnswered(work, asked) ? answer : null;
   const lost = useLost() === null ? null : "It can be sent when this page is connected again.";
-  const held = drawing === null ? null : (lost ?? waits ?? whyNotAsk(edits, drawing));
+  const busy = whyBusy(work);
+  const writes = busy === null ? null : `It can be sent when that is done: ${busy}.`;
+  const held = drawing === null ? null : (lost ?? waits ?? writes ?? whyNotAsk(edits, drawing));
   const type = (next: string) => {
     setWords(next);
     if (next.trim() === "") typed.delete(workId);

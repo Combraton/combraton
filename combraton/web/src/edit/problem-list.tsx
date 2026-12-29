@@ -56,7 +56,7 @@ function MustFix({
       {/* The strip says the only one in its first words, right before these buttons. */}
       {isOnly ? null : (
         <>
-          <TriangleAlertIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-error" />
+          <TriangleAlertIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-warning" />
           <span className="min-w-0 flex-1 basis-60 wrap-anywhere">{problem.text}</span>
         </>
       )}

@@ -87,6 +87,33 @@ describe("the step panel", () => {
     ).toContain("It has no command yet.");
   });
 
+  it("shows the whole command of the check that comes after a step", () => {
+    const { workflow } = work("draft");
+    const step = workflow!.steps.find(({ id }) => id === "build")!;
+    const command = "npm test -- orders payments && docker compose down";
+    const proof = {
+      kind: "check",
+      id: "proof",
+      name: "Prove it",
+      after: ["build"],
+      command,
+    } as const;
+    const steps = [
+      step,
+      proof,
+      { ...proof, id: "later", after: ["proof"], command: "npm run all" },
+    ];
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <StepPlan step={step} workflow={{ ...workflow!, steps }} values={{}} />
+      </HostContext>,
+    );
+    expect(page.replaceAll(/<[^>]*>/g, "")).toContain(
+      `The check after it runs${command.replaceAll("&", "&amp;")}`,
+    );
+    expect(page).not.toContain("run all");
+  });
+
   it("offers nothing to copy for a step that has not started", () => {
     expect(panel(work("stopped"), "review")).not.toContain("Copy for debugging");
   });

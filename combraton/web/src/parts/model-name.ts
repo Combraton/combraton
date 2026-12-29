@@ -4,6 +4,7 @@ import {
   effortName,
   modelName,
   modelNameAmong,
+  type Step,
 } from "@combraton/drawing";
 import type { WorksWith } from "@combraton/drawing/views";
 
@@ -16,9 +17,31 @@ export function useModelName(): (agent: AgentId, model: string) => string {
     modelNameAmong(model, agents.find((one) => one.agent === agent)?.models ?? []);
 }
 
-/** An agent and its model in one breath: "Claude Code, Opus 5.5", without a second "Claude". */
+/** The name of a model where its agent stands beside it: "Opus 5.5", as "Claude" is said already. */
+export const besideAgent = (agent: AgentId, name: string): string =>
+  agent === "claude" ? name.replace(/^Claude (?=\S)/, "") : name;
+
+/** An agent and its model in one breath: "Claude Code, Opus 5.5". */
 export const agentWith = (agent: AgentId, name: string): string =>
-  `${agentNames[agent]}, ${agent === "claude" ? name.replace(/^Claude (?=\S)/, "") : name}`;
+  `${agentNames[agent]}, ${besideAgent(agent, name)}`;
+
+/** Gives the model and the effort that a step of a project would get now: "Opus 5.6, High". */
+export function useUsedBy(projectId: string): (step: Step) => string | null {
+  const { worksWith, usualEffort } = useHost();
+  const nameOf = useModelName();
+  return (step) => {
+    const gets = "agent" in step ? worksWith(projectId, step) : null;
+    if (!("agent" in step) || !gets?.model) return null;
+    const { model, fast, ultracode } = gets;
+    const effort = gets.effort ?? usualEffort(projectId, step.agent, model)?.effort;
+    return [
+      besideAgent(step.agent, nameOf(step.agent, model)),
+      ...(effort ? [effortName(effort)] : []),
+      ...(fast ? ["fast"] : []),
+      ...(ultracode ? ["Ultracode"] : []),
+    ].join(", ");
+  };
+}
 
 /** Who works, with the model and the effort that it gets: "Codex, GPT-6 Luna, effort Low". */
 export const workerName = (

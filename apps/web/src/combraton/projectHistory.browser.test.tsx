@@ -10,6 +10,7 @@ import "./pages";
 import type { FakeDriver } from "../../test/fakeEnvironment";
 import { threadWithHistory } from "../../test/fakeEnvironment";
 import { aMoment } from "./liveExample";
+import { nameInHead, rename } from "./stepForm";
 import { button, nameField, question } from "./templatesExample";
 import { addressOf, wholeApp } from "./wholeAppExample";
 
@@ -37,7 +38,7 @@ const link = (name: string) =>
   page.getByRole("navigation", { name: /project$/ }).getByRole("button", { name });
 const title = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 const card = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
-const stepName = () => page.getByRole("textbox", { name: "Name", exact: true });
+const told = () => page.getByRole("textbox", { name: "What it is told" });
 
 // Where a second step back or a question would show, had there been one.
 async function staysAt(address: string) {
@@ -56,7 +57,8 @@ async function edit() {
 async function openStep(name: string, id: string) {
   await card(name).first().click();
   await cameTo(`${editor}&step=${id}`);
-  await expect.element(stepName()).toHaveValue(name);
+  await expect.element(nameInHead(name)).toBeVisible();
+  await expect.element(told()).toBeVisible();
 }
 
 // From the chat to the templates, and into one of them.
@@ -74,7 +76,7 @@ describe("the way out of a template", () => {
     await openStep("Build the change", "build");
     await escape();
     await cameTo(editor);
-    await expect.element(stepName()).not.toBeInTheDocument();
+    await expect.element(told()).not.toBeInTheDocument();
     await escape();
     await cameTo(list);
     await staysAt(list);
@@ -150,7 +152,7 @@ describe("the way out of a template", () => {
 
   it("goes to the list where the template was opened by its address", async () => {
     await using _ = await wholeApp(`${editor}&step=build`, given);
-    await expect.element(stepName()).toBeVisible();
+    await expect.element(told()).toBeVisible();
     await button("Cancel").click();
     await cameTo(list);
     await button("Back").click();
@@ -177,14 +179,14 @@ describe("Escape while a template has unsaved changes", () => {
   it("closes the panel of a changed step, and goes no further", async () => {
     await using _ = await comeToTemplate();
     await openStep("Build the change", "build");
-    await stepName().fill("Build it well");
+    await (await rename()).fill("Build it well");
     await escape();
     await cameTo(editor);
-    await expect.element(stepName()).not.toBeInTheDocument();
+    await expect.element(told()).not.toBeInTheDocument();
     await escape();
     await escape();
     await staysAt(editor);
-    await expect.element(stepName()).not.toBeInTheDocument();
+    await expect.element(told()).not.toBeInTheDocument();
     for (const leave of [button("Cancel"), button("Back")]) {
       await leave.click();
       await question().getByRole("button", { name: "Stay here" }).click();

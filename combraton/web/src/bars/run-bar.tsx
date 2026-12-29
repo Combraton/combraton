@@ -4,6 +4,7 @@ import { SquareIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 import { useCalls } from "../calls.ts";
+import { AtWorkPlace } from "../drawing/large-places.tsx";
 import { pausedWords, pausePlace, questionId } from "../errors/paused-at.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -168,6 +169,7 @@ function Buttons({ work, run, path, isBeside, onPlace }: RunBarProps) {
     <>
       {/* With a name of its own this bar stands beside that of the other path. */}
       {path === undefined ? <OtherPath work={work} run={run} /> : null}
+      {path === undefined ? <AtWorkPlace /> : null}
       {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       {work.runs.length > 1 && isLast ? (
         <Button onClick={goTo("compare")}>Compare paths</Button>

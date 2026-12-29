@@ -8,6 +8,7 @@ import { useHost } from "../host.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { stepDot, stepLook } from "../parts/state-word.tsx";
+import { momentOf } from "../step/times.ts";
 import { CopyAnswer } from "./copy-answer.tsx";
 import { shown, wholeAnswer } from "./result-words.ts";
 
@@ -24,7 +25,7 @@ function Who({
   readonly onStep: (stepId: string) => void;
 }) {
   const view = run.steps.find((step) => step.stepId === stepId);
-  const at = reused || !view?.endedAt ? null : Date.parse(view.endedAt);
+  const at = reused ? null : momentOf(view?.endedAt);
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.8125rem] text-muted-foreground">
       <AgentMark agent={agent} named />
@@ -44,7 +45,7 @@ function Who({
           <span aria-hidden className={`size-1.75 rounded-full ${stepDot(stepLook(view).tone)}`} />
         ) : null}
       </button>{" "}
-      {at === null || Number.isNaN(at) ? null : (
+      {at === null ? null : (
         <time dateTime={view?.endedAt ?? undefined} className="text-xs">
           {clock.format(at)}
         </time>

@@ -23,7 +23,7 @@ const saidAboutChange = (agent: AgentId, before: Workflow, after: Workflow): str
 };
 
 /** The work with something new about the agent that draws. */
-const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
+export const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
   ...work,
   byAgent: work.byAgent && { ...work.byAgent, ...news },
 });

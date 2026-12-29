@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { useResult } from "../result/kept-result.ts";
+import { useKeptResult, useResult } from "../result/kept-result.ts";
 import { openPoints } from "../result/open-points.ts";
 import { Reading } from "./reading.tsx";
 import { ClashNote, type Merged } from "./take-notes.tsx";
@@ -32,11 +32,20 @@ function Look({
   const { value, problem, hasMoved } = useLook(run, ask);
   const { notice, isBusy, lookAgain } = asking;
   const again = { onAgain: lookAgain, onCancel };
-  // Known already: nothing can be pressed before the page has it. Its files outside of the project are
-  // not in what the server lists here, because a merge does not touch them.
-  const { value: result } = useResult(run);
-  if (!value || !result)
-    return <Reading words="Looking at what would change." problem={problem} {...again} />;
+  // Known already: nothing can be pressed before the page has it. Should it be missing all the same,
+  // the question says so. Its files outside of the project are not in what the server lists here,
+  // because a merge does not touch them.
+  const { value: result, problem: noResult } = useResult(run);
+  const { result: kept } = useKeptResult(runId);
+  if (!value || !result) {
+    const why = problem ?? (result ? null : noResult);
+    const askAgain = () => {
+      if (!result) kept.again();
+      lookAgain();
+    };
+    const words = "Looking at what would change.";
+    return <Reading {...{ words, onCancel }} problem={why} onAgain={askAgain} />;
+  }
   return (
     <TakeQuestion
       state={run.state}

@@ -64,7 +64,12 @@ function Say({ tools, first, path, words }: Pick<BarProps, "tools" | "first" | "
           {tools}
         </div>
       ) : null}
-      {first ? <div className="empty:hidden @max-lg:-order-1 @3xl:order-1">{first}</div> : null}
+      {first ? (
+        // Between the tools and the words it keeps clear of the line that divides them.
+        <div className="empty:hidden @max-lg:-order-1 @lg:pe-3.5 @3xl:order-1 @3xl:pe-0">
+          {first}
+        </div>
+      ) : null}
       <div
         className={`flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48 ${tools ? divider : ""}`}
       >

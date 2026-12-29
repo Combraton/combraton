@@ -1,7 +1,9 @@
-import { type Step, stepsAfter, type Workflow } from "@combraton/drawing";
+import { type Step, stepsAfter, timesAtMost, type Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { ClosedLine, PlainLine } from "../parts/closed-line.tsx";
+import { Field } from "../parts/field.tsx";
+import { Select } from "../parts/select.tsx";
 import type { Drawing } from "./drawing-store.ts";
 import type { Changes } from "./store-state.ts";
 import { setLoop } from "./step-edits.ts";
@@ -20,8 +22,8 @@ function targetsOf(workflow: Workflow, step: Step, backTo: string | undefined): 
   );
 }
 
-// How often the work goes round. The drawing counts the first round too.
-function Rounds({
+// How often the work can go back.
+function Times({
   max,
   onChange,
 }: {
@@ -29,35 +31,58 @@ function Rounds({
   readonly onChange: (max: number) => void;
 }) {
   return (
-    <Field label="How many rounds at most">
-      <select
-        value={max}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className={fieldLook}
-      >
+    <Field label="How often at most">
+      <Select value={max} onChange={(event) => onChange(Number(event.target.value))}>
         {limits.map((limit) => (
           <option key={limit} value={limit}>
-            {`${limit + 1} rounds`}
+            {limit === 1 ? "Once" : `${limit} times`}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
+}
+
+interface LoopProps {
+  readonly step: Step;
+  readonly drawing: Drawing;
+  readonly store: Changes;
+}
+
+/** The line with the loop of a step: where a review sends the work back to, or who sends it here. */
+export function LoopLine({
+  isWrong,
+  ...props
+}: LoopProps & {
+  readonly isWrong: boolean;
+}) {
+  const { step, drawing } = props;
+  const { workflow, values } = drawing;
+  const nameOf = (id: string) => {
+    const name = workflow.steps.find((one) => one.id === id)?.name ?? "a step that is gone";
+    return `“${filled(name, workflow, values)}”`;
+  };
+  const own = workflow.loops.find(({ from }) => from === step.id);
+  if (targetsOf(workflow, step, own?.backTo).length > 0) {
+    const says = own
+      ? `It can send the work back to ${nameOf(own.backTo)}, ${timesAtMost(own.max)}`
+      : "None";
+    return (
+      <ClosedLine label="Loop" says={says} mustOpen={isWrong}>
+        <LoopFields {...props} />
+      </ClosedLine>
+    );
+  }
+  const here = workflow.loops.filter(({ backTo }) => backTo === step.id);
+  const says = here.map(({ from, max }) => `${nameOf(from)} can send it back, ${timesAtMost(max)}`);
+  return <PlainLine label="Loop" says={says.length === 0 ? "None" : says.join(". ")} />;
 }
 
 /**
  * A review or a check can send the work back to an earlier step that changes files. This says where
  * to, and how often at most.
  */
-export function LoopFields({
-  step,
-  drawing,
-  store,
-}: {
-  readonly step: Step;
-  readonly drawing: Drawing;
-  readonly store: Changes;
-}) {
+export function LoopFields({ step, drawing, store }: LoopProps) {
   const { workflow, values } = drawing;
   const loop = workflow.loops.find(({ from }) => from === step.id);
   const targets = targetsOf(workflow, step, loop?.backTo);
@@ -68,10 +93,9 @@ export function LoopFields({
   return (
     <div className="flex flex-wrap gap-3">
       <Field label={`${when}, send the work back to`}>
-        <select
+        <Select
           value={loop?.backTo ?? ""}
           onChange={(event) => set(event.target.value || null, loop?.max ?? 3)}
-          className={fieldLook}
         >
           <option value="">Nowhere</option>
           {targets.map((target) => (
@@ -79,9 +103,9 @@ export function LoopFields({
               {filled(target.name, workflow, values)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
-      {loop ? <Rounds max={loop.max} onChange={(max) => set(loop.backTo, max)} /> : null}
+      {loop ? <Times max={loop.max} onChange={(max) => set(loop.backTo, max)} /> : null}
     </div>
   );
 }

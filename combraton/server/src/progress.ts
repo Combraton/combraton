@@ -156,7 +156,9 @@ export function noteWorked(progress: Progress, at: string): void {
     const { milliseconds, since } = step.worked ?? { milliseconds: 0, since: null };
     const isAtWork = step.state === "working";
     if (isAtWork === (since !== null)) continue;
-    const more = since === null ? 0 : Math.max(0, Date.parse(at) - Date.parse(since));
+    const passed = since === null ? 0 : Date.parse(at) - Date.parse(since);
+    // A time that cannot be read adds nothing: what is not a number could not be saved.
+    const more = passed > 0 ? passed : 0;
     const worked = { milliseconds: milliseconds + more, since: isAtWork ? at : null };
     change(progress, id, { worked });
   }

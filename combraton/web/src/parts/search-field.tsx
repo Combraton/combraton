@@ -5,10 +5,13 @@ export function SearchField({
   label,
   value,
   onChange,
+  list,
 }: {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
+  /** The list under it that its keys go through, and the entry they are at. */
+  readonly list?: { readonly id: string; readonly at: string | undefined };
 }) {
   return (
     <label className="flex h-7.5 min-w-35 flex-1 items-center gap-2 rounded-lg border border-input bg-card px-2.5 focus-within:ring-2 focus-within:ring-ring">
@@ -16,6 +19,12 @@ export function SearchField({
       <input
         type="search"
         aria-label={label}
+        {...(list && {
+          role: "combobox",
+          "aria-expanded": true,
+          "aria-controls": list.id,
+          "aria-activedescendant": list.at,
+        })}
         placeholder={label}
         value={value}
         spellCheck={false}

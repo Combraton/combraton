@@ -5,6 +5,7 @@ import { DraftFoot } from "../bars/draft-run.tsx";
 import { DrawingLine } from "../bars/drawing-line.tsx";
 import { RunFoot } from "../bars/run-foot.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
+import { LargePlacesAround } from "../drawing/large-places.tsx";
 import { useArrival } from "../drawing/use-arrival.ts";
 import type { PathsOnScreen } from "../drawing/use-shown-paths.ts";
 import { EditBar } from "../edit/edit-bar.tsx";
@@ -84,22 +85,24 @@ function Both(props: BothProps) {
       <main inert={isOver} className={mainLook}>
         <KeysRestContext value={isOver}>
           {note}
-          {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}
-          <Shown
-            {...props}
-            starting={start.starting}
-            onRun={() => void start.run()}
-            above={
-              <>
-                {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-                {draft ? (
-                  <EditBar work={work} isStepOpen={level === "step"} />
-                ) : (
-                  <LeftUnsaved work={work} />
-                )}
-              </>
-            }
-          />
+          <LargePlacesAround>
+            {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}
+            <Shown
+              {...props}
+              starting={start.starting}
+              onRun={() => void start.run()}
+              above={
+                <>
+                  {start.problem === null ? null : <ProblemNote problem={start.problem} />}
+                  {draft ? (
+                    <EditBar work={work} isStepOpen={level === "step"} />
+                  ) : (
+                    <LeftUnsaved work={work} />
+                  )}
+                </>
+              }
+            />
+          </LargePlacesAround>
         </KeysRestContext>
       </main>
       {isOver ? <Veil onPress={frame.close} /> : null}

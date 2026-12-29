@@ -6,6 +6,8 @@ import {
   checkWorkflow,
   correctionPrompt,
   readWorkflowText,
+  readWrittenStep,
+  type Workflow,
 } from "@combraton/drawing";
 import { CallError, type DrawingCheck, type Trouble } from "@combraton/drawing/views";
 import { type RunnerError, type StepHandle, StepRunner } from "@combraton/runner";
@@ -38,6 +40,8 @@ export interface DrawingTask {
   readonly prompt: string;
   /** The step that a chat did already. Nobody runs it, so its model does not count. */
   readonly doneStep: string | null;
+  /** The one step of a drawing whose words it writes. Nothing else of its answer is taken then. */
+  readonly writes?: { readonly workflow: Workflow; readonly stepId: string };
 }
 
 /** Who wants to know how far it is. */
@@ -212,7 +216,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, projectId, copy, agent, model, title, doneStep } = task;
+  const { drawingId, projectId, copy, agent, model, title, doneStep, writes } = task;
   const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
     const handle = yield* (yield* StepRunner)
       .startStep({
@@ -237,17 +241,22 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
     const answer = yield* answerOf(agent, handle);
     yield* news.checking;
     yield* putBack({ ...copy, chatId: handle.chatId });
-    return yield* withModels(checkAnswer(answer), doneStep, FOR_AGENT);
+    const check = checkAnswer(answer);
+    if (writes === undefined) return yield* withModels(check, doneStep, FOR_AGENT);
+    if (check.workflow === null) return check;
+    return readWrittenStep(writes.workflow, writes.stepId, check.workflow);
   });
+  const shown = (check: CheckResult) =>
+    writes === undefined ? forPerson(check, doneStep) : Effect.succeed(check);
 
   let handle = yield* ask(0, task.prompt);
   let last = yield* answerTo(handle);
-  let best = yield* forPerson(last, doneStep);
+  let best = yield* shown(last);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
     yield* news.sentBack(times, foundIn(last));
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
     last = yield* answerTo(handle);
-    best = betterOf(best, yield* forPerson(last, doneStep));
+    best = betterOf(best, yield* shown(last));
   }
   return best;
 });

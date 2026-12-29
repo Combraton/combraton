@@ -20,6 +20,8 @@ it("never says Finished without a word about the folder, and reads again when as
   await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
   // The merge window is one click from here, so it says what the receipt would have said.
   await screen.getByRole("button", { name: "Merge into your folder" }).click();
-  const limit = "A command proves only what it looks at.";
-  await expect.element(screen.getByRole("dialog").getByText(limit)).toBeVisible();
+  const open = screen.getByRole("dialog").getByRole("list", { name: "Not proved" });
+  const line =
+    "2 files outside the project. Codex told us about them. The app only looked whether they are there.";
+  await expect.poll(() => open.element().textContent).toBe(line);
 });

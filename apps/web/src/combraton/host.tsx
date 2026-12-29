@@ -30,7 +30,7 @@ import { useEditors } from "./editors";
 import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
-import { ChatProblems, StepChat } from "./StepChat";
+import { ChatProblems, ChatTurnOf, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
 import { useProjectName } from "./projectName";
 import { useProjectWays } from "./projectWays";
@@ -64,6 +64,15 @@ function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "env
     props.children([], true)
   ) : (
     <ChatProblems environmentId={environmentId} {...props} />
+  );
+}
+
+function ServerChatTurnOf(props: ComponentProps<Host["ChatTurnOf"]>) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children(null)
+  ) : (
+    <ChatTurnOf environmentId={environmentId} {...props} />
   );
 }
 
@@ -167,6 +176,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     PageHeader,
     AgentPicture,
     StepChat: ServerStepChat,
+    ChatTurnOf: ServerChatTurnOf,
     ChatProblems: ServerChatProblems,
     RunLines: ServerRunLines,
     versions,

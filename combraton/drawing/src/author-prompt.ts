@@ -2,7 +2,7 @@
 // say different things. Tried on 24 December 2026 with two small models, claude-haiku-5-5 and
 // gpt-6-luna, and 12 goals in two small real projects: 11 drawings kept every rule on the first try,
 // and one after a correction. Try it again after a change.
-import type { Problem } from "./check.ts";
+import type { Problem, RuleId } from "./check.ts";
 import type { NamedModels } from "./model-name.ts";
 import { rules } from "./rules.ts";
 import { agentNames } from "./words.ts";
@@ -165,16 +165,35 @@ const onItsLines = (json: string) =>
     sign.replace(/[^]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`),
   );
 
+function drawingNow({ workflow, isFromAFile }: Omit<ChangeOrder, "words">): string {
+  const drawing = onItsLines(JSON.stringify(workflow, null, 1));
+  return part("The drawing as it is now", isFromAFile ? fromFiles(drawing) : drawing);
+}
+
 /** The whole text for an agent that changes a drawing, as the person asked for in `words`. */
 export function changePrompt(order: DrawingOrder, change: ChangeOrder): string {
-  const drawing = onItsLines(JSON.stringify(change.workflow, null, 1));
   const why = change.isFromAFile ? "" : ": the person may have written them by hand";
-  return `${authorPrompt(order)}${part(
-    "The drawing as it is now",
-    change.isFromAFile ? fromFiles(drawing) : drawing,
-  )}${part("What the person wants to be different", change.words)}
+  return `${authorPrompt(order)}${drawingNow(change)}${part("What the person wants to be different", change.words)}
 
 Answer with the whole new drawing. Change what the person asks for and what must change with it. Keep everything else word for word, also ids, models, efforts, briefs and commands${why}.`;
+}
+
+/** The whole text for an agent that writes what is missing in one step. `broken` are the rules there. */
+export function stepPrompt(
+  order: DrawingOrder,
+  drawing: Omit<ChangeOrder, "words">,
+  { stepId, broken }: { readonly stepId: string; readonly broken: readonly RuleId[] },
+): string {
+  const step = onItsLines(JSON.stringify(stepId));
+  const sentences = rules
+    .filter(({ number }) => broken.includes(number))
+    .map(({ number, sentence }) => `${number}. ${sentence}`);
+  return `${authorPrompt(order)}${drawingNow(drawing)}${part(
+    `The person wants you to write what is missing in the step ${step}. It breaks`,
+    sentences.join("\n"),
+  )}
+
+Write only the missing words of the step ${step}. Take them from the goal, from what the steps before it hand on, and from what the steps after it need. Write them for the one who does this step. Then answer with the whole drawing. Every other step, and all else of this step, stays word for word: a program takes nothing but the missing words from your answer.`;
 }
 
 /** Sends a drawing back to the agent that made it, with what the checker found. */

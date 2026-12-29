@@ -5,7 +5,7 @@ import type { RunView } from "@combraton/drawing/views";
 import type { Drawing } from "../edit/drawing-store.ts";
 import { pausedStep, pausedWords } from "../errors/paused-at.ts";
 import { counted } from "../receipt/words.ts";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { stepsOfNow } from "../work/reading.ts";
 
 const isAgent = ({ kind }: Workflow["steps"][number]) => kind === "agent" || kind === "review";
@@ -95,14 +95,13 @@ const isAtWork = ({ state }: Step) => state === "working" || state === "needsYou
 // the times of the last round. Without its end a step must not go on counting for ever.
 function workedOf(step: Step, now: number): { readonly time: number; readonly isAll: boolean } {
   const { worked, startedAt, endedAt, round } = step;
-  const from = (since: string, to: number) => Math.max(0, to - Date.parse(since));
   if (worked !== undefined) {
-    const running = worked.since === null ? 0 : from(worked.since, now);
-    return { time: worked.milliseconds + running, isAll: true };
+    const running = worked.since === null ? 0 : tookBetween(worked.since, now);
+    return { time: worked.milliseconds + (running ?? 0), isAll: running !== null };
   }
-  if (startedAt === null || (endedAt === null && !isAtWork(step))) return { time: 0, isAll: false };
-  const time = from(startedAt, endedAt === null ? now : Date.parse(endedAt));
-  return { time, isAll: round <= 1 };
+  const isCutOff = endedAt === null && !isAtWork(step);
+  const time = isCutOff ? null : tookBetween(startedAt, endedAt ?? now);
+  return { time: time ?? 0, isAll: time !== null && round <= 1 };
 }
 
 function timeOf(steps: readonly Step[], now: number): string | null {

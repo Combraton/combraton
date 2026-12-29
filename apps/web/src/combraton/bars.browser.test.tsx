@@ -7,6 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
 import { liveExample } from "./liveExample";
+import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
 const changing = (name: string) => {
@@ -100,7 +101,7 @@ describe("the bar under a drawing", () => {
     await using _screen = await changing("edit").show({ stepId: "review" });
     const card = button(/^Review the change\./);
     await expect.element(card).toBeVisible();
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     await expect.element(card).not.toBeInTheDocument();
@@ -116,7 +117,7 @@ describe("the bar under a drawing", () => {
   it("takes the note away by itself", async () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     vi.advanceTimersByTime(5000);
@@ -133,7 +134,7 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     await expect.element(note).toBeVisible();
     await changeName.click();
     await page.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
@@ -151,7 +152,7 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     await button("Undo: put the step back").click();
     await expect.element(note).not.toBeInTheDocument();
     await screen.getByRole("heading", { level: 1 }).hover();
@@ -167,7 +168,9 @@ describe("the bar under a drawing", () => {
     const proof = page.getByText("The notification tests passed.", { exact: true });
     await expect.element(proof).toBeVisible();
     await button("Merge into your folder").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Merge into your folder" }).click();
+    // Its files outside the project are open, so the button of the question counts them.
+    const merge = { name: "Merge with 1 thing not proved" };
+    await page.getByRole("dialog").getByRole("button", merge).click();
     await expect.element(page.getByText(/merged into your folder/).first()).toBeVisible();
     await expect.element(button("Merge into your folder")).not.toBeInTheDocument();
     await expect.element(proof).toBeVisible();

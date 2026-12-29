@@ -2,6 +2,7 @@ import type { StepView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { commandsPlain } from "../../examples/command-html.ts";
 import { storyFiles, storyPaths } from "../../examples/compare-data.ts";
 import { compare } from "../../examples/compare.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
@@ -40,10 +41,12 @@ const page = async (name: string) => {
 };
 
 const table = (paths: Paths, files: Awaited<ReturnType<typeof read>>["files"]) =>
-  renderToStaticMarkup(
-    <HostContext value={fakeHost(() => undefined)}>
-      <ComparisonTable paths={paths} files={files} merged={null} onPlace={() => undefined} />
-    </HostContext>,
+  commandsPlain(
+    renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <ComparisonTable paths={paths} files={files} merged={null} onPlace={() => undefined} />
+      </HostContext>,
+    ),
   );
 
 const top = async (name: string) => {
@@ -105,10 +108,8 @@ describe("what a choice leaves out", () => {
       "Nothing: the new path has no change or proof that this one lacks",
     ]);
   });
-});
 
-describe("what a choice leaves out, with many files", () => {
-  it("counts them and does not fill the screen with their names", async () => {
+  it("counts many files and does not fill the screen with their names", async () => {
     const { paths, files } = await read("sixty-files");
     expect(leftOut(paths, files, "first")).toEqual([
       "The new path's changes to 15 files",
@@ -208,8 +209,7 @@ describe("a sentence that never says more than is proved", () => {
   });
 
   it("names both paths when neither is finished", async () => {
-    const { paths } = await read("two-paths");
-    const [first, second] = paths;
+    const [first, second] = (await read("two-paths")).paths;
     const both: Paths = [
       { ...first, run: { ...first.run, state: "paused" } },
       { ...second, run: { ...second.run, state: "running" } },

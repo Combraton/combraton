@@ -6,6 +6,7 @@ import {
   isWriter,
   type Loop,
   type Step,
+  timesAtMost,
   type Workflow,
 } from "@combraton/drawing";
 import type { LoopView, RunView, StepView, WorkView } from "@combraton/drawing/views";
@@ -136,7 +137,7 @@ export function loopWords(from: Step | undefined, loop: Loop, now?: LoopView): L
     title: isReview ? "Review loop" : "Check loop",
     when: isReview ? "if it finds problems" : "if it fails",
     why: isReview ? "Goes back if the review finds problems." : "Goes back if the check fails.",
-    round: now ? `round ${now.round} of ${now.rounds}` : `max ${loop.max + 1} rounds`,
+    round: now ? `round ${now.round} of ${now.rounds}` : timesAtMost(loop.max),
     gone: (now?.round ?? 1) > 1,
   };
 }

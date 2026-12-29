@@ -4,6 +4,7 @@ import * as Struct from "effect/Struct";
 
 import { Problem } from "../check.ts";
 import { AgentId, Workflow } from "../workflow.ts";
+import { StepWriting } from "./ask-for-change.ts";
 import { OpenProposal } from "./proposal.ts";
 import { RunState, RunView, StepState, StepView } from "./run-view.ts";
 import { ScheduleView } from "./schedule.ts";
@@ -117,6 +118,8 @@ export const WorkView = Schema.Struct({
       startedAt: Schema.String,
       /** What the checker did with this drawing so far. Missing before that, and once it is drawn. */
       checker: Schema.optionalKey(DrawingCheck),
+      /** Only where it writes one step, until the person has decided on that. `state` stays "draft". */
+      mends: Schema.optionalKey(StepWriting),
     }),
   ),
   /** Whether somebody edited the drawing or an answer in it. Missing where there is no draft. */

@@ -52,8 +52,8 @@ const nameOf = (stepId: string, ...where: readonly Workflow[]) =>
   where.map((workflow) => stepOf(workflow, stepId)?.name).find((name) => name) ??
   "a step without a name";
 
-// The text that says most about a step.
-const mainText = (step: Step) =>
+/** The text that says what a step does: its brief, its command or its question. */
+export const mainText = (step: Step) =>
   step.kind === "check" ? step.command : step.kind === "question" ? step.question : step.brief;
 
 // One field of their step, as words.

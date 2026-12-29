@@ -1,11 +1,12 @@
 // What the head of the whole workflow says in a few words, and which colour each of its steps has.
-import { rowsOf, showSentence, type Workflow } from "@combraton/drawing";
+import { showSentence, type Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { cardsOf } from "../drawing/cards.ts";
+import { stepOrder } from "../drawing/places.ts";
 import type { Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { shownWorkflow, stepsOfNow } from "../work/reading.ts";
 
 /** From so many steps on, one line shows how far it is. A dot for each would be a row to count. */
@@ -39,10 +40,8 @@ export function headWords(work: WorkView, run: RunView | null, now: number): str
   if (run === null) {
     if (work.state === "couldNotDraw") return "Could not be drawn";
     if (work.state === "drawing") {
-      const since = Date.parse(work.drawnBy?.startedAt ?? "");
-      return Number.isNaN(since)
-        ? "Being drawn"
-        : `Being drawn, ${duration(Math.max(0, now - since))}`;
+      const took = tookBetween(work.drawnBy?.startedAt, now);
+      return took === null ? "Being drawn" : `Being drawn, ${duration(took)}`;
     }
     return `Draft, ${counted(shownWorkflow(work, null)?.steps.length ?? 0, "step")}`;
   }
@@ -54,18 +53,19 @@ export function headWords(work: WorkView, run: RunView | null, now: number): str
   return run.pause === null ? atWork(run) : "Paused";
 }
 
-/** Which step of how many this is, row by row as the drawing is read. `null` for one it does not have. */
+/** Which step of how many this is, as the drawing is read. `null` for one it does not have. */
 export function stepPlace(workflow: Workflow, stepId: string): string | null {
-  const ids = rowsOf(workflow).flat();
+  const ids = stepOrder(workflow);
   const at = ids.indexOf(stepId);
   if (at === -1) return null;
   return ids.length === 1 ? "The only step" : `Step ${at + 1} of ${ids.length}`;
 }
 
-/** The state of each step as its card shows it, in the order of the drawing. `null` has not begun. */
+/** The state of each step as its card shows it, as the drawing is read. `null` has not begun. */
 export function dotTones(work: WorkView, run: RunView | null): readonly (Tone | null)[] {
   const workflow = shownWorkflow(work, run);
   if (workflow === null) return [];
   const cards = cardsOf({ ...work, workflow, run, plainChat: null });
-  return cards.map(({ state }) => state?.tone ?? null);
+  const tones = new Map(cards.map(({ step, state }) => [step.id, state?.tone ?? null]));
+  return stepOrder(workflow).map((id) => tones.get(id) ?? null);
 }

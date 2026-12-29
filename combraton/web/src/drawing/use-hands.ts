@@ -1,7 +1,8 @@
 import { stepsAfter } from "@combraton/drawing";
 import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
 
-import { type Added, canWaitFor, has } from "../edit/canvas-edits.ts";
+import { type Added, canWaitFor, has, type WithStep } from "../edit/canvas-edits.ts";
+import type { StepKind } from "../edit/step-edits.ts";
 import { cardWidth, type Point, usualHeight } from "./geometry.ts";
 import { letGo as besideOthers } from "./kept-apart.ts";
 import { type Place, withAdded } from "./moved.ts";
@@ -25,8 +26,7 @@ export type CardMark = "dragged" | "can" | "aimed";
 // Adds a step and gives its card a place, where the card before it was moved or the ground was hit.
 function adding(parts: Parts) {
   const { edits, moved, seen, layout, text, ground } = parts;
-  const add = (kind: Added, chosen: string | null) => {
-    const made = edits.add(kind, chosen);
+  const givePlace = (made: WithStep | null) => {
     if (!made) return;
     const { workflow, stepId } = made;
     const afterId = workflow.steps.find(({ id }) => id === stepId)?.after[0];
@@ -36,6 +36,8 @@ function adding(parts: Parts) {
       withAdded(now, { stepId, afterId, height }, stepsAfter(workflow, stepId)),
     );
   };
+  const add = (kind: Added, chosen: string | null) => givePlace(edits.add(kind, chosen));
+  const addAfter = (stepId: string, kind: StepKind) => givePlace(edits.addAfter(stepId, kind));
   // Lets an agent go at a point of the screen: on a card, or on the ground, where it stays.
   const dropAgent = (at: Point, from: string | null) => {
     if (!ground.current?.contains(document.elementFromPoint(at.x, at.y))) return;
@@ -54,7 +56,7 @@ function adding(parts: Parts) {
     const made = edits.addAgent(from, { ...place, x: place.x / text, y: place.y / text });
     if (made) moved.change((now) => new Map(now).set(made.stepId, place));
   };
-  return { add, dropAgent };
+  return { add, addAfter, dropAgent };
 }
 
 // An arrow from card to card, drawn with the pointer, with the keys or with two clicks.
@@ -184,8 +186,8 @@ export function useHands(
   const letGo = puttingDown(given, given.isRun);
   const parts = { ...given, letGo };
   const { moveBy, told } = useMovingByKeys(parts, letGo);
-  const { add, dropAgent } = adding(parts);
-  const arrows = useNewArrow(parts, dropAgent);
+  const added = adding(parts);
+  const arrows = useNewArrow(parts, added.dropAgent);
   const { arrow, giveUp } = arrows;
   // One that is dragged is given up with its press.
   useGiveUp(arrow !== null && arrow.to === null, () => {
@@ -211,5 +213,5 @@ export function useHands(
     });
   };
   const say = (words: string) => edits.onMessage({ words });
-  return { ...arrows, add, dropAgent, remove: edits.remove, say, onKeyDown, tidy, told };
+  return { ...arrows, ...added, remove: edits.remove, say, onKeyDown, tidy, told };
 }

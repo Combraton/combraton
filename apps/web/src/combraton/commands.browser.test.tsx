@@ -76,7 +76,7 @@ describe("Run", () => {
     await expect.element(run).toBeEnabled();
     // The answer to the save is here, the news of the drawing that it made is still on its way.
     held = [];
-    await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
+    await userEvent.type(screen.getByRole("textbox", { name: "What it is told" }), "x");
     await expect.element(screen.getByText("Run is off. Saving…")).toBeVisible();
     await expect.element(run).toBeDisabled();
     const late: (() => void)[] = held;
@@ -134,7 +134,7 @@ describe("a draft that another window runs", () => {
         ),
     }));
     await using screen = await example.show({ stepId: "build" });
-    await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
+    await userEvent.type(screen.getByRole("textbox", { name: "What it is told" }), "x");
     await expect.element(screen.getByText("Not saved yet.").first()).toBeVisible();
 
     const [run]: readonly RunView[] = workOf("running").runs;

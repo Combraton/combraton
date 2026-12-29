@@ -3,9 +3,9 @@ import type { AgentId, AgentStep, ReviewStep } from "@combraton/drawing";
 import { use, useId } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
 import { EffortSelect } from "../parts/effort-select.tsx";
-import { agentWith, useModelName } from "../parts/model-name.ts";
+import { agentWith, besideAgent, useModelName } from "../parts/model-name.ts";
+import { Select } from "../parts/select.tsx";
 
 /** How a field of the forms of a new path looks. */
 export const pathField =
@@ -39,7 +39,8 @@ function useChoices(value: Who | null) {
   const projectId = use(ProjectContext);
   const usualOf = (agent: AgentId) => {
     const name = projectId === null ? null : usualModel(projectId, agent);
-    return `${agentNames[agent]}, its usual model${name === null ? "" : ` (${name})`}`;
+    const known = name === null ? "" : ` (${besideAgent(agent, name)})`;
+    return agentWith(agent, `its usual model${known}`);
   };
   const ready = agents.flatMap(({ agent, models }) => [
     { agent, model: null, words: usualOf(agent) },
@@ -101,7 +102,7 @@ export function WhoField({
       <label htmlFor={id} className="font-medium">
         Who does it this time?
       </label>
-      <select
+      <Select
         id={id}
         value={isSame(now, before) ? "" : keyOf(now)}
         onChange={(event) => {
@@ -117,7 +118,7 @@ export function WhoField({
             {one.words}
           </option>
         ))}
-      </select>
+      </Select>
       <EffortAgain now={now} choose={choose} />
     </>
   );

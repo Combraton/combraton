@@ -222,6 +222,8 @@ describe("time and cost", () => {
     expect(says({ ...again, ...worked(20_000, at(80)) })).toBe("40s of agent time");
     const waits = { state: "waiting", startedAt: null, endedAt: null, round: 0 } as const;
     expect(says({ ...waits, ...worked(20_000) })).toBe("20s of agent time");
+    // Nobody can read since when it works now.
+    expect(says({ ...again, ...worked(20_000, "nothing") })).toBe("At least 20s of agent time");
   });
 
   it("counts nothing that was taken over, and says nothing before an agent began", () => {

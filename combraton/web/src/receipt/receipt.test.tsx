@@ -2,6 +2,7 @@ import type { Receipt } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { commandsPlain } from "../../examples/command-html.ts";
 import { firstReceipt, firstRun, secondReceipt, secondRun } from "../../examples/compare-data.ts";
 import { compare } from "../../examples/compare.ts";
 import { callsOf } from "../../examples/fake-server.ts";
@@ -17,10 +18,12 @@ const early = compare.works.find((work) => work.workId === "receipt-ended-early"
 if (!early) throw new Error("There is no run that ended early.");
 
 const sections = (receipt = firstReceipt, run = firstRun) =>
-  renderToStaticMarkup(
-    <CallsContext value={callsOf("done")}>
-      <Sections {...{ receipt, run }} decided={noChoice} onDecided={nothing} onPlace={nothing} />
-    </CallsContext>,
+  commandsPlain(
+    renderToStaticMarkup(
+      <CallsContext value={callsOf("done")}>
+        <Sections {...{ receipt, run }} decided={noChoice} onDecided={nothing} onPlace={nothing} />
+      </CallsContext>,
+    ),
   );
 
 describe("the receipt", () => {

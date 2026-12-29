@@ -9,6 +9,7 @@ import { agreedOn, type Clash, copyPart, takenFrom } from "./clash.ts";
 import { isUnsaved } from "./saving-words.ts";
 import {
   type Asked,
+  type Call,
   type ChangeOptions,
   type Edit,
   type Edits,
@@ -17,16 +18,10 @@ import {
   sentenceOf,
 } from "./store-state.ts";
 import { blurred, heard } from "./fields.ts";
+import { travelled, type Way } from "./travel.ts";
 
 export type { Drawing } from "./bring-together.ts";
 export type { Asked, Edit, Edits } from "./store-state.ts";
-
-// One save: what is sent, and what the server has by then, with its number.
-interface Call {
-  readonly basedOn: number;
-  readonly from: Drawing;
-  readonly next: Drawing;
-}
 
 /** The edits of one drawing. `see` gives it each drawing that the server sends. */
 export class DrawingStore {
@@ -46,6 +41,10 @@ export class DrawingStore {
   #joins = true;
   #release: (() => void) | null = null;
   #expectsAnother = false;
+  // What an agent did for the person and is among the steps that can be undone.
+  #known = new Set<string>();
+  // The person pressed something that changes the drawing on the server, and nothing came yet.
+  #isPressed = false;
 
   constructor(save: Save, said: string | null = null) {
     this.#save = save;
@@ -90,6 +89,7 @@ export class DrawingStore {
   // A higher number: a save of ours whose answer is not here, or somebody's.
   #news(view: Drawing, version: number) {
     const sent = this.#unanswered;
+    const { theirs: before, past } = this.#now;
     this.#unanswered = [];
     const ours = sent.some((one) => Equal.equals(one, view));
     const expected = this.#expectsAnother;
@@ -107,8 +107,12 @@ export class DrawingStore {
     if (!ours) {
       const { mine, both } = this.#now;
       const together = !Equal.equals(mine, view);
-      const news = together ? "together" : expected ? null : "elsewhere";
+      const news = together ? "together" : expected || this.#isPressed ? null : "elsewhere";
       this.#set({ news: both.length > 0 ? null : news });
+      if (this.#isPressed && before) {
+        this.#set({ past: [...past, { before, after: view }], future: [] });
+      }
+      this.#isPressed = false;
     }
     void this.#flush();
   }
@@ -167,31 +171,15 @@ export class DrawingStore {
     void this.#flush();
   }
 
-  undo = () => this.#travel("past", "future", "Undone.");
+  undo = () => this.#travel({ from: "past", to: "future", word: "Undone." });
 
-  redo = () => this.#travel("future", "past", "Done again.");
+  redo = () => this.#travel({ from: "future", to: "past", word: "Done again." });
 
-  // Takes one of the person's own changes back, or makes it again. Only what that change touched
-  // moves, and only where nothing has happened to it since.
-  #travel(from: "past" | "future", to: "past" | "future", word: string) {
-    const done = this.#now[from].at(-1);
-    const { mine } = this.#now;
-    if (!done || !mine) return;
-    const [start, end] = from === "past" ? [done.after, done.before] : [done.before, done.after];
-    const next = bringTogether(start, mine, end).drawing;
-    const moved = !Equal.equals(next, mine);
+  #travel(way: Way) {
+    const next = travelled(this.#now, way);
+    if (next === null) return;
     this.#typed = null;
-    this.#set({
-      mine: next,
-      [from]: this.#now[from].slice(0, -1),
-      [to]: moved ? [...this.#now[to], done] : this.#now[to],
-      said: moved
-        ? `${word} ${sentenceOf(mine, next)}`
-        : "Nothing to undo there. It was changed somewhere else since.",
-      typing: false,
-      news: null,
-      loopGone: null,
-    });
+    this.#set(next);
     this.#bring();
     void this.#flush();
   }
@@ -206,6 +194,25 @@ export class DrawingStore {
   forget() {
     this.#expectsAnother = false;
     this.#set({ asked: null });
+  }
+
+  /**
+   * What an agent did because the person asked is undone like their own changes. `key` names it, and
+   * `without` gives the drawing without it, or the same one where nothing of it is left.
+   */
+  didForThem(key: string, without: Edit) {
+    const { mine, past } = this.#now;
+    if (!mine || this.#known.has(key)) return;
+    this.#known.add(key);
+    this.#joins = false;
+    const before = without(mine);
+    if (Equal.equals(before, mine)) return;
+    this.#set({ past: [...past, { before, after: mine }], future: [], news: null });
+  }
+
+  /** Said before a press that changes the drawing on the server: what comes then can be undone. */
+  pressed(isPressed: boolean) {
+    this.#isPressed = isPressed;
   }
 
   /** What both changed stays as the person has it. */
