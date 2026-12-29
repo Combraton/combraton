@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState }
 import { Button } from "../parts/button.tsx";
 import { FileRow, type ListedFile } from "./file-row.tsx";
 import { linesLong, linesShort, many } from "./file-words.ts";
-import { keepPlace } from "./keep-place.ts";
+import { keepPlace, scrollerOf } from "./keep-place.ts";
 import { type KeptOpen, useOpen } from "./kept-open.ts";
 import { idOf, isSameOrder, steady } from "./steady.ts";
 import { useIsFresh, useLasts } from "./use-lasts.ts";
@@ -26,7 +26,7 @@ function goAlong(event: KeyboardEvent<HTMLElement>) {
 function isReadNow(list: HTMLElement | null, open: ReadonlySet<string>): boolean {
   if (open.size > 0) return true;
   if (list === null) return false;
-  const scrolled = list.closest("[role='tabpanel']")?.scrollTop ?? 0;
+  const scrolled = scrollerOf(list)?.scrollTop ?? 0;
   return scrolled > 0 || list.matches(":hover") || list.contains(document.activeElement);
 }
 

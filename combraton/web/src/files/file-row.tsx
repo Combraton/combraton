@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode, useId } from "react";
 import { WholeName } from "../parts/whole-name.tsx";
 import { linesLong, linesShort, nameAndFolder, noNumbers } from "./file-words.ts";
 import { readable } from "./keep-place.ts";
+import { idOf } from "./steady.ts";
 
 /** What the list needs to know of a file. */
 export type ListedFile = Pick<
@@ -89,7 +90,7 @@ export function FileRow({
     <button
       {...readable}
       type="button"
-      data-file={file.path}
+      data-file={idOf(file)}
       aria-expanded={isOpen}
       aria-controls={isOpen ? id : undefined}
       onClick={onTurn}

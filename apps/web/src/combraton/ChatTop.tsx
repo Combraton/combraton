@@ -1,27 +1,14 @@
-// What we put on the page of every chat: the links in its top line, and the list of what waits for
-// the person, beside the chat.
+// What we put in the top line of every chat: the links to what waits for the person, and to the
+// pages of its project.
 import { scopedThreadKey } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentProject } from "@combraton-base/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@combraton-base/contracts";
-import { chatInWork, keepsWords, PageLinks, useKeyboardBack } from "@combraton/web";
-import { NarrowPanelRoom, NeedsYouOnChat } from "@combraton/web/needs-you";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useEffectEvent,
-  useRef,
-} from "react";
-import { create } from "zustand";
+import { PageLinks } from "@combraton/web";
+import type { ReactNode } from "react";
 
-import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
-import { useWorkRows } from "./allWork";
+import { closeBeside, openNeedsYou, useBesideChat } from "./besideChat";
 import { CombratonScreens } from "./host";
 import { useIsQuickChat } from "./plainChat";
-
-// The chat over which the list is open. The top line and the page below it both ask.
-const useListOver = create<{ readonly chat: string | null }>(() => ({ chat: null }));
-const close = () => useListOver.setState({ chat: null });
 
 /**
  * The app's own line of a chat, `children`, with our links after it. Without room for both they go
@@ -72,79 +59,15 @@ function Links({
 }) {
   const isQuick = useIsQuickChat(threadRef.environmentId, project?.id ?? null);
   const chat = scopedThreadKey(threadRef);
-  const isOpen = useListOver((over) => over.chat === chat);
+  const isOpen = useBesideChat(chat) === "needsYou";
   // The line of the app keeps clear of its buttons itself. In one line ours stand in that room.
   const room = oneButton ? "@2xl:-ms-10 @2xl:me-10" : "@2xl:-ms-24 @2xl:me-24";
   return (
     <PageLinks
       projectId={project === null || isQuick ? null : project.id}
       needsYou={isOpen}
-      onNeedsYou={() => (isOpen ? close() : useListOver.setState({ chat }))}
+      onNeedsYou={() => (isOpen ? closeBeside(chat) : openNeedsYou(chat))}
       className={`@max-2xl:w-full @max-[17.5rem]:flex-wrap ${room}`}
     />
-  );
-}
-
-/**
- * The list beside a chat, or over it where there is no room for both. It stands in the box below the
- * top line, and the chat only gets narrower: it stays the same page.
- */
-export function ChatNeedsYou({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
-  const chat = scopedThreadKey(threadRef);
-  return <OverChat key={chat} {...{ chat, threadRef }} />;
-}
-
-function OverChat({
-  chat,
-  threadRef,
-}: Parameters<typeof ChatNeedsYou>[0] & { readonly chat: string }) {
-  const isOpen = useListOver((over) => over.chat === chat);
-  useKeyboardBack(isOpen ? "needsYou" : null);
-  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- closes the list when its chat leaves the page, so that no chat opens with it
-  useEffect(() => close, []);
-  return isOpen ? <List threadRef={threadRef} /> : null;
-}
-
-const numbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
-// A number pressed in the list never answers the card of the chat, also when nothing in the list
-// has that number.
-function keepNumbers(event: ReactKeyboardEvent) {
-  if (numbers.includes(event.key)) event.stopPropagation();
-}
-
-function List({ threadRef: { environmentId, threadId } }: { readonly threadRef: ScopedThreadRef }) {
-  const { step } = chatInWork(useWorkRows(environmentId), threadId);
-  const box = useRef<HTMLDivElement>(null);
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented || box.current === null) return;
-    const layers = [...document.querySelectorAll(ESCAPE_LAYER_SELECTOR)];
-    if (layers.some((layer) => layer !== box.current) || keepsWords(box.current)) return;
-    event.preventDefault();
-    close();
-  });
-  // It hears Escape also while the person writes in the message box. What lies above closes first.
-  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- a listener of the window while the list is open
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  return (
-    // Its mark tells the app that Escape closes it and does not stop the agent, and that no letter
-    // typed in it goes to the message box. Everywhere else the app works as if it were closed.
-    <>
-      <NarrowPanelRoom />
-      <div
-        ref={box}
-        data-needs-you-list=""
-        aria-keyshortcuts={numbers.join(" ")}
-        onKeyDown={keepNumbers}
-        className="pointer-events-none absolute inset-0 z-41 flex justify-end @container *:pointer-events-auto"
-      >
-        <CombratonScreens environmentId={environmentId}>
-          <NeedsYouOnChat chatId={threadId} workId={step?.workId ?? null} onClose={close} />
-        </CombratonScreens>
-      </div>
-    </>
   );
 }

@@ -14,7 +14,8 @@ const OWN_DOING = 100;
 
 const topOf = (one: Element) => one.getBoundingClientRect().top;
 
-function scrollerOf(place: HTMLElement): HTMLElement | null {
+/** The box in which this place scrolls. */
+export function scrollerOf(place: HTMLElement): HTMLElement | null {
   for (let one = place.parentElement; one; one = one.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(one).overflowY)) return one;
   }

@@ -4,10 +4,12 @@
 export interface Placed {
   readonly path: string;
   readonly movedFrom?: string;
+  /** For a list in which the same file can stand twice. */
+  readonly id?: string;
 }
 
 /** The name by which a file is known all through a run, also after it got another one. */
-export const idOf = ({ path, movedFrom }: Placed): string => movedFrom ?? path;
+export const idOf = ({ id, path, movedFrom }: Placed): string => id ?? movedFrom ?? path;
 
 /**
  * The files to show, when `next` comes from the server after `shown`. Nobody loses the place where

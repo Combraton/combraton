@@ -23,10 +23,13 @@ export type ShownLines = Pick<
   | "firstLine"
   | "bytesBefore"
   | "bytesNow"
->;
+> & {
+  /** Something else that the lines alone do not tell. */
+  readonly note?: string;
+};
 
-/** Where a file opens, or why it does not. "gone" is said by other words already. */
-export type OpensAt = OpenWhere | "gone" | "outside";
+/** Where a file opens, or why it does not, in a sentence. It is empty when other words say it already. */
+export type OpensAt = OpenWhere | string;
 
 const beside = "flex flex-wrap items-center gap-x-2 gap-y-1.5 py-1.75 ps-8.5 pe-3.5 text-xs";
 
@@ -48,7 +51,7 @@ function Beginning({
     <>
       <div className="flex flex-col gap-2 py-3 ps-8.5 pe-3.5 text-[0.8125rem]">
         <p>
-          This file has {all}. That is too many to show here.
+          {lines.note ?? `This file has ${all}. That is too many to show here.`}
           {isShown ? ` Below is only the beginning, ${many(shown, "line")}.` : ""}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -70,11 +73,10 @@ function Shown({ lines, opensAt }: { readonly lines: ShownLines; readonly opensA
   const more = places.length - 1;
   const why = noLines === null ? "" : noLinesWords(noLines, path);
   const size = noLines === "notText" || noLines === "tooLarge" ? sizeWords(lines) : "";
-  const outside =
-    opensAt === "outside"
-      ? "It is outside of your project folder, so it does not open from here."
-      : "";
-  const said = [howWords(lines), why, size, outside].filter((one) => one !== "").join(" ");
+  const closed = typeof opensAt === "string" ? opensAt : "";
+  const said = [howWords(lines), lines.note ?? "", why, size, closed]
+    .filter((one) => one !== "")
+    .join(" ");
   const open =
     typeof opensAt === "string" ? null : (
       <OpenFile where={opensAt} {...{ path, name }} line={firstLine} />

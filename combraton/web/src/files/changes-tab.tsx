@@ -50,9 +50,10 @@ function Steps({
 
 /** Where a file opens. After a merge that is the project, which has nothing outside of it. */
 function opensAt({ runId, place }: RunFiles, { path, how }: RunFile): OpensAt {
-  if (place.folder === null || how === "removed") return "gone";
-  if (place.kind === "project" && path.startsWith("../")) return "outside";
-  return { kind: "run", runId };
+  if (place.folder === null || how === "removed") return "";
+  return place.kind === "project" && path.startsWith("../")
+    ? "It is outside of your project folder, so it does not open from here."
+    : { kind: "run", runId };
 }
 
 function Lines({
@@ -69,7 +70,7 @@ function Lines({
   // Its lines are asked for again only when this file is another one.
   const answered = useFollowed(of, [isGone, how, added, removed, changedAt].join());
   // A new file that left the list is not there any more, or has another name.
-  const at = isGone && how === "added" ? "gone" : opensAt(files, file);
+  const at = isGone && how === "added" ? "" : opensAt(files, file);
   return <FileLines answered={answered} opensAt={at} onAgain={of.again} />;
 }
 
