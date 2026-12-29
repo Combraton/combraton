@@ -2,6 +2,7 @@
 import { listed, showCommand, showSentence } from "@combraton/drawing";
 import type { ToPullRequest } from "@combraton/drawing/views";
 
+import { CommandText } from "../parts/command-text.tsx";
 import { counted } from "../receipt/words.ts";
 import { Code } from "./branch-facts.tsx";
 
@@ -123,7 +124,7 @@ export function Hooks({ hooks }: Pick<ToPullRequest, "hooks">) {
       <p>Before it sends, git runs the push hooks of this project on your computer: {names}.</p>
       {hooks.commands.map(({ name, command }) => (
         <code key={name} className="mt-1 block font-mono text-xs wrap-anywhere whitespace-pre-wrap">
-          $ {showCommand(command)}
+          $ <CommandText>{showCommand(command)}</CommandText>
         </code>
       ))}
     </div>

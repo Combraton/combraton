@@ -302,3 +302,5 @@ A check of ten minutes showed nothing until it ended.
 - **A loop is counted in one way: how often the work goes back.** The drawing said "max 3" rounds where the panel said "at most 2 times". During a run "round 2 of 3" stays, because there it names the round.
 - **What no single step can mend is only proposed.** It touches more than the one card that the person looks at, so they see all of it before anything changes. It goes to the workflow's chat, which has the calls for it already. Gemini cannot propose yet, so the button names another agent that is ready.
 - **The commands of a proposal are read before "Apply"**, by the same rule as before Run: a second in clear sight. What came with "Apply" is one step of Undo.
+- **A line of a command ends at a space.** The browser also broke after a hyphen, so `--dry-run` could stand in two lines and be read as something else. Only a word that is longer than the whole line is cut inside. What is copied stays the command, letter for letter.
+- **Beside its own step a broken rule says "This step"** and not the name again. A sentence that is about several steps keeps their names.

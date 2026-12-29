@@ -19,6 +19,7 @@ import { problemKey } from "./checks.ts";
 import { mainText } from "./clash-words.ts";
 import type { Drawing } from "./drawing-store.ts";
 import { FixButton } from "./problem-list.tsx";
+import { textAtStep } from "./problem-words.ts";
 import { whyNotSent } from "./saving-words.ts";
 import type { Changes } from "./store-state.ts";
 import { useDrawingEdits } from "./use-drawing-edits.ts";
@@ -45,10 +46,17 @@ const noTask: Readonly<Record<Step["kind"], readonly [title: string, until: stri
 };
 
 // What is missing in a few words, and until when nothing runs. What it does comes before its name.
-function missingAt(step: Step, missing: readonly Problem[]): readonly [string, string] {
+function missingAt({
+  step,
+  drawing,
+  missing,
+}: Pick<HelpProps, "step" | "drawing"> & {
+  readonly missing: readonly Problem[];
+}): readonly [string, string] {
   if (isEmpty(mainText(step))) return noTask[step.kind];
   if (isEmpty(step.name)) return ["This step has no name", "You can run when it has one."];
-  return [missing.map(({ text }) => text).join(" "), "You can run when that is mended."];
+  const all = missing.map((one) => textAtStep(one, drawing));
+  return [all.join(" "), "You can run when that is mended."];
 }
 
 const small = ["", "the step", "the two steps", "the three steps"];
@@ -100,11 +108,12 @@ function WriteForMe({
 function MissingWords({
   work,
   step,
+  drawing,
   missing,
-}: Pick<HelpProps, "work" | "step"> & { readonly missing: readonly Problem[] }) {
+}: Pick<HelpProps, "work" | "step" | "drawing"> & { readonly missing: readonly Problem[] }) {
   const { agents } = useHost();
   const sending = useSend();
-  const [title, until] = missingAt(step, missing);
+  const [title, until] = missingAt({ step, drawing, missing });
   const agent = work && whoWrites(work, agents);
   const other = work && stepBeingWritten(work);
   const failed = work && writingAt(work, step);
@@ -144,17 +153,18 @@ function OtherProblem({
   readonly isBroken: boolean;
 }) {
   const { drawing, store, work } = props;
+  const text = textAtStep(problem, drawing);
   const fix = <FixButton drawing={drawing} problem={problem} store={store} />;
   if (problem.level === "look") {
     return (
       <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground">
-        <p className="min-w-32 flex-1 wrap-anywhere">Worth a look: {problem.text}</p>
+        <p className="min-w-32 flex-1 wrap-anywhere">Worth a look: {text}</p>
         {fix}
       </div>
     );
   }
   return (
-    <NoteBox look="needsYou" sign={<TriangleAlertIcon />} title={problem.text} actions={fix}>
+    <NoteBox look="needsYou" sign={<TriangleAlertIcon />} title={text} actions={fix}>
       {work === null ? null : <p>You can run when that is mended.</p>}
       {work !== null && isBroken && needsProposal(problem, drawing.workflow) ? (
         <ProposeMending work={work} problem={problem} isInPlan={false} />
@@ -179,7 +189,7 @@ export function StepHelp(props: HelpProps) {
       ) : null}
       {missing.length > 0 ? (
         // Another try has a button of its own.
-        <MissingWords key={work?.drawnBy?.startedAt} {...{ work, step, missing }} />
+        <MissingWords key={work?.drawnBy?.startedAt} {...{ work, step, drawing, missing }} />
       ) : null}
       {others.map((problem) => (
         <OtherProblem

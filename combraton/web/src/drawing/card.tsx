@@ -3,6 +3,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { answering } from "../needs-you/answer-key.ts";
+import { CommandText } from "../parts/command-text.tsx";
 import { useLost } from "../parts/lost.ts";
 import { stepDot, type Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
@@ -107,6 +108,9 @@ const Uses = ({ words, onOpen }: { readonly words: string; readonly onOpen: () =
   </WholeName>
 );
 
+// How many letters of a command a line of a card has. A card is as wide as its letters are large.
+const lettersInLine = 26;
+
 // A small card has only its state or its result, on one line.
 function Words({ card, whose, onOpen }: Pick<CardProps, "card" | "whose" | "onOpen">) {
   const { state, during, command, showsCommand, says, uses, requests, warning, step } = card;
@@ -136,7 +140,7 @@ function Words({ card, whose, onOpen }: Pick<CardProps, "card" | "whose" | "onOp
           data-command-line={step.id}
           className={`line-clamp-3 font-mono wrap-anywhere ${pale ? "" : "text-soft"}`}
         >
-          {command}
+          <CommandText lineHas={lettersInLine}>{command}</CommandText>
         </span>
       )}
       {/* What the person is asked is never cut. */}

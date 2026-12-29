@@ -2,6 +2,7 @@ import type { Step } from "@combraton/drawing";
 import { type ReactNode, useId, useState } from "react";
 
 import { filled } from "../drawing/words.ts";
+import { CommandText } from "../parts/command-text.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { BriefField, FilesLine, GivesLine, WhoFields } from "./agent-fields.tsx";
 import { AnswerFields } from "./answer-fields.tsx";
@@ -80,7 +81,9 @@ function CommandField({
       {whole === step.command || Object.keys(drawing.values).length === 0 ? null : (
         <p className="text-xs">
           With your answers it runs:{" "}
-          <code className="font-mono wrap-anywhere whitespace-pre-wrap">{whole}</code>
+          <code className="font-mono wrap-anywhere whitespace-pre-wrap">
+            <CommandText>{whole}</CommandText>
+          </code>
         </p>
       )}
     </>

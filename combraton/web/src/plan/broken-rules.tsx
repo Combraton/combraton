@@ -7,6 +7,7 @@ import { filled } from "../drawing/words.ts";
 import { problemKey } from "../edit/checks.ts";
 import type { Drawing, DrawingStore } from "../edit/drawing-store.ts";
 import { FixButton } from "../edit/problem-list.tsx";
+import { textAtStep } from "../edit/problem-words.ts";
 import { needsProposal } from "../mending/needs-proposal.ts";
 import { ProposeMending } from "../mending/propose-mending.tsx";
 import { Button } from "../parts/button.tsx";
@@ -29,21 +30,23 @@ function BrokenRule({
   const { workflow, values } = drawing;
   const step = workflow.steps.find(({ id }) => id === problem.stepId);
   const named = filled(step?.name ?? "", workflow, values).trim();
-  const name = named === "" ? "without a name" : named;
+  const name = named === "" ? "a step without a name" : named;
   const isWhole = needsProposal(problem, workflow);
   return (
     <li>
       <NoteBox
         look="needsYou"
         sign={<TriangleAlertIcon />}
-        title={problem.text}
+        title={textAtStep(problem, drawing)}
         actions={
           <>
             <FixButton {...{ drawing, problem, store }} />
             {step ? (
               <Button
                 size="small"
-                aria-label={`Go to the step ${name}`}
+                aria-label={
+                  named === "" ? "Go to the step without a name" : `Go to the step ${named}`
+                }
                 onClick={() => onOpen(step.id)}
               >
                 Go to the step
@@ -53,7 +56,7 @@ function BrokenRule({
         }
       >
         <p className="wrap-anywhere">
-          Where: <b className="font-semibold">{step ? `the step ${name}` : "the whole drawing"}</b>
+          Where: <b className="font-semibold">{step ? name : "the whole drawing"}</b>
         </p>
         {isWhole ? <ProposeMending {...{ work, problem }} isInPlan /> : null}
         {isWhole || fixProblem(workflow, problem) ? null : <p>It is mended in its own card.</p>}

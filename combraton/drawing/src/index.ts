@@ -38,6 +38,7 @@ export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";
 export {
   agentNames,
   asSentence,
+  called,
   capital,
   goingOn,
   listed,

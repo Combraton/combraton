@@ -62,7 +62,7 @@ it("shows a long command to its end, both answers and the way to the drawing", a
   const text = panel.getByText(/echo last/).element();
   text.scrollIntoView({ block: "end" });
   const end = text.getBoundingClientRect();
-  expect(document.elementFromPoint(end.left + 30, end.bottom - 30)).toBe(text);
+  expect(text.contains(document.elementFromPoint(end.left + 30, end.bottom - 30))).toBe(true);
   for (const name of ["Allow once", "Don't allow", "Allow for this run"]) {
     expect(isInReachAfterScrolling(panel.getByRole("button", { name }).element())).toBe(true);
   }
