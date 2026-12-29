@@ -24,8 +24,14 @@ export function sentenceOf(event: Said): string {
     case "continued":
       return `${event.redo ? "You let this step begin anew." : "You let the run go on."} ${event.note}`.trimEnd();
     case "ended":
-      return "You ended the run.";
+      return endedWords(event.atLimit);
   }
+}
+
+/** Who ended the run: the person, or its schedule after so many minutes of work. */
+function endedWords(atLimit: number | undefined): string {
+  if (atLimit === undefined) return "You ended the run.";
+  return `After ${atLimit} ${atLimit === 1 ? "minute" : "minutes"} of work the schedule ended the run.`;
 }
 
 /** How a check ended: the sentence on its card, or one word where the server sent none. */

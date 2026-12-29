@@ -5,13 +5,16 @@ import type * as Scope from "effect/Scope";
 
 import { type OneByOne, oneByOne } from "./one-by-one.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
-import type { StepHandle } from "./slot.ts";
+import type { StepEnd, StepHandle } from "./slot.ts";
+
+/** What stopped a step: a person, or the end of its run. A schedule can end a run too. */
+export type StoppedBy = "person" | "endOfRun";
 
 /**
- * The steps that this process works on, by `placeOf`. It is done when the person stopped the step,
- * also at a moment when no agent is at work in it. A check has no chat, so only this stops it.
+ * The steps that this process works on, by `placeOf`. It is done when the step was stopped, also at
+ * a moment when no agent is at work in it. A check has no chat, so only this stops it.
  */
-export type Stops = Map<string, Deferred.Deferred<void>>;
+export type Stops = Map<string, Deferred.Deferred<StoppedBy>>;
 
 /** What the moves of all runs and the answers of the person share. */
 export interface Shared {
@@ -48,11 +51,22 @@ export const placeOf = (runId: string, stepId: string) => `${runId}/${stepId}`;
 export const stoppable = Effect.fnUntraced(function* <A, E, R>(
   stops: Stops,
   place: string,
-  work: (stopped: Deferred.Deferred<void>) => Effect.Effect<A, E, R>,
+  work: (stopped: Deferred.Deferred<StoppedBy>) => Effect.Effect<A, E, R>,
 ) {
-  const stopped = Deferred.makeUnsafe<void>();
+  const stopped = Deferred.makeUnsafe<StoppedBy>();
   stops.set(place, stopped);
   return yield* work(stopped).pipe(Effect.ensuring(Effect.sync(() => stops.delete(place))));
+});
+
+/** The end of an agent, with the truth about who stopped it: its runner knows only that it was. */
+export const withWhoStopped = Effect.fnUntraced(function* (
+  end: StepEnd,
+  stopped: Deferred.Deferred<StoppedBy>,
+): Effect.fn.Return<StepEnd> {
+  if (end.outcome !== "stopped" || !(yield* Deferred.isDone(stopped))) return end;
+  if ((yield* Deferred.await(stopped)) === "person") return end;
+  const reason = "This step was stopped, because the run was ended.";
+  return { ...end, why: "runEnded", reason };
 });
 
 /** Names the work of one round. The second agent after a crash does new work, so it gets its own. */

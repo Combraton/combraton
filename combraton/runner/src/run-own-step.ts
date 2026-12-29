@@ -3,7 +3,7 @@ import { type CheckStep, type QuestionStep, riskyCommand } from "@combraton/draw
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 
-import { keyOf } from "./at-work.ts";
+import { keyOf, type StoppedBy } from "./at-work.ts";
 import { ChecksAtWork } from "./checks-at-work.ts";
 import { type CommandEnd, CommandEnvironment, keepEnd, runCommand } from "./run-check.ts";
 import type { RunEvent } from "./run-events.ts";
@@ -16,21 +16,37 @@ const byTheApp: CommandEnd = {
   output: "The app was stopped while this command ran. It may have done its work.",
 };
 
-/** What a command had printed when the person stopped it, and a line that says so. */
-const byPerson = (printed: string): CommandEnd => {
-  const above = printed === "" || printed.endsWith("\n") ? printed : `${printed}\n`;
-  return { exitCode: null, output: keepEnd(`${above}You stopped this command.`) };
+const lastLine: Readonly<Record<StoppedBy, string>> = {
+  person: "You stopped this command.",
+  endOfRun: "This command was stopped, because the run was ended.",
 };
+
+/** What a command had printed when it was stopped, and a line that says by what. */
+const stoppedEnd = (printed: string, by: StoppedBy): CommandEnd => {
+  const above = printed === "" || printed.endsWith("\n") ? printed : `${printed}\n`;
+  return { exitCode: null, output: keepEnd(`${above}${lastLine[by]}`) };
+};
+
+// Also at the end of the run: until that is saved, the next step must not begin.
+const pauseAfterStop = ({ id: stepId, name }: CheckStep, by: StoppedBy) =>
+  by === "person"
+    ? ({ type: "paused", stepId, why: "youStopped", text: `You stopped “${name}”.` } as const)
+    : ({
+        type: "paused",
+        stepId,
+        why: "runEnded",
+        text: `“${name}” was stopped, because the run was ended.`,
+      } as const);
 
 /** Whether a second start may do harm. Who asks right before a command does not want it twice. */
 const mayDoHarm = ({ workflow: { steps } }: RunInput, { command, after }: CheckStep) =>
   riskyCommand(command) || steps.some(({ id, kind }) => kind === "question" && after.includes(id));
 
-/** Runs the command of a check to its end, or until the person stops it. */
+/** Runs the command of a check to its end, or until it is stopped. */
 export const doCheck = Effect.fn("RunWork.check")(function* (
   found: Found,
   step: CheckStep,
-  stopped: Deferred.Deferred<void>,
+  stopped: Deferred.Deferred<StoppedBy>,
 ) {
   const { input, history } = found;
   const { runId, folder } = input;
@@ -56,21 +72,20 @@ export const doCheck = Effect.fn("RunWork.check")(function* (
     const ended = { type: "checkEnded", ...about, command, ...end, ...files } as const;
     yield* save(runId, ended, ...then);
   });
-  const paused = { type: "paused", stepId: step.id } as const;
   if (isCutOff) {
-    return yield* saveEnd(byTheApp, { ...paused, why: "restarted", text: byTheApp.output });
+    const text = byTheApp.output;
+    return yield* saveEnd(byTheApp, { type: "paused", stepId: step.id, why: "restarted", text });
   }
   const checks = yield* ChecksAtWork;
   // What it printed is shown until its end is saved, or there would be a moment with neither.
   yield* checks.during({ runId, ...about }, (print) =>
     Effect.gen(function* () {
       const end = yield* runCommand(command, folder, environment, print).pipe(
-        Effect.raceFirst(Effect.as(Deferred.await(stopped), null)),
+        Effect.raceFirst(Deferred.await(stopped)),
       );
-      if (end !== null) return yield* saveEnd(end);
+      if (typeof end !== "string") return yield* saveEnd(end);
       const printed = checks.find({ runId, stepId: step.id })?.printed?.text ?? "";
-      const text = `You stopped “${step.name}”.`;
-      return yield* saveEnd(byPerson(printed), { ...paused, why: "youStopped", text });
+      return yield* saveEnd(stoppedEnd(printed, end), pauseAfterStop(step, end));
     }),
   );
 });

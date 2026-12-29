@@ -66,8 +66,11 @@ export const RunLogEvent = Schema.Union([
     redo: Schema.Boolean,
     note: Schema.String,
   }),
-  /** The person gave the run up. */
-  Schema.Struct({ type: Schema.Literal("ended") }),
+  /**
+   * The person gave the run up, or with `atLimit` the app ended it, because it had worked for the so
+   * many minutes that its schedule allows.
+   */
+  Schema.Struct({ type: Schema.Literal("ended"), atLimit: Schema.optionalKey(Schema.Int) }),
 ]);
 export type RunLogEvent = typeof RunLogEvent.Type;
 

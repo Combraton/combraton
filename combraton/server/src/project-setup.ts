@@ -46,6 +46,9 @@ export const projectFolderOf = Effect.fn("projectFolderOf")(function* (projectId
   return (yield* projects.folderOf(projectId)) ?? (yield* notFound("project"));
 });
 
+/** What is said when a schedule was agreed to for another folder. The path itself stays unsaid. */
+export const folderMoved = "The folder of this project is another one now.";
+
 /** What the person answered about new folders, or `null` as long as nobody asked them. */
 export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) {
   const sql = yield* SqlClient.SqlClient;

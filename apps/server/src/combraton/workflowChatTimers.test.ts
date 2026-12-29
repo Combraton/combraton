@@ -68,10 +68,13 @@ it.effect("no agent changes, starts or deletes a timer for the chat about a work
   }).pipe(Effect.provide(layerTools)),
 );
 
-it.effect("an agent still changes any other timer", () =>
+it.effect("an agent still changes any other timer, but not the words of the person in it", () =>
   Effect.gen(function* () {
-    const { id } = yield* timerFor(null);
-    yield* call("schedule_task", { scheduledTaskId: id, prompt: "Look at the build" });
-    expect((yield* timers).tasks).toMatchObject([{ id, prompt: "Look at the build" }]);
+    const { id, prompt } = yield* timerFor(null);
+    yield* call("schedule_task", { scheduledTaskId: id, enabled: false });
+    expect((yield* timers).tasks).toMatchObject([{ id, prompt, enabled: false }]);
+    const other = { scheduledTaskId: id, prompt: "Look at the build" };
+    expect(yield* call("schedule_task", other)).toContain("only they can change its prompt");
+    expect((yield* timers).tasks).toMatchObject([{ id, prompt, enabled: false }]);
   }).pipe(Effect.provide(layerTools)),
 );

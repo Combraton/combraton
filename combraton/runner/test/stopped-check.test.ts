@@ -86,6 +86,44 @@ live("tells the agent that has to do its step again where the command was stoppe
   ),
 );
 
+for (const [name, steps, end] of [
+  [
+    "a command",
+    [check("work", [], hangsAfter("0"))],
+    { type: "checkEnded", output: "This command was stopped, because the run was ended." },
+  ],
+  [
+    "an agent",
+    [agent("work")],
+    {
+      type: "stepEnded",
+      end: expect.objectContaining({
+        outcome: "stopped",
+        why: "runEnded",
+        reason: "This step was stopped, because the run was ended.",
+      }),
+    },
+  ],
+] as const) {
+  // A schedule can end a run too, and then no person stopped anything.
+  live(`does not say that the person stopped ${name} when the run was ended`, () =>
+    provided(
+      Effect.gen(function* () {
+        const run = yield* makeRun(steps, { work: () => Effect.never });
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          yield* run.until("stepStarted");
+          yield* runs.endRun("run-1");
+        }).pipe(Effect.provide(run.layer));
+        expect(run.events()).toContainEqual(expect.objectContaining({ ...end, stepId: "work" }));
+        expect(run.events().at(-1)).toMatchObject({ type: "ended" });
+        expect(JSON.stringify(run.events())).not.toMatch(/You stopped|youStopped/);
+      }),
+    ),
+  );
+}
+
 it("hands the end of a long output on to a second path, as to the steps of the first one", () => {
   const steps = [check("tests", [], "npm test"), agent("after", ["tests"])];
   const said = `${"word ".repeat(3000)}\n${sentence}`;

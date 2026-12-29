@@ -225,7 +225,7 @@ describe("a stop", () => {
           const work = yield* RunWork;
           const move = yield* Effect.forkChild(work.move(moves.input));
           yield* Deferred.await(cleaning);
-          yield* work.stop({ runId: "run-1", stepId: "a" });
+          yield* work.stop({ runId: "run-1", stepId: "a", by: "person" });
           yield* Fiber.join(move);
           expect(starts).toBe(1);
           expect(types(moves.events())).toEqual(["stepStarted a", "stepEnded a"]);

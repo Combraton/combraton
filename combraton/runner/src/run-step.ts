@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
 import { stoppedEnd } from "./answer.ts";
-import { keyOf, type Shared } from "./at-work.ts";
+import { keyOf, type Shared, type StoppedBy } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import type { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
@@ -27,8 +27,8 @@ interface Place extends Found {
   readonly step: AgentStep | ReviewStep;
   /** The files before the step. */
   readonly filesBefore: FilePoint;
-  /** Done when the person stopped the step. */
-  readonly stopped: Deferred.Deferred<void>;
+  /** Done when the step was stopped. */
+  readonly stopped: Deferred.Deferred<StoppedBy>;
   readonly shared: Shared;
 }
 

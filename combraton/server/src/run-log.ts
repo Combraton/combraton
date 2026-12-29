@@ -152,14 +152,17 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
     case "changesUndone":
       return { type: "undone", stepId: event.stepId, files: event.files };
     case "paused":
-      return pausedOf(event);
+      // The end of the run comes right after it, and its line says who ended it.
+      return event.why === "runEnded" ? null : pausedOf(event);
     case "continued":
       return { type: "continued", stepId: event.stepId, redo: event.redo, note: event.note };
     case "planChanged":
     case "wentOn":
       return planLineOf(place.run, [...place.before, { number: 0, at: place.at, event }]);
-    case "ended":
-      return { type: "ended" };
+    case "ended": {
+      const { endedAtLimit } = place.run.seen;
+      return { type: "ended", ...(endedAtLimit !== undefined && { atLimit: endedAtLimit }) };
+    }
     default:
       return null;
   }

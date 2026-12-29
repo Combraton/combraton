@@ -33,9 +33,11 @@ import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
+import { savedSetup } from "./project-setup.ts";
 import { readLog } from "./read-log.ts";
 import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
+import { saveOnly } from "./start-run.ts";
 import { Store } from "./store.ts";
 import { saidBeforeIn, takenFrom } from "./from-first-path.ts";
 import { isLast } from "./take-in.ts";
@@ -259,14 +261,18 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
   const start = Effect.gen(function* () {
     const { first, files, kept, saidBefore } = yield* placeIn(input);
     const { run, step, events } = first;
-    // It is the new path of this run, and not itself a run from a step of an older one.
-    const { begunFrom: _begunFrom, ...planned } = run.plan;
+    // It is the new path of this run, and not itself a run from a step of an older one. The person
+    // starts it, and no schedule.
+    const { begunFrom: _begunFrom, dueAt: _dueAt, ...planned } = run.plan;
     const workflow = yield* workflowFor(first, input);
     const note = yield* noteFor(workflow, step, input);
     const given = yield* givenFor(run, events, step, input);
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+    // As the project says now: the person presses now, and not when the first path began.
+    const setup = yield* savedSetup(planned.projectId);
     const plan: RunPlan = {
       ...planned,
+      ...(setup && { setup }),
       runId,
       workflow,
       saidBefore,
@@ -278,7 +284,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
     const { stepId, kind } = input;
     const branchedFrom = { runId: run.runId, stepId, kind, note: input.note.trim() };
     yield* checkModels(plan, kind === "redo" ? stepId : null);
-    yield* store.addRun(yield* newRun({ workId, path: "second", branchedFrom, plan }));
+    yield* saveOnly(yield* newRun({ workId, path: "second", branchedFrom, plan }));
     yield* following.launch(runId);
     yield* (yield* Live).refresh(workId);
     return { runId };

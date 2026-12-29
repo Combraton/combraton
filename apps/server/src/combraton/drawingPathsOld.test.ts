@@ -35,12 +35,16 @@ const makeOld = (data: string) =>
     yield* sql`ALTER TABLE works DROP COLUMN replaces_json`;
     yield* sql`ALTER TABLE works DROP COLUMN changed_by_hand`;
     yield* sql`ALTER TABLE works DROP COLUMN workflow_chat_json`;
+    yield* sql`DROP TABLE schedule_times`;
+    yield* sql`DROP TABLE schedules`;
+    yield* sql`DROP TABLE run_limits`;
     const names = [
       "what_was_seen",
       "old_folders",
       "words_before_runs",
       "new_goals",
       "chats_about_workflows",
+      "schedules",
     ];
     yield* sql`DELETE FROM combraton_server_migrations WHERE name IN ${sql.in(names)}`;
     // A step that comes later has to be taken back here too, or the older ones do not run again.
