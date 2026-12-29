@@ -40,7 +40,7 @@ export interface AnswerFile extends ListedFile {
 }
 
 interface ChatFilesProps {
-  /** Those that changed something, the newest first. */
+  /** Those that changed something, in the order of the chat. */
   readonly answers: readonly AnswerChanges[];
   /** The folder of the chat. `null` when it does not open from here, and `note` says why. */
   readonly place: OpenWhere | null;
@@ -91,6 +91,7 @@ export function ChatFiles({
         <FilesView<AnswerFile>
           head={{ count, added, removed, isOver: true, note, button }}
           files={files}
+          isNewestFirst={false}
           empty="No answer in this chat changed a file."
           below={belowChatWords({ unlisted, isWorking })}
           at={0}

@@ -116,6 +116,8 @@ function Below({
 export interface FilesViewProps<File extends ListedFile> {
   readonly head: FilesHead;
   readonly files: readonly File[];
+  /** Else new ones belong at the end, and nothing is to be said about the order. */
+  readonly isNewestFirst: boolean;
   /** Stands there while nothing is changed. */
   readonly empty: string;
   /** What the list leaves out. */
@@ -135,6 +137,7 @@ export interface FilesViewProps<File extends ListedFile> {
 export function FilesView<File extends ListedFile>({
   head,
   files,
+  isNewestFirst,
   empty,
   below,
   at,
@@ -165,7 +168,7 @@ export function FilesView<File extends ListedFile>({
           </FileRow>
         ))}
       </ul>
-      <Below isMixed={!isSameOrder(shown, files)} onSort={putNewestFirst}>
+      <Below isMixed={isNewestFirst && !isSameOrder(shown, files)} onSort={putNewestFirst}>
         {below}
       </Below>
     </div>

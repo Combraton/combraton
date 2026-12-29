@@ -101,6 +101,7 @@ function Listed({
     <FilesView
       {...{ head, at, isAsking }}
       files={files.files}
+      isNewestFirst
       empty={head.isOver ? "This run changed no files." : "Nothing changed yet."}
       below={belowWords({ count, shown: files.files.length }, place.kind)}
       open={useKeptFiles(run.runId).open}

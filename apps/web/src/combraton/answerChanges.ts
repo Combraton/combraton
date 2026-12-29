@@ -87,12 +87,12 @@ export function useChangedCount(threadRef: ScopedThreadRef, runId: RunId | null)
   return turn === undefined ? 0 : turnChanges(turn).totals.count;
 }
 
-/** The answers that changed something, the newest first, and the place of each in the chat. */
+/** The answers that changed something, in the order of the chat, and the place of each in it. */
 export function useAnswerChanges(threadRef: ScopedThreadRef) {
   const turns = useThreadCheckpointSummaries(threadRef);
   const items = useTimelineVisibleTurnItems(threadRef);
   const asked = askedTimes(items);
-  const changed = turns.filter(turnHasChanges).toReversed();
+  const changed = turns.filter(turnHasChanges);
   const answers = changed.map((turn): AnswerChanges => ({
     answerId: turn.runId,
     askedAt: asked.get(turn.runId) ?? null,

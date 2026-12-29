@@ -67,8 +67,8 @@ describe("the button under an answer", () => {
     await expect
       .element(panel.getByText(/in your project folder\. There is no copy and nothing to merge\./))
       .toBeVisible();
-    // The newest answer first, as everywhere, and the keyboard on the files of this answer.
-    expect(names()).toEqual(["receipt.test.ts", "receipt.html", "receipt.txt"]);
+    // In the order of the chat, and the keyboard on the files of this answer.
+    expect(names()).toEqual(["receipt.html", "receipt.txt", "receipt.test.ts"]);
     await expect.element(row("receipt.html")).toHaveFocus();
     expect(row("receipt.html").element().textContent).toContain("after your message");
     expect(row("receipt.html").element().textContent).toContain("09:52");
@@ -145,6 +145,30 @@ describe("the panel beside a chat", () => {
     await expect.element(row("receipt.txt")).toHaveFocus();
     await aMoment();
     expect(server.asked).toHaveLength(1);
+    await expect.element(panel.getByText(/^New files came last/)).not.toBeInTheDocument();
+  });
+
+  it("goes to the files of the answer that was pressed, and stays there", async () => {
+    const paths = Array.from({ length: 40 }, (_, index) => `a/file-${index}.ts`);
+    const patches = Object.fromEntries(
+      paths.map((path) => [path, patchOf(path, "@@ -1 +0,0 @@\n-a\n")]),
+    );
+    const answers = [{ patches }, turns[0]!];
+    using server = await answersChange("long", answers);
+    await using _screen = await show("long");
+    await open("2 files changed").click();
+    await expect.element(row("receipt.html")).toHaveFocus();
+    await expect.element(row("receipt.html")).toBeInViewport({ ratio: 1 });
+    await expect.element(row("receipt.txt")).toBeInViewport({ ratio: 1 });
+    const top = () => row("receipt.html").element().getBoundingClientRect().top;
+    const before = top();
+    await server.tell([...answers, turns[1]!]);
+    await expect.element(row("receipt.test.ts")).toBeInTheDocument();
+    await aMoment();
+    expect(top()).toBe(before);
+    await open("40 files changed").click();
+    await expect.element(row("file-0.ts")).toHaveFocus();
+    await expect.element(row("file-0.ts")).toBeInViewport({ ratio: 1 });
   });
 
   it("opens a file of the project folder at the changed line, only on a click", async () => {
