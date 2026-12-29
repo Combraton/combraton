@@ -74,13 +74,38 @@ function useHeight(box: Ref<HTMLElement> & { readonly current: HTMLElement | nul
   return height;
 }
 
+function TurnButton({
+  id,
+  isOpen,
+  height,
+  onTurn,
+}: {
+  /** Of what it opens. */
+  readonly id: string;
+  readonly isOpen: boolean;
+  readonly height: number;
+  readonly onTurn: () => void;
+}) {
+  const Arrow = isOpen ? ChevronUpIcon : ChevronDownIcon;
+  const lines = Math.round(height / lineHeight);
+  return (
+    <Button size="small" aria-expanded={isOpen} aria-controls={id} onClick={onTurn}>
+      {isOpen ? "Show less" : `Show the whole answer, about ${lines} lines`}
+      <Arrow aria-hidden className="size-3.5!" />
+    </Button>
+  );
+}
+
 function Folded({
   isOpen,
   onTurn,
   onLong,
   copy,
+  who,
   children,
 }: {
+  /** Stands over the words, in the same frame. */
+  readonly who: ReactNode;
   readonly isOpen: boolean;
   readonly onTurn: () => void;
   /** Hears whether the answer is long enough to be folded. */
@@ -94,25 +119,24 @@ function Folded({
   const isLong = height > longFrom;
   useLayoutEffect(() => onLong?.(isLong), [isLong, onLong]);
   const isFolded = isLong && !isOpen;
-  const Arrow = isOpen ? ChevronUpIcon : ChevronDownIcon;
   return (
-    <div className="flex flex-col items-start gap-1.5">
-      <div
-        id={id}
-        className={`relative w-full ${isFolded ? "max-h-58 overflow-hidden mask-[linear-gradient(to_top,transparent,black_2.75rem)]" : ""}`}
-        // What is out of sight must not take the keyboard.
-        inert={isFolded}
-      >
-        <div ref={box}>{children}</div>
-      </div>
+    <div className="flex flex-col items-start gap-2">
+      {/* The line at its side goes over all of the agent's words and over nothing of ours, so that a
+          heading in them cannot pass as one of this page. */}
+      <blockquote className="flex w-full flex-col gap-2.5 border-s-3 border-input ps-3.5">
+        {who}
+        <div
+          id={id}
+          className={`relative w-full ${isFolded ? "max-h-58 overflow-hidden mask-[linear-gradient(to_top,transparent,black_2.75rem)]" : ""}`}
+          // What is out of sight must not take the keyboard.
+          inert={isFolded}
+        >
+          <div ref={box}>{children}</div>
+        </div>
+      </blockquote>
       {isLong ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="small" aria-expanded={isOpen} aria-controls={id} onClick={onTurn}>
-            {isOpen
-              ? "Show less"
-              : `Show the whole answer, about ${Math.round(height / lineHeight)} lines`}
-            <Arrow aria-hidden className="size-3.5!" />
-          </Button>
+          <TurnButton {...{ id, isOpen, height, onTurn }} />
           {copy}
         </div>
       ) : null}
@@ -146,10 +170,13 @@ export function Answer({
     <section
       aria-label="What the agent said"
       data-result="answer"
-      className="flex scroll-mt-12 flex-col gap-2.5 outline-none"
+      className="scroll-mt-12 outline-none"
     >
-      <Who {...{ run, answer, onStep }} />
-      <Folded {...{ isOpen, onTurn, onLong }} copy={<CopyAnswer answer={answer} />}>
+      <Folded
+        {...{ isOpen, onTurn, onLong }}
+        who={<Who {...{ run, answer, onStep }} />}
+        copy={<CopyAnswer answer={answer} />}
+      >
         {said === null ? (
           <p className="text-sm leading-5.25 wrap-anywhere">{shown(line)}</p>
         ) : (
