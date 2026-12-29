@@ -15,12 +15,18 @@ export function firstChangedLine(patch: string): number | null {
 /** The small text that git has in place of a file in Git LFS begins like this. */
 export const largeFileText = "version https://git-lfs.github.com/spec/v1\n";
 
-/** Whether a patch of one file shows only such texts, on each side that is there. */
+const smallLine =
+  /^[-+ ](?:version https:\/\/git-lfs\.github\.com\/spec\/v1|ext-\d-[\w.-]+ sha256:[\da-f]+|oid sha256:[\da-f]+|size \d+)$/;
+
+/**
+ * Whether a patch of one file shows nothing but such texts. One other line, and it is not: else a file
+ * that only begins like this would hide the rest of its lines.
+ */
 export function isInLfs(patch: string): boolean {
-  const at = patch.indexOf(largeFileText);
-  // A new file has only this side, and one that is gone only the other. Else this line has stayed.
-  const before = /(?:^|\n)@@ (?:-0,0 .*@@\n\+|-1\S* \+0,0 @@\n-|-1.*@@\n )$/;
-  return at > 0 && before.test(patch.slice(0, at));
+  const lines = patch.split("\n");
+  const begin = lines.findIndex((line) => line.startsWith("@@ "));
+  const shown = lines.slice(begin + 1).filter((line) => line !== "" && !line.startsWith("\\"));
+  return begin !== -1 && patch.includes(largeFileText) && shown.every((one) => smallLine.test(one));
 }
 
 /** How many lines a patch puts in and takes out. `null` for a text that is no patch. */
