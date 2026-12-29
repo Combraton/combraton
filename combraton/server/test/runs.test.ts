@@ -105,7 +105,7 @@ describe("a run", () => {
 
           yield* place.runner.push(runId, { type: "finished" });
           yield* watchUntil(server, workId, runStateIs("done"));
-          const second = yield* server.runAgain({ workId, seen: 2 });
+          const second = yield* server.runAgain({ workId, seen: 2, number: 2 });
           expect(second.runId).not.toBe(runId);
           const after = yield* watchUntil(server, workId, () => true);
           expect(after.runs.map((run) => [run.runId, run.workflow.name])).toEqual([
@@ -167,7 +167,7 @@ describe("a run", () => {
             "“Login tests” did not run.",
             "“Your decision” did not run.",
           ]);
-          expect((yield* server.runAgain({ workId, seen: 1 })).runId).not.toBe(runId);
+          expect((yield* server.runAgain({ workId, seen: 1, number: 2 })).runId).not.toBe(runId);
         }),
       );
     }).pipe(Effect.scoped),

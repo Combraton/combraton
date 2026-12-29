@@ -58,14 +58,14 @@ describe("run it again", () => {
     "makes one run of two clicks at the same moment, and none of an older drawing",
     Effect.fnUntraced(function* (place, server) {
       const { workId } = yield* firstRun(place, server);
-      const click = server.runAgain({ workId, seen: 1 });
+      const click = server.runAgain({ workId, seen: 1, number: 2 });
       const [one, two] = yield* Effect.all([click, click], { concurrency: 2 });
       expect(one).toEqual(two);
       expect((yield* server.listRuns({ workId })).runs).toHaveLength(2);
       yield* server.endRun(one);
       const other = { ...workflow, name: "Mend it better" };
       yield* server.changeWorkflow({ workId, basedOn: 1, workflow: other, values: {} });
-      expect((yield* Effect.flip(server.runAgain({ workId, seen: 1 }))).message).toBe(
+      expect((yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }))).message).toBe(
         "This drawing has changed since you looked at it.",
       );
       expect((yield* server.listRuns({ workId })).runs).toHaveLength(2);
@@ -76,7 +76,7 @@ describe("run it again", () => {
     "is another button than Run, which starts only the first run",
     Effect.fnUntraced(function* (place, server) {
       const { workId } = yield* createWork(server);
-      const refused = yield* Effect.flip(server.runAgain({ workId, seen: 1 }));
+      const refused = yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }));
       expect(refused).toMatchObject({
         message: "This work has not run yet.",
         nextAction: "Press Run for its first run.",
@@ -108,7 +108,9 @@ describe("agents of an older run that nobody would see any more", () => {
       const { workId } = yield* firstRun(place, server);
       place.agents.chatsAtWork.add("chat-build");
       const why = "An agent is still at work in an older run of this work.";
-      expect((yield* Effect.flip(server.runAgain({ workId, seen: 1 }))).message).toBe(why);
+      expect((yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }))).message).toBe(
+        why,
+      );
       expect((yield* server.listRuns({ workId })).runs).toHaveLength(1);
       place.agents.chatsAtWork.clear();
       yield* again(server, workId);
@@ -125,9 +127,9 @@ describe("agents of an older run that nobody would see any more", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           yield* watchUntil(server, workId, () => true);
-          expect((yield* Effect.flip(server.runAgain({ workId, seen: 1 }))).message).toContain(
-            "still at work in an older run",
-          );
+          expect(
+            (yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }))).message,
+          ).toContain("still at work in an older run");
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

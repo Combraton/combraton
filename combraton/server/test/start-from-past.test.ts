@@ -50,7 +50,7 @@ it.live("its agents get the notes of the steps before, and none of what was left
         const first = [...wrote("build", "Built so"), ...wrote("review", "Seen so"), finished];
         yield* pushWithFiles(place, runId, first);
         yield* untilRunIs(server, workId, runId, "done");
-        const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1 });
+        const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1, number: 2 });
         yield* lastStart(place, two.runId);
         const early = yield* given(two.runId, "review");
         expect(early.others).toContain('"Built so"');
@@ -59,7 +59,7 @@ it.live("its agents get the notes of the steps before, and none of what was left
         const events = [...wrote("review", "Seen anew"), started("tests"), checked(1), givenUp];
         yield* pushWithFiles(place, two.runId, events);
         yield* untilRunIs(server, workId, two.runId, "ended");
-        const three = yield* server.startFromStep({ ...two, stepId: "tests", seen: 1 });
+        const three = yield* server.startFromStep({ ...two, stepId: "tests", seen: 1, number: 3 });
         yield* lastStart(place, three.runId);
         const later = yield* given(three.runId, "tests");
         expect(later.others).toContain('"Built so"');
@@ -83,10 +83,10 @@ onServer(
     const events = [begins, { ...builds, end: { ...builds.end, made } }, ...rest];
     yield* pushWithFiles(place, runId, [...events, started("tests"), checked(1), givenUp]);
     yield* untilRunIs(server, workId, runId, "ended");
-    const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1 });
+    const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1, number: 2 });
     yield* pushWithFiles(place, two.runId, [givenUp]);
     yield* untilRunIs(server, workId, two.runId, "ended");
-    const three = yield* server.startFromStep({ runId, stepId: "tests", seen: 1 });
+    const three = yield* server.startFromStep({ runId, stepId: "tests", seen: 1, number: 3 });
     const { files: own } = yield* server.runResult({ runId });
     const { files: taken } = yield* server.runResult(three);
     expect(own).toHaveLength(1);

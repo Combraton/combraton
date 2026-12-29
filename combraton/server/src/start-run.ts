@@ -12,7 +12,7 @@ import { goalNow } from "./goal-now.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
-import { asInRun, newRun } from "./new-run.ts";
+import { asInRun, newRun, nextNumber, numberedRuns } from "./new-run.ts";
 import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunPlan, RunRecord, WorkRecord } from "./records.ts";
 import { refuseUnseen } from "./still-at-work.ts";
@@ -101,6 +101,29 @@ export const refuseOpenRun = Effect.fnUntraced(function* (
   );
 });
 
+/** A question can stand open while another run came and went, in a second window for example. */
+export const refuseOtherNumber = Effect.fnUntraced(function* (
+  runs: readonly RunRecord[],
+  number: number,
+  press: Press,
+) {
+  if (nextNumber(runs) === number) return;
+  return yield* notNow(
+    "Another run of this work was started since you were asked.",
+    `Look at its runs, then ${press}.`,
+  );
+});
+
+/** The open run that a click started which showed this number. A second click gives that one again. */
+export const startedAs = (
+  runs: readonly RunRecord[],
+  number: number,
+  isSame: (run: RunRecord) => boolean,
+) =>
+  numberedRuns(runs).find(
+    (one) => one.number === number && one.run.endedAt === null && isSame(one.run),
+  )?.run;
+
 /** Saves a new run of a work and brings it to the runner. No agent of an older one is at work then. */
 export const beginRun = Effect.fnUntraced(function* (
   work: WorkRecord,
@@ -125,10 +148,10 @@ export const hasNotRun = () => notNow("This work has not run yet.", "Press Run f
 
 /**
  * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
- * click gives the run of the first one.
+ * click gives the run of the first one. The first run of a work has the number 1.
  */
 const start = Effect.fnUntraced(function* (
-  { workId, seen }: CallInput<"startRun">,
+  { workId, seen, number }: CallInput<"runAgain">,
   isAgain: boolean,
 ) {
   const following = yield* Following;
@@ -136,12 +159,11 @@ const start = Effect.fnUntraced(function* (
   const one = Effect.gen(function* () {
     const { work, workflow } = yield* workToRun(workId, press, seen);
     const runs = yield* (yield* Store).runsOf(workId);
-    const same = runs.find(
-      ({ endedAt, path, plan }) =>
-        endedAt === null &&
-        path === "first" &&
-        plan.begunFrom === undefined &&
-        Equal.equals(plan.workflow, asInRun(plan, workflow)),
+    const same = startedAs(
+      runs,
+      number,
+      ({ plan }) =>
+        plan.begunFrom === undefined && Equal.equals(plan.workflow, asInRun(plan, workflow)),
     );
     if (same) {
       yield* following.carryOn(same.runId);
@@ -152,6 +174,7 @@ const start = Effect.fnUntraced(function* (
     if (!isAgain && runs.length > 0) {
       return yield* notNow("This work has run already.", "Press “Run it again” for another run.");
     }
+    yield* refuseOtherNumber(runs, number, press);
     // Before the answer of the chat: a message that comes in between then finds it at work.
     const goal = yield* goalToRun(work, press);
     return yield* beginRun(work, { ...(yield* fromChat(work, workflow, press)), goal }, press);
@@ -161,7 +184,7 @@ const start = Effect.fnUntraced(function* (
 
 /** The first run of a work. */
 export const startRun = Effect.fn("startRun")((input: CallInput<"startRun">) =>
-  start(input, false),
+  start({ ...input, number: 1 }, false),
 );
 
 /** One more run from the first step. Only a person asks for it, as `onlyAPerson.ts` of the app says. */

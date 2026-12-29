@@ -56,6 +56,9 @@ export const sourceIdOf = ({
 export const numberedRuns = (runs: readonly RunRecord[]) =>
   runs.filter(({ path }) => path === "first").map((run, place) => ({ run, number: place + 1 }));
 
+/** The number that the next run of a work gets. `runs` are all of that work. */
+export const nextNumber = (runs: readonly RunRecord[]) => numberedRuns(runs).length + 1;
+
 /** Whether this is a path of the newest run of its work. `runs` are all of that work. */
 export const isOfNewest = (run: RunRecord, runs: readonly RunRecord[]) =>
   runs.findLast(({ path }) => path === "first")?.runId === (run.branchedFrom?.runId ?? run.runId);

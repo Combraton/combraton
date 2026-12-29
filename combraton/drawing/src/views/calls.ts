@@ -145,13 +145,19 @@ export const calls = {
   showRun: read({ runId: text }, Schema.Struct({ runs: Schema.Array(RunView) })),
   /** What the next run would be. Refused when none can start now. */
   toRunAgain: read({ workId: text }, RunAgain),
-  /** One more run from the first step, with `seen` as for the first run. */
-  runAgain: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
+  /**
+   * One more run from the first step, with `seen` as for the first run. `number` is that of the run
+   * which the question showed. If the next one has another by now, nothing starts.
+   */
+  runAgain: operate(
+    { workId: text, seen: Schema.Int, number: Schema.Int },
+    Schema.Struct({ runId: text }),
+  ),
   /** From which steps of a run a new one can start. Refused when none can start from this run. */
   startPlaces: read({ runId: text }, StartPlaces),
-  /** Starts it. The steps before this one keep their results, and `seen` is as for the first run. */
+  /** Starts it. The steps before this one keep their results. `seen` and `number` are as above. */
   startFromStep: operate(
-    { runId: text, stepId: text, seen: Schema.Int },
+    { runId: text, stepId: text, seen: Schema.Int, number: Schema.Int },
     Schema.Struct({ runId: text }),
   ),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),

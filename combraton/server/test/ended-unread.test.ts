@@ -64,7 +64,7 @@ describe("a run that is ended while its log cannot be read", () => {
           expect(notProved[0]).toBe("Its log cannot be read, so nobody knows how far it came.");
           yield* server.archiveWork({ workId: work.workId, archived: true });
           yield* server.archiveWork({ workId: work.workId, archived: false });
-          const next = yield* server.runAgain({ workId: work.workId, seen: 1 });
+          const next = yield* server.runAgain({ workId: work.workId, seen: 1, number: 2 });
           expect(next.runId).not.toBe(work.runId);
           // Asked once, for the end. The person never waits for it again.
           expect(asked.filter((id) => id === work.runId)).toHaveLength(1);

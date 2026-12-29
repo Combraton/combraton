@@ -42,7 +42,7 @@ export const moreRuns: {
   listRuns: { input: work, answer: { runs: [oldRun] } },
   showRun: { input: run, answer: { runs: [{ ...example.run, begunFrom }] } },
   toRunAgain: { input: work, answer: { ...next, last: oldRun, outside: runResult.files } },
-  runAgain: { input: { ...work, seen: 3 }, answer: run },
+  runAgain: { input: { ...work, seen: 3, number: 3 }, answer: run },
   startPlaces: {
     input: run,
     answer: {
@@ -55,10 +55,14 @@ export const moreRuns: {
           kept: ["plan"],
           again: ["fix"],
           filesFrom: "2026-12-24T10:00:00.000Z",
+          saidLater: ["Look at the menu too."],
         },
       ],
       recommended: "fix",
     },
   },
-  startFromStep: { input: { ...run, stepId: "fix", seen: 3 }, answer: { runId: "run-3" } },
+  startFromStep: {
+    input: { ...run, stepId: "fix", seen: 3, number: 3 },
+    answer: { runId: "run-3" },
+  },
 };

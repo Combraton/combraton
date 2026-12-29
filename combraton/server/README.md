@@ -51,6 +51,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **The drawing of the work goes along with the one of its run** (`follow-run.ts`), or "Run it again" would take an older one than the
   person sees. It keeps its blanks where nobody changed a step, and gets a new number, so a page that still shows the old one
   cannot start it. When the person has drawn something else for the next run meanwhile, or a newer run is there, it stays.
+  The work takes each change once, however often the log is read: `followed` in what was seen is the last one, saved in one go with it.
 - **A change that is saved holds**, also when the run cannot start after it. The answer then says so, and to press Continue.
 - **Every change goes one way** (`change` in `following.ts`), also of a run that looks open: it can come to its end before the
   runner has the order, and then the run goes on after that end. Before the runner hears of it, the run is marked, and the mark goes
@@ -187,14 +188,15 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **`startRun` is only the first run.** Each later one is `runAgain` or `startFromStep`, so that no agent can start it and no late
   second click either. All of them go through `start-run.ts`, one after the other for each piece of work.
 - **Before another run, the page can ask what it would be** (`toRunAgain`, `startPlaces`): the goal, the number of the drawing,
-  whether the changes of the last run are in the project, and which files outside it are still there.
+  whether the changes of the last run are in the project, which files outside it are still there, how the drawing differs from the one
+  of that run, and which later words a step hears again. The start sends the `number` of that run back. If it is another by now, nothing starts.
 - **A start from a step is a new run, not a second path** (`start-from-step.ts`). It takes the place in the log, the results and the
   saved files the way a second path does (`branch-point.ts`), and names the older run in `begunFrom`. It runs the drawing of now, so it is
   refused when a step that it would keep is another one there. Without files saved at that place it is refused too, and says why.
 - **A step that was taken over counts for less**: no command of it is proof for this run, and it cannot be done again there, only
   in the run that did it.
-- **Runs that share steps are one family** (`family.ts`). Only one of them can go into the person's folder, because the others hold the
-  same changes. What one of them took over knows the notes and the words of the run that did it, up to that place.
+- **Runs that share steps are one family** (`family.ts`). Only one of them can go into the person's folder, or that would hold a
+  mix of two runs that nothing was checked on. The refusal names "Keep as a branch" when that is possible now. What one of them took over knows the notes and the words of the run that did it, up to that place.
 - `copyWork` makes a new draft from the drawing of the work with its blanks and answers, never from the filled one of a run. Its
   commands are read by the person anew.
 
@@ -309,6 +311,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/run-list.ts`: all runs of a piece of work. `src/copy-work.ts`: a copy with a new goal. `src/start-run.ts`: the first
   run and each later one, `src/to-run-again.ts`: what the next one would be. `src/start-from-step.ts` with
   `src/start-places.ts`: a new run from a step of an older one, and what it would take over. `src/family.ts`: which runs share steps.
+  `src/done-by.ts`: which agent, model and effort did a step, when the drawing names another now.
   `src/new-run.ts`: what every new run needs. `src/follow-run.ts`: the drawing of a work goes along with the one of its run.
 - `src/old-folders.ts`: the list of folders that old runs left, with `src/folder-size.ts`. `src/remove-folder.ts`: removes one.
 - `src/look.ts`: a run and its files as they are at this moment, or as they were kept. `src/chats.ts`: what the app has to tell about a chat.

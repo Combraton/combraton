@@ -7,14 +7,13 @@ import { fromRunner, notNow, runItAgain, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
 import { untilRead } from "./going-on.ts";
-import { refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
 import { chatsIn } from "./run-past.ts";
-import { refuseAtWork } from "./still-at-work.ts";
+import { refuseAtWork, refuseOpen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 import { readEnd } from "./unread-end.ts";
 

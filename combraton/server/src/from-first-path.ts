@@ -119,21 +119,26 @@ export const takenFrom = (
   };
 };
 
+type Told = Pick<First, "run" | "folder" | "events">;
+
+const saidUntil = ({ run, folder, events }: Told, until = Infinity) =>
+  saidIn(
+    { ...run.plan, folder },
+    events.filter(({ number }) => number < until),
+  );
+
+/** What was said to a step of the other run after the new one left it. */
+export const saidLaterIn = (first: Told, stepId: string, until: number) =>
+  saidUntil(first)
+    .slice(saidUntil(first, until).length)
+    .filter(({ to }) => to.includes(stepId));
+
 /**
  * What was said before the new run left the other one. A step that is done again hears all that was
  * said to itself, also later: nothing that the person asked of it may get lost.
  */
 export const saidBeforeIn = (
-  { run, folder, events }: First,
+  first: Told,
   { stepId, kind }: { readonly stepId: string; readonly kind: BranchKind },
   until: number,
-) => {
-  const input = { ...run.plan, folder };
-  const before = saidIn(
-    input,
-    events.filter(({ number }) => number < until),
-  );
-  return saidIn(input, events).filter(
-    ({ to }, at) => at < before.length || (kind === "redo" && to.includes(stepId)),
-  );
-};
+) => [...saidUntil(first, until), ...(kind === "redo" ? saidLaterIn(first, stepId, until) : [])];

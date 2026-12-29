@@ -163,7 +163,7 @@ describe("a run that was left behind", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const { workId, runId } = yield* finish(place, server);
-          const newer = yield* server.runAgain({ workId, seen: 1 });
+          const newer = yield* server.runAgain({ workId, seen: 1, number: 2 });
           expect(newer.runId).not.toBe(runId);
           expect(yield* Effect.flip(change(runId, { workflow: more }))).toMatchObject({
             message: "There is a newer run of this work.",

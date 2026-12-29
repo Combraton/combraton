@@ -93,7 +93,7 @@ describe("the places to start from", () => {
         nextAction: "Choose an earlier step, or press “Run it again”.",
       });
       const refused = yield* Effect.flip(
-        server.startFromStep({ runId, stepId: "decide", seen: 1 }),
+        server.startFromStep({ runId, stepId: "decide", seen: 1, number: 2 }),
       );
       expect(refused.message).toBe("Nothing ran after this question, so its files were not saved.");
     }),
@@ -109,7 +109,7 @@ describe("a run from a step in the middle", () => {
       // What happened in the old folder since is not of that moment.
       const fs = yield* FileSystem.FileSystem;
       yield* fs.writeFileString(`${old.folder}/login.ts`, "changed later");
-      const next = yield* server.startFromStep({ runId, stepId: "tests", seen: 1 });
+      const next = yield* server.startFromStep({ runId, stepId: "tests", seen: 1, number: 2 });
       const input = yield* lastStart(place, next.runId);
       expect(input).toMatchObject({
         goal,
@@ -163,7 +163,7 @@ describe("a run from a step in the middle", () => {
         checked(1, "", 2),
         givenUp,
       ]);
-      const next = yield* server.startFromStep({ runId, stepId: "tests", seen: 1 });
+      const next = yield* server.startFromStep({ runId, stepId: "tests", seen: 1, number: 2 });
       expect((yield* lastStart(place, next.runId)).reused).toMatchObject([
         { stepId: "build", result: "Second try" },
         { stepId: "review", result: "Better" },
@@ -183,7 +183,7 @@ describe("a run from a step in the middle", () => {
       yield* pushWithFiles(place, newer, failed);
       yield* untilRunIs(server, workId, newer, "ended");
 
-      const next = yield* server.startFromStep({ runId, stepId: "review", seen: 1 });
+      const next = yield* server.startFromStep({ runId, stepId: "review", seen: 1, number: 3 });
       expect((yield* lastStart(place, next.runId)).reused.map(({ stepId }) => stepId)).toEqual([
         "build",
       ]);
@@ -203,7 +203,7 @@ describe("a run from a step in the middle", () => {
     "can itself be the one that the next begins from",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId } = yield* firstRun(place, server, failed);
-      const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1 });
+      const two = yield* server.startFromStep({ runId, stepId: "review", seen: 1, number: 2 });
       yield* pushWithFiles(place, two.runId, [
         started("review"),
         ended("review", { verdict: "approved", result: "Good now" }),
@@ -219,7 +219,7 @@ describe("a run from a step in the middle", () => {
         why: "This run took this step over and did not run it.",
         nextAction: "Open run 1, and start from this step there.",
       });
-      const three = yield* server.startFromStep({ ...two, stepId: "tests", seen: 1 });
+      const three = yield* server.startFromStep({ ...two, stepId: "tests", seen: 1, number: 3 });
       const input = yield* lastStart(place, three.runId);
       expect(input.reused).toMatchObject([
         { stepId: "build", result: "build is ready" },
@@ -241,9 +241,11 @@ describe("the drawing of a run from a step", () => {
       const { workId, runId } = yield* firstRun(place, server, failed);
       const changed = withChanged("review", "Look twice.");
       yield* server.changeWorkflow({ workId, basedOn: 1, workflow: changed, values: {} });
-      const old = yield* Effect.flip(server.startFromStep({ runId, stepId: "review", seen: 1 }));
+      const old = yield* Effect.flip(
+        server.startFromStep({ runId, stepId: "review", seen: 1, number: 2 }),
+      );
       expect(old.message).toBe("This drawing has changed since you looked at it.");
-      const next = yield* server.startFromStep({ runId, stepId: "review", seen: 2 });
+      const next = yield* server.startFromStep({ runId, stepId: "review", seen: 2, number: 2 });
       expect((yield* lastStart(place, next.runId)).workflow).toEqual(changed);
     }),
   );
@@ -254,7 +256,9 @@ describe("the drawing of a run from a step", () => {
       const { workId, runId } = yield* firstRun(place, server, failed);
       const changed = withChanged("build", "Write it anew.");
       yield* server.changeWorkflow({ workId, basedOn: 1, workflow: changed, values: {} });
-      const refused = yield* Effect.flip(server.startFromStep({ runId, stepId: "tests", seen: 2 }));
+      const refused = yield* Effect.flip(
+        server.startFromStep({ runId, stepId: "tests", seen: 2, number: 2 }),
+      );
       expect(refused).toMatchObject({
         message:
           "“Mend the login” is drawn in another way since this run, so its result does not fit.",

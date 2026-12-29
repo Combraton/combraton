@@ -8,6 +8,7 @@ import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
 import { ended, workflow } from "./examples.ts";
+import { again } from "./more-runs.ts";
 import { finished } from "./path-notes.ts";
 import { lastStart } from "./second-path.ts";
 import {
@@ -56,9 +57,9 @@ const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError | RunnerError>
         const { workId } = yield* server.createWork({ projectId, goal, from, chatId });
         const open = Effect.suspend(() => watchUntil(server, workId, () => true));
         const run = Effect.gen(function* () {
-          const start = (yield* open).runs.length > 0 ? server.runAgain : server.startRun;
-          const { runId } = yield* start({ workId, seen: 1 });
-          return (yield* lastStart(place, runId)).goal;
+          const isFirst = (yield* open).runs.length === 0;
+          const first = Effect.map(server.startRun({ workId, seen: 1 }), ({ runId }) => runId);
+          return (yield* lastStart(place, yield* isFirst ? first : again(server, workId))).goal;
         });
         yield* test({ workId, place, server, open, run, writes });
       }),

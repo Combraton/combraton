@@ -46,12 +46,20 @@ export type RunInList = typeof RunInList.Type;
  * made beside the project and that are still there, or `null` when nobody could tell.
  */
 export const RunAgain = Schema.Struct({
+  /** The call that starts it names this one too. */
   number: Schema.Int,
   /** The number of the drawing that it runs. The call that starts it names this one. */
   version: Schema.Int,
   goal: Schema.String,
   last: RunInList,
   outside: Schema.NullOr(Schema.Array(ToldFileView)),
+  /**
+   * The paths of `last` that ran another drawing than this run will, each with what is different now,
+   * in a sentence for the person. Missing when all of them ran this one.
+   */
+  drawingChanged: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ runId: Schema.String, what: Schema.String })),
+  ),
 });
 export type RunAgain = typeof RunAgain.Type;
 
@@ -66,6 +74,11 @@ export const StartPlace = Schema.Union([
     again: Schema.Array(Schema.String),
     /** The files are those of this moment. */
     filesFrom: Schema.String,
+    /**
+     * What the person said to this step after that moment, word for word. The step is told all of it
+     * again in the new run, although its old work is left behind. Missing when they said nothing.
+     */
+    saidLater: Schema.optionalKey(Schema.Array(Schema.String)),
   }),
   Schema.Struct({
     stepId: Schema.String,
@@ -78,7 +91,7 @@ export type StartPlace = typeof StartPlace.Type;
 
 /** From where in one run a new one can start. Only one of the two can go into the person's folder. */
 export const StartPlaces = Schema.Struct({
-  /** The number that the new run gets. */
+  /** The number that the new run gets. The call that starts it names this one too. */
   number: Schema.Int,
   /** The number of the drawing that it runs. The call that starts it names this one. */
   version: Schema.Int,

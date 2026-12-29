@@ -21,7 +21,7 @@ import { finish, lastStart } from "./second-path.ts";
 import { makeTestPlace, startWork, watchUntil } from "./testkit.ts";
 
 const failed = [...reviewed, started("tests"), checked(1), givenUp];
-const fromTests = (runId: string) => ({ runId, stepId: "tests", seen: 1 });
+const fromTests = (runId: string) => ({ runId, stepId: "tests", seen: 1, number: 2 });
 /** Asking for the places and starting, each with what it was refused with. */
 const refusals = (server: Handlers, runId: string) =>
   Effect.all([
@@ -40,7 +40,7 @@ describe("a new run from a step", () => {
       expect(one).toEqual(two);
       expect((yield* server.listRuns({ workId })).runs).toHaveLength(2);
       // Another button at the same moment is another wish, and only one run can go on.
-      const other = yield* Effect.flip(server.runAgain({ workId, seen: 1 }));
+      const other = yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }));
       expect(other.message).toBe("This work is running already.");
       const elsewhere = yield* Effect.flip(
         server.startFromStep({ ...fromTests(runId), stepId: "review" }),
@@ -103,7 +103,7 @@ describe("a new run from a step", () => {
         message: "Run 2 is in your folder already, so this one cannot go there too.",
         nextAction: expect.stringContaining("Press “Run it again”"),
       });
-      const third = yield* Effect.flip(server.startFromStep(fromTests(runId)));
+      const third = yield* Effect.flip(server.startFromStep({ ...fromTests(runId), number: 3 }));
       expect(third.message).toBe(
         "Run 2 is in your folder already, so another one could never go there.",
       );
@@ -111,7 +111,7 @@ describe("a new run from a step", () => {
         "This run is in your folder already, so another one could never go there.",
       );
       // A run from the first step starts with those changes, and shares nothing else.
-      yield* server.runAgain({ workId, seen: 1 });
+      yield* server.runAgain({ workId, seen: 1, number: 3 });
     }),
   );
 

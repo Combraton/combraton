@@ -8,6 +8,7 @@ import { fromRunner, notNow, runItAgain } from "./errors.ts";
 import { refuseOtherMerged } from "./family.ts";
 import { Following } from "./following.ts";
 import { untilRead } from "./going-on.ts";
+import { lookAtBranch } from "./keep-branch.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
@@ -15,21 +16,17 @@ import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { endRun } from "./runs.ts";
-import { refuseAtWork } from "./still-at-work.ts";
+import { refuseAtWork, refuseOpen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
 import { readEnd } from "./unread-end.ts";
 import { runView } from "./view.ts";
 
-/** A path that may still change its files by itself has nothing to take yet. */
-export const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
-  if (view?.state === "needsYou") {
-    return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
-  }
-  // What a paused path has done so far can be taken. That ends it.
-  const isResting = !view?.steps.some(({ state }) => state === "working");
-  if (view?.state === "paused" && isResting) return;
-  return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
-});
+/** What the person can do with a path that can never be merged. It asks what the button would say now. */
+const wayOut = (run: RunRecord) =>
+  lookAtBranch(run).pipe(
+    Effect.as(`Its changes are not lost: press “Keep as a branch” on its receipt. ${runItAgain}`),
+    Effect.orElseSucceed(() => runItAgain),
+  );
 
 /** A path that can go into the person's folder, looked at now. */
 const mergeable = Effect.fnUntraced(function* (saved: RunRecord) {
@@ -37,7 +34,7 @@ const mergeable = Effect.fnUntraced(function* (saved: RunRecord) {
   if (run.mergedAt !== null) {
     return yield* notNow("This path is in your folder already.", "Look at your files there.");
   }
-  yield* refuseOtherMerged(run);
+  yield* refuseOtherMerged(run, undefined, wayOut(run));
   if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
     return yield* notNow("This path never got a folder, so it changed nothing.", runItAgain);

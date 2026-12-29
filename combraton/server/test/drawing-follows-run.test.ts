@@ -50,9 +50,9 @@ describe("the drawing of a work whose run was changed", () => {
       expect(now.lastChange).toContain("Lint");
       yield* pushWithFiles(place, runId, [givenUp]);
       yield* untilRunIs(server, workId, runId, "ended");
-      const old = yield* Effect.flip(server.runAgain({ workId, seen: 1 }));
+      const old = yield* Effect.flip(server.runAgain({ workId, seen: 1, number: 2 }));
       expect(old.message).toBe("This drawing has changed since you looked at it.");
-      const next = yield* server.runAgain({ workId, seen: 2 });
+      const next = yield* server.runAgain({ workId, seen: 2, number: 2 });
       expect((yield* lastStart(place, next.runId)).workflow).toEqual(more);
     }),
   );
@@ -80,7 +80,7 @@ describe("the drawing of a work whose run was changed", () => {
         Effect.fnUntraced(function* (server) {
           yield* watchUntil(server, workId, runStateIs("paused"));
           yield* server.endRun({ runId });
-          yield* server.runAgain({ workId, seen: 1 });
+          yield* server.runAgain({ workId, seen: 1, number: 2 });
           putBack();
           // Asking for the files of the old one reads its log.
           yield* Effect.exit(server.toBranch({ runId }));

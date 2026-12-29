@@ -1,5 +1,6 @@
 // Runs that share steps: a run, its new path, and every run that began from a step of one of them.
-// Their files hold the same changes, so only one of them can ever go into the person's folder.
+// Only one of them can ever go into the person's folder: with two it would hold a mix of both, such as
+// a file that only the first one made, and no command ever ran on that.
 import { capital, thePath } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
@@ -48,17 +49,21 @@ export const nameOfRun = (run: RunRecord, runs: readonly RunRecord[]) => {
 const nameBeside = (run: RunRecord, beside: RunRecord, runs: readonly RunRecord[]) =>
   otherPathOf(beside, runs)?.runId === run.runId ? thePath[run.path] : nameOfRun(run, runs);
 
-/** Refuses a run when one that shares steps with it is in the person's folder, or may be there. */
-export const refuseOtherMerged = Effect.fnUntraced(function* (
+/**
+ * Refuses a run when one that shares steps with it is in the person's folder, or may be there. `next`
+ * finds out what the person can do then.
+ */
+export const refuseOtherMerged = Effect.fnUntraced(function* <R = never>(
   run: RunRecord,
   so = "so this one cannot go there too",
+  next: Effect.Effect<string, never, R> = Effect.succeed(runItAgain),
 ) {
   const runs = yield* (yield* Store).runsOf(run.workId);
   const relatives = relativesOf(run, runs);
   const merged = relatives.find(({ mergedAt }) => mergedAt !== null);
   if (merged) {
     const name = capital(nameBeside(merged, run, runs));
-    return yield* notNow(`${name} is in your folder already, ${so}.`, runItAgain);
+    return yield* notNow(`${name} is in your folder already, ${so}.`, yield* next);
   }
   const merging = relatives.find(({ seen }) => seen.merging);
   if (merging) return yield* mayBeMerged(nameBeside(merging, run, runs));

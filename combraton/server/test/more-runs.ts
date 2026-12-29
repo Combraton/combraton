@@ -67,7 +67,9 @@ export const versionOf = (server: Handlers, workId: string) =>
 
 /** Presses "Run it again". */
 export const again = Effect.fnUntraced(function* (server: Handlers, workId: string) {
-  return (yield* server.runAgain({ workId, seen: yield* versionOf(server, workId) })).runId;
+  const seen = yield* versionOf(server, workId);
+  const number = (yield* server.listRuns({ workId })).runs.length + 1;
+  return (yield* server.runAgain({ workId, seen, number })).runId;
 });
 
 /** Merges a path as the person does, after a look at its list. */

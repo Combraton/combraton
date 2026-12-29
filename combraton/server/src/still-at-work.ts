@@ -1,4 +1,4 @@
-// Agents that still work in the folder of a run that is over: nobody would see what they do there.
+// Whether anybody still works in the folder of a run, also after its end: nobody would see that there.
 import { agentsLeftAtWork, StepRunner } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
@@ -8,6 +8,17 @@ import type { RunRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { shownRuns } from "./work-view.ts";
+
+/** A path that may still change its files by itself has nothing to take yet. */
+export const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
+  if (view?.state === "needsYou") {
+    return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
+  }
+  // What a paused path has done so far can be taken. That ends it.
+  const isResting = !view?.steps.some(({ state }) => state === "working");
+  if (view?.state === "paused" && isResting) return;
+  return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
+});
 
 /** Stops the agents of a run that is over and that got their stop too late, as after a restart. */
 const stopLeft = Effect.fnUntraced(function* (run: RunRecord) {

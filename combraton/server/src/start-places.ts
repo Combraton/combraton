@@ -7,10 +7,13 @@ import * as Equal from "effect/Equal";
 
 import { branchPoint, startOf, startsIn } from "./branch-point.ts";
 import { type First, folderToLeave } from "./branch.ts";
+import { otherWho } from "./done-by.ts";
 import { mayBeMerged, notNow, runItAgain } from "./errors.ts";
 import { nameOfRun, refuseOtherMerged, whoDid } from "./family.ts";
+import { saidLaterIn } from "./from-first-path.ts";
 import { typedGoalOf } from "./goal.ts";
-import { asInRun, numberedRuns } from "./new-run.ts";
+import { asInRun, nextNumber } from "./new-run.ts";
+import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { failedStepOf } from "./run-list.ts";
 import { eventsOf } from "./run-past.ts";
@@ -112,11 +115,11 @@ function filesAt(
 }
 
 /** Why the results before a step cannot be taken over, or `null` when they can. */
-function whyNotKept(
+const whyNotKept = Effect.fnUntraced(function* (
   { run, workflow }: Source,
   stepId: string,
   kept: readonly string[],
-): NoPlace | null {
+): Effect.fn.Return<NoPlace | null, never, ReadyAgents> {
   const { steps } = run.plan.workflow;
   const nameOf = (id: string) => steps.find((step) => step.id === id)?.name ?? "A step";
   const before = [...(stepsBefore(run.plan.workflow).get(stepId) ?? [])];
@@ -139,33 +142,50 @@ function whyNotKept(
     (step) => kept.includes(step.id) && !Equal.equals(now.get(step.id), step),
   );
   if (changed === undefined) return null;
+  // On a new path another agent can have done a step without any change of the drawing.
+  const who = yield* otherWho(changed, now.get(changed.id));
+  if (who !== null) {
+    const where = run.path === "second" ? "on this path" : "in this run";
+    return {
+      why: `${who.did} did “${changed.name}” ${where}, and the drawing gives that step to ${who.drawn}.`,
+      nextAction: `Give it to ${who.did} in the drawing, or press “Run it again”.`,
+    };
+  }
   return {
     why: `“${changed.name}” is drawn in another way since this run, so its result does not fit.`,
     nextAction: "Undo that change in the drawing, or press “Run it again”.",
   };
-}
+});
 
 /** Where a new run from this step would leave the old one, or why it cannot. */
-export function placeAt(source: Source, stepId: string): Place | NoPlace {
+export const placeAt = Effect.fnUntraced(function* (
+  source: Source,
+  stepId: string,
+): Effect.fn.Return<Place | NoPlace, never, ReadyAgents> {
   const { progress, events } = source;
   if (progress.steps.get(stepId)?.reused) return notDoneHere(source, stepId);
   const found = filesAt(source, stepId);
   if ("why" in found) return found;
   const { files, number } = found;
   const { kept, saidUntil } = branchPoint(progress, events, { stepId, kind: "redo" });
-  const why = whyNotKept(source, stepId, kept);
+  const why = yield* whyNotKept(source, stepId, kept);
   if (why !== null) return why;
   const filesFrom = events.find((event) => event.number === number)?.at ?? source.run.startedAt;
   return { kept, files, saidUntil, filesFrom };
-}
+});
 
-const shown = (source: Source, stepId: string): StartPlace => {
-  const place = placeAt(source, stepId);
+const shown = Effect.fnUntraced(function* (
+  source: Source,
+  stepId: string,
+): Effect.fn.Return<StartPlace, never, ReadyAgents> {
+  const place = yield* placeAt(source, stepId);
   if ("why" in place) return { stepId, canStart: false, ...place };
-  const { kept, filesFrom } = place;
+  const { kept, filesFrom, saidUntil } = place;
   const again = source.workflow.steps.map(({ id }) => id).filter((id) => !kept.includes(id));
-  return { stepId, canStart: true, kept, again, filesFrom };
-};
+  const saidLater = saidLaterIn(source, stepId, saidUntil).map(({ text }) => text);
+  const told = { stepId, canStart: true, kept, again, filesFrom } as const;
+  return saidLater.length === 0 ? told : { ...told, saidLater };
+});
 
 /** The goal of a run from a step: what the person typed, or what the old run was told. */
 export const goalFrom = ({ run }: Pick<Source, "run">, work: WorkRecord) =>
@@ -179,11 +199,11 @@ export const startPlaces = Effect.fn("startPlaces")(function* ({
   const { work, workflow } = yield* workToRun(workId, "press “Start from a step”");
   const source = yield* readSource(runId, workflow);
   const { run, runs, events } = source;
-  const places = run.plan.workflow.steps.map(({ id }) => shown(source, id));
+  const places = yield* Effect.forEach(run.plan.workflow.steps, ({ id }) => shown(source, id));
   const view = runView(run, events);
   const failed = view.state === "ended" ? failedStepOf(view)?.stepId : undefined;
   const told: StartPlaces = {
-    number: numberedRuns(runs).length + 1,
+    number: nextNumber(runs),
     version: work.version,
     goal: goalFrom(source, work),
     places,
