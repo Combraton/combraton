@@ -38,6 +38,8 @@ describe("the words about changed files", () => {
     const none = { added: null, removed: null };
     expect(noNumbers({ path: "a/B.PNG", ...none })).toBe("Picture");
     expect(noNumbers({ path: "png", ...none })).toBe("Not text");
+    expect(noNumbers({ path: "a.mp4", ...none, inLfs: true })).toBe("Git LFS");
+    expect(noNumbers({ path: "a.png", ...none, inLfs: true })).toBe("Picture");
     expect(noNumbers({ path: "a.png", added: 0, removed: 0 })).toBeNull();
   });
 

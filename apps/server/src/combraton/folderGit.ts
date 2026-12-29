@@ -36,6 +36,8 @@ export interface GitCall {
   readonly trouble?: string;
   /** Cuts the output there, instead of failing when there is far too much of it. */
   readonly cutAt?: number;
+  /** Gets the output as it is, piece by piece. The text of it is wrong where it is no text. */
+  readonly onBytes?: (part: Uint8Array) => void;
 }
 
 /** An error that no other word fits, with its sentence. */
@@ -121,6 +123,7 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
         GIT_LFS_SKIP_SMUDGE: "0",
       },
       ...(call.stdin === undefined ? {} : { stdin: call.stdin }),
+      ...(call.onBytes === undefined ? {} : { onStdoutChunk: call.onBytes }),
       allowNonZeroExit: true,
       timeoutMs: 15 * 60_000,
       maxOutputBytes: call.cutAt ?? 512 * megabyte,

@@ -103,6 +103,7 @@ const watching = (server: EnvironmentId) => ({
 const aboutFiles = (server: EnvironmentId) => ({
   runFiles: ask(server, "runFiles"),
   runFileLines: ask(server, "runFileLines"),
+  runFilePicture: ask(server, "runFilePicture"),
   openInProgram: ask(server, "openInProgram"),
 });
 
