@@ -215,3 +215,14 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
 - **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
 - **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.
+
+## 29 December 2026: what a check prints while it runs
+
+A check of ten minutes showed nothing until it ended.
+
+- **It is kept in memory only, and only its end.** When the command ends, its output is saved as before (the last 20,000 letters). After a restart the command begins anew, and so does what is shown.
+- **It is a call of its own, and each page looks once a second.** As a part of the run it would have gone to every open page, with the whole run, at each line. The command never waits for a page, and many pages cost as much as one.
+- **Keys are taken out before the cut, and half words wait.** Output comes in pieces, so a key can arrive in two of them, and nobody can tell from the first half that it is one. So a long word at the end is a "…" until it is over. A password with spaces is held back from its first quote or tag on, because only the end shows that it is one. The price is a "…" or a "[hidden]" now and then in a harmless line. This finds what looks like a key and not every secret.
+- **An ended check has the same kind of lines** (`lastLines`), beside the saved output. That one is still as the command printed it, also with a key in it.
+- **Stop keeps what the person just watched.** A command that somebody stops often hangs, and its last lines say where. So they are saved, with "You stopped this command." on a line below. The step that is done again reads them too. The pause, the receipt and Telegram do not have them.
+- **Telegram never gets what an agent said in full.** At the limit of a loop it had sent up to 800 letters of each side. Now it sends the short line of both cards, and says that the rest is in the app.

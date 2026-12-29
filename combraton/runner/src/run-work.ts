@@ -17,6 +17,7 @@ import {
   stoppable,
   type Stops,
 } from "./at-work.ts";
+import { type ChecksAtWork, layerChecksAtWork } from "./checks-at-work.ts";
 import { RunnerError } from "./errors.ts";
 import type { RunFolders } from "./folders.ts";
 import { readHistory } from "./history.ts";
@@ -39,6 +40,7 @@ type Needs =
   | StepRunner
   | StepMemory
   | CommandEnvironment
+  | ChecksAtWork
   | FileSystem.FileSystem
   | ChildProcessSpawner.ChildProcessSpawner;
 
@@ -207,7 +209,7 @@ const stop = (stops: Stops) =>
     return yield* new RunnerError({ why: "notNow", message });
   });
 
-/** Works with the agents, folders and events that it is given. */
+/** Works with the agents, folders and events that it is given. It also gives the checks at work. */
 export const layerRunWork = Layer.effect(
   RunWork,
   Effect.gen(function* () {
@@ -219,4 +221,4 @@ export const layerRunWork = Layer.effect(
       stop: flow(stop(shared.stops), here),
     });
   }),
-);
+).pipe(Layer.provideMerge(layerChecksAtWork));

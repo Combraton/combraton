@@ -39,6 +39,9 @@ const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step" | "isTak
         const ours = `The person was asked: ${step.question}\nThe answer: ${finished.result}`;
         return { ours, theirs: "" };
       }
+      if (step.kind === "check") {
+        return { ours: "", theirs: lines(finished.result, keepEnd(finished.said)) };
+      }
       return { ours: "", theirs: keepStart(lines(finished.result, finished.said)) };
     case "check": {
       const how = finished.exitCode === 0 ? "passed" : "did not pass";

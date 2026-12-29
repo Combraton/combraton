@@ -22,7 +22,8 @@ export type Shown = typeof Shown.Type;
 export const longestText = 3800;
 const longestEnding = 250;
 
-const readTheRest = "Open Combraton to read the rest.";
+/** Says where to read what a message leaves out. */
+export const readTheRest = "Open Combraton to read the rest.";
 
 /** The text on one line, and never longer than this. */
 export function clip(text: string, longest: number): string {

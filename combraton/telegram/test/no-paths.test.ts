@@ -18,12 +18,19 @@ it.each(paths)("the end of a run and a pause name no path: %s", (path) => {
   const [asked] = asking.runs;
   const [stuck] = paused().runs;
   if (!asked || !stuck?.pause) throw new Error("The examples have no run.");
-  const sides = [{ title: "“Build it” said last", text: line }];
+  const loops = [{ from: "tests", backTo: "build", max: 2 }];
+  const atLimit = {
+    ...stuck,
+    steps: withLine(stuck.steps),
+    workflow: { ...stuck.workflow, loops },
+    pause: { ...stuck.pause, why: "loopLimit", text: "It still fails." },
+  } as const;
   const messages = [
     ...waitingOf(workWith({ ...asked, steps: withLine(asked.steps) })),
-    ...waitingOf(workWith({ ...stuck, pause: { ...stuck.pause, text: line, sides } })),
+    ...waitingOf(workWith({ ...stuck, pause: { ...stuck.pause, text: line } })),
+    ...waitingOf(workWith(atLimit)),
   ].map(({ shown }) => shown.text);
-  expect(messages).toHaveLength(2);
+  expect(messages).toHaveLength(3);
   for (const text of [end, lost, ...messages]) {
     expect(text).not.toContain(path);
     expect(text).toContain("Wrote [hidden]");

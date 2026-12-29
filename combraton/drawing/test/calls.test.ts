@@ -14,6 +14,7 @@ import { inBranch } from "./in-branch.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
+import { watching } from "./watching.ts";
 
 type Examples = {
   readonly [Name in CallName]: {
@@ -30,9 +31,7 @@ const step = { runId: "run-1", stepId: "fix" };
 const inProject = { projectId: "project-1" };
 
 const examples: Examples = {
-  watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
-  watchWork: { input: { workId: "work-1" }, answer: { type: "whole", work: example.work } },
-  watchTelegram: { input: {}, answer: example.telegram },
+  ...watching,
   createWork: {
     input: {
       ...inProject,
@@ -244,6 +243,7 @@ describe("the list of calls", () => {
     expect(reading.map(([name]) => name)).toEqual([
       "watchAllWork",
       "watchWork",
+      "watchCheck",
       "watchTelegram",
       "listRuns",
       "showRun",

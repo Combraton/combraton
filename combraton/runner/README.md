@@ -96,6 +96,9 @@ does it and saves new events. So a move that was cut off can be made again.
   So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `;` between commands, `#`, `$NAME` or a backtick.
   Text with such a sign has to stand in double quotes. `set CI=true;npm test` runs, because it looks like `set PATH=a;b`.
   A batch file that ends with a plain `exit`, and not `exit /b`, ends the whole command, so the lines after it do not run.
+- **What a command prints while it works is only in memory** (`ChecksAtWork`), the end of it, at least 128 K letters. The runner
+  writes there and waits for nobody who reads. It is gone when the end of the check is saved, and after a restart.
+  When the person stops the command, what it had printed is saved from there, as the end of the check, with a line that says so.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
@@ -190,6 +193,7 @@ above, can change at any time: it is read anew with each move.
   `src/run-check.ts` the command itself, with `src/one-line.ts` for Windows. `src/save-move.ts` saves what a move did.
 - `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
 - `src/at-work.ts`: who is at work now, how the person stops it, and what all runs share. `src/one-by-one.ts` is a row for each run.
+- `src/checks-at-work.ts`: `ChecksAtWork`, what the commands of checks have printed until now. It comes with `layerRunWork`.
 - `src/history.ts`: reads where a run is from its events, with `src/step-history.ts` for one step. `src/next-move.ts` decides what comes next.
 - `src/brief.ts`: what an agent is told. `src/hand-offs.ts`: what the steps before it hand on. `src/given.ts`: the same part by part,
   for the page, and what the person changed of it (`given` in `RunInput`). `src/answer.ts`: what it hands back.
