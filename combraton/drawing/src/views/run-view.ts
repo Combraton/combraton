@@ -120,9 +120,13 @@ export const OpenRequest = Schema.Union([
 ]);
 export type OpenRequest = typeof OpenRequest.Type;
 
-/** Why a run stopped before its end. Each reason has its own message and next action. */
+/**
+ * Why a run stopped before its end. Each reason has its own message and next action. "runEnded" is a
+ * step that the end of its run stopped, which may be the end by a schedule and not by the person.
+ */
 export const Trouble = Schema.Literals([
   "youStopped",
+  "runEnded",
   "agentFailed",
   "noResult",
   "checkFailed",

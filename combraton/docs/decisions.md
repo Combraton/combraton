@@ -229,7 +229,7 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A new time zone counts from the next look on.** Node keeps the zone that the computer had at the start, so the app asks it to look again. On Windows that does not work: there a new zone counts after the next start of the app.
 - **A schedule is read closely once a minute, at its time, and after a change.** The look every five seconds reads only a few plain columns, because this runs on a battery too.
 - **A clock that was put back starts nothing twice.** The line of a due time stays when a run belongs to it. Lines about times that come after all are taken away.
-- **The limit is for work, from one minute to a day.** Waiting for the person does not count, or an evening would end a run that only had a question. Its end is told as the end by the schedule, and never as the person's.
+- **The limit is for work, from one minute to a day.** Waiting for the person does not count, or an evening would end a run that only had a question. Its end is told as the end by the schedule, and never as the person's. So the runner keeps what stopped a step: a person, or the end of the run. Then its last line is "This command was stopped, because the run was ended.", also when the person ended it.
 - **No dates, only days of the week or every few hours.** So there is no 31 February. The app's own rules for scheduled chats give the times, also when summer time begins and ends, so both lists always agree.
 - **Our own table, and not the scheduled tasks of the app.** Those send a text to a chat, agents can change them, and they know nothing of a drawing. We use only their clock.
 

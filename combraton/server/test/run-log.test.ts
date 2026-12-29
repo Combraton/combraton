@@ -88,6 +88,11 @@ describe("the log of a run", () => {
     expect(told(paused("youStopped", "build"))).toMatchObject([{ type: "paused", byYou: true }]);
   });
 
+  it("tells the end of a run once, and not also as a pause of the step it stopped", () => {
+    const cut = [started("build"), paused("runEnded", "build")];
+    expect(told(...cut, { type: "ended" })).toEqual([{ type: "ended" }]);
+  });
+
   it("tells what the drawing asked and what the person answered", () => {
     expect(told(asks, answers(0))).toEqual([
       { type: "asked", stepId: "decide", text: "Keep this work?" },

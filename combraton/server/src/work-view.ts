@@ -1,5 +1,12 @@
 import { agentNames, checkWorkflow, type Problem, thePath } from "@combraton/drawing";
-import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
+import type {
+  Pause,
+  RunState,
+  RunView,
+  WorkRow,
+  WorkState,
+  WorkView,
+} from "@combraton/drawing/views";
 
 import { isOwnStop } from "./ask-to-draw.ts";
 import { mayBeMerged } from "./errors.ts";
@@ -164,10 +171,11 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
   return [{ ...began, state: "waiting", endedAt: null }, ...ofRuns];
 }
 
-// A person's own stop is no news to them.
+// A person's own stop is no news to them, and the end of a run is told as its end.
+const quiet = new Set<Pause["why"] | undefined>(["youStopped", "runEnded"]);
 const pausedRunIds = ({ runs }: WorkView) =>
   runs
-    .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
+    .filter(({ state, pause }) => state === "paused" && !quiet.has(pause?.why))
     .map(({ runId }) => runId);
 
 /** Every chat that was ever started for a work, and those of runs whose folder is removed. */

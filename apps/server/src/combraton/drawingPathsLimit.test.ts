@@ -4,6 +4,7 @@ import type { Step, Workflow } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 
 import {
   isOver,
@@ -26,6 +27,8 @@ const command = (id: string, text: string, after: readonly string[]): Step => ({
 });
 /** Works far longer than the test. */
 const longOne = `"${process.execPath}" -e "setTimeout(() => {}, 600000)"`;
+
+const printsFirst = `"${process.execPath}" -e "console.log('Waits for the port'); setTimeout(() => {}, 600000)"`;
 
 type Place = Effect.Success<ReturnType<typeof makePlace>>;
 
@@ -69,9 +72,17 @@ describe("a scheduled run at its limit", () => {
         const mine = yield* readProject(place.project.folder);
         yield* place.open((app) =>
           Effect.gen(function* () {
-            const steps = [command("wait", longOne, []), command("next", "exit 0", ["wait"])];
+            const steps = [command("wait", printsFirst, []), command("next", "exit 0", ["wait"])];
             const workId = yield* begin(place, app, steps);
-            yield* app.until(workId, "first", (run) => run.steps[0]?.state === "working");
+            const { runId: now } = yield* app.until(
+              workId,
+              "first",
+              (run) => run.steps[0]?.state === "working",
+            );
+            yield* app.server.watchCheck({ runId: now, stepId: "wait" }).pipe(
+              Stream.takeUntil(({ atWork }) => atWork?.text.includes("port") === true),
+              Stream.runDrain,
+            );
             yield* turnTo(place, "09:01:00");
             const run = yield* app.until(workId, "first", isOver);
             expect(run).toMatchObject({
@@ -80,6 +91,14 @@ describe("a scheduled run at its limit", () => {
             });
             expect(run.steps.map(({ state }) => state)).toEqual(["stopped", "waiting"]);
             expect(run.mergedAt).toBeNull();
+            const { runId } = run;
+            const step = yield* app.server.stepDetails({ runId, stepId: "wait", round: null });
+            expect(step.command?.output).toBe(
+              "Waits for the port\nThis command was stopped, because the run was ended.",
+            );
+            // Nobody pressed anything, so nothing that the person can read may say that they did.
+            const all = [run, step, yield* app.server.runLog({ runId })];
+            expect(JSON.stringify([all, yield* app.eventsOf(runId)])).not.toContain("You ");
           }),
         );
         expect(yield* readProject(place.project.folder)).toEqual(mine);
