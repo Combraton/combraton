@@ -61,29 +61,45 @@ const covers: Readonly<Record<string, Cover>> = {
   "something unknown": ({ isOpen }) => <Notice isOpen={isOpen} />,
 };
 
-/** The draft with `cover` on its page, and a way to open and to close that. */
-function underCover(Cover: Cover) {
-  let isOpenNow = false;
+/** Whether something is open, for a test to say. */
+function openState() {
+  let isOpen = false;
   const listeners = new Set<() => void>();
-  const listen = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
+  return {
+    now: () => isOpen,
+    listen: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (next: boolean) => {
+      isOpen = next;
+      for (const listener of listeners) listener();
+    },
   };
-  const Around = () => <Cover isOpen={useSyncExternalStore(listen, () => isOpenNow)} />;
+}
+
+type Opened = { readonly Cover: Cover; readonly state: ReturnType<typeof openState> };
+const Around = ({ Cover, state }: Opened) => (
+  <Cover isOpen={useSyncExternalStore(state.listen, state.now)} />
+);
+
+/** The draft with `Cover` on its page, and a way to open and to close that. */
+function underCover(Cover: Cover) {
+  const state = openState();
   const around = (page: ReactNode) => (
     <>
       {page}
-      <Around />
+      <Around Cover={Cover} state={state} />
     </>
   );
   const isThere = () => {
     // Its way in and out takes a moment, far less than it takes to read.
     goesBy(16);
-    return document.querySelector("[data-over]") !== null;
+    // A menu is in the corner at first, and not to be seen until it has found its place.
+    return (document.querySelector("[data-over]")?.getBoundingClientRect().top ?? 0) > 0;
   };
   const opens = async (isOpen: boolean) => {
-    isOpenNow = isOpen;
-    for (const listener of listeners) listener();
+    state.set(isOpen);
     await expect.poll(isThere).toBe(isOpen);
   };
   return { ...draftWith(long, { around }), opens };

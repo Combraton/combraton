@@ -95,24 +95,23 @@ describe("the first press on Run, with commands that nobody read", () => {
 
   it("says so where the window has no room for a line of it, and starts once it has", async () => {
     const { began, example } = starts("draft");
-    await using _screen = await (async () => {
+    await using _screen = await example.show({ whole: "plan" }, 360, 320);
+    const says = underPlan.getByRole("status");
+    {
       using _letters = largeLetters();
-      const screen = await example.show({ whole: "plan" }, 360, 320);
-      await expect.element(plan).toBeInTheDocument();
       for (const _press of [1, 2]) {
         await press.key();
         await expect
-          .element(underPlan.getByRole("status"))
-          .toHaveTextContent("This window is too small to read the commands that will run.");
+          .element(says)
+          .toHaveTextContent(
+            "This window is too small to read the commands that will run. Make it larger, or its letters smaller. Then press Run again.",
+          );
         await aReading();
       }
       expect(began).toHaveLength(0);
-      return screen;
-    })();
+    }
     // The letters are as small as ever again.
-    await expect
-      .element(underPlan.getByRole("status"))
-      .toHaveTextContent("Read this command first. Then press Run again.");
+    await expect.element(says).toHaveTextContent("Read this command first. Then press Run again.");
     await press.key();
     await untilRead();
     await press.key();
