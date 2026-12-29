@@ -1,5 +1,6 @@
 // What of a text is in clear sight: nothing cuts it off, no soft edge fades over it, and neither the
-// strip, nor the bar, nor the open panel, nor the zoom buttons cover it.
+// strip, nor the bar, nor the open panel, nor the zoom buttons cover it. These are measured, because the
+// pointer goes through some of them. What else lies over it, the browser says.
 import type { Box } from "../drawing/geometry.ts";
 import { readable } from "../drawing/view.ts";
 import type { Line, Spot } from "./read-commands.ts";
@@ -106,10 +107,46 @@ export function isReadable(text: HTMLElement): boolean {
   return !card || card.getBoundingClientRect().width / card.offsetWidth > readable - 0.01;
 }
 
+// Points this far apart are asked what lies on top, so that nothing wider can lie between them unseen.
+const apart = 24;
+
+// Whether something lies over a part of a text, whatever it is: a window, a menu, a notice. The browser
+// knows, except for what lets the pointer through. A card has its button over its own words.
+function isUnder(text: Element, { left, right, top, bottom }: Box): boolean {
+  const own = text.closest("[data-step]") ?? text;
+  const quarter = (bottom - top) / 4;
+  for (let x = left + 1; x < right - 1 + apart; x += apart) {
+    for (const y of [top + quarter, bottom - quarter]) {
+      if (!own.contains(document.elementFromPoint(Math.min(x, right - 1), y))) return true;
+    }
+  }
+  return false;
+}
+
+/** What of a text can be read on the page now. */
+export interface Sight {
+  readonly lines: readonly Line[];
+  /** Something lies over a line that would be in clear sight without it. */
+  readonly isCovered: boolean;
+  /** Its place is lower than one line, so nobody can read it there, wherever it is scrolled to. */
+  readonly isTooLow: boolean;
+}
+
 /** Which lines of a text are in clear sight on `page` now. */
-export function sightOf(text: HTMLElement, page: Element): readonly Line[] {
-  const lines = linesWithin(linesOf(text), freeAround(text, page));
-  return isReadable(text) ? lines : lines.map((one) => ({ ...one, start: false, end: false }));
+export function sightOf(text: HTMLElement, page: Element): Sight {
+  const [boxes, free] = [linesOf(text), freeAround(text, page)];
+  const isLarge = isReadable(text);
+  let isCovered = false;
+  const lines = linesWithin(boxes, free).map((line, at) => {
+    const box = boxes[at];
+    const isPlaced = isLarge && box !== undefined && (line.start || line.end);
+    const isHidden = isPlaced && isUnder(text, overlap(box, free));
+    isCovered ||= isHidden;
+    return isPlaced && !isHidden ? line : { ...line, start: false, end: false };
+  });
+  const height = Math.min(...boxes.map(({ top, bottom }) => bottom - top));
+  const isTooLow = boxes.length > 0 && free.bottom - free.top < height - 1;
+  return { lines, isCovered, isTooLow };
 }
 
 // What scrolls around a text. In a low panel that is all of it, and not the part under its tabs.
@@ -133,7 +170,8 @@ export function bringIntoSight(text: HTMLElement, page: Element, { line, side }:
   }
   const [first, next] = [linesOf(text)[0], linesOf(text)[line]];
   if (!first || !next) return;
-  if (!sightOf(text, page)[line]?.[side]) {
+  // Only where it stands matters: scrolling takes nothing away that lies over the page.
+  if (!isReadable(text) || !linesWithin(linesOf(text), freeAround(text, page))[line]?.[side]) {
     text.scrollIntoView({ block: "start", behavior });
     scroller?.scrollBy({ top: next.top - first.top, behavior });
   }

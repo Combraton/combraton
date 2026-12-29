@@ -89,8 +89,8 @@ workflow. Anything listed to fix stops the run until you mend it. A line with **
 the command on each **Proof** card before you press **Run**. The **Plan** lists all of them. Open one to read it
 whole. While a line of one was never in sight, large enough to read, the bar says **1 command to
 read** and leads there. **Run** starts nothing before each line was in sight for a second, and a changed command
-begins anew. Until then a press opens the commands in the **Plan**, and you press again when you have read them. What
-agents run themselves is not listed.
+begins anew. The time stands still while a menu or a window lies over it. Until then a press opens the commands in the
+**Plan**, and you press again when you have read them. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. On Windows, `python` can be only a link

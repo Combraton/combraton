@@ -4,7 +4,7 @@ import { CallError, type WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { ends, isClear } from "./clearSight";
+import { ends, isClear, largeLetters } from "./clearSight";
 import { liveExample, rememberPanel } from "./liveExample";
 import { aReading, untilRead } from "./pressRun";
 
@@ -91,6 +91,32 @@ describe("the first press on Run, with commands that nobody read", () => {
     await expect.poll(() => began.length).toBe(1);
     // The person sees the whole drawing begin.
     await expect.element(plan).not.toBeInTheDocument();
+  });
+
+  it("says so where the window has no room for a line of it, and starts once it has", async () => {
+    const { began, example } = starts("draft");
+    await using _screen = await (async () => {
+      using _letters = largeLetters();
+      const screen = await example.show({ whole: "plan" }, 360, 320);
+      await expect.element(plan).toBeInTheDocument();
+      for (const _press of [1, 2]) {
+        await press.key();
+        await expect
+          .element(underPlan.getByRole("status"))
+          .toHaveTextContent("This window is too small to read the commands that will run.");
+        await aReading();
+      }
+      expect(began).toHaveLength(0);
+      return screen;
+    })();
+    // The letters are as small as ever again.
+    await expect
+      .element(underPlan.getByRole("status"))
+      .toHaveTextContent("Read this command first. Then press Run again.");
+    await press.key();
+    await untilRead();
+    await press.key();
+    await expect.poll(() => began.length).toBe(1);
   });
 
   it("goes on asking while a line of one was never in sight", async () => {

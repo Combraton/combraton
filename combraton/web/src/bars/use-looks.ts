@@ -6,8 +6,8 @@ const rest = 100;
 
 /**
  * Calls `look` a moment after anything on a page moved, grew or changed, as long as it is `needed`,
- * and again while `look` says that only time is missing. It goes on while a window is open over the
- * page, because closing that one changes nothing here.
+ * and again as long as `look` says so: while only time is missing, or while something lies over the
+ * page, because it changes nothing here when that goes.
  */
 export function useLooks(
   page: RefObject<HTMLElement | null>,
@@ -22,7 +22,7 @@ export function useLooks(
     const soon = () => {
       waits ??= setTimeout(() => {
         waits = undefined;
-        if (looks(element) || document.querySelector("dialog[open]")) soon();
+        if (looks(element)) soon();
       }, rest);
     };
     // At once, because a hidden page has slow clocks.

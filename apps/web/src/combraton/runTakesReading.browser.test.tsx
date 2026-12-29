@@ -1,61 +1,25 @@
 // A command counts as read only once the same text stood in clear sight for a second, in one go. So a
 // double click on Run starts nothing, and neither does a press right after a command has changed.
-import { describe, expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
 import { ends, isClear } from "./clearSight";
-import { liveExample, rememberPanel } from "./liveExample";
+import { rememberPanel } from "./liveExample";
+import {
+  aSecond,
+  asked,
+  draftWith,
+  goesBy,
+  inPlan,
+  isInSight,
+  long,
+  press,
+  run,
+} from "./oneCommand";
 
-const run = page.getByRole("button", { name: "Run", exact: true });
 const plan = page.getByRole("complementary", { name: "The whole workflow" });
 const toRead = page.getByRole("button", { name: /to read$/ });
-const asked = page.getByText("Read this command first. Then press Run again.").last();
-const inPlan = () => document.querySelector<HTMLElement>("aside [data-command] code");
-const isInSight = () => {
-  const text = inPlan();
-  return text !== null && ends(text).every((one) => isClear(one, text));
-};
-const goesBy = (time: number) => void vi.advanceTimersByTime(time);
-// The page looks a tenth of a second after a change, and then counts.
-const aSecond = () => goesBy(1200);
-
-// Longer than a card can show, so that it can only be read in the Plan.
-const long = `npm test && echo ${"and so on ".repeat(20)}the end`;
-
-// The page takes only a newer drawing than the one that it has seen in an earlier test.
-let version = 1;
-
-/** A draft with one command, and every start that reached the server. A single card is all in sight. */
-function draftWith(command: string, name = "draft") {
-  const began: object[] = [];
-  const example = liveExample(name, () => ({
-    startRun: async (input) => {
-      began.push(input);
-      return { runId: "first" };
-    },
-  }));
-  const says = (text: string) => {
-    version += 1;
-    example.changeWork((work) => ({
-      ...work,
-      version,
-      workflow: work.workflow && {
-        ...work.workflow,
-        steps: work.workflow.steps.map((step) =>
-          step.kind === "check" ? { ...step, command: text } : step,
-        ),
-      },
-    }));
-  };
-  says(command);
-  return { began, says, show: example.show };
-}
-
-const press = {
-  button: () => run.click(),
-  key: () => userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}"),
-};
 
 describe("two presses on Run, one right after the other", () => {
   it.each([
@@ -108,7 +72,7 @@ describe("a command", () => {
   it("that its card shows whole needs its second too, and nothing names it meanwhile", async () => {
     using _time = fakeTimers();
     using _panel = rememberPanel("hidden");
-    const { began, show } = draftWith("npm test", "edit-one");
+    const { began, show } = draftWith("npm test", { name: "edit-one" });
     await using _screen = await show();
     await expect.element(run).toBeEnabled();
     const onCard = () => document.querySelector<HTMLElement>("[data-command-line]")!;
@@ -128,7 +92,7 @@ describe("a command", () => {
   it("starts with the first press where its card has shown it whole for a second", async () => {
     using _time = fakeTimers();
     using _panel = rememberPanel("hidden");
-    const { began, show } = draftWith("npm test", "edit-one");
+    const { began, show } = draftWith("npm test", { name: "edit-one" });
     await using _screen = await show();
     await expect.element(run).toHaveAttribute("data-starts", "false");
     // The drawing finds its place while the time goes by, step after step.

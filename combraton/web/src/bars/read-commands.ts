@@ -27,7 +27,22 @@ export interface Spot {
 /** How long a line stands in clear sight, in one go, before it counts as read. A double click is faster. */
 const readingTime = 1000;
 
-/** One side of a line: read, in clear sight since then, or neither. */
+/** The most that counts between two looks. On a page that hangs a text can stand there and not be painted. */
+const longestStep = 300;
+
+/** The time in which a page was looked at, and when the last look was. Both in milliseconds. */
+export interface ReadingClock {
+  readonly time: number;
+  readonly lookedAt: number;
+}
+
+/** The clock after a look at the time `now`. After a long step it goes on, only not by all of it. */
+export const lookAt = ({ time, lookedAt }: ReadingClock, now: number): ReadingClock => ({
+  time: time + Math.min(now - lookedAt, longestStep),
+  lookedAt: now,
+});
+
+/** One side of a line: read, in clear sight since then by the reading clock, or neither. */
 type Side = "read" | number | null;
 
 /** A line and what was seen of it so far. */
@@ -83,9 +98,9 @@ const areSame = (one: readonly SeenLine[], other: readonly SeenLine[]) =>
   one.every(({ start, end }, line) => start === other[line]?.start && end === other[line]?.end);
 
 /**
- * What was seen once the page was looked at, at the time `at` in milliseconds. `sight` has the lines of
- * each command that is on the page now. What was seen of any other text is out of sight. It gives the
- * same `seen` back when there is nothing new.
+ * What was seen once the page was looked at, at the time `at` of the reading clock. `sight` has the
+ * lines of each command that is on the page now. What was seen of any other text is out of sight. It
+ * gives the same `seen` back when there is nothing new.
  */
 export function withSight(
   seen: Seen,

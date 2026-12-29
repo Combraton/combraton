@@ -12,6 +12,7 @@ import {
   type Command,
   commandsOf,
   isBeingRead,
+  lookAt,
   nextSpot,
   outOfSight,
   type Seen,
@@ -91,14 +92,33 @@ function goTo(
   (card ?? place).focus({ preventScroll: true });
 }
 
+// What of these commands is in clear sight now. In another tab nobody reads.
+function sightsOf(element: Element, commands: readonly Command[]) {
+  const found = document.hidden
+    ? []
+    : commands.flatMap((command) => {
+        const place = placeOf(element, command);
+        return place ? [{ command, sight: sightOf(place, element) }] : [];
+      });
+  return {
+    at: performance.now(),
+    sight: found.map(({ command, sight }) => [command, sight.lines] as const),
+    isCovered: found.some(({ sight }) => sight.isCovered),
+    isTooLow: found.some(({ sight }) => sight.isTooLow),
+  };
+}
+
 type Places = readonly [page: RefObject<HTMLElement | null>, showCard: RefObject<ShowCard | null>];
 
 // What was read of the draft so far. `look` counts what is in sight at this moment too.
 function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
   const { drawing } = useDrawingEdits(work);
   const [seen, setSeen] = useState<Seen>(new Map());
+  // Two looks can come before the page is drawn again, and the second goes on from the first.
+  const last = useRef({ seen, clock: { time: 0, lookedAt: 0 } });
   // The steps that the bar speaks of: only after a look, so that nothing comes up for a moment.
   const [named, setNamed] = useState("");
+  const [isTooLow, setTooLow] = useState(false);
   // What the person asked for, and what is not on the page yet.
   const wanted = useRef<Command | null>(null);
   const canRun = isDraft && work.state === "draft" && drawing !== null;
@@ -106,51 +126,55 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
   const unread = unreadOf(commands, seen);
   const look = (element: Element) => {
     const { current: asked } = wanted;
+    const { seen: before, clock } = last.current;
     const asksFor = asked && inPlan(element, asked);
     if (asked && asksFor) {
       wanted.current = null;
-      goTo(asksFor, element, showCard.current, asked, seen);
+      goTo(asksFor, element, showCard.current, asked, before);
     }
-    // Behind an open window, or in another tab, nobody reads.
-    const isAway = document.hidden || document.querySelector("dialog[open]") !== null;
-    const sight = isAway
-      ? []
-      : unread.flatMap((command) => {
-          const place = placeOf(element, command);
-          return place ? [[command, sightOf(place, element)] as const] : [];
-        });
-    const now = withSight(seen, sight, performance.now());
+    const found = sightsOf(element, unreadOf(commands, before));
+    const next = lookAt(clock, found.at);
+    const now = withSight(before, found.sight, next.time);
+    last.current = { seen: now, clock: next };
     setSeen(now);
-    // What is in sight right now needs no way to it, only time.
-    if (!isAway) setNamed(JSON.stringify(outOfSight(commands, now).map(({ stepId }) => stepId)));
-    return now;
+    setTooLow(found.isTooLow);
+    // What is in sight right now needs no way to it, only time. Nor does what something lies over.
+    if (!document.hidden && !found.isCovered) {
+      setNamed(JSON.stringify(outOfSight(commands, now).map(({ stepId }) => stepId)));
+    }
+    return { now, isCovered: found.isCovered };
   };
-  useLooks(page, unread.length > 0, (element) => isBeingRead(look(element)));
+  useLooks(page, unread.length > 0, (element) => {
+    const { now, isCovered } = look(element);
+    return isCovered || isBeingRead(now);
+  });
   const steps = new Set<string>(named === "" ? [] : JSON.parse(named));
   const count = unread.filter(({ stepId }) => steps.has(stepId)).length;
   const want = (command: Command) => {
     wanted.current = command;
   };
-  return { commands, count, isRead: unread.length === 0, look, want };
+  return { commands, count, isRead: unread.length === 0, isTooLow, look, want };
 }
 
-const askedWords = (count: number) =>
-  `Read ${count === 1 ? "this command" : `these ${counted(count, "command")}`} first. Then press Run again.`;
+const askedWords = (count: number, isTooLow: boolean) =>
+  isTooLow
+    ? "This window is too small to read the commands that will run. Make it larger, or its letters smaller. Then press Run again."
+    : `Read ${count === 1 ? "this command" : `these ${counted(count, "command")}`} first. Then press Run again.`;
 
 /** The commands that are to be read, and the ways to them. */
 export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]): ToRead {
   const { onPlan } = given;
-  const { commands, count, isRead, look, want } = useSeen(given, [page, showCard]);
+  const { commands, count, isRead, isTooLow, look, want } = useSeen(given, [page, showCard]);
   const { opened, onOpened } = useOpened();
   // Said until the drawing has other commands.
-  const [said, setSaid] = useState<{ words: string; of: string } | null>(null);
+  const [said, setSaid] = useState<{ count: number; of: string } | null>(null);
   const of = JSON.stringify(commands);
   // Leads to the first one of those that `which` leaves, and opens `all` or only that one where it is
   // not open.
   const lead = (which: typeof unreadOf, find: typeof placeOf, all: boolean): number => {
     const element = page.current;
     if (!element) return commands.length;
-    const now = look(element);
+    const { now } = look(element);
     const left = which(commands, now);
     const [first] = left;
     if (!first) return 0;
@@ -166,7 +190,7 @@ export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]):
   const askFirst = () => {
     // Only what was read before this press counts, also where a card shows it whole.
     const left = lead(unreadOf, inPlan, true);
-    setSaid(left === 0 ? null : { words: askedWords(left), of });
+    setSaid(left === 0 ? null : { count: left, of });
     return left === 0;
   };
   const show = () => void lead(outOfSight, placeOf, false);
@@ -175,7 +199,7 @@ export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]):
     isRead,
     show,
     askFirst,
-    asked: said?.of === of ? said.words : null,
+    asked: said?.of === of ? askedWords(said.count, isTooLow && !isRead) : null,
     opened,
     onOpened,
   };

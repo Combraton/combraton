@@ -6,6 +6,7 @@ import {
   commandsOf,
   isBeingRead,
   type Line,
+  lookAt,
   nextSpot,
   outOfSight,
   type Seen,
@@ -112,6 +113,25 @@ describe("the time that a command takes to be read", () => {
       expect(unreadOf([tests!], look(back, tests!, lines("x"), 6500))).toEqual([tests]);
       expect(unreadOf([tests!], look(back, tests!, lines("x"), 6600))).toEqual([]);
     }
+  });
+
+  // The times of the looks at a page that shows the command from the first one on.
+  const isReadAfter = (...looks: readonly number[]) => {
+    let [clock, seen] = [{ time: 0, lookedAt: 0 }, none];
+    for (const at of looks) {
+      clock = lookAt(clock, at);
+      seen = look(seen, tests!, lines("x"), clock.time);
+    }
+    return unreadOf([tests!], seen).length === 0;
+  };
+
+  it("has at most 300 ms from one look to the next, so a page that hangs reads nothing", () => {
+    expect(isReadAfter(9000, 10_100)).toBe(false);
+    expect(isReadAfter(9000, 60_000, 60_100)).toBe(false);
+    // On a busy computer each look comes late, and it goes on all the same.
+    expect(isReadAfter(9000, 9900, 10_800, 11_700)).toBe(false);
+    expect(isReadAfter(9000, 9900, 10_800, 11_700, 12_600)).toBe(true);
+    expect(isReadAfter(9000, 9100, 11_000, 11_300, 11_600)).toBe(true);
   });
 
   it("begins anew for another text, and for the first one when that comes back", () => {
