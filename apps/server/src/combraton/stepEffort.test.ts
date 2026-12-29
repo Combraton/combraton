@@ -4,11 +4,18 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type StartStep, StepRunner } from "@combraton/runner";
 import { onWindows } from "@combraton/runner/testing";
 import {
+  DEFAULT_SERVER_SETTINGS,
   type ModelSelection,
+  ProjectId,
   ProviderInstanceId,
   type ServerProvider,
 } from "@combraton-base/contracts";
-import { effortsOf, usualEffortOf } from "@combraton-base/shared/stepModel";
+import {
+  effortsOf,
+  modelOfStep,
+  usualEffortOf,
+  worksWithOf,
+} from "@combraton-base/shared/stepModel";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -132,6 +139,23 @@ describe.skipIf(onWindows)("the command line of Claude Code", () => {
       // The page names the same, also when nobody chose it.
       const { worksWith } = yield* startedWith(agent, how);
       expect(worksWith?.effort ? `--effort=${worksWith.effort}` : "no effort").toBe(expected);
+    }),
+  );
+
+  // The person's default can be from a model that had more levels.
+  it.live("has the usual level in the place of a saved one that the model does not have", () =>
+    Effect.gen(function* () {
+      const { claude } = providers;
+      const model = "claude-opus-4-5";
+      expect(effortsOf(claude.models.find(({ slug }) => slug === model)!)).toHaveLength(3);
+      const options = [{ id: "effort", value: "max" }];
+      const defaultModelSelection = { instanceId: claude.instanceId, model, options };
+      const id = ProjectId.make("project-1");
+      const project = { defaultModelSelection };
+      const selection = modelOfStep(claude, DEFAULT_SERVER_SETTINGS, id, project, {})!;
+      expect(selection.options).toEqual(options);
+      expect(yield* commandLine(selection)).toBe("--effort=high");
+      expect(worksWithOf(claude, selection)).toEqual({ model, effort: "high" });
     }),
   );
 });
