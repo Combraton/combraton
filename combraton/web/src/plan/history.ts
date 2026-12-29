@@ -1,5 +1,6 @@
 // Who changed the drawing and when, as far as the server tells it. What it does not know is left out,
-// and never guessed.
+// and never guessed. It keeps one sentence for the last change, by whomever, and the agent that drew
+// last with the time at which that began.
 import { agentNames, listed, oneLine, showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
@@ -11,41 +12,75 @@ export interface PlanEvent {
   readonly more: readonly string[];
 }
 
-// The first drawing. Only while nothing came after it is its time still known.
-function drawn(work: WorkView, isChanged: boolean): PlanEvent {
-  const { origin, goal, sentBack, drawnBy } = work;
+const youAsked = ({ goal }: WorkView) => {
+  const asked = oneLine(goal);
+  return asked === "" ? [] : [`You had asked: “${asked}”`];
+};
+
+// An agent is at the first drawing, or none came of it. The person can have stopped it too.
+function notDrawn(work: WorkView): PlanEvent | null {
+  const { drawnBy, workflow, problems } = work;
+  if (drawnBy === null || workflow !== null) return null;
+  const name = agentNames[drawnBy.agent];
+  const at = drawnBy.startedAt;
+  if (drawnBy.isDrawing) return { at, what: `${name} is drawing it`, more: youAsked(work) };
+  const why = problems.filter(({ rule }) => rule === 0).map(({ text }) => text);
+  const what = `${name} began to draw it, and no drawing came`;
+  return { at, what, more: [...why, ...youAsked(work)] };
+}
+
+// The first drawing. Its time is known until an agent draws again, and every change by one leaves a
+// sentence.
+function drawn(work: WorkView): PlanEvent {
+  const { origin, sentBack, drawnBy, lastChange } = work;
   if (origin.kind === "template") {
     return { at: null, what: `Made from the template “${origin.name}”`, more: [] };
   }
   if (origin.kind === "chat") return { at: null, what: "Made from your chat", more: [] };
   if (origin.kind === "person") return { at: null, what: "Drawn by hand", more: [] };
-  const asked = oneLine(goal);
+  const isLast = lastChange === null && drawnBy !== null && !drawnBy.isDrawing;
   const checked = `The checker sent it back ${sentBack === 1 ? "once" : `${sentBack} times`}.`;
   return {
-    at: isChanged ? null : (drawnBy?.startedAt ?? null),
+    at: isLast ? drawnBy.startedAt : null,
     what: `${agentNames[origin.agent]} drew it`,
-    more: [
-      ...(asked === "" ? [] : [`You had asked: “${asked}”`]),
-      ...(sentBack === 0 || isChanged ? [] : [checked]),
-    ],
+    more: [...youAsked(work), ...(sentBack > 0 && isLast ? [checked] : [])],
   };
 }
 
-// The last change. By hand and by an agent both leave one sentence, and only one of them a time.
-function changed({ lastChange, changedByHand, drawnBy }: WorkView): readonly PlanEvent[] {
-  if (changedByHand) {
-    return [{ at: null, what: "Changed by hand", more: lastChange === null ? [] : [lastChange] }];
+// What the server says after an agent was asked for a change and the drawing stayed.
+const hasStayed = (sentence: string) =>
+  /^The drawing is as it was\./.test(sentence) || / left the drawing as it was\.$/.test(sentence);
+
+// The last change. A change by hand and one by an agent leave the same kind of sentence. A step of a
+// run can have proposed it too, and then the page is told no name.
+function changed(work: WorkView): readonly PlanEvent[] {
+  const { lastChange, changedByHand, drawnBy, runs, workflow } = work;
+  const asksForWords = (workflow?.blanks.length ?? 0) > 0;
+  if (lastChange === null) {
+    const what = asksForWords ? "Answered or changed by hand" : "Changed by hand";
+    return changedByHand ? [{ at: null, what, more: [] }] : [];
   }
-  if (lastChange === null) return [];
-  return drawnBy === null
-    ? [{ at: null, what: "Changed", more: [lastChange] }]
-    : [
-        {
-          at: drawnBy.startedAt,
-          what: `${agentNames[drawnBy.agent]} changed it`,
-          more: [lastChange],
-        },
-      ];
+  const more = [lastChange];
+  if (drawnBy !== null && !drawnBy.isDrawing) {
+    const { agent, startedAt: at } = drawnBy;
+    if (hasStayed(lastChange)) {
+      return [{ at, what: `${agentNames[agent]} was asked to change it`, more }];
+    }
+    if (!changedByHand && runs.length === 0) {
+      return [{ at, what: `${agentNames[agent]} changed it`, more }];
+    }
+  }
+  if (!changedByHand) return [{ at: null, what: "Changed", more }];
+  if (drawnBy === null && runs.length === 0) return [{ at: null, what: "Changed by hand", more }];
+  const some = `Some of it was ${asksForWords ? "answered or changed" : "changed"} by hand.`;
+  return [{ at: null, what: "Changed", more: [lastChange, some] }];
+}
+
+// An agent that is asked for another drawing works on it now.
+function goesOn({ drawnBy }: WorkView): readonly PlanEvent[] {
+  if (!drawnBy?.isDrawing) return [];
+  const { agent, startedAt } = drawnBy;
+  return [{ at: startedAt, what: `${agentNames[agent]} is changing it`, more: [] }];
 }
 
 function began(run: RunView): PlanEvent {
@@ -61,6 +96,8 @@ function began(run: RunView): PlanEvent {
 
 /** What happened to the drawing, the newest first. */
 export function planEvents(work: WorkView): readonly PlanEvent[] {
-  const changes = changed(work);
-  return [...work.runs.map(began).toReversed(), ...changes, drawn(work, changes.length > 0)];
+  const only = notDrawn(work);
+  if (only !== null) return [only];
+  const runs = work.runs.map(began).toReversed();
+  return [...goesOn(work), ...runs, ...changed(work), drawn(work)];
 }
