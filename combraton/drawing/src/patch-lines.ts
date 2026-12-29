@@ -25,14 +25,20 @@ const lfsText =
 export const lfsSumIn = (text: string): string | null =>
   text.length > LONGEST_LFS_TEXT ? null : (lfsText.exec(text)?.[1] ?? null);
 
-/** Whether a patch of one file has such a text, and all of it, on each side that is there. */
+/**
+ * Whether a patch of one file has such a text on each side that is there, and nothing else is in the
+ * file. So it begins at the first line (or at 0, where no file is), and shows the end of the file.
+ */
 export function isInLfs(patch: string): boolean {
   const lines = patch.split("\n").filter((line) => line !== "" && !line.startsWith("\\"));
   const begin = lines.findIndex((line) => line.startsWith("@@ "));
-  const counts = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(lines[begin] ?? "");
+  const counts = /^@@ -[01](?:,(\d+))? \+[01](?:,(\d+))? @@/.exec(lines[begin] ?? "");
   if (counts === null) return false;
+  const shown = lines.slice(begin + 1);
+  // Git shows up to three lines after the last change. With three, the file may go on after them.
+  if (shown.slice(-3).every((line) => line.startsWith(" "))) return false;
   const isWhole = (other: string, count = "1") => {
-    const side = lines.slice(begin + 1).filter((line) => !line.startsWith(other));
+    const side = shown.filter((line) => !line.startsWith(other));
     const text = side.map((line) => line.slice(1)).join("\n");
     // A patch that was cut has fewer lines than its head says.
     return side.length === Number(count) && (side.length === 0 || lfsSumIn(text) !== null);

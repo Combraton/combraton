@@ -4,7 +4,14 @@ import { firstChangedLine, isInLfs, lfsSumIn, linesChanged } from "./patch-lines
 
 const small = "version https://git-lfs.github.com/spec/v1";
 const [a, b] = [`oid sha256:${"a".repeat(64)}`, `oid sha256:${"b".repeat(64)}`];
+const more = [0, 1].map((at) => ` ext-${at}-foo sha256:${"c".repeat(64)}\n`).join("");
+// Git shows three lines after a change. Here nobody can see whether the file goes on after them.
+const [longer, goesOn] = [` ${small}\n${more}-${a}\n+${b}\n size 9\n`, " \n \n"];
 it.each([
+  ["a file with more in its text", `@@ -1,5 +1,5 @@\n${longer}`, true],
+  ["the middle of a longer file", `@@ -40,5 +40,5 @@\n${longer}`, false],
+  ["the middle of one that goes on", `@@ -40,7 +40,7 @@\n${longer}${goesOn}`, false],
+  ["the beginning of one that goes on", `@@ -1,7 +1,7 @@\n${longer}${goesOn}`, false],
   ["a new file", `@@ -0,0 +1,3 @@\n+${small}\n+${a}\n+size 9\n`, true],
   ["a file that is gone", `@@ -1,3 +0,0 @@\n-${small}\n-${a}\n-size 9\n`, true],
   ["a changed file", `@@ -1,3 +1,3 @@\n ${small}\n-${a}\n+${b}\n size 9\n`, true],

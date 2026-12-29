@@ -38,24 +38,34 @@ export const sizesOf = Effect.fnUntraced(function* (
   return names.map((_name, at) => (/^\d+$/.test(lines[at] ?? "") ? Number(lines[at]) : null));
 });
 
-/** Which of these contents are only the small text that git has for a file in Git LFS. */
-export const lfsTextsIn = Effect.fnUntraced(function* (from: Readable, names: readonly string[]) {
+/** Which of these names have such a text, in what `cat-file --batch` wrote about them in turn. */
+export const lfsNamesIn = (all: Buffer, names: readonly string[]): ReadonlySet<string> => {
   const texts = new Set<string>();
-  if (names.length === 0) return texts;
-  const sizes = yield* sizesOf(from, names);
-  const small = names.flatMap((name, at) => {
-    const size = sizes[at] ?? 0;
-    return size > 0 && size <= LONGEST_LFS_TEXT ? [{ name, size }] : [];
-  });
-  if (small.length === 0) return texts;
-  const stdin = small.map(({ name }) => `${name}\n`).join("");
-  const all = yield* bytesOf(from, { args: ["cat-file", "--batch"], stdin });
-  let end = 0;
-  for (const { name, size } of small) {
-    // A line about each stands before it, and a line break after it.
-    const start = all.indexOf("\n", end) + 1;
-    end = start + size + 1;
-    if (lfsSumIn(all.toString("latin1", start, start + size)) !== null) texts.add(name);
+  let next = 0;
+  for (const name of names) {
+    const line = all.indexOf("\n", next);
+    if (line === -1) break;
+    // Git says before each how long it is. One that is gone by now has only this line, without a length.
+    const length = / (\d+)$/.exec(all.toString("latin1", next, line))?.[1];
+    next = line + 1;
+    if (length === undefined) continue;
+    const end = next + Number(length);
+    if (lfsSumIn(all.toString("latin1", next, end)) !== null) texts.add(name);
+    // A line break stands after it.
+    next = end + 1;
   }
   return texts;
+};
+
+/** Which of these contents are only the small text that git has for a file in Git LFS. */
+export const lfsTextsIn = Effect.fnUntraced(function* (from: Readable, names: readonly string[]) {
+  if (names.length === 0) return new Set<string>();
+  const sizes = yield* sizesOf(from, names);
+  const small = names.filter((_name, at) => {
+    const size = sizes[at] ?? 0;
+    return size > 0 && size <= LONGEST_LFS_TEXT;
+  });
+  if (small.length === 0) return new Set<string>();
+  const stdin = small.map((name) => `${name}\n`).join("");
+  return lfsNamesIn(yield* bytesOf(from, { args: ["cat-file", "--batch"], stdin }), small);
 });
