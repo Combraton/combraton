@@ -277,3 +277,10 @@ A check of ten minutes showed nothing until it ended.
 - **An ended check has the same kind of lines** (`lastLines`), beside the saved output. That one is still as the command printed it, also with a key in it.
 - **Stop keeps what the person just watched.** A command that somebody stops often hangs, and its last lines say where. So they are saved, with "You stopped this command." on a line below. The step that is done again reads them too. The pause, the receipt and Telegram do not have them.
 - **Telegram never gets what an agent said in full.** At the limit of a loop it had sent up to 800 letters of each side. Now it sends the short line of both cards, and says that the rest is in the app.
+
+## 30 December 2026: the fields of a step
+
+- **The effort stays with a new model that offers it.** Before, it always went. Where the new one does not offer it, a sentence says what was lost, and Undo brings it back.
+- **The usual model and effort stand first with their name**, as "Medium (usual)". "The usual one (Medium)" was cut in the narrow row exactly where the name began.
+- **The name is a field only when somebody wants to change it**, for a new step, and where it is wrong. It stands in the head already, and one field less is open.
+- **The menu and the list of models use the browser's own popover.** It lies over everything, and closes at a press beside it. So it needs no new package, and a command under it does not count as read.

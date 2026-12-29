@@ -88,6 +88,8 @@ it.each([
     const { panel } = phone;
     const close = panel.getByRole("button", { name: /^(Close|Show the drawing)$/ });
     await expect.element(close).toBeVisible();
+    // What a closed line holds is in reach once it is open.
+    for (const line of panel.element().querySelectorAll("details")) line.open = true;
     const hidden = [...panel.element().querySelectorAll("button, select, input, textarea")]
       .filter((one) => one.getBoundingClientRect().width > 0)
       .filter((one) => !isInReachAfterScrolling(one))

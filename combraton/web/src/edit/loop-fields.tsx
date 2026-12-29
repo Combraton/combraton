@@ -1,6 +1,7 @@
 import { type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
+import { ClosedLine, PlainLine } from "../parts/closed-line.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import type { Drawing } from "./drawing-store.ts";
 import type { Changes } from "./store-state.ts";
@@ -45,19 +46,48 @@ function Rounds({
   );
 }
 
+interface LoopProps {
+  readonly step: Step;
+  readonly drawing: Drawing;
+  readonly store: Changes;
+}
+
+const atMost = (max: number) => `at most ${max === 1 ? "once" : `${max} times`}`;
+
+/** The line with the loop of a step: where a review sends the work back to, or who sends it here. */
+export function LoopLine({
+  isWrong,
+  ...props
+}: LoopProps & {
+  readonly isWrong: boolean;
+}) {
+  const { step, drawing } = props;
+  const { workflow, values } = drawing;
+  const nameOf = (id: string) => {
+    const name = workflow.steps.find((one) => one.id === id)?.name ?? "a step that is gone";
+    return `“${filled(name, workflow, values)}”`;
+  };
+  const own = workflow.loops.find(({ from }) => from === step.id);
+  if (targetsOf(workflow, step, own?.backTo).length > 0) {
+    const says = own
+      ? `It can send the work back to ${nameOf(own.backTo)}, ${atMost(own.max)}`
+      : "None";
+    return (
+      <ClosedLine label="Loop" says={says} mustOpen={isWrong}>
+        <LoopFields {...props} />
+      </ClosedLine>
+    );
+  }
+  const here = workflow.loops.filter(({ backTo }) => backTo === step.id);
+  const says = here.map(({ from, max }) => `${nameOf(from)} can send it back, ${atMost(max)}`);
+  return <PlainLine label="Loop" says={says.length === 0 ? "None" : says.join(". ")} />;
+}
+
 /**
  * A review or a check can send the work back to an earlier step that changes files. This says where
  * to, and how often at most.
  */
-export function LoopFields({
-  step,
-  drawing,
-  store,
-}: {
-  readonly step: Step;
-  readonly drawing: Drawing;
-  readonly store: Changes;
-}) {
+export function LoopFields({ step, drawing, store }: LoopProps) {
   const { workflow, values } = drawing;
   const loop = workflow.loops.find(({ from }) => from === step.id);
   const targets = targetsOf(workflow, step, loop?.backTo);

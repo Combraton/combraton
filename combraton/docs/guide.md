@@ -70,10 +70,14 @@ this in your browser. In a small window the panel lies over the drawing, and **S
 - In the **Plan**, write what should be different into **Change the drawing** and press **Send**. An agent draws it
   again. Then keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
-  question to you. For an agent you can choose the **Model** and the **Effort**, which is how hard it thinks. The
-  levels are those of the model. When the agent would not get the level that you chose, the card says so. Without a
+  question to you. At the top you choose the **Agent**, its **Model** and the **Effort**, which is how hard it
+  thinks. The list of models has a search. The levels are those of the model, and an agent without a choice says
+  **Not offered**. When you take a model without the level that you had chosen, a line says so. The card shows the
+  model and the effort that will be used. Without a
   choice it takes your default. In **Settings** under **Default for each
-  agent** you choose that for every agent. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
+  agent** you choose that for every agent. Below what the step is told, each line says what is set, such as **Files**
+  or **Loop**. Press a line to change it. **Rename**, **Move earlier**, **Move later** and **Remove step** are behind
+  the three dots at the top. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.

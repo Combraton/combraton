@@ -162,7 +162,8 @@ it works? What is happening now, or what went wrong?
 2. It reads from top to bottom. At most three steps side by side. Up to eight steps fit on a 1440 by 900
    screen without moving the drawing.
 3. A card shows who, a short name, one line in words and, once there is something to say, its state in a
-   word. Time, cost, model and files appear after a click.
+   word. In a draft the last line names the model and the effort instead, which are what a person can still
+   choose. In a run, time, cost, model and files appear after a click.
 4. The line on a finished card is its result, such as "Found 3 places that send messages". It does not only
    say "Finished".
 5. One thing stands out: first what needs you, then what failed, then what is working. The rest is quiet.
@@ -191,6 +192,11 @@ leads back, with the keyboard on the card. A tab stands there only when it has s
 there: the goal, the name, every command that will run on this computer, the rules, and who changed the drawing and
 when. The person can hide the panel, and this browser remembers it. "Chat" at the top leads to the same tabs
 as a page. A normal chat has no level of a whole workflow.
+
+The panel of a step in a draft begins with who does it: agent, model and effort in one row, and then what it is told.
+Everything else is one line each that says what is set, and opens its fields with a press. A line opens by itself
+only when what is in it must be mended. What is seldom done, a new name, another place or taking the step out, is in
+a small menu in the head.
 
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to

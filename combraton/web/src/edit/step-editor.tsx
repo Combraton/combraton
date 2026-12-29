@@ -50,6 +50,7 @@ export function StepEditor({
   return (
     <StepForm
       {...{ stepId, drawing, store, onClose }}
+      workId={work.workId}
       projectId={work.projectId}
       problems={everyProblem(work, drawing)}
       saved={<Saved edits={edits} />}

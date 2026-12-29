@@ -109,6 +109,14 @@ const otherModel: Workflow = {
   ),
 };
 
+// A step that waits for one that nobody drew.
+const wrongOrder: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((step) =>
+    step.id === "review" ? { ...step, after: [...step.after, "gone"] } : step,
+  ),
+};
+
 /** What the example agent makes of a drawing when it is asked for a change. */
 const redraw = (workflow: Workflow): Workflow =>
   addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
@@ -140,6 +148,7 @@ const drafts = {
     oldDraftStays: "“Send pickup messages” was changed in the meantime, so it stays.",
   }),
   "edit-broken": draft("edit-broken", broken),
+  "edit-wrong-order": draft("edit-wrong-order", wrongOrder),
   "edit-blanks": draft("edit-blanks", simple),
   "edit-long": draft("edit-long", longWorkflow),
   "edit-one": draft("edit-one", {
@@ -178,6 +187,7 @@ export const edit: Pick<Lane, "works" | "answers"> = {
     "edit-by-hand": liveDraft(drafts["edit-by-hand"], redraw),
     "edit-stays": liveDraft(drafts["edit-stays"], redraw),
     "edit-broken": liveDraft(drafts["edit-broken"], redraw),
+    "edit-wrong-order": liveDraft(drafts["edit-wrong-order"], redraw),
     "edit-blanks": liveDraft(drafts["edit-blanks"], redraw),
     "edit-long": liveDraft(drafts["edit-long"], redraw),
     "edit-one": liveDraft(drafts["edit-one"], redraw),

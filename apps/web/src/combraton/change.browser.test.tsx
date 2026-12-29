@@ -12,6 +12,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { liveExample } from "./liveExample";
+import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
 const changing = (name: string) => {
@@ -181,7 +182,7 @@ describe("starting and changing a drawing", () => {
 
   it("holds Run and Send while a change is not saved, and asks before leaving", async () => {
     await using screen = await changing("edit-failed").show({ stepId: "build" });
-    await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
+    await userEvent.type(screen.getByRole("textbox", { name: "What it is told" }), "x");
     await expect.element(screen.getByText("Not saved yet.").first()).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
     await expect
@@ -207,7 +208,7 @@ describe("starting and changing a drawing", () => {
     (add.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(name).toHaveFocus();
-    await screen.getByRole("button", { name: "Remove step" }).click();
+    await pressInMenu("Remove step");
     const card = () => document.activeElement?.closest("[data-step]")?.getAttribute("data-step");
     await expect.poll(card).toBeTruthy();
   });

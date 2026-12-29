@@ -100,7 +100,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await card(page, "Add the bird.").click();
-    await press(page.getByRole("group", { name: "Agent", exact: true }), "Codex");
+    await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("Codex");
     await see(page, "Codex now builds instead of Claude Code. Saved.");
     await press(page, "Undo");
     await see(page, "Undone. Claude Code now builds instead of Codex. Saved.");

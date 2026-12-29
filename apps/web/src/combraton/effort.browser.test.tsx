@@ -5,11 +5,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { button as buttonIn, finished } from "./givenPage";
+import { pickModel } from "./stepForm";
 import { button, openTemplates } from "./templatesExample";
 
 const effort = () => page.getByRole("combobox", { name: "Effort" });
-const model = () => page.getByRole("combobox", { name: "Model" });
-const unknown = "Codex does not say which efforts this model has. It works with its usual one.";
+const agent = () => page.getByRole("combobox", { name: "Agent" });
 
 describe("the effort on the card of a step", () => {
   const openCard = () => openTemplates("templates", "build-then-review&step=build");
@@ -24,28 +24,32 @@ describe("the effort on the card of a step", () => {
     await using place = await openCard();
     await expect.element(effort()).toHaveValue("");
     const names = [...(effort().element() as HTMLSelectElement).options].map(({ text }) => text);
-    expect(names).toEqual(["The usual one (Medium)", "Low", "Medium", "High"]);
+    expect(names).toEqual(["Medium (usual)", "Low", "Medium", "High"]);
     await effort().selectOptions("High");
     expect(await save(place)).toMatchObject({ agent: "claude", effort: "high" });
   });
 
-  it("goes away with another model, and is not in a drawing where nobody chose one", async () => {
+  it("stays with another model that offers it, and says nothing", async () => {
     await using place = await openCard();
     await effort().selectOptions("High");
+    await pickModel("opus 5.6");
     await expect.element(effort()).toHaveValue("high");
-    await model().selectOptions("Opus 5.6");
-    await expect.element(effort()).toHaveValue("");
-    const saved = await save(place);
-    expect(saved).toMatchObject({ model: "claude-opus-5-6" });
-    expect(saved).not.toHaveProperty("effort");
+    await expect.element(page.getByText(/does not offer the effort/)).not.toBeInTheDocument();
+    expect(await save(place)).toMatchObject({ model: "claude-opus-5-6", effort: "high" });
   });
 
-  it("gives no choice and says why when nobody knows the levels", async () => {
+  it("goes with an agent that does not offer it, says so, and comes back with Undo", async () => {
     await using place = await openCard();
     await effort().selectOptions("High");
-    await button("Codex").first().click();
-    await expect.element(page.getByText(unknown)).toBeVisible();
-    await expect.element(effort()).not.toBeInTheDocument();
+    await agent().selectOptions("Codex");
+    const lost = page.getByText(/^Codex does not offer the effort High\./);
+    await expect.element(lost).toBeVisible();
+    await expect.element(effort()).toBeDisabled();
+    await expect.element(effort()).toHaveDisplayValue("Not offered");
+    await button("Undo").first().click();
+    await expect.element(effort()).toHaveValue("high");
+    await expect.element(lost).not.toBeInTheDocument();
+    await agent().selectOptions("Codex");
     expect(await save(place)).not.toHaveProperty("effort");
   });
 });
@@ -72,7 +76,7 @@ describe("the effort when a step is done again", () => {
     const form = screen.getByRole("form", { name: "Redo this step" });
     const again = form.getByRole("combobox", { name: "Effort" });
     await again.selectOptions("High");
-    await again.selectOptions("The usual one (Medium)");
+    await again.selectOptions("Medium (usual)");
     await buttonIn(form, "Redo this step").click();
     await expect.poll(() => live.asked.map(({ by }) => by)).toEqual([null]);
   });

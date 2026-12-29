@@ -26,6 +26,8 @@ export interface CardModel {
   readonly line: string;
   /** The one line that is seen: its state, what its agent does now, or its result. */
   readonly says: string;
+  /** The model and the effort that it will work with, seen in place of `says` before the first run. */
+  readonly uses: string | null;
   /** Its state in one word, where `says` does not tell it. */
   readonly during: string | null;
   /** The command that will prove it, while there is no result of it to show. */
@@ -56,6 +58,8 @@ export interface Cards {
   readonly startedFromChat: WorkView["startedFromChat"];
   /** The steps that two paths share. What a check of one path says does not count for both. */
   readonly shared?: ReadonlySet<string>;
+  /** The model and the effort that a step would get now, such as "Opus 5.6, High". */
+  readonly usedBy?: (step: Step) => string | null;
 }
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
@@ -196,6 +200,8 @@ export function cardsOf(of: Cards): readonly CardModel[] {
         : doing !== undefined
           ? { says: doing, during: null }
           : saidOf(step, state, checked ? "" : result, of)),
+      uses:
+        run === null && plainChat === null && state === null ? (of.usedBy?.(step) ?? null) : null,
       state,
       warning:
         view?.warning ??
@@ -225,12 +231,13 @@ export const commandSentence = (command: string): string =>
 
 /** What a screen reader says for a card: everything it shows, and what comes before it. */
 export function spokenLabel(card: CardModel, after: readonly string[]): string {
-  const { step, who, state, says, line, command, leads, warning, files } = card;
+  const { step, who, state, says, uses, line, command, leads, warning, files } = card;
   return [
     step.name,
     who,
     // Without a state the line says that it has not started, or never will.
     state?.word ?? says,
+    uses,
     onlyReads(card) ? "It only reads" : null,
     command === null ? line : commandSentence(command),
     files && `It changed ${files}`,

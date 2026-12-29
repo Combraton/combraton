@@ -9,6 +9,7 @@ import "./pages";
 import type { FakeDriver } from "../../test/fakeEnvironment";
 import { threadWithHistory } from "../../test/fakeEnvironment";
 import { aMoment } from "./liveExample";
+import { nameInHead, rename } from "./stepForm";
 import { addressOf, wholeApp } from "./wholeAppExample";
 
 // oxlint-disable-next-line combraton/no-mock-soup-in-tests -- the socket is the only thing replaced, as in the tests of ChatView; places and keys go through the real app
@@ -164,14 +165,14 @@ describe("the list of what waits, on a project's page", () => {
 
   it("takes the place of a step's panel, which comes back with what was typed", async () => {
     await using screen = await wholeApp(`${template}&step=build`, given);
-    const name = page.getByRole("textbox", { name: "Name", exact: true });
-    await name.fill("Build it well");
+    await (await rename()).fill("Build it well");
+    const name = nameInHead("Build it well");
     await needsYou().click();
     await expect.element(list()).toBeVisible();
     await expect.element(name).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await expect.element(list()).not.toBeInTheDocument();
-    await expect.element(name).toHaveValue("Build it well");
+    await expect.element(name).toBeVisible();
     // A click on a card opens its step again, also the one that was open before.
     await needsYou().click();
     await expect.element(list()).toBeVisible();
