@@ -223,6 +223,8 @@ import {
   type CompiledClaudeModelSelection,
 } from "../../claudeModelOptions.ts";
 import { keepClaudeCommand, keepFolder, withMoreOfClaude } from "../../combraton/claudeCommands.ts";
+import { isWorkflowChat, workflowTools } from "../../combraton/workflowChatIds.ts";
+import { claudeOnlyAnswers } from "../../combraton/workflowLock.ts";
 import * as ServerConfig from "../../config.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
@@ -3022,6 +3024,7 @@ export const CLAUDE_READ_ONLY_COMBRATON_MCP_ALLOWED_TOOLS: ReadonlyArray<string>
   "mcp__combraton__html_render",
   "mcp__combraton__send_to_user",
   "mcp__combraton__combraton_submit_output",
+  ...[...workflowTools].map((name) => `mcp__combraton__${name}`),
 ];
 
 // The name this adapter registers Combraton's MCP server under, and so the one Claude gives for it.
@@ -15467,12 +15470,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             compiledSelection = compileClaudeModelSelection(turnInput.modelSelection, catalog);
           }
 
+          // Launch arguments could give the chat about a workflow more than reading its copy.
+          const onlyReads = isWorkflowChat(turnInput.threadId);
+          const settings = onlyReads
+            ? { ...adapterOptions.settings, launchArgs: "" }
+            : adapterOptions.settings;
           // Read before closing the live process so a bad path leaves it running.
           const [appendSystemPromptFileText, toolSearchOverride, claudeInChrome] =
             yield* Effect.all(
               [
                 readClaudeAppendSystemPromptFile({
-                  settings: adapterOptions.settings,
+                  settings,
                   cwd: turnInput.runtimePolicy.cwd,
                   fileSystem,
                   path,
@@ -15520,13 +15528,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             turnInput.nativeThreadHasTurns ?? turnInput.providerTurnOrdinal > 1;
           const shouldResume =
             resumeSessionAt !== undefined || openedWithResume || hasPersistedProviderTurn;
-          const sdkSettings = withThreadSkillSettings(
-            launchArgSettings === undefined
-              ? undefined
-              : claudeSdkLaunchArgSettings(launchArgSettings),
-            mcpOverrides.sdkSettings,
-          );
-          const queryOptions = makeClaudeQueryOptions({
+          const launchSettings = onlyReads
+            ? claudeOnlyAnswers(launchArgSettings?.env)
+            : launchArgSettings && claudeSdkLaunchArgSettings(launchArgSettings);
+          const sdkSettings = withThreadSkillSettings(launchSettings, mcpOverrides.sdkSettings);
+          const madeOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
             modelCatalog: catalog,
@@ -15538,8 +15544,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(turnInput.runtimePolicy.workspace === undefined
               ? {}
               : { workspace: turnInput.runtimePolicy.workspace }),
-            attachmentsDir,
-            settings: adapterOptions.settings,
+            // The files of all chats lie there.
+            ...(onlyReads ? {} : { attachmentsDir }),
+            settings,
             // Delegated threads have no one typing, so they never ask for suggestions.
             promptSuggestions:
               !isDelegatedAppThread(turnInput.appThread) && (yield* promptSuggestionsEnabled),
@@ -15583,6 +15590,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
             claudeInChrome,
           });
+          // No servers of the person's own, and no settings or hooks that lie in the project.
+          const queryOptions: ClaudeAgentSdkQueryOptions = onlyReads
+            ? { ...madeOptions, strictMcpConfig: true, settingSources: ["user"] }
+            : madeOptions;
           if (shouldResume) {
             yield* adoptClaudeSessionTaskList({
               environment: adapterOptions.environment,

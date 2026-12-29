@@ -2,7 +2,6 @@
 import { expect, it } from "@effect/vitest";
 import {
   CommandId,
-  EnvironmentId,
   EventId,
   type OrchestrationV2DomainEvent,
   RuntimeRequestId,
@@ -12,10 +11,9 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { McpSchema, McpServer, Toolkit } from "effect/ai";
+import { McpServer, Toolkit } from "effect/ai";
 
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
-import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import type * as McpToolAccess from "../mcp/McpToolAccess.ts";
 import * as ThreadToolkitHandlers from "../mcp/toolkits/thread/handlers.ts";
 import { ThreadToolkit } from "../mcp/toolkits/thread/tools.ts";
@@ -26,6 +24,7 @@ import { queuedRunsInDeliveryOrder } from "../orchestration-v2/QueuedRunOrder.ts
 import {
   byAgent,
   byPerson,
+  callTool,
   delegate,
   layerChats,
   report,
@@ -33,46 +32,18 @@ import {
   write,
 } from "./agentCommandsTestkit.ts";
 
-const agent: McpInvocationContext.McpInvocationScope = {
-  environmentId: EnvironmentId.make("environment"),
-  requestNamespace: "client:agent",
-  thread: undefined,
-  client: { sessionId: "agent", label: "Claude Code", access: "approval-required" },
-  capabilities: new Set(["orchestration"]),
-  issuedAt: 0,
-};
-const clientInfo = { name: "an agent", version: "1" };
-const mcpClient = McpSchema.McpServerClient.of({
-  clientId: 1,
-  protocolVersion: "2025-06-18",
-  clientCapabilities: {},
-  clientInfo,
-  initializePayload: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo },
-  getClient: Effect.die("Not used here."),
-});
-
 type QueueTool = Pick<typeof ThreadToolkit.tools, "combraton_queue">;
 
-/** Calls the real tool for the queue as an agent does, and gives the text that the agent reads. */
-const callQueue = Effect.fnUntraced(
-  function* (input: object) {
-    const server = yield* McpServer.McpServer;
-    const { content } = yield* server.callTool({
-      name: "combraton_queue",
-      arguments: { ...input },
-    });
-    return content.map((part) => (part.type === "text" ? part.text : "")).join("");
-  },
-  Effect.provideService(McpInvocationContext.McpInvocationContext, agent),
-  Effect.provideService(McpSchema.McpServerClient, mcpClient),
-  Effect.provide(
-    McpHttpServer.toolkitRegistration(
-      Toolkit.make(ThreadToolkit.tools.combraton_queue),
-      // It holds the handlers of the whole kit, so also this one. Its type cannot say that.
-      ThreadToolkitHandlers.layer as never as McpToolAccess.HandlersLayer<QueueTool>,
-    ).pipe(Layer.provideMerge(McpHttpServer.layerInProcessMcpServer)),
-  ),
-);
+const callQueue = (input: object) =>
+  Effect.flatMap(McpServer.McpServer, (server) => callTool(server, "combraton_queue", input)).pipe(
+    Effect.provide(
+      McpHttpServer.toolkitRegistration(
+        Toolkit.make(ThreadToolkit.tools.combraton_queue),
+        // It holds the handlers of the whole kit, so also this one. Its type cannot say that.
+        ThreadToolkitHandlers.layer as never as McpToolAccess.HandlersLayer<QueueTool>,
+      ).pipe(Layer.provideMerge(McpHttpServer.layerInProcessMcpServer)),
+    ),
+  );
 
 const chat = ThreadId.make("chat");
 const [first, words, last] = ["The first of an agent", "Mind the owl.", "The last of an agent"];
@@ -129,7 +100,9 @@ it.effect.each<Row>([
   }).pipe(Effect.provide(layerChats)),
 );
 
-const stepChats = ["drawing:step", "drawing-copy:step"].map((name) => ThreadId.make(name));
+const stepChats = ["drawing:step", "drawing-copy:step", "workflow-chat:work"].map((name) =>
+  ThreadId.make(name),
+);
 const changes = [
   { action: "edit", text: "Forget the owl." },
   { action: "cancel" },
@@ -147,7 +120,7 @@ it.effect.each(
     const queue = yield* waitingIn(step);
     for (const { id } of queue) {
       const answer = yield* callQueue({ ...change, threadId: step, queuedRunId: id });
-      expect(answer).toContain("Only the person changes what waits in the chat of a step.");
+      expect(answer).toMatch(/Only the person (changes what waits|writes) in the chat/);
     }
     expect(yield* waitingIn(step)).toEqual(queue);
     // To look is still allowed.

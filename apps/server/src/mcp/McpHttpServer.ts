@@ -39,6 +39,8 @@ import * as PendingUploadOwners from "../assets/PendingUploadOwners.ts";
 import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import { layerMemoryTools, MemoryToolkit } from "../combraton/memoryTools.ts";
+import { workflowTools } from "../combraton/workflowChatIds.ts";
+import { isThere, layerWorkflowTools, WorkflowReadingToolkit } from "../combraton/workflowTools.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as DeviceService from "../device/DeviceService.ts";
@@ -1784,7 +1786,7 @@ const layerToolExposure = Layer.effect(
           name: tool.name,
           description: tool.description ?? "",
           inputSchema: tool.inputSchema,
-          isEnabled: () => isToolRegistrationEnabled(annotations),
+          isEnabled: () => !workflowTools.has(tool.name) && isToolRegistrationEnabled(annotations),
         })),
       () => server.notifications["notifications/tools/list_changed"]({}),
     );
@@ -1964,7 +1966,8 @@ const layerDeferredListing = McpServer.visibility(
       if (mode === undefined || providerSessionId === undefined) {
         return target !== McpToolExposure.TOOL_SEARCH && target !== McpToolExposure.TOOL_CALL;
       }
-      return exposure.isListed(providerSessionId, target, mode);
+      // The gate of these tools decides. Where they are, there is no search to find them with.
+      return workflowTools.has(target) || exposure.isListed(providerSessionId, target, mode);
     });
   }),
   { global: true },
@@ -2038,8 +2041,14 @@ export const layerMilestoneEvents = Layer.effectDiscard(
   Layer.provide(layerWebhookTransport),
 );
 
+/** Outside layerTools: only the chat about a workflow has these tools, and it has no others. */
+const layerWorkflowReading = Layer.merge(
+  servedToolkitRegistration(WorkflowReadingToolkit, layerWorkflowTools),
+  McpServer.visibility(({ method, target }) => isThere(method, target), { global: true }),
+);
+
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents).pipe(
+  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerWorkflowReading).pipe(
     Layer.provide(ToolFailures.layer),
   ),
 );

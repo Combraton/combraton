@@ -4,6 +4,7 @@ import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
+import { askWorkflow } from "./ask-workflow.ts";
 import { branchFrom } from "./branch.ts";
 import { branchPlaces } from "./branch-places.ts";
 import { chatGoal } from "./chat-goal.ts";
@@ -59,6 +60,7 @@ type Needs = Effect.Services<
     | typeof takeBackPermission
     | typeof archiveWork
     | typeof askForChange
+    | typeof askWorkflow
     | typeof branchFrom
     | typeof branchPlaces
     | typeof changeMemory
@@ -163,6 +165,7 @@ export const makeHandlers = Effect.gen(function* () {
     askForChange: flow(askForChange, toItsEnd),
     stopDrawing: flow(stopDrawing, toItsEnd),
     archiveWork: flow(archiveWork, toItsEnd),
+    askWorkflow: flow(askWorkflow, toItsEnd),
 
     ...forMoreRuns(ways),
     answer: flow(answer, toItsEnd),

@@ -60,8 +60,11 @@ export interface MadeUpTurn {
     question: OrchestrationV2UserInputQuestion | readonly OrchestrationV2UserInputQuestion[],
     answered: "live" | "message",
   ) => Effect.Effect<Effect.Effect<unknown>>;
-  /** Runs a command that ends at once. */
-  readonly runs: (command: string) => Effect.Effect<void>;
+  /** Runs a command that ends at once, in this way when the test says how. */
+  readonly runs: (
+    command: string,
+    end?: { readonly exitCode: number; readonly output: string },
+  ) => Effect.Effect<void>;
 }
 
 /** What the made up agent does in each turn. */
@@ -69,10 +72,13 @@ export type MadeUpAgent = (turn: MadeUpTurn) => Effect.Effect<MadeUpEnd>;
 
 type Send = (...events: readonly Event[]) => Effect.Effect<unknown>;
 
-const runs = (input: Input, send: Send) =>
-  Effect.fnUntraced(function* (command: string) {
+const runs = (input: Input, send: Send): MadeUpTurn["runs"] =>
+  Effect.fnUntraced(function* (command, end) {
     const now = yield* DateTime.now;
-    yield* send(commandEvent(input, command, now, null), commandEvent(input, command, now, now));
+    yield* send(
+      commandEvent(input, command, now, null),
+      commandEvent(input, command, now, now, end),
+    );
   });
 
 const unused = (detail: string) => () =>

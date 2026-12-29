@@ -61,6 +61,13 @@ describe("the words of one action", () => {
     expect(words?.length).toBeLessThanOrEqual(300);
     expect(words?.endsWith("…")).toBe(true);
   });
+
+  it("show no key, also not the half of one that stands where they are cut", () => {
+    const key = ["sk", "ant", "Zq7Vn2Kdabcdefghijklmnopqrstuvwx"].join("-");
+    expect(doingWords(command(`deploy ${key}`))).toBe("Running deploy [hidden]");
+    const words = doingWords(command(`${"a ".repeat(140)}${key}`));
+    expect(words).toContain("[hidden]");
+  });
 });
 
 /** Lets everything that can go on now go on. */

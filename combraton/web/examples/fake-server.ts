@@ -47,6 +47,7 @@ const always: Calls = {
   ...publishAnswers,
   ...memoryAnswers,
   ...projectAnswers,
+  askWorkflow: () => Promise.resolve({ chatId: "workflow-chat:example" }),
   listOldFolders: () => Promise.resolve({ works: [] }),
   removeOldFolder: nothing,
   connectTelegram: nothing,
