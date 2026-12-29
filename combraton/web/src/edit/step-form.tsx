@@ -16,7 +16,7 @@ import type { Drawing } from "./drawing-store.ts";
 import { forgetAdded, isAdded, tellAdded } from "./just-added.ts";
 import { FixButton } from "./problem-list.tsx";
 import { NameField, StepFields } from "./step-fields.tsx";
-import { AddAfter, StepMenu } from "./step-order.tsx";
+import { StepMenu } from "./step-order.tsx";
 import type { Changes } from "./store-state.ts";
 
 interface FormProps {
@@ -123,11 +123,7 @@ function Fields({
   ...props
 }: FormProps &
   Pick<ReturnType<typeof useNaming>, "naming" | "endNaming"> & { readonly step: Step }) {
-  const { projectId, workId, drawing, store, problems, answers, onOpen } = props;
-  const added = (id: string) => {
-    tellAdded(workId, id);
-    onOpen(id);
-  };
+  const { projectId, drawing, store, problems, answers } = props;
   const broken = problems.filter(({ level }) => level === "mustFix").map(({ rule }) => rule);
   return (
     <ProjectContext value={projectId}>
@@ -141,13 +137,12 @@ function Fields({
         />
       )}
       <StepFields {...{ step, drawing, store, answers, broken }} />
-      <AddAfter {...{ step, drawing, store }} onAdded={added} />
     </ProjectContext>
   );
 }
 
 function OneStep(props: FormProps) {
-  const { workId, stepId, drawing, store, saved, onClose } = props;
+  const { workId, stepId, drawing, store, saved, onOpen, onClose } = props;
   const step = drawing.workflow.steps.find((one) => one.id === stepId);
   const problems = props.problems.filter((problem) => problem.stepId === stepId);
   const wrong = problems.filter(({ level }) => level === "mustFix");
@@ -157,6 +152,10 @@ function OneStep(props: FormProps) {
   );
   const place = stepPlace(drawing.workflow, stepId);
   const isTemplate = workId === null;
+  const onAdded = (id: string) => {
+    tellAdded(workId, id);
+    onOpen(id);
+  };
   return (
     <SidePanel
       mark={step ? <StepMark agent={"agent" in step ? step.agent : null} kind={step.kind} /> : null}
@@ -164,7 +163,7 @@ function OneStep(props: FormProps) {
       about={step ? <About {...{ step, place, isTemplate }} problems={wrong} /> : null}
       actions={
         step ? (
-          <StepMenu {...{ step, drawing, store }} onRename={rename} onRemoved={onClose} />
+          <StepMenu {...{ step, drawing, store, onAdded }} onRename={rename} onRemoved={onClose} />
         ) : null
       }
       onClose={onClose}

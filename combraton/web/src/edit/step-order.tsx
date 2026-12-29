@@ -4,10 +4,9 @@ import { EllipsisIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
-import { Button } from "../parts/button.tsx";
 import { ClosedLine, PlainLine } from "../parts/closed-line.tsx";
-import { fieldName } from "../parts/field.tsx";
 import { Menu } from "../parts/menu.tsx";
+import { kindEntries } from "./add-here.tsx";
 import type { Drawing } from "./drawing-store.ts";
 import {
   addStepAfter,
@@ -18,13 +17,6 @@ import {
   type StepKind,
 } from "./step-edits.ts";
 import type { Changes } from "./store-state.ts";
-
-const kinds: readonly (readonly [StepKind, string])[] = [
-  ["review", "A review"],
-  ["agent", "An agent"],
-  ["check", "A command"],
-  ["question", "A question to you"],
-];
 
 interface OrderProps {
   readonly step: Step;
@@ -92,13 +84,21 @@ export function NextLine({ step, drawing }: Pick<OrderProps, "step" | "drawing">
   );
 }
 
-/** The kinds of step to add after this one. */
-export function AddAfter({
-  step,
-  drawing,
-  store,
-  onAdded,
-}: OrderProps & { readonly onAdded: (stepId: string) => void }) {
+/** Gives the keyboard to the card next to a step that goes, so that it has somewhere to be. */
+export function focusNeighbour(step: Step, { workflow }: Drawing) {
+  const next = step.after[0] ?? workflow.steps.find(({ after }) => after.includes(step.id))?.id;
+  if (!next) return;
+  document.querySelector<HTMLElement>(`[data-step="${CSS.escape(next)}"] button`)?.focus();
+}
+
+interface MenuProps extends OrderProps {
+  readonly onRename: () => void;
+  readonly onAdded: (stepId: string) => void;
+  readonly onRemoved: () => void;
+}
+
+// What the entries of the menu do to the drawing.
+function useActs({ step, drawing, store, onAdded, onRemoved }: MenuProps) {
   const ready = useHost().agents.map(({ agent }) => agent);
   const add = (kind: StepKind) => {
     const { stepId } = addStepAfter(drawing.workflow, step.id, kind, ready);
@@ -108,40 +108,6 @@ export function AddAfter({
     }));
     if (stepId !== null) onAdded(stepId);
   };
-  return (
-    <div role="group" aria-label="Add a step after this one" className="flex flex-col gap-1.5">
-      <p className={fieldName}>Add a step after this one</p>
-      <div className="flex flex-wrap gap-2">
-        {kinds.map(([kind, words]) => (
-          <Button
-            key={kind}
-            size="small"
-            // The second click of a double click is no second step.
-            onClick={(event) => event.detail < 2 && add(kind)}
-          >
-            {words}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Gives the keyboard to the card next to a step that goes, so that it has somewhere to be. */
-export function focusNeighbour(step: Step, { workflow }: Drawing) {
-  const next = step.after[0] ?? workflow.steps.find(({ after }) => after.includes(step.id))?.id;
-  if (!next) return;
-  document.querySelector<HTMLElement>(`[data-step="${CSS.escape(next)}"] button`)?.focus();
-}
-
-/** What is seldom done with a step: another name, another place, or taking it out. */
-export function StepMenu({
-  step,
-  drawing,
-  store,
-  onRename,
-  onRemoved,
-}: OrderProps & { readonly onRename: () => void; readonly onRemoved: () => void }) {
   const move = (how: typeof moveEarlier) => ({
     isOff: how(drawing.workflow, step.id) === null,
     onPick: () =>
@@ -152,21 +118,35 @@ export function StepMenu({
     store.change((now) => ({ ...now, workflow: removeStep(now.workflow, step.id) }));
     onRemoved();
   };
+  return { add, move, remove };
+}
+
+/**
+ * What is seldom done with a step: another name, another place, or taking it out. A step can be added
+ * here too, because the plus on the drawing is out of reach where the panel lies over it.
+ */
+export function StepMenu(props: MenuProps) {
+  const { add, move, remove } = useActs(props);
   return (
     <Menu
       label="More for this step"
       sign={<EllipsisIcon aria-hidden />}
       className="size-8.5!"
-      entries={[
-        { says: "Rename", onPick: onRename },
-        { says: "Move earlier", ...move(moveEarlier) },
-        { says: "Move later", ...move(moveLater) },
+      parts={[
         {
-          says: "Remove step",
-          onPick: remove,
-          isOff: drawing.workflow.steps.length === 1,
-          isDanger: true,
+          entries: [
+            { says: "Rename", onPick: props.onRename },
+            { says: "Move earlier", ...move(moveEarlier) },
+            { says: "Move later", ...move(moveLater) },
+            {
+              says: "Remove step",
+              onPick: remove,
+              isOff: props.drawing.workflow.steps.length === 1,
+              isDanger: true,
+            },
+          ],
         },
+        { title: "Add a step after this one", entries: kindEntries(add) },
       ]}
     />
   );

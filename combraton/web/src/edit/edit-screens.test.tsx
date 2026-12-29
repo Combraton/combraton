@@ -205,7 +205,6 @@ describe("the panel of a step", () => {
     expect(places).toEqual(places.toSorted((one, other) => one - other));
     expect(page).not.toContain(">Name<");
     expect(page).not.toMatch(/<details[^>]* open/);
-    expect(page).toContain("Add a step after this one");
   });
 
   it("has the answers of a question, and the command and loop of a check", () => {

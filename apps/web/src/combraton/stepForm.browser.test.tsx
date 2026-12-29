@@ -75,7 +75,9 @@ describe("the row with the agent, the model and the effort", () => {
     await expect.element(modelSearch()).not.toBeInTheDocument();
     await expect.element(modelButton()).toHaveFocus();
     await expect.element(told()).toBeVisible();
-    await userEvent.keyboard("{Enter}son{ArrowDown}{Enter}");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(modelSearch()).toHaveFocus();
+    await userEvent.keyboard("son{ArrowDown}{Enter}");
     await expect.element(modelButton()).toHaveTextContent(many[3]!);
     await expect.element(modelButton()).toHaveFocus();
   });
@@ -124,7 +126,7 @@ describe("the small menu of a step", () => {
     const entry = (name: string) => page.getByRole("menuitem", { name });
     await expect.element(entry("Rename")).toHaveFocus();
     await userEvent.keyboard("{ArrowUp}");
-    await expect.element(entry("Remove step")).toHaveFocus();
+    await expect.element(entry("A question to you")).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(entry("Rename")).toHaveFocus();
     await userEvent.keyboard("{Escape}");

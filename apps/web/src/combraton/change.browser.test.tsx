@@ -97,9 +97,12 @@ describe("starting and changing a drawing", () => {
     await expect.element(card).toBeVisible();
     (card.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    const add = screen.getByRole("button", { name: "A review", exact: true });
+    const add = screen.getByRole("button", { name: /^Add a step after/ });
     await expect.element(add).toBeVisible();
     (add.element() as HTMLElement).focus();
+    // The first kind of step is a review.
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("menuitem", { name: "A review" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     const added = screen.getByRole("button", { name: /^Second review\./ });
     await expect.element(added).toBeVisible();
@@ -198,15 +201,16 @@ describe("starting and changing a drawing", () => {
 
   it("takes one step for a double click, names it, and keeps the keyboard when it goes", async () => {
     await using screen = await changing("edit-commands").show({ stepId: "all" });
-    await screen.getByRole("button", { name: "A review", exact: true }).dblClick();
+    await screen.getByRole("button", { name: /^Add a step after/ }).click();
+    await page.getByRole("menuitem", { name: "A review" }).dblClick();
     const name = screen.getByRole("textbox", { name: "Name", exact: true });
     await expect.element(name).toHaveValue("Review the change");
     const second = screen.getByRole("button", { name: /^Second review\./ });
     await expect.element(second).not.toBeInTheDocument();
     // With the keyboard, the name of the new step is where the person goes on.
-    const add = screen.getByRole("button", { name: "A command", exact: true });
+    const add = screen.getByRole("button", { name: /^Add a step after/ });
     (add.element() as HTMLElement).focus();
-    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Enter}{ArrowDown}{ArrowDown}{Enter}");
     await expect.element(name).toHaveFocus();
     await pressInMenu("Remove step");
     const card = () => document.activeElement?.closest("[data-step]")?.getAttribute("data-step");

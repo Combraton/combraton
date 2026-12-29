@@ -55,19 +55,45 @@ function Entry({
   );
 }
 
+/** Entries that belong together, under a few words that say what they do. */
+interface MenuPart {
+  readonly title?: string;
+  readonly entries: readonly MenuEntry[];
+}
+
+const Part = ({ title, entries, close }: MenuPart & { readonly close: () => void }) => (
+  <div
+    role="group"
+    aria-label={title}
+    className="flex flex-col not-first:mt-1.5 not-first:border-t not-first:pt-1.5"
+  >
+    {title === undefined ? null : (
+      <p aria-hidden className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">
+        {title}
+      </p>
+    )}
+    {entries.map((entry) => (
+      <Entry key={entry.says} entry={entry} close={close} />
+    ))}
+  </div>
+);
+
 /** A button with one sign that opens a few things to do. */
 export function Menu({
   label,
   sign,
-  entries,
+  parts,
   className = "",
+  isBesideCard = false,
 }: {
   readonly label: string;
   readonly sign: ReactNode;
-  readonly entries: readonly MenuEntry[];
+  readonly parts: readonly MenuPart[];
   readonly className?: string;
+  /** It opens beside the card that its button stands in, so that it hides no other card. */
+  readonly isBesideCard?: boolean;
 }) {
-  const { isOpen, close, ofButton, ofBox } = useFloating(190);
+  const { isOpen, close, ofButton, ofBox } = useFloating(190, isBesideCard ? "[data-step]" : null);
   return (
     <>
       <Button
@@ -87,8 +113,8 @@ export function Menu({
             onKeyDown={moveIn}
             className="flex min-h-0 flex-col overflow-auto p-1.5"
           >
-            {entries.map((entry) => (
-              <Entry key={entry.says} entry={entry} close={close} />
+            {parts.map((part, index) => (
+              <Part key={part.title ?? index} {...part} close={close} />
             ))}
           </div>
         ) : null}

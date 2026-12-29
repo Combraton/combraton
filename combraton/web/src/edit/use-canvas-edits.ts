@@ -15,7 +15,7 @@ import {
 } from "./canvas-edits.ts";
 import { tellAdded } from "./just-added.ts";
 import { focusNeighbour } from "./step-order.tsx";
-import { removeStep } from "./step-edits.ts";
+import { addStepAfter, removeStep, type StepKind } from "./step-edits.ts";
 import type { Drawing } from "./drawing-store.ts";
 import type { Changes } from "./store-state.ts";
 
@@ -117,6 +117,11 @@ export function useCanvasEdits(editing: Editing) {
     /** Adds what a button stands for, after the chosen step or in the place that suits it. */
     add: (kind: Added, chosen: string | null) =>
       drawing && add(addWith(drawing.workflow, kind, chosen, ready)),
+    /** Puts a step of this kind right after another one, as the plus below the open card does. */
+    addAfter: (stepId: string, kind: StepKind): WithStep | null => {
+      const made = drawing && addStepAfter(drawing.workflow, stepId, kind, ready);
+      return made?.stepId ? add({ workflow: made.workflow, stepId: made.stepId }) : null;
+    },
     /**
      * Adds an agent that waits for `from`, or for nothing. Whoever makes a new drawing for it also
      * needs to know the `place` of its card, for text of the usual size.

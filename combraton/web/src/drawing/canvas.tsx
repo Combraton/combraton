@@ -2,6 +2,7 @@ import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, type RefObject, use, useImperativeHandle, useMemo, useRef } from "react";
 
+import { AddHere } from "../edit/add-here.tsx";
 import type { CanvasEdits } from "../edit/use-canvas-edits.ts";
 import { ArrowHands, DraggedArrow } from "./arrow-hands.tsx";
 import { Cards } from "./card-list.tsx";
@@ -131,11 +132,15 @@ export function Canvas(props: CanvasProps) {
     edits.disconnect(edge);
     roving.focus(edge.to);
   };
+  const plusAt = hasPorts ? openId : null;
   const handsOf = (id: string, name: string) => ({
     mark: hands.markOf(id),
     isMoved: places.has(id),
     port: hasPorts ? (
-      <Port name={name} tabbable={roving.tabbable === id} {...hands.portOf(id)} />
+      <>
+        <Port name={name} tabbable={roving.tabbable === id} {...hands.portOf(id)} />
+        {plusAt === id ? <AddHere name={name} onAdd={(kind) => hands.addAfter(id, kind)} /> : null}
+      </>
     ) : null,
   });
   const over = canMove ? (
@@ -148,7 +153,7 @@ export function Canvas(props: CanvasProps) {
       onEmpty={hands.giveUp}
       beside={canTidy ? <Tidy onTidy={hands.tidy} /> : null}
     >
-      <Lines layout={layout} run={run} />
+      <Lines layout={layout} run={run} plusAt={plusAt} />
       <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
       <Cards
         {...{ workflow, run, cards, layout, roving, openId, answers, handsOf }}

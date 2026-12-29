@@ -69,8 +69,8 @@ this in your browser. In a small window the panel lies over the drawing, and **S
 
 - In the **Plan**, write what should be different into **Change the drawing** and press **Send**. An agent draws it
   again. Then keep the new drawing or press **Go back**.
-- Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
-  question to you. At the top you choose the **Agent**, its **Model** and the **Effort**, which is how hard it
+- Click a card to change that step. The **plus** on the arrow below it adds a step there: a review, an agent, a
+  command or a question to you. The three dots at the top of the panel can do the same. At the top you choose the **Agent**, its **Model** and the **Effort**, which is how hard it
   thinks. The list of models has a search. The levels are those of the model, and an agent without a choice says
   **Not offered**. When you take a model without the level that you had chosen, a line says so. The card shows the
   model and the effort that will be used. Without a

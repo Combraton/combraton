@@ -196,7 +196,9 @@ as a page. A normal chat has no level of a whole workflow.
 The panel of a step in a draft begins with who does it: agent, model and effort in one row, and then what it is told.
 Everything else is one line each that says what is set, and opens its fields with a press. A line opens by itself
 only when what is in it must be mended. What is seldom done, a new name, another place or taking the step out, is in
-a small menu in the head.
+a small menu in the head. A step is added where it will stand: with the plus on the arrow below the open card, and
+only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
+over the drawing. Neither the plus nor the words beside it ever lie on a card.
 
 On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
 and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to
