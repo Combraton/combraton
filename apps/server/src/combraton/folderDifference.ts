@@ -124,6 +124,9 @@ export const changesBetween = Effect.fn("combraton.folders.changesBetween")(func
   const patches = yield* patchesOf(place, from, to, files, env);
   return files.filter(counts).map((file): FileChange => {
     const how = file.from === null ? "added" : file.to === null ? "removed" : "changed";
-    return { path: seenFrom(place, file.path), how, patch: patches.get(file.path) ?? null };
+    const patch = patches.get(file.path) ?? null;
+    const content = `${file.from?.content ?? "none"} ${file.to?.content ?? "none"}`;
+    const known = { path: seenFrom(place, file.path), how, patch } as const;
+    return patch === null ? { ...known, content } : known;
   });
 });

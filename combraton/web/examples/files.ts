@@ -37,5 +37,8 @@ export const filesAnswers = {
       bytesBefore: 480,
       bytesNow: 493,
     }),
+  // The one changed file is no picture.
+  runFilePicture: () =>
+    Promise.resolve({ noPicture: "notPicture", width: null, height: null, bytes: 480 }),
   openInProgram: nothing,
 } satisfies Partial<Calls>;

@@ -25,6 +25,7 @@ import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
 import { runFileLines } from "./run-file-lines.ts";
+import { runFilePicture } from "./run-file-picture.ts";
 import { runFiles } from "./run-files.ts";
 import { copyWork } from "./copy-work.ts";
 import { listRuns, showRun } from "./run-list.ts";
@@ -98,6 +99,7 @@ type Needs = Effect.Services<
     | typeof removeOldFolder
     | typeof removeTemplate
     | typeof runFileLines
+    | typeof runFilePicture
     | typeof runFiles
     | typeof runAgain
     | typeof runLog
@@ -217,6 +219,7 @@ export const makeHandlers = Effect.gen(function* () {
     runResult: flow(runResult, here),
     runFiles: flow(runFiles, here),
     runFileLines: flow(runFileLines, here),
+    runFilePicture: flow(runFilePicture, here),
     openInProgram: flow(openInProgram, toItsEnd),
     toBranch: flow(toBranch, here),
     keepBranch: flow(keepBranch, toItsEnd),

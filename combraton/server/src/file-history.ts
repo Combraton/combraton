@@ -19,6 +19,8 @@ export interface Claim {
 export interface Part {
   readonly work: FileWork;
   readonly path: string;
+  /** The name before that work, when it moved the file. */
+  readonly movedFrom?: string | undefined;
 }
 
 /** The differences between two moments, ready to look a file up by its name. */
@@ -47,7 +49,8 @@ export function partsOf(
   for (const { work, changed } of isRemoved ? claims : claims.toReversed()) {
     const found = changed?.after.get(name) ?? changed?.before.get(name);
     if (found !== undefined) {
-      if (isTold(work, found)) parts.push({ work, path: found.path });
+      const { path, movedFrom } = found;
+      if (isTold(work, found)) parts.push({ work, path, movedFrom });
       if (isRemoved) name = found.path;
       else if (found.path === name) name = found.movedFrom ?? name;
     } else if (changed === null && work.names !== null && isTold(work, { ...file, path: name })) {
