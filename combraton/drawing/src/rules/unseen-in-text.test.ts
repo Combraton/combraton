@@ -56,7 +56,7 @@ describe("a text that is no command", () => {
     expect(rule18(withBrief(text))).toMatchObject([
       {
         stepId: "build",
-        text: expect.stringContaining(`in its brief that nobody can see: ${sign} `),
+        text: expect.stringContaining(`in what it is told that nobody can see: ${sign} `),
       },
     ]);
   });
@@ -166,7 +166,9 @@ describe("an answer of the person", () => {
     const own = changeStep(asks, "read", { brief: "Mend\u202e this: {{wrong}}" });
     const found = problemsWithValues(own, { wrong: "It fails", test: "npm test" });
     expect(found.map(({ text }) => text)).toEqual([
-      expect.stringContaining("has a sign in its brief that nobody can see: U+202E after “Mend”"),
+      expect.stringContaining(
+        "has a sign in what it is told that nobody can see: U+202E after “Mend”",
+      ),
     ]);
   });
 

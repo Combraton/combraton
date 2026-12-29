@@ -21,10 +21,8 @@ import {
   withChatCard,
   withCheckerAtWork,
   withCopy,
-  withDrawing,
   withSentBack,
   withTime,
-  withTrouble,
 } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
 import type { Following } from "./following.ts";
@@ -39,6 +37,7 @@ import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { WorkflowCopies } from "./workflow-copies.ts";
+import { withAnswer, withGivenUp } from "./written-step.ts";
 
 const number = new Intl.NumberFormat("en-US");
 
@@ -125,7 +124,7 @@ type Later = (todo: Effect.Effect<void, CallError, Needs>) => Effect.Effect<void
 /** Lets the agent draw, and saves what it gave. */
 const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent, later: Later) {
   const { workId, projectId } = work;
-  const { drawingId, agent, model } = byAgent;
+  const { drawingId, agent, model, mends } = byAgent;
   const changeThis = (how: (work: WorkRecord) => WorkRecord) => change(workId, drawingId, how);
   const goal = (yield* goalNow(work)) ?? "";
   const prompt = yield* promptFor({ ...work, goal }, byAgent);
@@ -138,8 +137,11 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
     ),
   );
   const title = `Drawing: ${work.title}`;
+  const writes =
+    mends && work.workflow ? { workflow: work.workflow, stepId: mends.stepId } : undefined;
+  const task = { drawingId, projectId, copy, agent, model, title, prompt };
   const given = yield* askToDraw(
-    { drawingId, projectId, copy, agent, model, title, prompt, doneStep: work.startedFromStep },
+    { ...task, doneStep: work.startedFromStep, ...(writes && { writes }) },
     {
       // Kept also when the drawing was stopped just now: the chat is there, and it is ours.
       started: Effect.fnUntraced(function* ({ chatId }) {
@@ -154,7 +156,7 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
   const isRunning = runs.some(({ endedAt }) => endedAt === null);
   const chat = yield* chatBefore(work.startedFromChat);
   yield* changeThis((now) =>
-    withDrawing(now, agent, withChatCard(now, given, chat?.agent ?? null), isRunning),
+    withAnswer(now, withChatCard(now, given, chat?.agent ?? null), isRunning),
   );
 });
 
@@ -167,7 +169,7 @@ const draw = Effect.fn("Drawings.draw")(function* (
   const { drawingId } = byAgent;
   const givenUp = Effect.fnUntraced(function* (trouble: Pick<CallError, "message" | "nextAction">) {
     const now = yield* (yield* Store).work(workId);
-    yield* change(workId, drawingId, (latest) => withTrouble(latest, trouble));
+    yield* change(workId, drawingId, (latest) => withGivenUp(latest, trouble));
     if (now.byAgent?.drawingId === drawingId) yield* later(endDrawing(now));
     // A stop in between would find nobody who draws, and leave the agent at work.
   }, Effect.uninterruptible);
@@ -235,7 +237,7 @@ const make = Effect.gen(function* () {
     if (work.drawingState !== "drawing" || work.byAgent === null) return;
     const { drawingId, agent } = work.byAgent;
     // First this, or an old app that still ends could save another reason.
-    yield* change(workId, drawingId, (now) => withTrouble(now, drawingCutOff(agent, why)));
+    yield* change(workId, drawingId, (now) => withGivenUp(now, drawingCutOff(agent, why)));
     yield* laterFor(workId)(endDrawing(work));
   }, here);
 

@@ -69,7 +69,7 @@ const placesIn = (step: Step): readonly Place<Step>[] => {
     case "review":
       return [
         name,
-        { what: "its brief", text: step.brief, put: (brief) => ({ ...step, brief }) },
+        { what: "what it is told", text: step.brief, put: (brief) => ({ ...step, brief }) },
         { what: "what it hands on", text: step.gives, put: (gives) => ({ ...step, gives }) },
       ];
   }

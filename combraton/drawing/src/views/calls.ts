@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
+import { askForChangeCalls } from "./ask-for-change.ts";
 import { type Call, operate, read, watch } from "./call.ts";
 import { RequestAnswer, StartFrom } from "./call-input.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
@@ -90,9 +91,7 @@ export const calls = {
       version: Schema.Int,
     }),
   ),
-  askForChange: operate({ workId: text, words: text }, nothing),
-  /** Stops the agent that draws. A drawing that was there before stays. */
-  stopDrawing: operate({ workId: text }, nothing),
+  ...askForChangeCalls,
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
   /**
    * Writes the person's words into the chat about this whole workflow, and begins it at the first

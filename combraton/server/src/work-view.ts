@@ -13,6 +13,7 @@ import { mayBeMerged } from "./errors.ts";
 import { goalOf } from "./goal.ts";
 import type { ByAgent, RunRecord, WorkRecord } from "./records.ts";
 import { runView } from "./view.ts";
+import { isWritingStep, stepWords } from "./written-step.ts";
 
 // What to say about two runs together: first what needs the person, then what goes on.
 const mostUrgent: readonly RunState[] = ["needsYou", "paused", "running"];
@@ -20,8 +21,10 @@ const mostUrgent: readonly RunState[] = ["needsYou", "paused", "running"];
 const stateOf = (work: WorkRecord, runs: readonly RunView[]): WorkState => {
   const states = runs.map(({ state }) => state);
   const urgent = mostUrgent.find((state) => states.includes(state));
-  if (urgent !== undefined || work.drawingState === "drawing") return urgent ?? "drawing";
-  return states.at(-1) ?? work.drawingState;
+  // While an agent writes one step, the person can go on with the draft.
+  const drawing = isWritingStep(work) ? "draft" : work.drawingState;
+  if (urgent !== undefined || drawing === "drawing") return urgent ?? "drawing";
+  return states.at(-1) ?? drawing;
 };
 
 /** What is wrong with the drawing, or why there is none. */
@@ -37,6 +40,7 @@ export const drawingWords = ({ drawingState, byAgent, sentBack }: WorkRecord): s
   if (drawingState === "draft" || byAgent === null) return "Not started yet.";
   const name = agentNames[byAgent.agent];
   if (drawingState === "drawing") {
+    if (byAgent.mends) return `${name} is writing ${stepWords(byAgent.mends.before)}.`;
     return sentBack === 0 ? `${name} is drawing.` : `${name} corrects its drawing.`;
   }
   return byAgent.trouble?.message ?? `${name} could not draw this.`;
@@ -51,10 +55,10 @@ export const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
 
 const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => {
   if (byAgent === null) return null;
-  const { agent, model, chatId, startedAt, checker } = byAgent;
+  const { agent, model, chatId, startedAt, checker, mends } = byAgent;
   const isDrawing = drawingState === "drawing";
   const told = isDrawing && checker !== undefined ? { checker } : {};
-  return { agent, model, isDrawing, chatId, startedAt, ...told };
+  return { agent, model, isDrawing, chatId, startedAt, ...told, ...(mends && { mends }) };
 };
 
 /**
@@ -128,7 +132,7 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
 
 const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
   const drawing = drawingWords(work);
-  if (state === "drawing") return drawing;
+  if (state === "drawing" || runs.length === 0) return drawing;
   const now = (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
   // An agent can change the drawing while a run goes on with the old one.
   return work.drawingState === "drawing" ? `${now} ${drawing}` : now;

@@ -223,6 +223,11 @@ describe("the list of calls", () => {
     expect(readBack(schema, value)).toEqual(value);
   });
 
+  it("asks for the words of one step", () => {
+    const asked = { workId: "work-1", words: "", mends: { stepId: "build" } };
+    expect(readBack(calls.askForChange.input, asked)).toEqual(asked);
+  });
+
   it.each(withFields)("$of refuses a missing field", ({ schema, value }) => {
     for (const field of Object.keys(value)) {
       const { [field]: _missing, ...broken } = value as Record<string, unknown>;

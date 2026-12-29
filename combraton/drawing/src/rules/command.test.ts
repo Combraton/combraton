@@ -117,7 +117,7 @@ describe("no other text hides something", () => {
     ];
     expect(read({ steps })).toEqual([
       expect.stringContaining("needs at least two answers"),
-      hidden("“Read the read”", "its brief"),
+      hidden("“Read the read”", "what it is told"),
       expect.stringContaining("in what it hands on that nobody can see: U+200B"),
       hidden("“Decide on keep”", "its question"),
       hidden("“Decide on more”", "an answer"),
