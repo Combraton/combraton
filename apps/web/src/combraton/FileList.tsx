@@ -1,6 +1,7 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
 // The files of a change, above it: how much changed in each, and which one is in sight.
 import { type LineCommentsProps, LinesChanged } from "@combraton/web";
+import { endsWords, placesOf } from "@combraton/web/patch-rows";
 import type { FileDiffMetadata } from "@pierre/diffs";
 
 import type { DrawnFile } from "./drawnFiles";
@@ -50,6 +51,14 @@ function FileLine({
   );
 }
 
+// The app's own drawing of a change does not tell how a line ends.
+function Ends({ patch }: Pick<DrawnFile, "patch">) {
+  const words = patch === null ? "" : endsWords(placesOf(patch));
+  return words === "" ? null : (
+    <p className="basis-full px-2 pb-1 text-xs text-muted-foreground">{words}</p>
+  );
+}
+
 /** Each changed file on a line. A click goes to it. From six on the list scrolls. */
 export function FileList({
   files,
@@ -73,6 +82,7 @@ export function FileList({
         <li key={file.path} className="flex flex-wrap items-center gap-x-2">
           <FileLine {...{ file, inSight, onGo }} />
           {renderOpen?.(file)}
+          <Ends patch={file.patch} />
         </li>
       ))}
     </ul>

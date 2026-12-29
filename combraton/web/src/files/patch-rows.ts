@@ -7,6 +7,8 @@ export interface PatchLine {
   readonly sign: "+" | "-" | " ";
   readonly number: number;
   readonly text: string;
+  /** What ends the line. Only the last one of a file can have nothing there. */
+  readonly end: "\n" | "\r\n" | "";
 }
 
 /** Lines that stand together in the file. */
@@ -32,18 +34,44 @@ export function placesOf(patch: string): readonly PatchPlace[] {
       continue;
     }
     const lines = places.at(-1)?.lines;
-    const [sign, text] = [line[0], line.slice(1)];
-    // Before the first place stands the head of the file, and "\" says that the last line has no end.
+    const [sign, whole] = [line[0], line.slice(1)];
+    const last = lines?.at(-1);
+    // "\" says that the line before it has no end.
+    if (lines && last && sign === "\\") {
+      lines[lines.length - 1] = { ...last, text: last.text + last.end.slice(0, -1), end: "" };
+    }
+    // Before the first place stands the head of the file.
     if (lines === undefined || (sign !== "+" && sign !== "-" && sign !== " ")) continue;
+    const isWindows = whole.endsWith("\r");
+    const ended = {
+      text: isWindows ? whole.slice(0, -1) : whole,
+      end: isWindows ? "\r\n" : "\n",
+    } as const;
     if (sign === "+") {
-      const count = (seen.get(text) ?? 0) + 1;
-      seen.set(text, count);
-      lines.push({ key: `+${count} ${text}`, sign, number: now, text });
+      const count = (seen.get(whole) ?? 0) + 1;
+      seen.set(whole, count);
+      lines.push({ key: `+${count} ${whole}`, sign, number: now, ...ended });
     } else {
-      lines.push({ key: `${before}`, sign, number: sign === "-" ? before : now, text });
+      lines.push({ key: `${before}`, sign, number: sign === "-" ? before : now, ...ended });
       before += 1;
     }
     if (sign !== "-") now += 1;
   }
   return places;
+}
+
+/** What nobody sees in the lines: that only the end of one changed, or that they end differently. */
+export function endsWords(places: readonly PatchPlace[]): string {
+  const isOnlyEnd = places.some(({ lines }) => {
+    const came = new Map(
+      lines.filter(({ sign }) => sign === "+").map(({ text, end }) => [text, end]),
+    );
+    return lines.some(
+      ({ sign, text, end }) => sign === "-" && came.has(text) && came.get(text) !== end,
+    );
+  });
+  if (isOnlyEnd) return "In some lines, only the line end changed.";
+  const ends = new Set(places.flatMap(({ lines }) => lines.map(({ end }) => end)));
+  const isMixed = ends.has("\n") && ends.has("\r\n");
+  return isMixed ? "These lines do not all end in the same way." : "";
 }

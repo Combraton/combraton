@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { placesOf } from "./patch-rows.ts";
+import { endsWords, placesOf } from "./patch-rows.ts";
 
 const patch = `diff --git a/a.ts b/a.ts
 --- a/a.ts
@@ -39,8 +39,36 @@ describe("the places of a patch", () => {
     expect(later.filter((key) => keys.includes(key))).toEqual(keys);
   });
 
+  it("have no sign for the end of a line, as Windows writes it", () => {
+    const [place] = placesOf("@@ -1,2 +1,2 @@\n one\r\n-two\r\n+zwei\r\n");
+    expect(place?.lines.map(({ text }) => text)).toEqual(["one", "two", "zwei"]);
+  });
+
+  it("keep such a sign where it is no end", () => {
+    const patch = "@@ -1 +1,2 @@\n-a\rb\r\n+a\rc\r\n+last\r\n\\ No newline at end of file\n";
+    expect(placesOf(patch)[0]?.lines.map(({ text }) => text)).toEqual(["a\rb", "a\rc", "last\r"]);
+  });
+
   it("are none in a text without a change", () => {
     expect(placesOf("")).toEqual([]);
     expect(placesOf("Binary files a/a.png and b/a.png differ\n")).toEqual([]);
+  });
+});
+
+describe("the ends of the lines", () => {
+  const only = "In some lines, only the line end changed.";
+  it.each([
+    ["all as on Windows", " a\r\n-b\r\n+c\r\n", ""],
+    ["all as elsewhere", " a\n-b\n+c\n", ""],
+    ["the last line without one", " a\r\n-b\r\n+c\n\\ No newline at end of file\n", ""],
+    ["only the end is another one", " a\n-b\n+b\r\n", only],
+    ["only the last end is new", "-b\n\\ No newline at end of file\n+b\n", only],
+    [
+      "another end and other words",
+      " a\n-b\n+c\r\n",
+      "These lines do not all end in the same way.",
+    ],
+  ])("%s", (_what, lines, words) => {
+    expect(endsWords(placesOf(`@@ -1,2 +1,2 @@\n${lines}`))).toBe(words);
   });
 });

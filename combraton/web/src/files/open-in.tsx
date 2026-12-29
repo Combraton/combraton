@@ -42,7 +42,7 @@ export function OpenFolder({
   where,
   note,
 }: {
-  /** `null` while there is no folder. Then only what stands beside the button is left out too. */
+  /** Whose folder it is. The server knows where that lies. */
   readonly where: OpenWhere;
   /** What it means to change something there. */
   readonly note: string;

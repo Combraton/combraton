@@ -12,6 +12,7 @@
     "./needs-you": "./src/needs-you/on-chat.tsx",
     "./old-folders": "./src/folders/old-folders.tsx",
     "./open-project": "./src/start/open-project.tsx",
+    "./patch-rows": "./src/files/patch-rows.ts",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",
     "./project-screen": "./src/project/project-screen.tsx",
     "./projects-page": "./src/project/projects-page.tsx",

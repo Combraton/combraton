@@ -17,13 +17,15 @@ export function nameAndFolder(path: string): { readonly name: string; readonly f
   };
 }
 
-const pictures = /\.(?:avif|bmp|gif|heic|ico|jpe?g|png|tiff?|webp)$/i;
+/** Whether a file is a picture, by its name. */
+export const isPicture = (path: string): boolean =>
+  /\.(?:avif|bmp|gif|heic|ico|jpe?g|png|tiff?|webp)$/i.test(path);
 
 type Counted = Pick<RunFile, "added" | "removed">;
 
 /** What stands in the place of the numbers when nobody can count the lines, else `null`. */
 export const noNumbers = ({ path, added, removed }: Counted & Pick<RunFile, "path">) =>
-  added !== null || removed !== null ? null : pictures.test(path) ? "Picture" : "Not text";
+  added !== null || removed !== null ? null : isPicture(path) ? "Picture" : "Not text";
 
 /** "+24 −9", without a side on which nothing is. */
 export const linesShort = ({ added, removed }: Counted): string =>
@@ -58,7 +60,7 @@ export function sizeWords({
 export function noLinesWords(why: NonNullable<RunFileLines["noLines"]>, path: string): string {
   switch (why) {
     case "notText":
-      return `This ${pictures.test(path) ? "is a picture" : "file is not text"}, so there are no lines to show.`;
+      return `This ${isPicture(path) ? "is a picture" : "file is not text"}, so there are no lines to show.`;
     case "tooLarge":
       return "This file is too large to look at here.";
     case "sameText":

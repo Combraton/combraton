@@ -8,6 +8,7 @@ import { howWords, many, nameAndFolder, noLinesWords, sizeWords } from "./file-w
 import type { Followed } from "./follower.ts";
 import { OpenFile } from "./open-in.tsx";
 import { PatchLinesView, usePlaces } from "./patch-lines-view.tsx";
+import { endsWords } from "./patch-rows.ts";
 
 /** What is shown of one file, by the names that `runFileLines` has for it. */
 export type ShownLines = Pick<
@@ -37,11 +38,14 @@ const beside = "flex flex-wrap items-center gap-x-2 gap-y-1.5 py-1.75 ps-8.5 pe-
 function Beginning({
   lines,
   shown,
+  ends,
   open,
   children,
 }: {
   readonly lines: ShownLines;
   readonly shown: number;
+  /** What the lines do not show about their ends. */
+  readonly ends: string;
   readonly open: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -52,7 +56,7 @@ function Beginning({
       <div className="flex flex-col gap-2 py-3 ps-8.5 pe-3.5 text-[0.8125rem]">
         <p>
           {lines.note ?? `This file has ${all}. That is too many to show here.`}
-          {isShown ? ` Below is only the beginning, ${many(shown, "line")}.` : ""}
+          {isShown ? ` Below is only the beginning, ${many(shown, "line")}. ${ends}` : ""}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {open}
@@ -74,7 +78,8 @@ function Shown({ lines, opensAt }: { readonly lines: ShownLines; readonly opensA
   const why = noLines === null ? "" : noLinesWords(noLines, path);
   const size = noLines === "notText" || noLines === "tooLarge" ? sizeWords(lines) : "";
   const closed = typeof opensAt === "string" ? opensAt : "";
-  const said = [howWords(lines), lines.note ?? "", why, size, closed]
+  const ends = endsWords(places);
+  const said = [howWords(lines), lines.note ?? "", why, size, ends, closed]
     .filter((one) => one !== "")
     .join(" ");
   const open =
@@ -84,7 +89,7 @@ function Shown({ lines, opensAt }: { readonly lines: ShownLines; readonly opensA
   if (lines.isCut) {
     const shown = places.reduce((sum, place) => sum + place.lines.length, 0);
     return (
-      <Beginning {...{ lines, shown, open }}>
+      <Beginning {...{ lines, shown, ends, open }}>
         <PatchLinesView {...{ places, name }} />
       </Beginning>
     );

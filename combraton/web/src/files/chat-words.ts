@@ -1,7 +1,7 @@
 // What the page says of the files that the answers of a normal chat changed.
 import { dayWords } from "../sidebar/time-words.ts";
 import type { AnswerChanges, AnswerFile } from "./chat-files.tsx";
-import { many } from "./file-words.ts";
+import { isPicture, many } from "./file-words.ts";
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -27,6 +27,10 @@ export function listedOf(answers: readonly AnswerChanges[]) {
   const files = answers.flatMap(({ answerId, files: changed }): AnswerFile[] =>
     changed.map((file) => ({
       ...file,
+      // The app says 0 where nobody can count, so there a picture is known only by its name.
+      ...(file.added + file.removed === 0 && isPicture(file.path)
+        ? { added: null, removed: null }
+        : {}),
       id: `${answerId} ${file.path}`,
       answerId,
       // Nobody knows more before its lines are here.

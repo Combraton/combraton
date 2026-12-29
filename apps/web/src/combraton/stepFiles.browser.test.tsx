@@ -108,6 +108,14 @@ describe("the changes of a step", () => {
     await expect.element(step.getByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("say when only the end of a line is another one", async () => {
+    const { show, tell } = atWork(true);
+    await using _screen = await show();
+    tell(1, [file("b.ts", "@@ -1 +1 @@\n-one\n+one\r\n")]);
+    await expect.element(words("In some lines, only the line end changed.")).toBeVisible();
+    await expect.element(words("U+000D")).not.toBeInTheDocument();
+  });
+
   it("open in a program at their first line", async () => {
     const { show, opened } = atWork();
     await using _screen = await show();
