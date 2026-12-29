@@ -9,6 +9,7 @@ import { AppClock } from "./app-clock.ts";
 import { dueTimes, type Missed } from "./due-times.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
+import { isResting, type RestingSchedules } from "./resting-schedules.ts";
 import { countWork } from "./schedule-limit.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
 import {
@@ -16,29 +17,36 @@ import {
   limitedRuns,
   noteTime,
   saveRecord,
-  scheduledWorks,
+  scheduleMarks,
   scheduleOf,
 } from "./schedule-store.ts";
 import { momentOf, nextOf } from "./schedule-view.ts";
 import { startWhenDue } from "./start-when-due.ts";
 import { Store } from "./store.ts";
+import { type Before, whyMissed } from "./why-missed.ts";
 import { whyPaused } from "./why-paused.ts";
 
 const MINUTE = 60_000;
 // Longer than any look should take, and shorter than it takes a person to wonder.
 const PATIENCE = "4 seconds";
 
-/** What is to do for the schedule of a work now, or `null` when nothing is. */
+/** What is to do for the schedule of a work now, or until when nothing is. */
 const whatIsDue = Effect.fnUntraced(function* (workId: string) {
   const record = yield* scheduleOf(workId);
-  if (record === null || record.paused !== null) return null;
-  const now = yield* (yield* AppClock).now;
+  if (record === null || record.paused !== null) return { restsUntil: Infinity };
+  const clock = yield* AppClock;
+  const now = yield* clock.now;
+  const zone = yield* clock.zone;
   const after = momentOf(record.handledUntil);
   const isPutBack = now.epochMilliseconds < after.epochMilliseconds;
   const pause = yield* whyPaused(record);
-  const { inTime, missed } = dueTimes(yield* nextOf(record), { after, now });
-  const isNothing = !isPutBack && pause === null && inTime === null && missed === null;
-  return isNothing ? null : { record, now, isPutBack, pause, inTime, missed };
+  const next = yield* nextOf(record);
+  const { inTime, missed } = dueTimes(next, { after, now });
+  const isSame = !isPutBack && pause === null && zone === record.zone;
+  if (isSame && inTime === null && missed === null) {
+    return { restsUntil: next(after)?.epochMilliseconds ?? Infinity };
+  }
+  return { restsUntil: null, record, now, zone, isPutBack, pause, inTime, missed };
 });
 
 const rightBefore = (moment: DateTime.Utc) => DateTime.subtractDuration(moment, 1);
@@ -55,53 +63,97 @@ const beginAgainAt = Effect.fnUntraced(function* (record: ScheduleRecord, now: D
 const lineOfMissed = (
   workId: string,
   { count, since, last }: Missed,
-  openSince: DateTime.Utc,
+  text: string,
 ): TimeRecord => ({
   workId,
   dueAt: DateTime.formatIso(last),
   since: DateTime.formatIso(since),
   count,
   state: "missed",
-  text: DateTime.isLessThan(since, openSince)
-    ? "Combraton was not running."
-    : "This computer slept, or its clock was put forward.",
+  text,
   runId: null,
 });
 
 /** Does what is due for one work. No click on this work comes in between. */
-const handle = Effect.fnUntraced(function* (workId: string, openSince: DateTime.Utc) {
+const handle = Effect.fnUntraced(function* (workId: string, before: () => Before) {
   // Looked at again, because a click can have come first.
   const found = yield* whatIsDue(workId);
-  if (found === null) return;
-  const { record, now, isPutBack, pause, inTime, missed } = found;
+  if (found.restsUntil !== null) return;
+  const { record, now, zone, isPutBack, pause, inTime, missed } = found;
   const store = yield* Store;
   if (isPutBack) return yield* store.inOneGo(beginAgainAt(record, now));
   const starts = pause === null ? inTime : null;
   const handledUntil = DateTime.formatIso(starts === null ? now : rightBefore(starts));
   const paused = pause && { ...pause, at: DateTime.formatIso(now) };
-  const next = { ...record, handledUntil, paused };
+  const next = { ...record, handledUntil, paused, zone };
   const save = Effect.gen(function* () {
-    if (missed !== null) yield* noteTime(lineOfMissed(workId, missed, openSince));
+    if (missed !== null) {
+      const text = whyMissed(missed, record, { ...before(), zone });
+      yield* noteTime(lineOfMissed(workId, missed, text));
+    }
     yield* saveRecord(next);
   });
   yield* store.inOneGo(save);
   if (starts !== null) yield* startWhenDue(next, starts);
 });
 
-const lookAtWork = Effect.fn("lookAtWork")(function* (workId: string, openSince: DateTime.Utc) {
+/** Looks closely at one work. It gives until when nothing is due, or `null` when something was. */
+const lookAtWork = Effect.fn("lookAtWork")(function* (workId: string, before: () => Before) {
   // Most of the time nothing is due, and then no click has to wait for this.
-  if ((yield* whatIsDue(workId)) === null) return;
+  const { restsUntil } = yield* whatIsDue(workId);
+  if (restsUntil !== null) return restsUntil;
   yield* (yield* Following)
-    .evenUnread(workId)(handle(workId, openSince))
+    .evenUnread(workId)(handle(workId, before))
     .pipe(Effect.ensuring((yield* Live).refresh(workId).pipe(Effect.ignore({ log: true }))));
+  return null;
 });
+
+/** Remembers when somebody looked at the clock. */
+const makeLooks = (openSince: DateTime.Utc) => {
+  let last: DateTime.Utc | null = null;
+  let gap: Before["gap"] = null;
+  return {
+    before: (): Before => ({ openSince, gap }),
+    /** The time that counts as work since the last look. A computer that slept did not work. */
+    passedUntil: (now: DateTime.Utc) => {
+      const passed = last === null ? 0 : now.epochMilliseconds - last.epochMilliseconds;
+      const from = last ?? openSince;
+      if (now.epochMilliseconds - from.epochMilliseconds > MINUTE) gap = { from, until: now };
+      last = now;
+      return Math.min(Math.max(passed, 0), MINUTE);
+    },
+  };
+};
+
+/** Remembers which works need no closer look for now. */
+const makeCloseLooks = (before: () => Before) => {
+  const resting: RestingSchedules = new Map();
+  const lookClosely = Effect.fnUntraced(function* (workId: string, mark: string, now: number) {
+    resting.delete(workId);
+    const until = yield* lookAtWork(workId, before);
+    if (until !== null) resting.set(workId, { mark, lookedAt: now, until });
+  });
+  /** A closer look for each work that may have something to do at this moment. */
+  return (
+    marks: ReadonlyMap<string, string>,
+    { now, zone }: { readonly now: DateTime.Utc; readonly zone: string },
+  ) => {
+    for (const workId of resting.keys()) if (!marks.has(workId)) resting.delete(workId);
+    return [...marks].flatMap(([workId, row]) => {
+      const mark = `${zone} ${row}`;
+      const time = now.epochMilliseconds;
+      if (isResting(resting.get(workId), mark, time)) return [];
+      return [{ workId, lookClosely: lookClosely(workId, mark, time) }];
+    });
+  };
+};
 
 const make = Effect.gen(function* () {
   const clock = yield* AppClock;
   const live = yield* Live;
-  const openSince = yield* clock.now;
+  const { before, passedUntil } = makeLooks(yield* clock.now);
+  const closeLooks = makeCloseLooks(before);
   const fibers = yield* FiberMap.make<string, void, never>();
-  let last: DateTime.Utc | null = null;
   let zone = yield* clock.zone;
 
   // Each on its own, so that a project on a drive that does not answer keeps nobody else waiting.
@@ -117,24 +169,20 @@ const make = Effect.gen(function* () {
       { onlyIfMissing: true },
     );
 
-  /** The time that counts as work since the last look. A computer that slept did not work. */
-  const passedUntil = (now: DateTime.Utc) => {
-    const passed = last === null ? 0 : now.epochMilliseconds - last.epochMilliseconds;
-    last = now;
-    return Math.min(Math.max(passed, 0), MINUTE);
-  };
-
   const look = Effect.gen(function* () {
-    const passed = passedUntil(yield* clock.now);
+    const now = yield* clock.now;
+    const passed = passedUntil(now);
     for (const run of yield* limitedRuns()) {
       yield* alone(`run ${run.runId}`, countWork(run, passed));
     }
-    const works = yield* scheduledWorks();
+    const marks = yield* scheduleMarks();
     const zoneNow = yield* clock.zone;
     // The next time is another moment there.
-    if (zoneNow !== zone) yield* Effect.forEach(works, live.refresh, { discard: true });
+    if (zoneNow !== zone) yield* Effect.forEach(marks.keys(), live.refresh, { discard: true });
     zone = zoneNow;
-    for (const workId of works) yield* alone(`work ${workId}`, lookAtWork(workId, openSince));
+    for (const { workId, lookClosely } of closeLooks(marks, { now, zone })) {
+      yield* alone(`work ${workId}`, lookClosely);
+    }
     yield* FiberMap.awaitEmpty(fibers).pipe(Effect.timeoutOption(PATIENCE));
   });
   const services = yield* Effect.context<Effect.Services<typeof look>>();

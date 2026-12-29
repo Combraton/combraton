@@ -163,7 +163,8 @@ const schedules = Effect.gen(function* () {
       agreed_at TEXT NOT NULL,
       first_at TEXT,
       paused_json TEXT,
-      handled_until TEXT NOT NULL
+      handled_until TEXT NOT NULL,
+      zone TEXT NOT NULL
     )
   `;
   // One row for a due time, so that no two starts can ever use the same one.

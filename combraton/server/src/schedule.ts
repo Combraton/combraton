@@ -96,6 +96,7 @@ const recordFrom = Effect.fnUntraced(function* (
     paused: null,
     // What was due while it was paused is not missed, and nothing from before may start now.
     handledUntil: same !== null && same.paused === null ? same.handledUntil : now,
+    zone: same !== null && same.paused === null ? same.zone : yield* (yield* AppClock).zone,
   };
   return record;
 });

@@ -50,12 +50,26 @@ export const makeClock = (): FakeClock => ({
   look: Effect.void,
 });
 
+const hoursAhead: Readonly<Record<string, number>> = { "Asia/Tokyo": 9 };
+
+/** The same on a computer in this zone. "hours" are counted from a moment, and so in no zone. */
+const nextInZone = (zone: string): typeof nextInUtc => {
+  const ahead = (hoursAhead[zone] ?? 0) * HOUR;
+  const move = (moment: DateTime.Utc, by: number) =>
+    DateTime.makeUnsafe(moment.epochMilliseconds + by);
+  return (times, after, first) => {
+    if (times.kind === "hours" && first !== null) return nextInUtc(times, after, first);
+    const found = nextInUtc(times, move(after, ahead), first);
+    return found && move(found, -ahead);
+  };
+};
+
 /** The clock of the app, turned by the test. It ticks only when the test says so. */
 export const layerClockOf = (clock: FakeClock) =>
   Layer.succeed(AppClock, {
     now: Effect.sync(() => DateTime.toUtc(DateTime.makeUnsafe(clock.now))),
     zone: Effect.sync(() => clock.zone),
-    next: nextInUtc,
+    next: (times, after, first) => nextInZone(clock.zone)(times, after, first),
     everyFewSeconds: (look) =>
       Effect.sync(() => {
         clock.look = look;

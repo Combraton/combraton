@@ -31,6 +31,8 @@ export const ScheduleRecord = Schema.Struct({
   ),
   /** Every due time until this moment was looked at. */
   handledUntil: Schema.String,
+  /** The time zone of the computer at that look. In another one, other moments are due. */
+  zone: Schema.String,
 }).pipe(
   Schema.encodeKeys({
     workId: "work_id",

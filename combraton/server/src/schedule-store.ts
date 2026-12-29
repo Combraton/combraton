@@ -22,11 +22,18 @@ export const scheduleOf = Effect.fn("scheduleOf")(function* (workId: string) {
   return row === undefined ? null : yield* readSchedule(row);
 }, Effect.catch(cannotRead));
 
-/** The works that have a schedule. One whose row cannot be read must not stop the others. */
-export const scheduledWorks = Effect.fn("scheduledWorks")(function* () {
+/**
+ * The works that have a schedule, each with a text that is another one when the schedule, the drawing or
+ * the setup of the project is. It decodes nothing: one row that cannot be read must not stop the others.
+ */
+export const scheduleMarks = Effect.fn("scheduleMarks")(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{ readonly work_id: string }>`SELECT work_id FROM schedules`;
-  return rows.map((row) => row.work_id);
+  const rows = yield* sql<{ readonly work_id: string }>`
+    SELECT work_id, times_json, agreed_at, paused_json, handled_until, schedules.zone,
+      works.version, works.archived, prepare_command, copy_files_json
+    FROM schedules JOIN works USING (work_id) LEFT JOIN project_setups USING (project_id)
+  `;
+  return new Map(rows.map((row) => [row.work_id, JSON.stringify(row)]));
 }, Effect.catch(cannotRead));
 
 /** Saves the schedule of a work in the place of the one it had. */
