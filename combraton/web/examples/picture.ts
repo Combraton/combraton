@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite-plus";
 
 const usage =
-  "node combraton/web/examples/picture.ts <example> <file.png> [--dark] [--width 1440] [--page compare] [--step build]";
+  "node combraton/web/examples/picture.ts <example> <file.png> [--dark] [--width 1440] [--height 900] [--press Stop] [--page compare] [--step build] [--whole plan]";
 
 async function picture() {
   const { values, positionals } = NodeUtil.parseArgs({
@@ -15,8 +15,11 @@ async function picture() {
     options: {
       dark: { type: "boolean" },
       width: { type: "string", default: "1440" },
+      height: { type: "string", default: "900" },
       page: { type: "string" },
       step: { type: "string" },
+      whole: { type: "string" },
+      press: { type: "string" },
     },
   });
   const [example, file] = positionals;
@@ -24,6 +27,7 @@ async function picture() {
   const query = new URLSearchParams({ example });
   if (values.page !== undefined) query.set("page", values.page);
   if (values.step !== undefined) query.set("step", values.step);
+  if (values.whole !== undefined) query.set("whole", values.whole);
   if (values.dark) query.set("dark", "");
 
   await using server = Object.assign(
@@ -36,12 +40,13 @@ async function picture() {
   // On macOS the browser's own graphics process can stop answering, and then no picture is ever taken.
   await using browser = await chromium.launch({ args: ["--in-process-gpu"] });
   const page = await browser.newPage({
-    viewport: { width: Number(values.width), height: 900 },
+    viewport: { width: Number(values.width), height: Number(values.height) },
     deviceScaleFactor: 2,
   });
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   await page.goto(`${address}?${query}`, { waitUntil: "networkidle" });
+  if (values.press !== undefined) await page.getByRole("button", { name: values.press }).click();
   await page.screenshot({ path: file });
   if (problems.length > 0) throw new Error(`The page has errors: ${problems.join(" ")}`);
   console.log(`Saved ${file}`);

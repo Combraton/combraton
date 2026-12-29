@@ -1,4 +1,5 @@
 /** Our screens and the two things they need: the calls to the server and the app around them. */
+export type { AskChat, AskLine, LookedAt, OwnNames } from "./ask/ask-chat.ts";
 export {
   type Ask,
   type AskName,

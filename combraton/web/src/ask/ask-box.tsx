@@ -1,0 +1,182 @@
+// The box in which the person writes to the whole workflow. It stands below the chat and says whom it is for.
+import type { RunView, WorkView } from "@combraton/drawing/views";
+import { ArrowUpIcon, ShieldCheckIcon } from "lucide-react";
+import type { KeyboardEvent } from "react";
+
+import { useCalls } from "../calls.ts";
+import type { WholeTabProps } from "../frame/whole-tabs.ts";
+import { useHost } from "../host.ts";
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { useLost } from "../parts/lost.ts";
+import { ProblemNote } from "../parts/problem-note.tsx";
+import { useAllWork } from "../use-all-work.ts";
+import { savedAsTyped } from "../work/keeps-words.ts";
+import type { AskChat } from "./ask-chat.ts";
+import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
+import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
+import { askField } from "./go-to-box.ts";
+import { answerersOf, whoAnswers, WhoAnswers } from "./who-answers.tsx";
+
+/** Whether this key sends, as the person has set it for every message box of the app. */
+function useSends() {
+  const [caps = ["Enter"]] = useHost().keys.ofApp.send;
+  return ({ key, shiftKey, metaKey, ctrlKey, nativeEvent }: KeyboardEvent) =>
+    key === "Enter" &&
+    !shiftKey &&
+    // An Enter that ends a word of Japanese or Chinese belongs to the word.
+    !nativeEvent.isComposing &&
+    (caps.length > 1 ? metaKey || ctrlKey : true);
+}
+
+/** Whom these words are for. It never goes away, so nobody mixes this box up with that of a step. */
+const ToTheWhole = () => (
+  <p id="ask-to" className="flex items-center gap-1.5 text-[0.8125rem] leading-4.5">
+    <span className="text-muted-foreground">To</span>
+    <span
+      aria-hidden
+      className="inline-flex size-4 items-center justify-center rounded-sm bg-foreground text-card"
+    >
+      <DrawingIcon className="size-2.5" />
+    </span>
+    <span className="font-semibold">the whole workflow</span>
+  </p>
+);
+
+function Field({
+  workId,
+  isDrawing,
+  onSend,
+}: {
+  readonly workId: string;
+  readonly isDrawing: boolean;
+  readonly onSend: () => void;
+}) {
+  const { words, isSending } = useBox(workId);
+  const sends = useSends();
+  return (
+    <textarea
+      {...askField}
+      aria-labelledby="ask-to"
+      rows={1}
+      value={words}
+      readOnly={isSending}
+      placeholder={
+        isDrawing ? "Say what the drawing should have" : "Ask, or say what should change"
+      }
+      onChange={({ target }) => writeInBox(workId, target.value)}
+      onKeyDown={(event) => {
+        if (!sends(event)) return;
+        event.preventDefault();
+        onSend();
+      }}
+      className="field-sizing-content max-h-[30dvh] min-h-6 w-full resize-none bg-transparent text-sm leading-5.25 outline-none placeholder:text-muted-foreground read-only:text-muted-foreground"
+    />
+  );
+}
+
+// The box itself: whom it is for, the words, who answers, and the button that sends.
+function Box({
+  work,
+  who,
+  isOff,
+  onSend,
+}: {
+  readonly work: WorkView;
+  readonly who: Chosen | null;
+  /** The words cannot be sent now, or there are none. */
+  readonly isOff: boolean;
+  readonly onSend: () => void;
+}) {
+  const { workId, projectId, state } = work;
+  const { isSending } = useBox(workId);
+  return (
+    <div className="relative flex flex-col gap-1.75 rounded-[18px] border border-input bg-card pt-2.5 pe-3 pb-2.25 ps-3.5 focus-within:border-primary">
+      <ToTheWhole />
+      <Field workId={workId} isDrawing={state === "drawing"} onSend={onSend} />
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+        {who === null ? null : (
+          <WhoAnswers {...{ who, projectId }} onChoose={(next) => chooseAnswerer(workId, next)} />
+        )}
+        <span className="inline-flex items-center gap-1.25 text-[0.8125rem] text-soft">
+          <ShieldCheckIcon aria-hidden className="size-3.75" />
+          Only proposes
+        </span>
+        <button
+          type="button"
+          aria-label={isSending ? "Sending" : "Send"}
+          disabled={isOff}
+          onClick={onSend}
+          className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:bg-secondary disabled:text-muted-foreground"
+        >
+          <ArrowUpIcon aria-hidden className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const isGoingOn = (run: RunView | null) => run !== null && run.endedAt === null;
+
+// The box with what stands over it: why nobody can answer, and what waits for the person elsewhere.
+function Foot({
+  work,
+  run,
+  onPlace,
+  chat,
+}: Pick<WholeTabProps, "work" | "run" | "onPlace"> & { readonly chat: AskChat | null }) {
+  const { workId } = work;
+  const { agents } = useHost();
+  const { askWorkflow } = useCalls();
+  const isLost = useLost() !== null;
+  const { words, chosen, isSending, problem } = useBox(workId);
+  const who = whoAnswers(work, agents, chosen, chat?.by ?? null);
+  const ready = answerersOf(agents);
+  // An empty list also means that the app has not looked for them yet.
+  const isReady = agents.length === 0 || (who !== null && ready.includes(who.agent));
+  // Before the chat is read, nobody knows whether these words begin it.
+  const isKnown = chat === null || chat.isLoaded;
+  const isOff = isLost || isSending || !isReady || !isKnown || words.trim() === "";
+  const send = () => {
+    if (isOff) return;
+    const after = chat?.lines.filter((line) => line.who === "person").length ?? 0;
+    void sendBox(askWorkflow, workId, { first: chat === null ? who : null, after });
+  };
+  return (
+    <div className="flex flex-col gap-2.5 px-4 pt-2.5 pb-4" {...savedAsTyped}>
+      {isReady || who === null ? null : (
+        <NotReadyNotice
+          agent={who.agent}
+          isRunning={isGoingOn(run)}
+          others={ready}
+          onChoose={(agent) => chooseAnswerer(workId, { agent, model: null, effort: null })}
+        />
+      )}
+      <WaitsNotice {...{ work, run, onPlace }} />
+      {problem ? <ProblemNote problem={problem} /> : null}
+      <Box {...{ work, who, isOff }} onSend={send} />
+    </div>
+  );
+}
+
+/** Whether this piece of work is in the archive. Only its row in the list says it. */
+const useIsArchived = ({ workId }: WorkView) =>
+  useAllWork().state.some((row) => row.workId === workId && row.archived);
+
+/** The foot of the tab "Chat": the box, or why there is none. */
+export function AskFoot({ work, run, onPlace }: WholeTabProps) {
+  const { WorkflowChat } = useHost();
+  if (useIsArchived(work)) {
+    return (
+      <p data-ask-foot className="px-5 py-4 text-sm text-soft">
+        This work is in the archive, so nobody answers here. Unarchive it to ask again.
+      </p>
+    );
+  }
+  return (
+    <section data-ask-foot aria-label="Write to the whole workflow">
+      <WorkflowChat chatId={work.workflowChatId ?? null}>
+        {(chat) => <Foot {...{ work, run, onPlace, chat }} />}
+      </WorkflowChat>
+    </section>
+  );
+}

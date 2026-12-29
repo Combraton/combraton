@@ -414,6 +414,28 @@ describe("wordsHast", () => {
     ).toBe('<p dir="ltr">a b c </p>\n<pre><code class="language-text">A\n</code></pre>');
   });
 
+  it("makes a reference only of names that the page found, and never of a written link", () => {
+    const names = (text: string) =>
+      [...text.matchAll(/Mend it/g)].map(({ index }) => ({
+        at: index,
+        length: 7,
+        name: "Mend it",
+      }));
+    const own = '<a href="combraton-context://v1/step/name">Mend it</a>';
+    const written = "[x](combraton-context://v1/step/name)";
+    expect(
+      wordsHtml(
+        `Now Mend it, **Mend it** and \`Mend it\` ${written}\n\n\`\`\`sh\nMend it\n\`\`\``,
+        {
+          extensions: { inert: true, names },
+        },
+      ),
+    ).toBe(
+      // The comma stays on the line of the name.
+      `<p dir="ltr">Now <span class="has-[[data-slot=context-chip-label]]:whitespace-nowrap">${own},</span> <strong>${own}</strong> and Mend it x</p>\n<pre><code class="language-sh">Mend it\n</code></pre>`,
+    );
+  });
+
   it("links a change request's references and resolves its root-relative media", () => {
     const autolinks = (text: string) =>
       [...text.matchAll(/#(\d+)/g)].map((match) => ({

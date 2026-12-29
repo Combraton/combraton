@@ -4,6 +4,7 @@ import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import type { StartFrom, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { OwnNames, WorkflowChatOf } from "./ask/ask-chat.ts";
 import type { Editors, NoEditors } from "./editors.ts";
 import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
@@ -195,6 +196,8 @@ export interface Host {
   readonly changeGoal: (old: OldDraft) => void;
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
+  /** Whether it is known that the person has to sign in to this agent first. */
+  readonly isSignedOut: (agent: AgentId) => boolean;
   readonly back: () => void;
   readonly keys: Keys;
   /** Begins or goes on with a message in this chat, when the key is a letter or a sign. */
@@ -255,6 +258,8 @@ export interface Host {
    * It loads a chat when its lines come into view, and says where lines are not loaded.
    */
   readonly RunLines: ComponentType<LogProps>;
+  /** The chat about a whole workflow, kept up to date, for `children`. */
+  readonly WorkflowChat: WorkflowChatOf;
   /** The person's home folder on the server, so that a report can leave their name out. */
   readonly homeFolder: string | null;
   /** `null` when no program can open here, above all when the page is on another computer. */
@@ -265,9 +270,9 @@ export interface Host {
   readonly versions: (agent: AgentId | null) => string;
   /**
    * The words of an agent, drawn as its chat draws them. It opens by itself, so nothing in it loads,
-   * leads anywhere or starts: links, pictures and HTML are only text.
+   * leads anywhere or starts: links, pictures and HTML are only text. Only `names` are ours.
    */
-  readonly AgentText: ComponentType<{ readonly text: string }>;
+  readonly AgentText: ComponentType<{ readonly text: string; readonly names?: OwnNames }>;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
   /** The differences of these files, where a click on a line opens a field for a comment. */

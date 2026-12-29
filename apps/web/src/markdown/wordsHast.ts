@@ -44,6 +44,11 @@ export interface MarkdownExtensions {
   readonly leadingWhitespace?: boolean;
   /** A saved file's Markdown, which must not load URLs or act: links, images and HTML are text. */
   readonly inert?: boolean;
+  /** With `inert`: the names in a text that the page itself makes a reference of, left to right. */
+  readonly names?: (
+    text: string,
+    isBold: boolean,
+  ) => readonly { readonly at: number; readonly length: number; readonly name: string }[];
   /**
    * The whole message flattened to one line of text and math, or `fallback` when empty.
    * `html: "text"` shows raw HTML as its source instead of dropping it.
@@ -1493,12 +1498,52 @@ function flattenPreview(tree: Root, preview: NonNullable<MarkdownExtensions["pre
   };
 }
 
-/** Links become their text, images their alt text, inline code plain text, Mermaid plain code. */
-function makeInert(node: Root | Element) {
+/** The address of a name that `names` found. Only an element made here counts, never a written link. */
+const OWN_NAME = "combraton-context://v1/step/name";
+
+/** Puts a link around each name in the text outside code, and gives back these links. */
+function linkNames(
+  node: Root | Element,
+  find: NonNullable<MarkdownExtensions["names"]>,
+  links = new Set<Element>(),
+): ReadonlySet<Element> {
+  const isBold = node.type === "element" && node.tagName === "strong" && node.children.length === 1;
+  node.children = (node.children as ElementContent[]).flatMap((child): ElementContent[] => {
+    if (child.type === "element" && child.tagName !== "code" && child.tagName !== "pre") {
+      linkNames(child, find, links);
+    }
+    if (child.type !== "text") return [child];
+    const parts: ElementContent[] = [];
+    let end = 0;
+    for (const { at, length, name } of find(child.value, isBold)) {
+      if (at > end) parts.push({ type: "text", value: child.value.slice(end, at) });
+      const label: Text = { type: "text", value: name };
+      const link: Element = {
+        type: "element",
+        tagName: "a",
+        properties: { href: OWN_NAME },
+        children: [label],
+      };
+      links.add(link);
+      parts.push(link);
+      end = at + length;
+    }
+    if (end === 0) return [child];
+    if (end < child.value.length) parts.push({ type: "text", value: child.value.slice(end) });
+    return parts;
+  });
+  return links;
+}
+
+/**
+ * Links become their text, images their alt text, inline code plain text, Mermaid plain code. The
+ * links in `own` stay.
+ */
+function makeInert(node: Root | Element, own?: ReadonlySet<Element>) {
   const children = node.children as ElementContent[];
   for (let index = 0; index < children.length; index++) {
     const child = children[index]!;
-    if (child.type !== "element") continue;
+    if (child.type !== "element" || own?.has(child)) continue;
     if (child.tagName === "a") {
       children.splice(index, 1, ...child.children);
       index--;
@@ -1518,7 +1563,7 @@ function makeInert(node: Root | Element) {
     ) {
       child.properties.className = ["language-text"];
     }
-    makeInert(child);
+    makeInert(child, own);
   }
 }
 
@@ -1637,7 +1682,7 @@ export function wordsHast(text: string, options: WordsHastOptions): Root {
   }
   if (walk.math.size > 0) restoreMath(hast, walk.math);
   if (extensions.footnotes) applyFootnoteMode(hast, extensions.footnotes);
-  if (extensions.inert) makeInert(hast);
+  if (extensions.inert) makeInert(hast, extensions.names && linkNames(hast, extensions.names));
   if (extensions.preview) return flattenPreview(hast, extensions.preview);
   addHeadingIds(hast);
   addTextDirection(hast as never);

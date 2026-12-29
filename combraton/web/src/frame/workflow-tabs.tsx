@@ -1,5 +1,5 @@
 // The tabs of the whole workflow and the one that is open, the same in the panel and on a page.
-import { type KeyboardEvent, type ReactNode, useId } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
 import type { WholeTab } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
@@ -62,6 +62,16 @@ function TabRow({
   );
 }
 
+// The tab that was asked for, or else the first one. The end of a run brings a new first tab, which
+// does not take the place of one that somebody reads.
+function useOpenTab({ work, run }: WholeTabProps, tab: WholeTab | null) {
+  const [read, setRead] = useState<WholeTab | null>(null);
+  const tabs = tabsOf(work, run);
+  const open = tabs.find(({ name }) => name === (tab ?? read)) ?? tabs[0];
+  const reads = () => setRead(open?.name ?? null);
+  return { tabs, open, reading: { onPointerDown: reads, onKeyDown: reads, onWheel: reads } };
+}
+
 /** `tab` is the one that was asked for. Where it is not there, the first one opens. */
 export function WorkflowTabs({
   tab,
@@ -78,10 +88,9 @@ export function WorkflowTabs({
   readonly isPage?: boolean;
 }) {
   const id = useId();
-  const tabs = tabsOf(props.work, props.run);
-  const open = tabs.find(({ name }) => name === tab) ?? tabs[0];
+  const { tabs, open, reading } = useOpenTab(props, tab);
   if (!open) return null;
-  const { Body } = open;
+  const { Body, Foot } = open;
   const middle = isPage ? "mx-auto w-full max-w-190" : "";
   return (
     <>
@@ -94,14 +103,23 @@ export function WorkflowTabs({
         tabIndex={-1}
         // Another tab begins at its top, and the same one stays where the person was.
         key={open.name}
-        // In a low panel all of it scrolls, with the head and the tabs.
-        className="flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none [@container_panel_(max-height:24rem)]:overflow-visible"
+        {...reading}
+        // In a low panel all of it scrolls, with the head and the tabs. So does a page in a low window.
+        className={`flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none [@container_panel_(max-height:24rem)]:overflow-visible ${isPage ? "[@media(max-height:36rem)]:overflow-visible" : ""}`}
       >
         <div className={`flex flex-1 flex-col ${middle}`}>
           {first}
           <Body {...props} />
         </div>
       </div>
+      {Foot ? (
+        // The box of the chat stays in sight, also where all of the panel scrolls.
+        <div className="has-data-ask-foot:sticky has-data-ask-foot:bottom-0 has-data-ask-foot:bg-background">
+          <div className={middle}>
+            <Foot {...props} />
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

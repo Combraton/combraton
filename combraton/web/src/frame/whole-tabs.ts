@@ -2,6 +2,8 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ComponentType } from "react";
 
+import { AskFoot } from "../ask/ask-box.tsx";
+import { AskTab } from "../ask/ask-tab.tsx";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
@@ -24,9 +26,12 @@ interface TabLine {
   readonly Body: ComponentType<WholeTabProps>;
   /** Stands behind the label once there is a run, such as the number of files. */
   readonly Count?: ComponentType<{ readonly run: RunView }>;
+  /** Stands below what the tab shows and does not scroll with it. */
+  readonly Foot?: ComponentType<WholeTabProps>;
 }
 
 const lines: readonly TabLine[] = [
+  { name: "chat", label: "Chat", isThere: () => true, Body: AskTab, Foot: AskFoot },
   {
     name: "changes",
     label: "Changes",
