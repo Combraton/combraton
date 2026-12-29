@@ -36,6 +36,7 @@ import {
   CombratonServer,
   layerChatSteps,
   layerStepMemory,
+  layerWorkflowReading,
   migrations,
   Projects,
   type SaidInChat,
@@ -43,7 +44,7 @@ import {
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
-import { layerChats } from "./fake-chats.ts";
+import { type FakeTalk, layerChats, makeTalk } from "./fake-chats.ts";
 import { type FakeClock, layerClockOf, makeClock } from "./fake-clock.ts";
 import { layerFakePrograms } from "./fake-programs.ts";
 import { layerFakeProjects } from "./fake-projects.ts";
@@ -73,7 +74,7 @@ export const layerDatabase = (filename: string, known: Partial<typeof migrations
 
 const layerWithMemory = layerWithPlans.pipe(
   Layer.provideMerge(layerStepMemory),
-  Layer.provideMerge(layerChatSteps),
+  Layer.provideMerge(Layer.merge(layerChatSteps, layerWorkflowReading)),
   Layer.provideMerge(layerMemory),
 );
 
@@ -101,6 +102,7 @@ export interface TestAgents extends FakeReady {
   readonly chatsWithPerson: Set<string>;
   readonly chatNames: Map<string, string>;
   readonly personSaid: Map<string, readonly SaidInChat[] | null>; // `null`: it cannot be read.
+  readonly talk: FakeTalk;
 }
 
 /** What a test works with. */
@@ -136,6 +138,7 @@ const makeAgents = (): TestAgents => ({
   chatsWithPerson: new Set(),
   chatNames: new Map(),
   personSaid: new Map(),
+  talk: makeTalk(),
 });
 
 const MOST_AT_ONCE = 1000;

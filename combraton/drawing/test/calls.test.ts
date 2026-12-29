@@ -10,6 +10,7 @@ import {
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
 import { aboutFiles } from "./files.ts";
+import { inBranch } from "./in-branch.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
@@ -28,21 +29,6 @@ const { workflow: _workflow, steps: _steps, ...runWithoutDrawing } = example.run
 const run = { runId: "run-1" };
 const step = { runId: "run-1", stepId: "fix" };
 const inProject = { projectId: "project-1" };
-
-const inBranch = {
-  state: "state-1",
-  branch: "combraton/mend-it",
-  isKept: false,
-  unsigned: false,
-  files: [{ path: "a.ts", how: "changed", patch: null }],
-  notProved: [],
-  uncommitted: ["a.ts"],
-  leftOut: true,
-  after: "First",
-  by: "A Person <person@example.com>",
-  message: null,
-  hide: { folders: ["/Users/a-person"], chats: ["Login"], chatSteps: [] },
-} as const;
 
 const examples: Examples = {
   watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
@@ -69,6 +55,10 @@ const examples: Examples = {
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
+  askWorkflow: {
+    input: { workId: "work-1", words: "Is it done?", by: { agent: "codex", model: null } },
+    answer: { chatId: "workflow-chat:1" },
+  },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   ...moreRuns,
   ...aboutSchedules,

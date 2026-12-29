@@ -39,6 +39,7 @@ import {
   Projects,
   type ReadyAgents,
   type RunBranches,
+  type WorkflowChats,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cause from "effect/Cause";
@@ -56,9 +57,10 @@ import { layerTurnedClock, makeTurnedClock } from "./clockTestkit.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
-import { layerChatsOf, layerNoneReady, layerNoPrograms } from "./noAgentsTestkit.ts";
+import { layerChatsOf, layerNobodyAsks, layerNoneReady } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
+const projectId = "project-1";
 
 /** What a test can use while the app is open. */
 export interface OpenApp {
@@ -83,9 +85,8 @@ type Outside =
   | ReadyAgents
   | RunBranches
   | StepMemory
-  | StepRunner;
-
-const projectId = "project-1";
+  | StepRunner
+  | WorkflowChats;
 
 /** A normal chat in which an agent worked in the project's own folder. */
 export const theChat = "a normal chat";
@@ -204,8 +205,8 @@ export const makePlace = Effect.fn("makePlace")(function* (
     Layer.succeed(Projects, { folderOf, placeOf }),
     layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
+    layerNobodyAsks,
     layerNoMemory,
-    layerNoPrograms,
     layerTurnedClock(clock),
     layerOnlyLooks,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),

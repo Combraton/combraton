@@ -91,6 +91,19 @@ export const calls = {
   /** Stops the agent that draws. A drawing that was there before stays. */
   stopDrawing: operate({ workId: text }, nothing),
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
+  /**
+   * Writes the person's words into the chat about this whole workflow, and begins it at the first
+   * ones. Its agent can read the work and change nothing. `by` is who answers from now on. `null` is
+   * the agent of this chat, and at first the one that drew.
+   */
+  askWorkflow: operate(
+    {
+      workId: text,
+      words: text,
+      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+    },
+    Schema.Struct({ chatId: text }),
+  ),
 
   /**
    * A new draft with the same steps and the same answers in their blanks, and with another goal.

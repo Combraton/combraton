@@ -105,6 +105,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { refuseWorkflowChat } from "../combraton/workflowChatWriters.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import {
   SUBAGENT_RESULT_TURN_ITEM_TYPES,
@@ -2760,6 +2761,7 @@ const make = Effect.gen(function* () {
     if (task === undefined) {
       return yield* failure("task_not_found", `Scheduled task ${scheduledTaskId} was not found.`);
     }
+    yield* refuseWorkflowChat(task.threadId);
     yield* requireScheduledTaskWithinLimits(task, limits);
     return task;
   });

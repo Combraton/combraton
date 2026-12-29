@@ -40,6 +40,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   it, and only `Store.changeWork` moves it. An edit names the number it was made on (`basedOn`), and a run the one that the
   person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
   agent always changes the newest drawing, also when it was asked from an old page.
+- **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
+  not remembered. Its agent only reads, always about its own work, and each answer says what it left out.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
@@ -367,6 +369,11 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
   left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+- `src/ask-workflow.ts`: the person asks about a whole work, in one chat of its own. `src/workflow-prompt.ts` is its first message,
+  `src/workflow-copies.ts` the copy of the project that its agent reads, with the time when it was made, and `src/workflow-chats.ts`
+  what the app has to do for it. Gemini does not answer there yet.
+  `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts`. `src/others-words.ts` takes keys
+  out of what others wrote, marks it as theirs and cuts it into parts.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
 - `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.

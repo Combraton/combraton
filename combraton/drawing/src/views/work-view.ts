@@ -127,6 +127,8 @@ export const WorkView = Schema.Struct({
   lastChange: Schema.NullOr(Schema.String),
   /** When it starts by itself. Missing when it has no schedule. */
   schedule: Schema.optionalKey(ScheduleView),
+  /** The chat about this whole workflow. Missing before the person wrote the first words there. */
+  workflowChatId: Schema.optionalKey(Schema.String),
   /**
    * The newest run with the path "first", and the "second" that came from it if there is one. The
    * calls `listRuns` and `showRun` give the older ones.
