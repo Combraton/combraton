@@ -21,6 +21,7 @@ import {
   startWork,
   watchUntil,
 } from "./testkit.ts";
+import { untilGone } from "./until-gone.ts";
 
 const words = "Why did the review send it back?";
 const seen = (server: Handlers, workId: string) => watchUntil(server, workId, () => true);
@@ -283,7 +284,7 @@ describe("what the person writes about a workflow", () => {
           const { chatId } = yield* say(words);
           const folder = talk.begun[0]?.folder ?? "";
           yield* server.archiveWork({ workId, archived: true });
-          yield* fs.exists(folder).pipe(Effect.repeat({ until: (isThere) => !isThere }));
+          yield* untilGone(folder);
           expect((yield* Effect.flip(say(words))).message).toBe("This work is in the archive.");
 
           yield* server.archiveWork({ workId, archived: false });
