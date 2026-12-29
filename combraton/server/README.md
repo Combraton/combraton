@@ -31,6 +31,11 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   they were sent last and what is there now. A slow page gets all it missed at once, and nobody waits for it.
 - **What an agent does now is only shown.** It is laid over what a page is sent (`src/doing.ts`), at most once a second for
   each run. It is never saved, and the rows, the notices and Telegram do not have it.
+- **What a command prints while it works has a call of its own**, `watchCheck`, so only a page that looks at the step pays for it.
+  Each page looks once a second, and the lines are made once a second for all of them. The command waits for nobody. A page gets
+  the last 200 lines or 64 KB (`last-lines.ts`), as a terminal shows them. Keys are taken out before the cut, and a word that may be
+  half of a key is a "…". A named value whose quote or tag is still open goes whole. This hides what looks like a key, not every secret. When the command has ended, `stepDetails` gives the same
+  kind of lines as `lastLines`, with how long it ran. Beside them, `output` is still what the command printed, with every key.
 - **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
   drawing as the draft, and the answer says that the run goes on with the old one.
 - **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
@@ -368,6 +373,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   without any.
 - `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
+- `src/watch-check.ts`: what the command of a check prints now. `src/ended-command.ts`: how it ended. `src/last-lines.ts`: the end of an output, for a page.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
 - `src/run-result.ts`: what came out of a run. `src/told-files.ts` looks at the files outside its folder, and `src/told-paths.ts` takes

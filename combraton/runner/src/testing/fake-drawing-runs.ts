@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
+import { layerChecksAtWork } from "../checks-at-work.ts";
 import type { NumberedRunEvent, RunEvent } from "../run-events.ts";
 import { isAtEnd, RunLog } from "../run-log.ts";
 import { DrawingRuns } from "../runs.ts";
@@ -75,4 +76,4 @@ const make = Effect.gen(function* () {
 });
 
 /** Runs of drawings in which only that happens what the test pushes. It starts no agent. */
-export const layerFakeDrawingRuns = Layer.effectContext(make);
+export const layerFakeDrawingRuns = Layer.merge(Layer.effectContext(make), layerChecksAtWork);

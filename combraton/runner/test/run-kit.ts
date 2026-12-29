@@ -75,7 +75,7 @@ export const makeRun = Effect.fnUntraced(function* (
   const { told, obey } = cast(agents);
   const layer = layerDrawingRuns.pipe(
     Layer.provide(layerRunEngineInMemory),
-    Layer.provide(layerRunWork),
+    Layer.provideMerge(layerRunWork),
     Layer.provide([
       Layer.effect(RunLog, Effect.map(RunLog, changeLog)).pipe(
         Layer.provide(layerRunLogInMemory(saved)),

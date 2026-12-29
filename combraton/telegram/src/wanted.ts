@@ -16,6 +16,7 @@ import {
   cut,
   hashOf,
   longestText,
+  readTheRest,
   type Shown,
   showHidden,
   write,
@@ -94,13 +95,24 @@ export const heading = (work: WorkView, run: RunView) => ({
 const nameOf = (run: RunView, stepId: string | null) =>
   clip(run.workflow.steps.find(({ id }) => id === stepId)?.name ?? "A step", 100);
 
-// One line for each step that the question comes right after.
-function saidBefore(run: RunView, stepId: string): string {
-  const before = run.workflow.steps.find(({ id }) => id === stepId)?.after ?? [];
+// The short line on the card of each of these steps.
+function cardLines(run: RunView, title: string, stepIds: readonly (string | undefined)[]): string {
   const lines = run.steps
-    .filter((step) => before.includes(step.stepId) && step.line !== "")
+    .filter((step) => stepIds.includes(step.stepId) && step.line !== "")
     .map((step) => `- ${nameOf(run, step.stepId)}: ${clip(withoutLocalPaths(step.line), 300)}`);
-  return lines.length === 0 ? "" : `\n\nBefore this:\n${lines.join("\n")}`;
+  return lines.length === 0 ? "" : `\n\n${title}:\n${lines.join("\n")}`;
+}
+
+// The steps that the question comes right after.
+const saidBefore = (run: RunView, stepId: string) =>
+  cardLines(run, "Before this", run.workflow.steps.find(({ id }) => id === stepId)?.after ?? []);
+
+// The two ends of a loop that has used its rounds. What they said in full never leaves the app.
+function bothSides(run: RunView, { why, stepId }: Pause): string {
+  if (why !== "loopLimit" || stepId === null) return "";
+  const backTo = run.workflow.loops.find(({ from }) => from === stepId)?.backTo;
+  const lines = cardLines(run, "Both sides", [stepId, backTo]);
+  return lines === "" ? "" : `${lines}\n\n${readTheRest}`;
 }
 
 type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
@@ -256,11 +268,7 @@ function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const step = run.steps.find(({ stepId }) => stepId === pause.stepId);
   const place = pause.stepId === null ? "Paused." : `Paused at “${nameOf(run, pause.stepId)}”.`;
   const title = heading(work, run);
-  // Each side is short here, so that a long one cannot push the other out of the message.
-  const sides = (pause.sides ?? []).map(
-    (one) => `\n\n${one.title}:\n${cut(withoutLocalPaths(one.text.trim()), 800)}`,
-  );
-  const said = `${place} ${withoutLocalPaths(pause.text.trim())}${sides.join("")}`;
+  const said = `${place} ${withoutLocalPaths(pause.text.trim())}${bothSides(run, pause)}`;
   const body = cut(said, longestText - title.words.length - 1);
   const ended: Choice = {
     decision: { call: "endRun", input: { runId } },
