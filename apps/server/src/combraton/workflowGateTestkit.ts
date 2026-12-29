@@ -130,6 +130,15 @@ const knownOf = Effect.fnUntraced(function* (key: string, names: readonly string
 });
 
 const workflowChat = "workflow-chat-key-1";
+const forAPerson = [
+  "applyProposal",
+  "combraton.applyProposal",
+  "apply_proposal",
+  "takeBackProposal",
+  "dismissProposal",
+  "changeWorkflow",
+  "changePlan",
+];
 /** How the programs of the agents ask for a shorter list. */
 const shorter = [
   {},
@@ -166,6 +175,10 @@ export const onlyReadsItsWork = Effect.fn("onlyReadsItsWork")(
         expect(names.filter((name) => allThatItHas.includes(name))).toEqual([]);
       }
       expect(yield* knownOf(other, allThatItHas)).toEqual([]);
+    }
+    // What a person does with a proposal is a tool in no chat, also not in this one.
+    for (const chat of [workflowChat, "a-normal-chat", "drawing-key-1", "drawing-copy-key-1"]) {
+      expect(yield* knownOf(chat, forAPerson)).toEqual([]);
     }
     // An agent that looks for a tool is told of none that it does not have.
     for (const more of shorter.slice(1)) {
