@@ -18,8 +18,8 @@ export interface Chosen {
 /** Words that the person sent, while the chat does not show them yet. */
 export interface JustSent {
   readonly text: string;
-  /** How many words of the person the chat showed before. */
-  readonly after: number;
+  /** The key of the person's newest line in the chat before them, or `null` when there was none. */
+  readonly after: string | null;
 }
 
 interface Rest {
@@ -57,20 +57,28 @@ export function writeInBox(workId: string, next: string): void {
   tell();
 }
 
+/** Puts words that the person did not type into the box, on a line behind those that stand there. */
+export function addToBox(workId: string, more: string): void {
+  const now = words.get(workId)?.trimEnd() ?? "";
+  if (now === more || now.endsWith(`\n${more}`)) return;
+  writeInBox(workId, now === "" ? more : `${now}\n${more}`);
+}
+
 /** From the next words on this one answers. */
 export const chooseAnswerer = (workId: string, chosen: Chosen): void =>
   change(workId, { chosen, problem: null });
 
 /**
- * Sends what stands in the box. `first` is who answers when there is no chat yet, and `after` how many
- * words of the person the chat shows. When it fails, the words stay in the box.
+ * Sends what stands in the box. `first` is who answers when there is no chat yet, and `after` the key of
+ * the person's newest line there. When it fails, the words stay in the box.
  */
 export async function sendBox(
   askWorkflow: Calls["askWorkflow"],
   workId: string,
-  { first, after }: { readonly first: Chosen | null; readonly after: number },
+  { first, after }: { readonly first: Chosen | null; readonly after: string | null },
 ): Promise<void> {
-  const text = words.get(workId)?.trim() ?? "";
+  const inBox = words.get(workId) ?? "";
+  const text = inBox.trim();
   const { chosen, isSending } = restOf(workId);
   if (text === "" || isSending) return;
   const who = chosen ?? first;
@@ -82,7 +90,9 @@ export async function sendBox(
   change(workId, { isSending: true, problem: null });
   try {
     await askWorkflow({ workId, words: text, by });
-    words.delete(workId);
+    // Something may have come in behind them, such as an example. Only what was sent goes.
+    const now = words.get(workId) ?? "";
+    writeInBox(workId, now.startsWith(inBox) ? now.slice(inBox.length).trimStart() : now);
     change(workId, { isSending: false, sent: { text, after } });
   } catch (error) {
     change(workId, { isSending: false, problem: asCallError(error) });
@@ -91,6 +101,11 @@ export async function sendBox(
 
 /** What the box of this work has now. */
 export function useBox(workId: string): Rest & { readonly words: string } {
-  const rest = useSyncExternalStore(subscribe, () => restOf(workId));
-  return { ...rest, words: useSyncExternalStore(subscribe, () => words.get(workId) ?? "") };
+  const rest = () => restOf(workId);
+  const typed = () => words.get(workId) ?? "";
+  // The third one is for a test that draws without a browser.
+  return {
+    ...useSyncExternalStore(subscribe, rest, rest),
+    words: useSyncExternalStore(subscribe, typed, typed),
+  };
 }

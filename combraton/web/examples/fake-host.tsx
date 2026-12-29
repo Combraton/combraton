@@ -11,10 +11,6 @@ import { FakeRunLines } from "./fake-run-lines.tsx";
 import { FakeWorkflowChat } from "./fake-workflow-chat.tsx";
 import { projectId } from "./story.ts";
 
-// In this one example nobody has signed in to Claude Code.
-const isSignedOut = (agent: AgentId) =>
-  agent === "claude" && exampleOf(location.search) === "ask-signed-out";
-
 const letters: Readonly<Record<AgentId, string>> = {
   claude: "C",
   codex: "X",
@@ -55,6 +51,12 @@ const agents: Host["agents"] = [
   { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6", efforts }] },
   { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
 ];
+
+/** The agents of an app in which nobody has signed in to Claude Code. */
+export const claudeSignedOut: Pick<Host, "agents" | "isSignedOut"> = {
+  agents: agents.filter(({ agent }) => agent !== "claude"),
+  isSignedOut: (agent) => agent === "claude",
+};
 
 const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
 
@@ -109,8 +111,8 @@ const waysOut = (go: (address: string) => void) => ({
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
   return {
-    agents: agents.filter(({ agent }) => !isSignedOut(agent)),
-    isSignedOut,
+    agents,
+    isSignedOut: () => false,
     projectName: (id) => (id === projectId ? "Fernpost" : id),
     openChat: (chatId) => go(addressOf("chat", { chat: chatId })),
     openWork: (workId, place = {}) =>

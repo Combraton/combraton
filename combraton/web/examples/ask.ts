@@ -12,6 +12,12 @@ const readers = runAt("Claude Code and Codex are reading.", [
   step("errors", "working", { line: "Reading the log of December" }),
 ]);
 
+// No two questions have the same id: by it the page keeps what is written to one.
+const asksHere = {
+  ...asksQuestion,
+  requests: asksQuestion.requests.map((one) => ({ ...one, requestId: "request-ask" })),
+};
+
 const by = { agent: "claude", model: "claude-opus-5-6", effort: "medium" } as const;
 
 const person = (key: string, at: number, text: string, isWaiting = false): AskLine => ({
@@ -107,7 +113,7 @@ export const ask: Lane = {
     work("ask-new"),
     withChat("ask-answers", { runs: [readers] }),
     withChat("ask-answering", { runs: [readers] }),
-    withChat("ask-question", { runs: [asksQuestion] }),
+    withChat("ask-question", { runs: [asksHere] }),
     withChat("ask-signed-out", { runs: [readers] }),
     withChat("ask-failed", {}),
     withChat("ask-long", { runs: [readers] }),

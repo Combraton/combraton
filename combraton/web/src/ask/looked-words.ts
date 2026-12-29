@@ -25,14 +25,12 @@ export function lookedWords(
     ...new Set(all.flatMap((one) => (one.what === wanted && "stepId" in one ? [one.stepId] : []))),
   ];
   const named = (one: string, many: string, ids: readonly (string | null)[]) => {
-    const steps = ids.filter((id) => id !== null);
-    if (steps.length === 0) return [];
-    if (steps.length > mostNames) return [`${many}${counted(steps.length, "step")}`];
-    const names = steps.map((id) => {
-      const name = nameOf(id);
-      return name === undefined ? "a step that is gone" : quoted(name);
-    });
-    return [`${steps.length === 1 ? one : many}${listed(names)}`];
+    // An agent can ask for a step that never was, and not every record says that we refused it. So of
+    // an id that is not in the drawing nothing is said.
+    const names = ids.flatMap((id) => (id === null ? [] : (nameOf(id) ?? [])));
+    if (names.length === 0) return [];
+    if (names.length > mostNames) return [`${many}${counted(names.length, "step")}`];
+    return [`${names.length === 1 ? one : many}${listed(names.map(quoted))}`];
   };
   const chats = stepsOf("chat");
   const parts = [

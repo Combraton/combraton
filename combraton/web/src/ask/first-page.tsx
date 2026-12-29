@@ -3,7 +3,8 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { CircleQuestionMarkIcon, SearchIcon, TerminalIcon } from "lucide-react";
 
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
-import { writeInBox } from "./box-store.ts";
+import { shownWorkflow } from "../work/reading.ts";
+import { addToBox } from "./box-store.ts";
 import { goToBox } from "./go-to-box.ts";
 import { askAbout, type Question, questionsFor } from "./questions.ts";
 
@@ -22,7 +23,7 @@ function Example({ workId, about, text }: Question & { readonly workId: string }
         type="button"
         // It is only written down: the person can change it, and sends it themselves.
         onClick={() => {
-          writeInBox(workId, text);
+          addToBox(workId, text);
           goToBox();
         }}
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-input bg-card px-3 py-2.5 text-start text-sm font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
@@ -43,6 +44,7 @@ export function FirstPage({
   readonly run: RunView | null;
 }) {
   const isBeingDrawn = run === null && work.state === "drawing";
+  const hasCards = shownWorkflow(work, run)?.steps.some(({ kind }) => kind === "agent") ?? false;
   const questions = questionsFor(work, run);
   return (
     <div className="my-auto flex flex-col gap-4.5 px-5 pt-6 pb-4.5 text-sm">
@@ -68,7 +70,7 @@ export function FirstPage({
       ) : null}
       <p className="text-[0.8125rem] leading-4.75 text-muted-foreground">
         It cannot press Run or Merge, give a permission, or answer a question that is meant for you.
-        To talk to one agent, choose its card.
+        {hasCards ? " To talk to one agent, choose its card." : null}
       </p>
     </div>
   );

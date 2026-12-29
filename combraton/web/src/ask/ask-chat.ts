@@ -35,6 +35,10 @@ export type AskLine = { readonly key: string; readonly at: string } & (
   | { readonly who: "stopped" }
 );
 
+/** The key of the newest words of the person among these lines, or `null` when there are none. */
+export const newestOfPerson = (lines: readonly AskLine[]): string | null =>
+  lines.findLast(({ who }) => who === "person")?.key ?? null;
+
 /** Who answers here now, with what they really work with. */
 export interface Answerer {
   readonly agent: AgentId;

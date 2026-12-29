@@ -12,7 +12,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import { useSend } from "../use-send.ts";
-import type { AskChat } from "./ask-chat.ts";
+import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { AskLines, PersonWords, runLinesOf } from "./ask-lines.tsx";
 import { StillWaits } from "./ask-notices.tsx";
 import { type AtTheEnd, atTheEnd } from "./at-the-end.ts";
@@ -70,8 +70,8 @@ function Lines({
   const [end] = useState(atTheEnd);
   const { lines, more, isLoading } = useOlder(chat, end);
   const { sent } = useBox(work.workId);
-  const persons = chat.lines.filter(({ who }) => who === "person").length;
-  const isOnItsWay = sent !== null && persons <= sent.after;
+  // By the newest line and not by how many there are: older ones can come in above meanwhile.
+  const isOnItsWay = sent !== null && newestOfPerson(chat.lines) === sent.after;
   // The person's own words lead to the end again, wherever they had scrolled to.
   useEffect(() => {
     if (sent !== null) end.toEnd();
@@ -98,7 +98,13 @@ function Lines({
         </PersonWords>
       ) : null}
       {chat.answersSince === null ? null : (
-        <Answering since={chat.answersSince} by={chat.by} stop={chat.stop} />
+        // Each answer has a Stop of its own: the one that was pressed stays off.
+        <Answering
+          key={chat.answersSince}
+          since={chat.answersSince}
+          by={chat.by}
+          stop={chat.stop}
+        />
       )}
     </div>
   );
@@ -129,7 +135,7 @@ function Inside({
   }
   const isEmpty = chat === null || (chat.lines.length === 0 && chat.earlier === null);
   // A chat that was deleted is empty again, and its last words are not on their way any more.
-  if (isEmpty && (sent === null || sent.after > 0)) return <FirstPage work={work} run={run} />;
+  if (isEmpty && (sent === null || sent.after !== null)) return <FirstPage work={work} run={run} />;
   return <Lines chat={chat ?? notBegun} work={work} run={run} />;
 }
 

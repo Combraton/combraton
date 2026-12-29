@@ -63,20 +63,20 @@ describe("who does a step", () => {
     expect(page("stopped")).not.toContain("effort Max");
     const fast = { model: "claude-opus-5-5", effort: "max", fast: true };
     expect(page("stopped", {}, { worksWith: () => fast })).toContain(
-      "Claude Code, Claude Opus 5.5, effort Max, fast. ",
+      "Claude Code, Opus 5.5, effort Max, fast. ",
     );
   });
 
   it("is after the start what the agent got, and only the agent when nobody kept that", () => {
     const got = { model: "claude-opus-5-5", effort: "low" };
-    expect(page("done", { worksWith: got })).toContain("Claude Code, Claude Opus 5.5, effort Low");
+    expect(page("done", { worksWith: got })).toContain("Claude Code, Opus 5.5, effort Low");
     expect(page("done")).not.toMatch(/effort (?:Max|Low)/);
   });
 
   it("says Ultracode, because it starts many agents", () => {
     const got = { model: "claude-opus-5-5", effort: "low", ultracode: true };
     expect(page("done", { worksWith: got })).toContain(
-      "Claude Code, Claude Opus 5.5, effort Low, Ultracode",
+      "Claude Code, Opus 5.5, effort Low, Ultracode",
     );
   });
 

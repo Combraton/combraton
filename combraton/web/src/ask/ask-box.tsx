@@ -11,7 +11,7 @@ import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAllWork } from "../use-all-work.ts";
 import { savedAsTyped } from "../work/keeps-words.ts";
-import type { AskChat } from "./ask-chat.ts";
+import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
 import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
 import { askField } from "./go-to-box.ts";
@@ -42,15 +42,7 @@ const ToTheWhole = () => (
   </p>
 );
 
-function Field({
-  workId,
-  isDrawing,
-  onSend,
-}: {
-  readonly workId: string;
-  readonly isDrawing: boolean;
-  readonly onSend: () => void;
-}) {
+function Field({ workId, onSend }: { readonly workId: string; readonly onSend: () => void }) {
   const { words, isSending } = useBox(workId);
   const sends = useSends();
   return (
@@ -60,9 +52,7 @@ function Field({
       rows={1}
       value={words}
       readOnly={isSending}
-      placeholder={
-        isDrawing ? "Say what the drawing should have" : "Ask, or say what should change"
-      }
+      placeholder="Ask, or say what should change"
       onChange={({ target }) => writeInBox(workId, target.value)}
       onKeyDown={(event) => {
         if (!sends(event)) return;
@@ -87,12 +77,12 @@ function Box({
   readonly isOff: boolean;
   readonly onSend: () => void;
 }) {
-  const { workId, projectId, state } = work;
+  const { workId, projectId } = work;
   const { isSending } = useBox(workId);
   return (
     <div className="relative flex flex-col gap-1.75 rounded-[18px] border border-input bg-card pt-2.5 pe-3 pb-2.25 ps-3.5 focus-within:border-primary">
       <ToTheWhole />
-      <Field workId={workId} isDrawing={state === "drawing"} onSend={onSend} />
+      <Field workId={workId} onSend={onSend} />
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
         {who === null ? null : (
           <WhoAnswers {...{ who, projectId }} onChoose={(next) => chooseAnswerer(workId, next)} />
@@ -138,7 +128,7 @@ function Foot({
   const isOff = isLost || isSending || !isReady || !isKnown || words.trim() === "";
   const send = () => {
     if (isOff) return;
-    const after = chat?.lines.filter((line) => line.who === "person").length ?? 0;
+    const after = newestOfPerson(chat?.lines ?? []);
     void sendBox(askWorkflow, workId, { first: chat === null ? who : null, after });
   };
   return (
