@@ -35,6 +35,9 @@ export const runFilePicture = Effect.fn("runFilePicture")(function* ({
   }
   const { part } = yield* partOfStep(asked, changes);
   if (part === undefined) return without("notChanged");
+  // A step tells of a file that it moved as of two: the old name is gone, and the new one is there.
+  const isOldName = part.movedFrom === asked.path && part.path !== asked.path;
+  if (isOldName && side === "now") return without("notThere");
   const between = betweenOf(part.work, now);
   if (between === null) return without("notKnown");
   const found: RunFilePicture | null = yield* folders
@@ -45,5 +48,8 @@ export const runFilePicture = Effect.fn("runFilePicture")(function* ({
         error.why === "notFound" ? Effect.succeed(null) : fromRunner(error),
       ),
     );
-  return found ?? without("notKnown");
+  if (found === null) return without("notKnown");
+  const { movedFrom } = part;
+  const isMoved = side === "before" && !isOldName && movedFrom !== undefined;
+  return isMoved ? { ...found, movedFrom } : found;
 }, Effect.scoped);

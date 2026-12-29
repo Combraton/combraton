@@ -52,6 +52,25 @@ test(
 );
 
 test(
+  "a step that moved a picture has nothing now under the old name, and tells that name",
+  Effect.fnUntraced(function* (place, server) {
+    const run = yield* runAtWork(place, server);
+    yield* run.begin("build");
+    yield* run.remove("login.ts");
+    yield* run.write("moved.ts", "old");
+    yield* run.end("build", { changedFiles: ["login.ts", "moved.ts"] });
+    const of = (path: string) => bothSides(server, run.runId, path, { stepId: "build" });
+    expect(yield* of("login.ts")).toEqual(["old", "notThere"]);
+    expect(yield* of("moved.ts")).toEqual(["old", "old"]);
+    const which = { runId: run.runId, stepId: "build", round: null, side: "before" } as const;
+    const before = yield* server.runFilePicture({ ...which, path: "moved.ts" });
+    expect(before.movedFrom).toBe("login.ts");
+    const own = yield* server.runFilePicture({ ...which, path: "login.ts" });
+    expect(own.movedFrom).toBeUndefined();
+  }),
+);
+
+test(
   "a name that is not among the changed files gets no picture",
   Effect.fnUntraced(function* (place, server) {
     const run = yield* runAtWork(place, server);

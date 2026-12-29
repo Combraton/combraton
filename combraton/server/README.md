@@ -252,7 +252,8 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
 - **`runFilePicture` gives one side of a changed picture** (`run-file-picture.ts`), before or now, for the whole run or a step. It
   comes out of git and never from the path that the page sent: a name that is not among the changed files gets no picture, and
   neither does a link. The first bytes say what it is (PNG, JPEG, GIF, WebP), not its name. Above 5 MB or 40 million points, and
-  for a file in Git LFS, the answer is the reason. Nobody keeps the pictures of a removed folder.
+  for a file in Git LFS, the answer is the reason. Nobody keeps the pictures of a removed folder. A step that moved a picture has
+  nothing "now" under the old name, and `movedFrom` beside the one before.
 - **`openInProgram` shows a file and never starts one** (`open-in-program.ts`). `inside-folder.ts` follows every link first and
   then asks whether the place lies in the folder of the run or of the project. A file outside counts only when the result of the run
   names it, and not when it or a folder on the way to it is a link. So a file in a cloud folder that is a link in the home folder
