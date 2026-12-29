@@ -62,13 +62,17 @@ type FileParts = Pick<LineCommentsProps, "renderOpen" | "renderPicture">;
 
 // Nobody wrote the small text that git has for a file in Git LFS, so its lines say nothing.
 const withoutSmallText = (file: StepDetails["changedFiles"][number]) =>
-  file.patch !== null && isInLfs(file.patch) ? { ...file, patch: null } : file;
+  file.patch !== null && isInLfs(file.patch) ? { ...file, patch: null, content: file.patch } : file;
 
 function Difference({
   file,
+  files,
   renderOpen,
   renderPicture,
-}: FileParts & { readonly file: StepDetails["changedFiles"][number] }) {
+}: FileParts & {
+  readonly file: StepDetails["changedFiles"][number];
+  readonly files: StepDetails["changedFiles"];
+}) {
   const { Patch } = useHost();
   return (
     <section className="flex shrink-0 flex-col gap-1">
@@ -79,7 +83,9 @@ function Difference({
         {renderOpen?.(file)}
       </div>
       {file.patch === null ? (
-        (renderPicture?.(file) ?? <p className="text-xs text-muted-foreground">{cannotShow}</p>)
+        (renderPicture?.(file, files) ?? (
+          <p className="text-xs text-muted-foreground">{cannotShow}</p>
+        ))
       ) : (
         <Patch patch={file.patch} />
       )}
@@ -107,7 +113,7 @@ export function Changes({
       </p>
     );
   }
-  return files.map((file) => <Difference key={file.path} file={file} {...parts} />);
+  return files.map((file) => <Difference key={file.path} {...{ file, files }} {...parts} />);
 }
 
 /** The tab "Changes" of a step: the same, with comments on the lines. */

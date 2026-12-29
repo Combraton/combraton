@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { noLinesWords } from "./file-words.ts";
-import { noPictureWords, pictureSize } from "./picture-words.ts";
+import { alikeWords, noPictureWords, pictureSize } from "./picture-words.ts";
 
 it("gives the size of a picture in points and in bytes, as far as that is known", () => {
   expect(pictureSize({ width: 640, height: 380, bytes: 41_984 })).toBe("640 × 380, 41 KB");
@@ -13,6 +13,29 @@ it("says why there is no picture, and nothing where no file was", () => {
   expect(noPictureWords("tooLarge")).toBe("This picture is too large to show here.");
   expect(noPictureWords("inLfs")).toContain("Git LFS");
   expect(noPictureWords("notThere")).toBe("");
+  expect(noPictureWords("damaged")).toBe("This picture is damaged.");
+});
+
+it("says what two pictures do not tell when they look the same", () => {
+  const picture = { type: "image/png", width: 640, height: 380, bytes: 3, data: "AAEC" } as const;
+  const other = { ...picture, data: "AAED" };
+  expect(alikeWords({ before: picture, now: picture }, { isMoved: false })).toBe(
+    "Only the rights of this file changed. The picture is the same.",
+  );
+  expect(alikeWords({ before: picture, now: picture }, { isMoved: true })).toBe(
+    "The picture itself is the same.",
+  );
+  const differ = "These two pictures are not the same, even where you see no difference.";
+  expect(alikeWords({ before: picture, now: other }, { isMoved: false })).toBe(differ);
+  const none = { noPicture: "tooLarge", width: 640, height: 380, bytes: 3 } as const;
+  for (const now of [
+    none,
+    { ...other, width: 641 },
+    { ...other, height: 1 },
+    { ...other, bytes: 4 },
+  ]) {
+    expect(alikeWords({ before: picture, now }, { isMoved: false })).toBe("");
+  }
 });
 
 it("says of a picture that nobody kept nothing about lines", () => {

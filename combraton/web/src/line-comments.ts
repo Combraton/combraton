@@ -14,8 +14,10 @@ export interface LineCommentsProps {
   readonly canSend: boolean;
   /** The button that opens one of the files in a program, where that is possible. */
   readonly renderOpen?: ((file: StepDetails["changedFiles"][number]) => ReactNode) | undefined;
-  /** Shows one of the files as a picture. `null` for every other file. */
-  readonly renderPicture?: ((file: StepDetails["changedFiles"][number]) => ReactNode) | undefined;
+  /** Shows one of these files as a picture. `null` for every other file. */
+  readonly renderPicture?:
+    | ((file: StepDetails["changedFiles"][number], files: StepDetails["changedFiles"]) => ReactNode)
+    | undefined;
   /** Opens the chat with that message. */
   readonly onChat: () => void;
   /** Stands here instead when there is no line to comment on, or nobody to send it to. */

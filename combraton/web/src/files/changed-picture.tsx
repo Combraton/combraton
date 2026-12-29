@@ -5,9 +5,10 @@ import { useState } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { howWords } from "./file-words.ts";
 import { follower, useFollowed } from "./follower.ts";
 import { PictureImage } from "./picture-image.tsx";
-import { noPictureWords, pictureSize } from "./picture-words.ts";
+import { alikeWords, noPictureWords, pictureSize } from "./picture-words.ts";
 
 /** How the page gets a picture. */
 export interface PictureQuestion {
@@ -45,22 +46,58 @@ function Side({
   );
 }
 
+interface PictureOfFile {
+  readonly path: string;
+  /** Its old name, where the page says that already. Else the answer can bring one. */
+  readonly movedFrom?: string | undefined;
+  /** What to say when neither side can be shown. The reason comes after it. */
+  readonly otherwise: string;
+}
+
+function BothSides({
+  value,
+  at,
+  path,
+  movedFrom,
+  otherwise,
+}: PictureOfFile & {
+  readonly value: Readonly<Record<PictureSide, RunFilePicture>>;
+  readonly at: number;
+}) {
+  const oldName = movedFrom ?? value.before.movedFrom;
+  const moved = movedFrom === undefined ? howWords(value.before) : "";
+  const sides = [
+    { side: "before", picture: value.before, path: oldName ?? path } as const,
+    { side: "now", picture: value.now, path } as const,
+  ].filter(({ picture }) => "data" in picture || picture.noPicture !== "notThere");
+  if (!sides.some(({ picture }) => "data" in picture)) {
+    const reasons = sides.map(({ picture }) =>
+      "data" in picture ? "" : noPictureWords(picture.noPicture),
+    );
+    const all = [moved, otherwise, ...new Set(reasons)].join(" ").trim();
+    return <p className="text-[0.8125rem] wrap-anywhere">{all}</p>;
+  }
+  const words = `${moved} ${alikeWords(value, { isMoved: oldName !== undefined })}`.trim();
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="text-[0.8125rem] wrap-anywhere empty:hidden">{words}</p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-3 gap-y-4">
+        {sides.map((one) => (
+          <Side key={`${one.side} ${at}`} {...one} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Both sides of a changed picture. A new one has only "Now" and a deleted one only "Before". It asks
  * for one after the other, and only while it stands there. Give it the `path` as its key.
  */
 export function ChangedPicture({
   picture: { ask, news },
-  path,
-  movedFrom = path,
-  otherwise,
-}: {
-  readonly picture: PictureQuestion;
-  readonly path: string;
-  readonly movedFrom?: string | undefined;
-  /** What to say when neither side can be shown. The reason comes after it. */
-  readonly otherwise: string;
-}) {
+  ...file
+}: PictureOfFile & { readonly picture: PictureQuestion }) {
   const [both] = useState(() =>
     follower(async () => ({ before: await ask("before"), now: await ask("now") })),
   );
@@ -81,21 +118,5 @@ export function ChangedPicture({
       </p>
     );
   }
-  const sides = [
-    { side: "before", picture: value.before, path: movedFrom } as const,
-    { side: "now", picture: value.now, path } as const,
-  ].filter(({ picture }) => "data" in picture || picture.noPicture !== "notThere");
-  if (!sides.some(({ picture }) => "data" in picture)) {
-    const reasons = sides.map(({ picture }) =>
-      "data" in picture ? "" : noPictureWords(picture.noPicture),
-    );
-    return <p className="text-[0.8125rem]">{[otherwise, ...new Set(reasons)].join(" ")}</p>;
-  }
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-3 gap-y-4">
-      {sides.map((one) => (
-        <Side key={`${one.side} ${at}`} {...one} />
-      ))}
-    </div>
-  );
+  return <BothSides {...{ value, at }} {...file} />;
 }

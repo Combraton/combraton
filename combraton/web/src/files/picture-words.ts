@@ -1,5 +1,5 @@
 // What the page says of a changed picture. Nobody knows what is on it, so nothing here says so.
-import type { NoPicture } from "@combraton/drawing/views";
+import type { NoPicture, PictureSide, RunFilePicture } from "@combraton/drawing/views";
 
 import { sized } from "./file-words.ts";
 
@@ -14,11 +14,28 @@ export const pictureSize = ({
     ...(bytes === null ? [] : [sized(bytes)]),
   ].join(", ");
 
+/** What two pictures do not tell themselves when they look the same. Empty where they need no word. */
+export function alikeWords(
+  { before, now }: Readonly<Record<PictureSide, RunFilePicture>>,
+  { isMoved }: { readonly isMoved: boolean },
+): string {
+  if (!("data" in before && "data" in now)) return "";
+  if (before.data === now.data) {
+    if (isMoved) return "The picture itself is the same.";
+    return "Only the rights of this file changed. The picture is the same.";
+  }
+  return pictureSize(before) === pictureSize(now) && before.bytes === now.bytes
+    ? "These two pictures are not the same, even where you see no difference."
+    : "";
+}
+
 /** Why there is no picture to show. Empty where no file was, as before a new one. */
 export function noPictureWords(why: NoPicture["noPicture"]): string {
   switch (why) {
     case "notPicture":
       return "Only PNG, JPEG, GIF and WebP pictures are shown here.";
+    case "damaged":
+      return "This picture is damaged.";
     case "tooLarge":
       return "This picture is too large to show here.";
     case "inLfs":

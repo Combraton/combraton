@@ -256,7 +256,7 @@ export function Recorded({
           // A step taken over from the first path has its chat there.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
           renderOpen={canOpen ? (file) => <OpenChanged {...{ run, file }} /> : undefined}
-          renderPicture={pictureOfStep({ runId, stepId: view.stepId, news })}
+          renderPicture={pictureOfStep({ runId, stepId: view.stepId })}
         />
       ) : details === null ? (
         <Waiting answered={answered} />

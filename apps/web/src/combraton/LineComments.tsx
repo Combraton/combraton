@@ -59,15 +59,16 @@ const useWaiting = (threadRef: ScopedThreadRef, step: string) =>
 // The files whose difference has no lines to comment on: a picture, or what Git gave instead.
 const Unreadable = ({
   drawn,
+  files,
   renderPicture,
-}: Pick<LineCommentsProps, "renderPicture"> & {
+}: Pick<LineCommentsProps, "files" | "renderPicture"> & {
   readonly drawn: ReturnType<typeof useDrawn>;
 }): ReactNode =>
-  drawn.map((file) =>
-    file.isRaw && file.patch !== null ? (
+  files.map((file, at) =>
+    drawn[at]?.isRaw && file.patch !== null ? (
       <Patch key={file.path} patch={file.patch} />
     ) : (
-      renderPicture?.(file)
+      renderPicture?.(file, files)
     ),
   );
 
@@ -117,7 +118,7 @@ function Commentable({
       ) : (
         children
       )}
-      {hasLines ? <Unreadable {...{ drawn, renderPicture }} /> : null}
+      {hasLines ? <Unreadable {...{ drawn, files, renderPicture }} /> : null}
     </>
   );
 }

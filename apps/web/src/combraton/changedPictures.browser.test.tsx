@@ -1,10 +1,12 @@
 // A changed picture in the changes of a run and of a step: before and now, only once it is opened.
-import type { NoPicture, PictureSide, RunFilePicture } from "@combraton/drawing/views";
+import type { NoPicture, PictureSide, RunFilePicture, StepDetails } from "@combraton/drawing/views";
 import { boat } from "@combraton/web/examples/boat.ts";
 import { changedFile, filesOf } from "@combraton/web/examples/changed-files.ts";
+import type { Calls } from "@combraton/web";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { ownComments, patchOf } from "./lineCommentsExample";
 import { aMoment, liveExample } from "./liveExample";
 
 const path = "emails/pictures/parcel.png";
@@ -107,6 +109,28 @@ describe("a changed picture of a run", () => {
     await expect.element(page.getByText("Now", { exact: true })).not.toBeInTheDocument();
   });
 
+  it("says that only the rights changed when both sides are the same file", async () => {
+    const { open } = changed({ now: boat.before });
+    await using _screen = await open();
+    await row.click();
+    await expect.element(words("Only the rights of this file changed.")).toBeVisible();
+    await expect.element(picture(`Before: ${path}`)).toBeVisible();
+  });
+
+  it("stands quietly in the list when git has only the small text of Git LFS", async () => {
+    const small = { added: null, removed: null, inLfs: true };
+    const example = liveExample("files-hard", () => ({
+      runFiles: ({ runId }) => {
+        const film = changedFile("film.mp4", small);
+        return Promise.resolve(filesOf(runId, [changedFile(path, small), film]));
+      },
+    }));
+    await using _screen = await example.show({ whole: "changes" });
+    const named = (name: RegExp) => workflow.getByRole("button", { name });
+    await expect.element(named(/^parcel\.png.*Picture/)).toBeVisible();
+    await expect.element(named(/^film\.mp4.*Git LFS/)).toBeVisible();
+  });
+
   it("is asked for again only when this file changed", async () => {
     const { asked, open, tell } = changed();
     await using _screen = await open();
@@ -180,9 +204,79 @@ describe("a changed picture of a step", () => {
     await expect.element(picture(`Now: ${path}`)).not.toBeInTheDocument();
   });
 
+  /** A step at work that changed these files. `tell` says that there is news of them. */
+  function stepWith(first: StepDetails["changedFiles"]) {
+    const asked: string[] = [];
+    let [files, news] = [first, 0];
+    const calls = (base: Calls): Partial<Calls> => ({
+      stepDetails: async (input) => ({ ...(await base.stepDetails(input)), changedFiles: files }),
+      runFilePicture: ({ path: of, side }) => {
+        asked.push(`${side} ${of}`);
+        const isMoved = side === "before" && of === "b.png";
+        return Promise.resolve({ ...boat[side], ...(isMoved ? { movedFrom: "old/a.png" } : {}) });
+      },
+    });
+    const example = liveExample("files", calls, { host: ownComments("files-chat-build") });
+    return {
+      asked,
+      open: () => example.show({ stepId: "build", tab: "changes" }),
+      tell: (next: StepDetails["changedFiles"]) => {
+        files = next;
+        news += 1;
+        const now = news;
+        example.change((run) => ({ ...run, filesNews: now }));
+      },
+    };
+  }
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+
+  it("is named with its folder where two have one name, and says which one is gone", async () => {
+    const { open } = stepWith([
+      { path: "a.ts", how: "changed", patch: patchOf("a.ts", "@@ -1 +1 @@\n-old\n+new\n") },
+      { path: "light/icon.png", how: "removed", patch: null },
+      { path: "dark/icon.png", how: "changed", patch: null },
+      { path: "dark/other.png", how: "removed", patch: null },
+    ]);
+    await using _screen = await open();
+    // Beside lines, only the buttons stand there: no heading names the files.
+    await expect.element(words("Click a line, or press Enter on it")).toBeVisible();
+    await expect.element(button("Show light/icon.png, removed")).toBeVisible();
+    await expect.element(button("Show dark/icon.png")).toBeVisible();
+    await expect.element(button("Show other.png, removed")).toBeVisible();
+  });
+
+  it("says the old name of one that the step moved", async () => {
+    const { open } = stepWith([{ path: "b.png", how: "added", patch: null }]);
+    await using _screen = await open();
+    await button("Show b.png").click();
+    await expect.element(words("Its name was old/a.png.")).toBeVisible();
+    await expect.element(picture("Before: old/a.png")).toBeVisible();
+    await expect.element(picture("Now: b.png")).toBeVisible();
+  });
+
+  it("is asked for again only when it is another one", async () => {
+    const file = { path, how: "changed", patch: null } as const;
+    const { asked, open, tell } = stepWith([{ ...file, content: "1 2" }]);
+    await using _screen = await open();
+    await button("Show parcel.png").click();
+    await expect.element(picture(`Now: ${path}`)).toBeVisible();
+    tell([{ ...file, content: "1 2" }]);
+    await aMoment();
+    expect(asked).toHaveLength(2);
+    // Who looks at it is not disturbed: the new one waits until they want it.
+    tell([{ ...file, content: "1 3" }]);
+    const newest = page.getByRole("button", { name: /Show them as they are now/ });
+    await expect.element(newest).toBeVisible();
+    expect(asked).toHaveLength(2);
+    await newest.click();
+    await expect.poll(() => asked).toHaveLength(4);
+  });
+
   it("does not show the small text of Git LFS as lines", async () => {
     const small = "version https://git-lfs.github.com/spec/v1";
-    const patch = `--- a/${path}\n+++ b/${path}\n@@ -1,2 +1,2 @@\n ${small}\n-size 1\n+size 2\n`;
+    const [old, now] = ["a", "b"].map((letter) => `oid sha256:${letter.repeat(64)}`);
+    const part = `@@ -1,3 +1,3 @@\n ${small}\n-${old}\n+${now}\n size 9\n`;
+    const patch = `--- a/${path}\n+++ b/${path}\n${part}`;
     const example = liveExample("files", (base) => ({
       stepDetails: async (input) => ({
         ...(await base.stepDetails(input)),
