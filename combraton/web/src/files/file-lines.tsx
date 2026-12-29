@@ -4,7 +4,14 @@ import { type ReactNode, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { howWords, many, nameAndFolder, noLinesWords, sizeWords } from "./file-words.ts";
+import {
+  cannotShow,
+  howWords,
+  many,
+  nameAndFolder,
+  noLinesWords,
+  sizeWords,
+} from "./file-words.ts";
 import type { Followed } from "./follower.ts";
 import { OpenFile } from "./open-in.tsx";
 import { PatchLinesView, usePlaces } from "./patch-lines-view.tsx";
@@ -70,12 +77,18 @@ function Beginning({
   );
 }
 
+// A file that is listed did change. So where nothing else says why no line stands here, this does.
+function whyNone({ noLines, path, note }: ShownLines, places: number): string {
+  if (noLines !== null) return noLinesWords(noLines, path);
+  return places === 0 && note === undefined ? cannotShow : "";
+}
+
 function Shown({ lines, opensAt }: { readonly lines: ShownLines; readonly opensAt: OpensAt }) {
   const { path, patch, noLines, firstLine } = lines;
   const { name } = nameAndFolder(path);
   const { places, isAll, setAll } = usePlaces(patch);
   const more = places.length - 1;
-  const why = noLines === null ? "" : noLinesWords(noLines, path);
+  const why = whyNone(lines, places.length);
   const size = noLines === "notText" || noLines === "tooLarge" ? sizeWords(lines) : "";
   const closed = typeof opensAt === "string" ? opensAt : "";
   const ends = endsWords(places);

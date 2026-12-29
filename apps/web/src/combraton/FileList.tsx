@@ -31,7 +31,7 @@ function FileLine({
       <div className={rowLook}>
         {name}
         {patch === null ? (
-          <span className="shrink-0 text-muted-foreground">No lines to show.</span>
+          <span className="shrink-0 text-muted-foreground">Its lines cannot be shown.</span>
         ) : null}
       </div>
     );
