@@ -96,6 +96,24 @@ describe("the first line of the bar during a run", () => {
     expect(stillWorking(both)).toEqual({ words: "Still working:", links: readers.slice(1) });
   });
 
+  it("gives each step that asks its own link, in the order in which they asked", () => {
+    const run = runOf("question");
+    const [first] = run.requests;
+    if (!first) throw new Error("Nothing is asked.");
+    const asks = { ...first, requestId: "later", stepId: "read" };
+    const both = {
+      ...run,
+      now: "2 things wait for you.",
+      requests: [first, asks],
+      steps: [step("read", "needsYou"), step("window", "needsYou")],
+    };
+    const window = run.workflow.steps.find(({ id }) => id === "window");
+    expect(firstLine(both)).toEqual({
+      words: "2 things wait for you:",
+      links: [{ stepId: "window", words: `“${window?.name}”` }, readers[0]],
+    });
+  });
+
   it("names the step at which the run is paused, because the strip says why", () => {
     expect(firstLine(runOf("failed"))).toEqual({ words: "Paused at", links: [tests] });
     const other = {

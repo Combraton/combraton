@@ -59,6 +59,11 @@ export function firstLine(run: RunView): RunLine {
     return { words: links.length === 0 ? "Paused" : "Paused at", links };
   }
   const { asks, works } = stepsOfNow(run);
+  if (asks.length > 1) {
+    const words = `${counted(run.requests.length, "thing")} wait for you:`;
+    const stepIds = asks.map(({ stepId }) => stepId);
+    return { words, links: linksTo(run, stepIds) };
+  }
   if (run.requests.length > 0) return sentenceAbout(run, asks[0]?.stepId);
   if (works.length < 2) return sentenceAbout(run, works[0]?.stepId);
   const agents = new Set(run.workflow.steps.filter(isAgent).map(({ id }) => id));

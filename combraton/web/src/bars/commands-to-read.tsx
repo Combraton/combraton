@@ -42,7 +42,9 @@ function placeOf(page: Element, { stepId, text }: Command): HTMLElement | null {
   const id = CSS.escape(stepId);
   const place =
     page.querySelector<HTMLElement>(`[data-command="${id}"] code`) ??
-    (isWholeOnCard(stepId) ? page.querySelector<HTMLElement>(`[data-command-line="${id}"]`) : null);
+    (isWholeOnCard(stepId, text)
+      ? page.querySelector<HTMLElement>(`[data-command-line="${id}"]`)
+      : null);
   // A moment after a change the page may still show the old one.
   return place?.textContent === text && place.closest("[inert]") === null ? place : null;
 }

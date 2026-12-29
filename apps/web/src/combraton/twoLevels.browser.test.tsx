@@ -227,7 +227,7 @@ describe("a normal chat with one card", () => {
     await aMoment();
     expect(page.getByRole("complementary").elements()).toHaveLength(0);
     expect(show.elements()).toHaveLength(0);
-    await page.getByRole("button", { name: /^Why is the build slow\?\. / }).click();
+    await page.getByRole("button", { name: /^Why is the build slow\?/ }).click();
     await expect.element(page.getByRole("complementary")).toBeVisible();
     expect(back.elements()).toHaveLength(0);
     await button(/^Back to the drawing/).click();
