@@ -116,6 +116,36 @@ describe("the app was closed", () => {
   );
 });
 
+describe("two servers on the same data", () => {
+  inPlace(
+    "look at the same moment, and only one of them starts the run",
+    Effect.fnUntraced(function* (place) {
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const workId = yield* scheduled(server);
+          const mine = place.clock.look;
+          yield* place.whileOpen(
+            Effect.fnUntraced(function* (other) {
+              const theirs = place.clock.look;
+              expect(theirs).not.toBe(mine);
+              place.clock.now = "2026-12-28T09:00:03Z";
+              yield* Effect.all([mine, theirs], { concurrency: 2 });
+              yield* Effect.all([theirs, mine], { concurrency: 2 });
+              yield* lastRun(other, workId, 1);
+              yield* lastStart(place, yield* lastRun(server, workId, 1));
+              expect(yield* lines(server, workId)).toEqual([
+                "28 09:00 started: It started in time.",
+              ]);
+            }),
+          );
+        }),
+      );
+      const starts = (yield* place.runner.orders).filter(({ order }) => order === "start");
+      expect(starts).toHaveLength(1);
+    }),
+  );
+});
+
 describe("the clock was turned", () => {
   onServer(
     "back: a time that comes again does not start a second run",
