@@ -79,6 +79,37 @@ live("says that a command works which has printed nothing, until the person stop
   ),
 );
 
+live("is still there while the end of its command is saved, or a page would see neither", () =>
+  provided(
+    Effect.gen(function* () {
+      const seen: boolean[] = [];
+      let find: (one: typeof step) => CheckAtWork | null = () => null;
+      const keep = <A>(value: A) => value;
+      const run = yield* makeRun(
+        [check("tests", [], "echo one")],
+        {},
+        [],
+        keep,
+        keep,
+        (log): typeof log => ({
+          ...log,
+          append: (runId, events) => {
+            if (events.some(({ type }) => type === "checkEnded")) seen.push(find(step) !== null);
+            return log.append(runId, events);
+          },
+        }),
+      );
+      yield* Effect.gen(function* () {
+        find = (yield* ChecksAtWork).find;
+        yield* (yield* DrawingRuns).start(run.input);
+        yield* run.until("finished");
+      }).pipe(Effect.provide(run.layer));
+      expect(seen).toEqual([true]);
+      expect(find(step)).toBeNull();
+    }),
+  ),
+);
+
 live("begins with nothing after a restart of the app, when the command runs again", () =>
   provided(
     Effect.gen(function* () {

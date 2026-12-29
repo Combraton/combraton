@@ -5,22 +5,21 @@ import * as Effect from "effect/Effect";
 
 import { keyOf } from "./at-work.ts";
 import { ChecksAtWork } from "./checks-at-work.ts";
-import { type CommandEnd, CommandEnvironment, runCommand } from "./run-check.ts";
+import { type CommandEnd, CommandEnvironment, keepEnd, runCommand } from "./run-check.ts";
 import type { RunEvent } from "./run-events.ts";
 import { checkFolder, filesBefore, filesOfCommand } from "./run-files.ts";
 import type { RunInput } from "./runs.ts";
 import { type Found, save, saveDecided } from "./save-move.ts";
 
-const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
 const byTheApp: CommandEnd = {
   exitCode: null,
   output: "The app was stopped while this command ran. It may have done its work.",
 };
 
-const pausedAfter = (end: CommandEnd, { id: stepId, name }: CheckStep): readonly RunEvent[] => {
-  const text = `You stopped “${name}”.`;
-  if (end === byPerson) return [{ type: "paused", stepId, why: "youStopped", text }];
-  return end === byTheApp ? [{ type: "paused", stepId, why: "restarted", text: end.output }] : [];
+/** What a command had printed when the person stopped it, and a line that says so. */
+const byPerson = (printed: string): CommandEnd => {
+  const above = printed === "" || printed.endsWith("\n") ? printed : `${printed}\n`;
+  return { exitCode: null, output: keepEnd(`${above}You stopped this command.`) };
 };
 
 /** Whether a second start may do harm. Who asks right before a command does not want it twice. */
@@ -51,19 +50,28 @@ export const doCheck = Effect.fn("RunWork.check")(function* (
     if (!(yield* saveDecided(found, { ...started, filesBefore: before }))) return;
   }
   const environment = yield* (yield* CommandEnvironment).current;
-  const saveEnd = Effect.fnUntraced(function* (end: CommandEnd) {
+  const saveEnd = Effect.fnUntraced(function* (end: CommandEnd, ...then: readonly RunEvent[]) {
     // Before the next step can start, because it may change the files.
     const files = yield* filesOfCommand(folder, before);
     const ended = { type: "checkEnded", ...about, command, ...end, ...files } as const;
-    yield* save(runId, ended, ...pausedAfter(end, step));
+    yield* save(runId, ended, ...then);
   });
-  if (isCutOff) return yield* saveEnd(byTheApp);
+  const paused = { type: "paused", stepId: step.id } as const;
+  if (isCutOff) {
+    return yield* saveEnd(byTheApp, { ...paused, why: "restarted", text: byTheApp.output });
+  }
+  const checks = yield* ChecksAtWork;
   // What it printed is shown until its end is saved, or there would be a moment with neither.
-  yield* (yield* ChecksAtWork).during({ runId, ...about }, (print) =>
-    runCommand(command, folder, environment, print).pipe(
-      Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
-      Effect.andThen(saveEnd),
-    ),
+  yield* checks.during({ runId, ...about }, (print) =>
+    Effect.gen(function* () {
+      const end = yield* runCommand(command, folder, environment, print).pipe(
+        Effect.raceFirst(Effect.as(Deferred.await(stopped), null)),
+      );
+      if (end !== null) return yield* saveEnd(end);
+      const printed = checks.find({ runId, stepId: step.id })?.printed?.text ?? "";
+      const text = `You stopped “${step.name}”.`;
+      return yield* saveEnd(byPerson(printed), { ...paused, why: "youStopped", text });
+    }),
   );
 });
 

@@ -28,7 +28,9 @@ export interface CommandEnd {
 /** So many letters of an output are kept. Its end says what went wrong, so its start gets lost. */
 export const MOST_OUTPUT = 20_000;
 
-const keepEnd = (text: string) => (text.length <= MOST_OUTPUT ? text : text.slice(-MOST_OUTPUT));
+/** The part of an output that is saved. */
+export const keepEnd = (text: string) =>
+  text.length <= MOST_OUTPUT ? text : text.slice(-MOST_OUTPUT);
 
 /**
  * Waits in the group of the command until the app closes its end of a pipe, which also happens when

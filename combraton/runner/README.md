@@ -98,6 +98,7 @@ does it and saves new events. So a move that was cut off can be made again.
   A batch file that ends with a plain `exit`, and not `exit /b`, ends the whole command, so the lines after it do not run.
 - **What a command prints while it works is only in memory** (`ChecksAtWork`), the end of it, at least 128 K letters. The runner
   writes there and waits for nobody who reads. It is gone when the end of the check is saved, and after a restart.
+  When the person stops the command, what it had printed is saved from there, as the end of the check, with a line that says so.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
