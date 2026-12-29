@@ -4,7 +4,7 @@ import { Button, ViewSwitch } from "../parts/index.ts";
 import { nameWidth, WholeName } from "../parts/whole-name.tsx";
 import { PageLinks } from "./page-links.tsx";
 import { ProjectLink } from "./project-link.tsx";
-import { chatToShow, isOnlyPlan, shownRun } from "./reading.ts";
+import { isWorkflowPage, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
@@ -77,16 +77,16 @@ function pageName({ work, place }: Pick<WorkScreenProps, "work" | "place">): str
   return place.page === "receipt" && shownRun(work, place.runId) !== null ? "Receipt" : null;
 }
 
-// The switch between the chat and the drawing. Before the first run the chat says what comes first.
-function Views({ work, place, onPlace }: WorkScreenProps) {
+// The switch between the drawing and the whole workflow without it. It never leads to the chat of one
+// step: only a normal chat has a chat of its own here.
+function Views({ work, place, onPlace, plainChat }: WorkScreenProps) {
   const { openChat } = useHost();
-  const chatId = chatToShow(work, place);
-  const onlyPlan = isOnlyPlan(work, place);
-  const isChat = onlyPlan && place.page === "steps";
+  const { runId } = place;
+  const isChat = isWorkflowPage(work, place);
   const go = (view: "chat" | "drawing") => {
-    if (view === "drawing") onPlace({ runId: place.runId });
-    else if (chatId !== null) openChat(chatId);
-    else if (onlyPlan) onPlace({ page: "steps" });
+    if (view === "drawing") onPlace({ runId });
+    else if (plainChat !== null) openChat(plainChat.chatId);
+    else onPlace({ page: "workflow", runId });
   };
   usePageKeys("workflowPageOpen", {
     "navigation.chatOrDrawing": () => go(isChat ? "drawing" : "chat"),
@@ -94,7 +94,6 @@ function Views({ work, place, onPlace }: WorkScreenProps) {
   return (
     <ViewSwitch
       view={isChat ? "chat" : "drawing"}
-      noChat={chatId === null && !onlyPlan ? "No agent has a chat here yet." : undefined}
       onChange={go}
       onAgain={isChat ? undefined : () => go("drawing")}
     />

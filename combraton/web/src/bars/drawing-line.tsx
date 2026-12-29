@@ -1,0 +1,142 @@
+// The quiet line over a drawing. It takes its own space, so it covers none of the drawing, and says in
+// a few words what stands whole in the Plan.
+import type { RunView, WorkView } from "@combraton/drawing/views";
+import { CheckIcon, TriangleAlertIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { PathLine } from "../drawing/path-line.tsx";
+import { useFirstTime } from "../drawing/use-first-time.ts";
+import type { PathsOnScreen } from "../drawing/use-shown-paths.ts";
+import { filled } from "../drawing/words.ts";
+import { everyProblem } from "../edit/checks.ts";
+import { SaveLine } from "../edit/save-line.tsx";
+import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import type { Frame } from "../frame/use-frame.ts";
+import type { WorkPlace } from "../host.ts";
+import { Button } from "../parts/button.tsx";
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { shownRun } from "../work/reading.ts";
+import { rulesWords, sortProblems } from "./rule-list.ts";
+
+const linkLook =
+  "shrink-0 cursor-pointer rounded-sm font-semibold text-soft underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+const Link = ({
+  onPress,
+  children,
+}: {
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+}) => (
+  <button type="button" onClick={onPress} className={linkLook}>
+    {children}
+  </button>
+);
+
+const answersWords = (missing: number) =>
+  missing === 1 ? "1 answer is missing" : `${missing} answers are missing`;
+
+// A draft: what the rules say, what is missing, and the ways into the Plan.
+function OfDraft({ work, frame }: { readonly work: WorkView; readonly frame: Frame }) {
+  const edits = useDrawingEdits(work);
+  const { drawing } = edits;
+  const isStepOpen = frame.level === "step";
+  const isNew = useFirstTime(isStepOpen);
+  const toGoal = <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>;
+  if (work.state !== "draft" || drawing === null) {
+    return (
+      <>
+        {work.state === "drawing" ? (
+          <p className="min-w-0 truncate">The rules are checked when the drawing is done.</p>
+        ) : null}
+        {toGoal}
+      </>
+    );
+  }
+  const { broken, missing, looks } = sortProblems(everyProblem(work, drawing), drawing);
+  const Icon = broken.length > 0 ? TriangleAlertIcon : CheckIcon;
+  return (
+    <>
+      <span className="flex shrink-0 items-center gap-1.5">
+        {/* The tick is not green: green is only for a command that passed. */}
+        <Icon aria-hidden className={`size-4 ${broken.length > 0 ? "text-error" : ""}`} />
+        <Link onPress={() => frame.toPart("rules")}>{rulesWords([...broken, ...looks])}</Link>
+      </span>
+      {missing.length > 0 ? (
+        <Link onPress={() => frame.toPart("answers")}>{answersWords(missing.length)}</Link>
+      ) : null}
+      {toGoal}
+      <span className="contents @max-beside/work:hidden">
+        <Link onPress={() => frame.toPart("name")}>Name and template</Link>
+      </span>
+      {isNew ? (
+        <p className="min-w-0 truncate">Click a step to change it, or to add one after it.</p>
+      ) : null}
+      {/* An open step says itself what was changed and saved. */}
+      {isStepOpen ? null : <SaveLine edits={edits} className="min-w-0 flex-1 truncate" />}
+    </>
+  );
+}
+
+// A run: what it does, cut where the line ends, and the way to all of it.
+function OfRun({
+  run,
+  work,
+  frame,
+  isBoth,
+}: {
+  readonly run: RunView;
+  readonly work: WorkView;
+  readonly frame: Frame;
+  readonly isBoth: boolean;
+}) {
+  const { workflow } = run;
+  const summary = filled(workflow.summary, workflow, work.values);
+  return (
+    <>
+      <p className="min-w-0 truncate">{isBoth ? "Two paths. The first one is kept." : summary}</p>
+      <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
+    </>
+  );
+}
+
+/** The line, with the switch between two paths, and the way to a panel that is not there. */
+export function DrawingLine({
+  work,
+  place,
+  frame,
+  paths,
+}: {
+  readonly work: WorkView;
+  readonly place: WorkPlace;
+  readonly frame: Frame;
+  readonly paths: PathsOnScreen;
+}) {
+  const { runs, isBoth, onShow } = paths;
+  const run = shownRun(work, place.runId);
+  const words = run ? (
+    <OfRun {...{ run, work, frame, isBoth }} />
+  ) : (
+    <OfDraft {...{ work, frame }} />
+  );
+  const line = (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">{words}</div>
+  );
+  return (
+    <div className="flex min-h-10 shrink-0 items-center gap-x-3.5 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground">
+      {runs && run ? (
+        <PathLine shown={isBoth ? "both" : run.path} second={runs.second} onShow={onShow}>
+          {line}
+        </PathLine>
+      ) : (
+        line
+      )}
+      {frame.isNarrow || frame.level === null ? (
+        <Button size="small" data-show-workflow onClick={frame.show}>
+          <DrawingIcon />
+          Show the whole workflow
+        </Button>
+      ) : null}
+    </div>
+  );
+}

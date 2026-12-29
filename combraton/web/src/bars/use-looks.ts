@@ -31,7 +31,7 @@ export function useLooks(
     element.addEventListener("scroll", soon, { capture: true, passive: true, signal });
     window.addEventListener("resize", soon, { signal });
     const changes = new MutationObserver(soon);
-    const attributeFilter = ["style", "class", "data-more"];
+    const attributeFilter = ["style", "class", "data-more", "inert"];
     changes.observe(element, {
       childList: true,
       subtree: true,

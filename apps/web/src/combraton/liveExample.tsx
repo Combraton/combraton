@@ -151,5 +151,13 @@ export function liveExample(
   return { sent, change, changeWork, show };
 }
 
+/** What this browser remembers of the panel of the whole workflow, until the test ends. */
+export function rememberPanel(as: "hidden" | "shown") {
+  const key = "combraton.workflow-panel";
+  if (as === "hidden") localStorage.setItem(key, as);
+  else localStorage.removeItem(key);
+  return { [Symbol.dispose]: () => localStorage.removeItem(key) };
+}
+
 /** Waits long enough for a key or an update that should do nothing to have done it. */
 export const aMoment = () => new Promise((resolve) => setTimeout(resolve, 250));

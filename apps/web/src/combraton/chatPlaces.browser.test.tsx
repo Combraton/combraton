@@ -111,7 +111,7 @@ async function show(row: Partial<WorkRow>, path: (server: string) => string) {
     const { pathname, search } = router.state.location;
     return [pathname.replace(here, "server"), (search as { step?: string }).step ?? null];
   };
-  return Object.assign(screen, { placeNow });
+  return Object.assign(screen, { placeNow, router });
 }
 
 const later = { updatedAt: "2026-12-25T10:30:00.000Z" };
@@ -129,6 +129,18 @@ describe("the way from a chat to its drawing", () => {
     await using screen = await show(row, (server) => `/${server}/chat`);
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();
     await expect.poll(screen.placeNow).toEqual(place);
+  });
+
+  it("leads by “Chat” from a step's chat to the whole workflow, because neither side is on", async () => {
+    await using screen = await show(ofStep, (server) => `/${server}/chat`);
+    const chat = screen.getByRole("button", { name: "Chat", exact: true });
+    await expect.element(chat).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .element(screen.getByRole("button", { name: "Drawing", exact: true }))
+      .toHaveAttribute("aria-pressed", "false");
+    await chat.click();
+    await expect.poll(screen.placeNow).toEqual(["/work/server/work", null]);
+    expect(screen.router.state.location.search).toMatchObject({ page: "workflow" });
   });
 
   it.each<[string, Partial<WorkRow>, string, string]>([

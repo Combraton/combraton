@@ -73,7 +73,7 @@ export function Stage({
   children,
 }: {
   /** The whole place, for who must know how wide it is. */
-  readonly place?: Ref<HTMLDivElement>;
+  readonly place?: Ref<HTMLDivElement> | undefined;
   readonly top: ReactNode;
   readonly bottom: ReactNode;
   readonly beside?: ReactNode;

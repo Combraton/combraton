@@ -1,9 +1,8 @@
-// What the strip and the bar say in numbers: who drew it, what it holds, what works, what it took.
+// What the bar says in numbers: what a drawing holds, what works, what it took.
 import { isChatCard, showSentence, type Workflow } from "@combraton/drawing";
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { RunView } from "@combraton/drawing/views";
 
 import type { Drawing } from "../edit/drawing-store.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
 import { counted } from "../receipt/words.ts";
 import { duration } from "../step/times.ts";
 import { stepsOfNow } from "../work/reading.ts";
@@ -21,17 +20,6 @@ export function countsOf({ steps }: Workflow, doneStepId: string | null): string
     checks === 0 ? "no check" : counted(checks, "check"),
     ...(stops === 0 ? [] : [`stops ${counted(stops, "time")} for you`]),
   ].join(", ");
-}
-
-/** Where the drawing came from, and what the checker did with it before the person saw it. */
-export function drawnBy({ origin, sentBack, lastChange }: WorkView): string {
-  if (origin.kind === "person") return "Drawn by you.";
-  if (origin.kind === "chat") return "Made from your chat.";
-  if (origin.kind === "template") return `From the template “${origin.name}”.`;
-  const who = `Drawn by ${agentNames[origin.agent]}.`;
-  // After a change the number is about that change, and no longer about this first drawing.
-  if (sentBack === 0 || lastChange !== null) return who;
-  return `${who} The checker sent it back ${sentBack === 1 ? "once" : "twice"}.`;
 }
 
 /** Words that open the step they speak of. */

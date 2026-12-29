@@ -1,0 +1,173 @@
+// Which level of the panel stands beside a drawing: the whole workflow, one step, or none. And the ways
+// from one to the other.
+import { type RefObject, useState } from "react";
+
+import { focusCard } from "../drawing/focus-card.ts";
+import { arriveAt } from "../drawing/use-arrival.ts";
+import type { WholeTab, WorkPlace } from "../host.ts";
+import { goToPart, type PlanPartName } from "../plan/plan-part.tsx";
+import { shownRun, shownWorkflow } from "../work/reading.ts";
+import type { WorkScreenProps } from "../work/work-screen-props.ts";
+import { setHidden, useHidden } from "./hidden.ts";
+import { focusIn, useThen } from "./use-then.ts";
+import { tabsOf } from "./whole-tabs.ts";
+
+/** What stands beside the drawing, and every way to change that. */
+export interface Frame {
+  readonly level: "workflow" | "step" | "needsYou" | null;
+  /** The step that is open. In a workflow of one step it opens by itself. */
+  readonly stepId: string | null;
+  /** The page has no room for both: the panel lies over the drawing, which waits until it goes. */
+  readonly isNarrow: boolean;
+  /** The drawing stands alone by itself: on a narrow page, or because the person hid the panel. */
+  readonly isAlone: boolean;
+  /** There is a level of the whole workflow. A normal chat has none. */
+  readonly hasWorkflow: boolean;
+  /** The tab of the whole workflow that was chosen last, or `null` before that. */
+  readonly tab: WholeTab | null;
+  /** Shows the whole workflow, on this tab or on the last one. */
+  readonly toWorkflow: (tab?: WholeTab) => void;
+  /** Shows one part of the Plan, with the keyboard on it. */
+  readonly toPart: (part: PlanPartName) => void;
+  /** Leads to the drawing, with nothing over it. */
+  readonly toDrawing: () => void;
+  /** Hides the panel until the person shows it again, also on the next page. */
+  readonly hide: () => void;
+  readonly show: () => void;
+  /** What Escape closes, or `null`. The whole workflow beside its drawing stays. */
+  readonly close: (() => void) | null;
+  /** Where Escape leads from a page without a drawing, or `null`. */
+  readonly leave: (() => void) | null;
+}
+
+type FrameProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat">;
+
+const toTab = () => focusIn("[data-level] [role='tab'][aria-selected='true']");
+const toShowButton = () => focusIn("[data-show-workflow]");
+
+// A workflow of one step opens on that step.
+function onlyStepOf({ work, place }: FrameProps): string | null {
+  const steps = shownWorkflow(work, shownRun(work, place.runId))?.steps ?? [];
+  return steps.length === 1 ? (steps[0]?.id ?? null) : null;
+}
+
+// The tab that was chosen last. It stays while a step is looked at.
+function useLastTab({ whole }: WorkPlace): WholeTab | null {
+  const [last, setLast] = useState(whole ?? null);
+  if (whole !== undefined && whole !== last) setLast(whole);
+  return whole ?? last;
+}
+
+function levelOf({ page }: WorkPlace, stepId: string | null, isShown: boolean): Frame["level"] {
+  if (page === "needsYou") return page;
+  if (page !== "drawing" && page !== "steps") return null;
+  if (stepId !== null) return "step";
+  return isShown && page === "drawing" ? "workflow" : null;
+}
+
+const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workflow"];
+
+type Level = Pick<Frame, "level" | "stepId" | "isAlone" | "hasWorkflow" | "tab"> & {
+  /** The workflow has one step, so the whole of it does not come by itself. */
+  readonly isOneStep: boolean;
+};
+
+// What is open now. By itself nothing comes over a drawing, and nothing beside it that is hidden.
+function useLevel(props: FrameProps, isNarrow: boolean | null): Level {
+  const { place, plainChat } = props;
+  const { page, whole } = place;
+  const isHidden = useHidden();
+  const tab = useLastTab(place);
+  const hasWorkflow = plainChat === null;
+  const isAlone = isHidden || isNarrow !== false;
+  const onlyStep = hasWorkflow ? onlyStepOf(props) : null;
+  const opensStep = page === "drawing" && whole === undefined && !isAlone;
+  const stepId = place.stepId ?? (opensStep ? onlyStep : null);
+  const level = levelOf(place, stepId, hasWorkflow && (whole !== undefined || !isAlone));
+  return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null };
+}
+
+type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">;
+
+// The ways from what is open to the rest, each with a place for the keyboard.
+function useWays(
+  { work, place, onPlace }: FrameProps,
+  { level, stepId, isAlone, tab, isOneStep }: Level,
+  isNarrow: boolean | null,
+  box: RefObject<HTMLElement | null>,
+): Ways {
+  const { runId, whole } = place;
+  const then = useThen(box);
+  // Named, it opens also where it would not come by itself.
+  const named = tab ?? tabsOf(work, shownRun(work, runId))[0]?.name ?? "plan";
+  const toCard = () => {
+    if (stepId !== null) then(() => focusCard(stepId, shownRun(work, runId)?.path));
+  };
+  return {
+    toWorkflow: (next) => {
+      // On a narrow page the card lies under the panel.
+      if (isNarrow || stepId === null) then(toTab);
+      else toCard();
+      const comesByItself = !isAlone && !isOneStep && next === undefined;
+      onPlace(comesByItself ? { runId } : { runId, whole: next ?? named });
+    },
+    toPart: (part) => {
+      onPlace({ runId, whole: "plan" });
+      then(() => goToPart(part));
+    },
+    toDrawing: () => {
+      if (level === "step") toCard();
+      else then(toShowButton);
+      onPlace({ runId });
+    },
+    hide: () => {
+      then(toShowButton);
+      setHidden(true);
+      if (whole !== undefined) onPlace({ runId });
+    },
+    show: () => {
+      then(toTab);
+      setHidden(false);
+      onPlace({ runId, whole: named });
+    },
+  };
+}
+
+/** The frame of the page in `box`. `isNarrow` is `null` until the page is measured. */
+export function useFrame(
+  props: FrameProps,
+  isNarrow: boolean | null,
+  box: RefObject<HTMLElement | null>,
+): Frame {
+  const { place, onPlace } = props;
+  const { page, runId } = place;
+  const open = useLevel(props, isNarrow);
+  const ways = useWays(props, open, isNarrow, box);
+  const { level, stepId, isAlone, hasWorkflow, tab } = open;
+  const closeStep = () => {
+    // Closing a panel stays on the page it was opened from.
+    if (page === "steps") onPlace({ page, runId });
+    else if (isAlone || !hasWorkflow) ways.toDrawing();
+    else ways.toWorkflow();
+  };
+  const closes = {
+    step: closeStep,
+    needsYou: () => onPlace({ runId }),
+    workflow: isNarrow ? ways.toDrawing : null,
+  };
+  const leave = () => {
+    arriveAt({ runId, stepId: null });
+    onPlace({ runId });
+  };
+  return {
+    ...ways,
+    level,
+    stepId,
+    isAlone,
+    hasWorkflow,
+    tab,
+    isNarrow: isNarrow === true,
+    close: level === null ? null : closes[level],
+    leave: pagesBehind.includes(page) ? leave : null,
+  };
+}

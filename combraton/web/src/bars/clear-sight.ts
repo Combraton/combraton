@@ -67,6 +67,10 @@ function freeAround(text: Element, page: Element): Box {
       );
     }
   }
+  // What lies over the drawing covers nothing of the panel beside it.
+  if (text.closest("aside")) return free;
+  // Under a panel that lies over the drawing all of it is dimmed, and nobody reads there.
+  if (text.closest("[inert]")) return { ...free, right: free.left, bottom: free.top };
   for (const cover of page.querySelectorAll("[data-covers]")) {
     if (cover.contains(text)) continue;
     const { top, bottom } = cover.getBoundingClientRect();
@@ -74,8 +78,10 @@ function freeAround(text: Element, page: Element): Box {
     const isAbove = cover.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING;
     free = overlap(free, isAbove ? { ...free, top: bottom } : { ...free, bottom: top });
   }
-  const panel = page.querySelector("aside")?.getBoundingClientRect();
-  if (panel) free = overlap(free, { ...free, right: panel.left });
+  for (const panel of page.querySelectorAll("aside")) {
+    const { left, width } = panel.getBoundingClientRect();
+    if (width > 0) free = overlap(free, { ...free, right: left });
+  }
   const zoom = page.querySelector('[role="group"][aria-label="Zoom"]');
   return zoom ? besides(zoom.getBoundingClientRect(), text.getBoundingClientRect(), free) : free;
 }

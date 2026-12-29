@@ -1,8 +1,9 @@
-// Above a drawing with two paths: which of them it shows, and how the second one came.
+// In the line over a drawing with two paths: which of them it shows, and how the second one came.
 import type { PathName, RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
 import { Choice } from "../parts/choice.tsx";
+import { WholeName } from "../parts/whole-name.tsx";
 import { shownRun } from "../receipt/shown.ts";
 import { branchWords } from "../receipt/words.ts";
 import { drawnPaths } from "./two-paths.ts";
@@ -34,21 +35,21 @@ export function PathLine({
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
   const { branchedFrom, workflow } = shownRun(second);
   return (
-    <div className="pointer-events-none! flex max-w-full flex-col gap-1 text-[0.8125rem] *:pointer-events-auto">
-      <div className="pointer-events-none! flex flex-wrap items-center gap-x-2 gap-y-1 *:pointer-events-auto">
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
         <Choice
           label="Which path this drawing shows"
           options={options}
           value={shown}
           onChange={onShow}
         />
-        {/* In the middle beside the switch, or below it where there is no room. */}
-        <div className="pointer-events-none! flex max-w-full min-w-0 flex-auto">{children}</div>
+        {children}
       </div>
       {branchedFrom && shown !== "first" ? (
-        <p className="self-start rounded-md bg-ground px-1.5 wrap-anywhere text-muted-foreground">
-          {branchWords(branchedFrom, workflow)}
-        </p>
+        // A long note is whole on the receipt and in the tip. Here it leaves the drawing its room.
+        <WholeName name={branchWords(branchedFrom, workflow)}>
+          <p className="line-clamp-2 wrap-anywhere">{branchWords(branchedFrom, workflow)}</p>
+        </WholeName>
       ) : null}
     </div>
   );

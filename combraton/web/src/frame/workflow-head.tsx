@@ -1,0 +1,70 @@
+// The head of the whole workflow: its sign, where it is, and one button at the right.
+import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { ReactNode } from "react";
+
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { dots } from "../parts/state-word.tsx";
+import { useNow } from "../parts/use-now.ts";
+import { dotTones, headWords, manySteps, stepsDone } from "./head-words.ts";
+
+/** What the panel and the page of it are called. */
+export const workflowTitle = "The whole workflow";
+
+// A line that fills, for a workflow with too many steps for a row of dots. Its words stand before it.
+function DoneLine({ run }: { readonly run: RunView }) {
+  const { done, all } = stepsDone(run);
+  return (
+    <span
+      aria-hidden
+      className="inline-block h-1.5 w-30 max-w-full shrink overflow-hidden rounded-full bg-secondary"
+    >
+      <span className="block h-full bg-line-loud" style={{ width: `${(done / all) * 100}%` }} />
+    </span>
+  );
+}
+
+// A dot for each step. The words before them say it too, and each card says its own state.
+function Dots({ work, run }: { readonly work: WorkView; readonly run: RunView | null }) {
+  const tones = dotTones(work, run);
+  if (tones.length >= manySteps) return run === null ? null : <DoneLine run={run} />;
+  return (
+    <span aria-hidden data-dots className="flex shrink-0 items-center gap-1">
+      {tones.map((tone, at) => (
+        // oxlint-disable-next-line react/no-array-index-key -- the dots are the places of the steps
+        <span key={at} className={`size-2 rounded-full ${dots[tone]}`} />
+      ))}
+    </span>
+  );
+}
+
+/** Says of which workflow the parts below are, in the panel and on a page of its own. */
+export function WorkflowHead({
+  work,
+  run,
+  children,
+}: {
+  readonly work: WorkView;
+  readonly run: RunView | null;
+  /** The button at the right. */
+  readonly children: ReactNode;
+}) {
+  const now = useNow(work.state === "drawing" && run === null);
+  return (
+    <header className="flex shrink-0 items-center gap-2.75 pt-3.25 pe-3.5 pb-2.75 ps-4.5">
+      <span
+        aria-hidden
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-foreground text-card"
+      >
+        <DrawingIcon className="size-4" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h2 className="text-[1.0625rem] leading-5.5 font-bold tracking-tight">{workflowTitle}</h2>
+        <div className="flex min-w-0 items-center gap-2 text-[0.8125rem] leading-4.5 text-muted-foreground">
+          <p className="min-w-0 truncate">{headWords(work, run, now)}</p>
+          <Dots work={work} run={run} />
+        </div>
+      </div>
+      {children}
+    </header>
+  );
+}

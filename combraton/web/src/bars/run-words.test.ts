@@ -5,14 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { runAt, step } from "../../examples/story.ts";
 import { works } from "../../examples/works.ts";
-import {
-  countsOf,
-  drawnBy,
-  firstLine,
-  removedStep,
-  spentWords,
-  stillWorking,
-} from "./run-words.ts";
+import { countsOf, firstLine, removedStep, spentWords, stillWorking } from "./run-words.ts";
 
 function example(name: string): WorkView {
   const work = works.get(name);
@@ -53,27 +46,6 @@ describe("what a draft holds", () => {
 
   it("leaves out the chat that is done already", () => {
     expect(countsOf(workflow, "read")).toBe("4 agents, 1 check, stops 1 time for you");
-  });
-});
-
-describe("who made the drawing", () => {
-  const by = (change: Partial<WorkView>) => drawnBy({ ...example("draft"), ...change });
-
-  it("names the one that really did", () => {
-    expect(by({ origin: { kind: "agent", agent: "codex" } })).toBe("Drawn by Codex.");
-    expect(by({ origin: { kind: "person" } })).toBe("Drawn by you.");
-    expect(by({ origin: { kind: "chat", chatId: "c" } })).toBe("Made from your chat.");
-    expect(by({ origin: { kind: "template", templateId: "t", name: "Fix a bug" } })).toBe(
-      "From the template “Fix a bug”.",
-    );
-  });
-
-  it("tells of the first drawing only that the checker sent it back", () => {
-    expect(by({ sentBack: 1 })).toBe("Drawn by Claude Code. The checker sent it back once.");
-    expect(by({ sentBack: 2 })).toBe("Drawn by Claude Code. The checker sent it back twice.");
-    // The number then belongs to a change that came later, or that failed.
-    expect(by({ sentBack: 2, lastChange: "Codex reviews too." })).toBe("Drawn by Claude Code.");
-    expect(by({ sentBack: 1, origin: { kind: "person" } })).toBe("Drawn by you.");
   });
 });
 
