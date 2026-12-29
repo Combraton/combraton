@@ -62,6 +62,7 @@ export const filesOfRound = Effect.fn("filesOfRound")(function* (
     const own = yield* folders.patchesBetween({ folder, from, to: end });
     return names === null ? own : pick(names, own);
   }).pipe(
+    Effect.scoped,
     // The files of then cannot be read any more. That is no reason to hide the rest of the step.
     Effect.catch((error) =>
       Effect.logWarning("The changes of a step could not be read", { stepId, error }).pipe(

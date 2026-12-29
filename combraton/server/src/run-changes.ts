@@ -1,20 +1,19 @@
 // The files that a run changed until now, and which of its steps changed which of them.
 import { linesChanged } from "@combraton/drawing";
 import type { FileChange, RunPlace } from "@combraton/drawing/views";
-import {
-  type FileDifference,
-  type Moment,
-  type NumberedRunEvent,
-  RunFolders,
-} from "@combraton/runner";
+import type { FileDifference, Moment, NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
+import type * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
 
 import { fromRunner } from "./errors.ts";
+import { changedBetween, type Claim } from "./file-history.ts";
 import { type FileWork, fileWorks } from "./file-works.ts";
 import { changesOf } from "./look.ts";
 import { Projects } from "./projects.ts";
 import { folderNow, type RunRecord } from "./records.ts";
 import { RunLooks } from "./run-looks.ts";
+import { timesOf, type WrittenAt } from "./written-at.ts";
 
 /** Where the files of a run are for the person. */
 export const placeOfRun = Effect.fn("placeOfRun")(function* (run: RunRecord) {
@@ -34,6 +33,8 @@ export interface RunChanges {
   readonly files: readonly FileDifference[];
   /** The folder in which these files are now and what git calls them, or `null` without a folder. */
   readonly now: { readonly folder: string; readonly moment: Moment } | null;
+  /** When the files were written last. */
+  readonly times: Effect.Effect<WrittenAt>;
   /** What was kept of a removed folder, with the lines. */
   readonly kept: readonly FileChange[];
   readonly works: readonly FileWork[];
@@ -45,27 +46,34 @@ const withoutLines = ({ path, how, patch }: FileChange): FileDifference => {
   return { path, how, ...(lines ?? { added: 0, removed: 0 }) };
 };
 
-/** The files of a run as they are now, or as they were when its folder was removed. */
+/**
+ * The files of a run as they are now, or as they were when its folder was removed. Until the scope
+ * closes, git can read all of them.
+ */
 export const changesNow = Effect.fn("changesNow")(function* (
   run: RunRecord,
   events: readonly NumberedRunEvent[],
 ) {
   const { runId, folder } = run;
   const { works, readsFrom } = fileWorks(run, events);
-  const nothing: RunChanges = { files: [], now: null, kept: [], works };
+  const times = Effect.succeed<WrittenAt>(new Map());
+  const nothing: RunChanges = { files: [], now: null, times, kept: [], works };
   if (folder === null) return nothing;
   if (run.folderRemoved !== null) {
     const { files } = yield* changesOf(run, folder);
     return { ...nothing, files: files.map(withoutLines), kept: files };
   }
   if (readsFrom !== null) {
-    const { files } = yield* (yield* RunFolders)
-      .compare({ folder, from: "start", to: readsFrom })
+    const files = yield* (yield* RunLooks)
+      .between({ folder, from: "start", to: readsFrom })
       .pipe(Effect.catch(fromRunner));
-    return { ...nothing, files, now: { folder, moment: readsFrom } };
+    const disk = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+    const written = Effect.provideContext(timesOf(folder, files), disk);
+    return { ...nothing, files, times: written, now: { folder, moment: readsFrom } };
   }
-  const { state, files } = yield* (yield* RunLooks).look({ runId, folder }, events);
-  return { ...nothing, files, now: { folder, moment: { state } } };
+  const look = yield* (yield* RunLooks).look({ runId, folder }, events);
+  const { state, files } = look;
+  return { ...nothing, files, times: look.times, now: { folder, moment: { state } } };
 });
 
 /** Both moments of a work, where the files of a run are there to compare. */
@@ -74,40 +82,24 @@ export const betweenOf = (work: FileWork, now: RunChanges["now"]) =>
     ? null
     : { folder: now.folder, from: work.from, to: work.to === "now" ? now.moment : work.to };
 
-/** The files that a work changed, by every name they had. None when nobody can say it. */
-const namesOf = Effect.fnUntraced(function* (work: FileWork, now: RunChanges["now"]) {
-  if (work.names !== null) return work.names;
+const changedIn = Effect.fnUntraced(function* (work: FileWork, now: RunChanges["now"]) {
   const between = betweenOf(work, now);
-  if (between === null) return [];
-  const folders = yield* RunFolders;
-  return yield* folders.compare(between).pipe(
-    Effect.map(({ files }) =>
-      files.flatMap(({ path, movedFrom }) =>
-        movedFrom === undefined ? [path] : [path, movedFrom],
-      ),
-    ),
+  // One that changed nothing need not be compared.
+  if (between === null || work.names?.length === 0) return null;
+  return yield* (yield* RunLooks).between(between).pipe(
+    Effect.map(changedBetween),
     Effect.catch((error) =>
-      Effect.logWarning("Nobody can say what a step changed", error).pipe(Effect.as([])),
+      Effect.logWarning("Nobody can compare what a step changed", error).pipe(Effect.as(null)),
     ),
   );
 });
 
-/** A work with the names of all files that it changed and that were not put back since. */
-export interface Claim {
-  readonly work: FileWork;
-  readonly names: ReadonlySet<string>;
-}
-
-/** Which files belong to which work. A step that only reads has none. */
+/** What each work changed that was not put back since. A step that only reads is no work. */
 export const claimsIn = Effect.fn("claimsIn")(function* ({ works, now }: RunChanges) {
   const standing = works.filter(({ isUndone }) => !isUndone);
-  return yield* Effect.forEach(standing, (work) =>
-    Effect.map(namesOf(work, now), (names): Claim => ({ work, names: new Set(names) })),
+  return yield* Effect.forEach(
+    standing,
+    (work) => Effect.map(changedIn(work, now), (changed): Claim => ({ work, changed })),
+    { concurrency: 4 },
   );
 });
-
-/** Whether a work changed this file, under the name of now or the one before. */
-export const isOf = (
-  { names }: Claim,
-  { path, movedFrom }: Pick<FileDifference, "path" | "movedFrom">,
-) => names.has(path) || (movedFrom !== undefined && names.has(movedFrom));

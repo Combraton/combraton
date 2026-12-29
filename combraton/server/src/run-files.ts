@@ -3,11 +3,9 @@ import type { RunFile, RunFiles } from "@combraton/drawing/views";
 import type { FileDifference } from "@combraton/runner";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Option from "effect/Option";
-import * as Path from "effect/Path";
 
-import { type Claim, changesNow, claimsIn, isOf, placeOfRun } from "./run-changes.ts";
+import { type Claim, partsOf } from "./file-history.ts";
+import { changesNow, claimsIn, placeOfRun } from "./run-changes.ts";
 import { eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 
@@ -16,22 +14,16 @@ const WRITTEN_WITHIN = 5000;
 /** Nobody reads more of them, and every one goes to the page each time. */
 const MOST_FILES = 2000;
 
-/** When a file was written last, or `null` for one that is not there. */
-const writtenAt = Effect.fnUntraced(function* (folder: string, { path, how }: FileDifference) {
-  if (how === "removed") return null;
-  const file = (yield* Path.Path).join(folder, path);
-  return yield* (yield* FileSystem.FileSystem).lstat(file).pipe(
-    Effect.map(({ mtime }) => Option.getOrNull(mtime)),
-    Effect.orElseSucceed(() => null),
-  );
-});
-
 const shown = (
   file: FileDifference,
-  { claims, at, now }: { readonly claims: readonly Claim[]; readonly at: Date | null; now: number },
+  {
+    claims,
+    at,
+    now,
+  }: { readonly claims: readonly Claim[]; readonly at: Date | undefined; readonly now: number },
 ): RunFile => {
-  const own = claims.filter((claim) => isOf(claim, file));
-  const isJustWritten = at !== null && now - at.getTime() < WRITTEN_WITHIN;
+  const own = partsOf(claims, file);
+  const isJustWritten = at !== undefined && now - at.getTime() < WRITTEN_WITHIN;
   return {
     ...file,
     steps: [...new Set(own.map(({ work }) => work.stepId))],
@@ -54,15 +46,9 @@ export const runFiles = Effect.fn("runFiles")(function* ({ runId }: { readonly r
   const run = yield* (yield* Store).run(runId);
   const changes = yield* changesNow(run, yield* eventsOf(run));
   const claims = yield* claimsIn(changes);
+  const times = yield* changes.times;
   const now = yield* Clock.currentTimeMillis;
-  const files = yield* Effect.forEach(
-    changes.files,
-    Effect.fnUntraced(function* (file) {
-      const at = changes.now === null ? null : yield* writtenAt(changes.now.folder, file);
-      return shown(file, { claims, at, now });
-    }),
-    { concurrency: 8 },
-  );
+  const files = changes.files.map((file) => shown(file, { claims, at: times.get(file.path), now }));
   const answer: RunFiles = {
     runId,
     place: yield* placeOfRun(run),
@@ -72,4 +58,4 @@ export const runFiles = Effect.fn("runFiles")(function* ({ runId }: { readonly r
     removed: sumOf(files.map(({ removed }) => removed)),
   };
   return answer;
-});
+}, Effect.scoped);
