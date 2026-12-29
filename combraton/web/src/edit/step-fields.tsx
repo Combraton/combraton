@@ -1,11 +1,10 @@
 import type { Step } from "@combraton/drawing";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { filled } from "../drawing/words.ts";
-import { CommandBox } from "../parts/command-box.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { BriefField, FilesLine, GivesLine, WhoFields } from "./agent-fields.tsx";
 import { AnswerFields } from "./answer-fields.tsx";
+import { CommandField } from "./command-field.tsx";
 import type { Drawing } from "./drawing-store.ts";
 import { LoopFields, LoopLine } from "./loop-fields.tsx";
 import { AfterLine, NextLine } from "./step-order.tsx";
@@ -49,45 +48,6 @@ export function NameField({
         className={fieldLook}
       />
     </Field>
-  );
-}
-
-function CommandField({
-  step,
-  drawing,
-  store,
-}: FieldsProps & { readonly step: Extract<Step, { kind: "check" }> }) {
-  const type = useTextOfStep(store, step.id);
-  const about = useId();
-  const whole = filled(step.command, drawing.workflow, drawing.values);
-  return (
-    <>
-      <Field label="Command that must pass">
-        <textarea
-          aria-describedby={about}
-          rows={2}
-          value={step.command}
-          spellCheck={false}
-          onChange={(event) => {
-            const command = event.target.value;
-            type("command", (now) => (now.kind === "check" ? { ...now, command } : now));
-          }}
-          className={`${fieldLook} field-sizing-content font-mono text-xs`}
-        />
-      </Field>
-      <p id={about} className="-mt-2.5 text-xs text-muted-foreground">
-        It runs on your computer. It passes only if the command exits with 0. No agent judges it.
-      </p>
-      {whole.trim() === "" ? null : (
-        // Read here it counts for Run. In the field it does not: there it can scroll, and be half typed.
-        <div data-command={step.id} className="flex flex-col gap-1 text-xs">
-          <p className="font-semibold">
-            {whole === step.command ? "This runs" : "With your answers it runs"}
-          </p>
-          <CommandBox>{whole}</CommandBox>
-        </div>
-      )}
-    </>
   );
 }
 

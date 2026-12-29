@@ -4,6 +4,7 @@
 import type { Box } from "../drawing/geometry.ts";
 import { readable } from "../drawing/view.ts";
 import type { Line, Spot } from "./read-commands.ts";
+import { isField, linesOfField } from "./typed-text.ts";
 
 type Span = readonly [from: number, to: number];
 
@@ -59,6 +60,7 @@ export function linesFrom(words: readonly Box[]): readonly Box[] {
 }
 
 function linesOf(text: Element): readonly Box[] {
+  if (isField(text)) return linesOfField(text);
   const words: Box[] = [];
   const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
   const one = document.createRange();

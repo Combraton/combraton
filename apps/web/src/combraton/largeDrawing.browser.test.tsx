@@ -173,6 +173,26 @@ describe("a draft that does not fit", () => {
     await line.getByRole("button", { name: / below$/ }).click();
     await expect.poll(said).toMatch(/ to 1\d of 12$/);
   });
+
+  it("stands still in a window of any height, although it takes room itself", async () => {
+    let comesAndGoes = 0;
+    const heights = Array.from({ length: 12 }, (_, at) => 400 + 20 * at);
+    const isThere = new Set<boolean>();
+    for (const height of heights) {
+      await using _screen = await liveExample("twelve-steps").show({}, 1152, height);
+      await aMoment();
+      const changes = new MutationObserver(() => {
+        comesAndGoes += 1;
+      });
+      changes.observe(document.querySelector("[data-large-line]")!, { childList: true });
+      isThere.add(line.query() !== null);
+      await aMoment();
+      changes.disconnect();
+    }
+    expect(comesAndGoes).toBe(0);
+    // Both kinds of windows were among them.
+    expect(isThere.size).toBe(2);
+  });
 });
 
 describe("nothing lies on a card", () => {

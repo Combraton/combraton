@@ -20,7 +20,6 @@ const inPlan = (start: string) =>
   [...document.querySelectorAll<HTMLElement>("aside li code")].find((one) =>
     one.textContent.startsWith(start),
   )!;
-const inPanel = () => document.querySelector<HTMLElement>("aside [data-command] code")!;
 const onCard = (stepId: string) =>
   document.querySelector<HTMLElement>(`[data-command-line="${stepId}"]`)!;
 const isRead = (line: HTMLElement) => ends(line).every((one) => isClear(one, line));
@@ -104,7 +103,9 @@ describe("a command on a card", () => {
     await page.viewport(700, 760);
     const toDrawing = page.getByRole("button", { name: "Show the drawing" });
     await expect.element(toDrawing).toBeVisible();
-    await expect.poll(() => isRead(inPanel())).toBe(true);
+    await expect
+      .element(page.getByRole("textbox", { name: "Command that must pass" }))
+      .toBeVisible();
     // The panel shows the command of its own check. The other one stands on a card under it.
     aSecond();
     const named = () => [...document.querySelectorAll("main button")].map((one) => one.textContent);

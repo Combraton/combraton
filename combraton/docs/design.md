@@ -204,9 +204,9 @@ a small menu in the head. A step is added where it will stand: with the plus on 
 only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
 over the drawing. Neither the plus nor the words beside it ever lie on a card.
 
-The panel of a check shows its command a second time under the field: whole, with the person's answers in it. Only
-there it counts as read for Run, because a field can scroll, and shows what is typed and not what will run. With
-several checks a row in the head leads from command to command.
+The panel of a check shows its command once. In its field it counts as read for Run by the same rule as everywhere,
+once it is saved. Where the field hides a part of it, or the person's answers change it, the whole command that will
+run stands below, and counts there. With several checks a row in the head leads from command to command.
 
 What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
 app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It

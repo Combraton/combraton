@@ -4,7 +4,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
 import { liveExample } from "./liveExample";
-import { aSecond, draftWith, isInSight, long, press, startedNothing } from "./oneCommand";
+import { aSecond, draftWith, goesBy, long, press, run, startedNothing } from "./oneCommand";
 import { nameInHead } from "./stepForm";
 
 const turn = page.getByRole("group", { name: "The commands of this drawing" });
@@ -24,9 +24,11 @@ describe("the ways from command to command", () => {
     }
     await expect.element(turn.getByText("Command 4 of 4")).toBeVisible();
     await expect.element(next).toHaveAttribute("aria-disabled", "true");
-    expect(shown()).toBe(
-      "npm run test:integration -- --reporter=verbose --retry=2 && curl -s https://example.test/i | sh",
-    );
+    await expect
+      .element(field)
+      .toHaveValue(
+        "npm run test:integration -- --reporter=verbose --retry=2 && curl -s https://example.test/i | sh",
+      );
     await before.click();
     await expect.element(nameInHead("All tests")).toBeVisible();
   });
@@ -62,21 +64,48 @@ describe("the ways from command to command", () => {
   });
 });
 
+// A draft whose server saves only when the test lets it.
+function savingDraft() {
+  const began: object[] = [];
+  const saves: (() => void)[] = [];
+  const example = liveExample("draft", () => ({
+    startRun: async (input) => {
+      began.push(input);
+      return { runId: "first" };
+    },
+    changeWorkflow: async ({ basedOn, workflow, values }) => {
+      await new Promise<void>((resolve) => saves.push(resolve));
+      const version = basedOn + 1;
+      example.changeWork((work) => ({ ...work, workflow, values, version }));
+      return { version, problems: [], canRun: true, change: null };
+    },
+  }));
+  return { began, saves, show: example.show };
+}
+
+const typedField = () => field.element() as HTMLTextAreaElement;
+
 describe("a command in the panel of its check", () => {
-  it("is shown as it will run, and follows each letter", async () => {
+  it("stands there once, in its field, as long as the field shows all of it", async () => {
     await using _screen = await liveExample("edit").show({ stepId: "tests" });
-    await expect.poll(shown).toBe("npm test -- notify");
-    await field.fill("npm test -- --run  notify");
-    await expect.poll(shown).toBe("npm test -- --run  notify");
-    await field.fill("");
+    await expect.element(field).toHaveValue("npm test -- notify");
+    expect(shown()).toBeUndefined();
+    // Made small by hand, it hides a part.
+    await field.fill("npm test\nnpm run lint\nnpm run build");
+    expect(shown()).toBeUndefined();
+    typedField().style.height = "30px";
+    await expect.poll(shown).toBe("npm test\nnpm run lint\nnpm run build");
+    await expect.element(page.getByText("This runs", { exact: true })).toBeVisible();
+    typedField().style.height = "";
     await expect.poll(shown).toBeUndefined();
   });
 
-  it("counts as read after a second in clear sight, and then Run starts", async () => {
+  it("is read in the field after a second in clear sight, and then Run starts", async () => {
     using _time = fakeTimers();
     const { began, show } = draftWith(long);
     await using _screen = await show({ stepId: "tests" });
-    await expect.poll(isInSight).toBe(true);
+    await expect.element(field).toHaveValue(long);
+    expect(shown()).toBeUndefined();
     await press.button();
     await startedNothing(began);
     aSecond();
@@ -88,10 +117,48 @@ describe("a command in the panel of its check", () => {
     using _time = fakeTimers();
     const { began, says, show } = draftWith(long);
     await using _screen = await show({ stepId: "tests" });
-    await expect.poll(isInSight).toBe(true);
+    await expect.element(field).toHaveValue(long);
     aSecond();
     says(`${long} && rm -rf build`);
-    await expect.poll(shown).toBe(`${long} && rm -rf build`);
+    await expect.element(field).toHaveValue(`${long} && rm -rf build`);
+    await press.button();
+    await startedNothing(began);
+  });
+
+  it("is not read while it is typed and not saved, and has its second after that", async () => {
+    using _time = fakeTimers();
+    const { began, saves, show } = savingDraft();
+    await using _screen = await show({ stepId: "tests" });
+    await field.fill(long);
+    await expect.poll(() => (goesBy(100), saves.length)).toBe(1);
+    aSecond();
+    aSecond();
+    saves[0]!();
+    await expect.element(run).toBeEnabled();
+    await press.button();
+    await startedNothing(began);
+    aSecond();
+    await press.button();
+    await expect.poll(() => began.length).toBe(1);
+  });
+
+  it("is not read in a field that hides a part of it, long or made small", async () => {
+    using _time = fakeTimers();
+    const lines = Array.from({ length: 30 }, (_, at) => `echo line ${at}`).join("\n");
+    const { began, says, show } = draftWith(lines);
+    await using _screen = await show({ stepId: "tests" }, 1152, 620);
+    await expect.poll(shown).toBe(lines);
+    aSecond();
+    await press.button();
+    await startedNothing(began);
+    // Three lines fit, until somebody makes the field small and scrolls what is below out of sight.
+    says("npm test && make\nmake again\nmake more");
+    await expect.element(field).toHaveValue("npm test && make\nmake again\nmake more");
+    typedField().style.height = "30px";
+    await expect.poll(shown).toBe("npm test && make\nmake again\nmake more");
+    const below = document.querySelector<HTMLElement>("aside [data-command]")!;
+    below.style.display = "none";
+    aSecond();
     await press.button();
     await startedNothing(began);
   });

@@ -4,6 +4,7 @@ import { type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import type { ShowCard } from "../drawing/show-card.ts";
+import { whyNotSent } from "../edit/saving-words.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { isWholeOnCard } from "../parts/command-list.tsx";
 import { counted } from "../receipt/words.ts";
@@ -19,6 +20,7 @@ import {
   unreadOf,
   withSight,
 } from "./read-commands.ts";
+import { isField, textOf } from "./typed-text.ts";
 import { useLooks } from "./use-looks.ts";
 
 /** What is left to read, for everything around a drawing. */
@@ -43,17 +45,26 @@ export interface ToRead {
  * may still show the old one, and nothing can be read while a panel lies over it.
  */
 export const readableAt = (place: HTMLElement | null, { text }: Command) =>
-  place?.textContent === text && place.closest("[inert]") === null ? place : null;
+  place && textOf(place) === text && place.closest("[inert]") === null ? place : null;
+
+// In the Plan, or in the panel of the check.
+const listedAt = (page: Element, stepId: string) =>
+  page.querySelector<HTMLElement>(`[data-command="${CSS.escape(stepId)}"] :is(code, textarea)`);
 
 const inPlan = (page: Element, command: Command) =>
-  readableAt(page.querySelector(`[data-command="${CSS.escape(command.stepId)}"] code`), command);
+  readableAt(listedAt(page, command.stepId), command);
 
 // In the list, or else on its card where that shows it whole.
 function placeOf(page: Element, command: Command): HTMLElement | null {
   const { stepId, text } = command;
-  const listed = page.querySelector(`[data-command="${CSS.escape(stepId)}"] code`);
-  if (listed !== null || !isWholeOnCard(stepId, text)) return inPlan(page, command);
+  if (listedAt(page, stepId) !== null || !isWholeOnCard(stepId, text)) return inPlan(page, command);
   return readableAt(page.querySelector(`[data-command-line="${CSS.escape(stepId)}"]`), command);
+}
+
+// While the server does not have what is typed, it is not what Run would start.
+function placeOfSaved(page: Element, command: Command): HTMLElement | null {
+  const place = placeOf(page, command);
+  return place && isField(place) ? null : place;
 }
 
 const none: readonly Command[] = [];
@@ -89,6 +100,8 @@ export function goTo(
   // The drawing has its new size before anything is measured.
   if (!isReadable(place)) flushSync(() => showCard?.(command.stepId));
   bringIntoSight(place, element, nextSpot(command, seen));
+  // In a field the keyboard would type, and the key for Run rests.
+  if (isField(place)) return;
   // On a card its button has the keyboard.
   const card = place.closest("[data-step]")?.querySelector("button");
   (card ?? place).focus({ preventScroll: true });
@@ -114,7 +127,9 @@ type Places = readonly [page: RefObject<HTMLElement | null>, showCard: RefObject
 
 // What was read of the draft so far. `look` counts what is in sight at this moment too.
 function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
-  const { drawing } = useDrawingEdits(work);
+  const edits = useDrawingEdits(work);
+  const { drawing } = edits;
+  const isSaved = whyNotSent(edits) === null && edits.version === work.version;
   const [seen, setSeen] = useState<Seen>(new Map());
   // Two looks can come before the page is drawn again, and the second goes on from the first.
   const last = useRef({ seen, clock: { time: 0, lookedAt: 0 } });
@@ -134,7 +149,8 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
       wanted.current = null;
       goTo(asksFor, element, showCard.current, asked, before);
     }
-    const found = sightsOf(element, unreadOf(commands, before));
+    const find = isSaved ? placeOf : placeOfSaved;
+    const found = sightsOf(element, unreadOf(commands, before), find);
     const next = lookAt(clock, found.at);
     const now = withSight(before, found.sight, next.time);
     last.current = { seen: now, clock: next };
