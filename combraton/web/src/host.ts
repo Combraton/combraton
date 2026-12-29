@@ -263,6 +263,11 @@ export interface Host {
   readonly noEditors: NoEditors;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
+  /**
+   * The words of an agent, drawn as its chat draws them. It opens by itself, so nothing in it loads,
+   * leads anywhere or starts: links, pictures and HTML are only text.
+   */
+  readonly AgentText: ComponentType<{ readonly text: string }>;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
   /** The differences of these files, where a click on a line opens a field for a comment. */

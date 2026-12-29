@@ -40,6 +40,17 @@ import { searchOf } from "./workAddress";
 // The diff brings a lot of code, and most of our screens show none.
 const PatchView = lazy(() => import("./Patch"));
 
+const AgentTextView = lazy(() => import("./AgentText"));
+
+// The words themselves stand there until they are drawn, so that nothing is empty meanwhile.
+function AgentText({ text }: { readonly text: string }) {
+  return (
+    <Suspense fallback={<p className="text-sm whitespace-pre-wrap wrap-anywhere">{text}</p>}>
+      <AgentTextView text={text} />
+    </Suspense>
+  );
+}
+
 const ServerContext = createContext<EnvironmentId | null>(null);
 
 function ServerStepChat(props: Omit<Parameters<typeof StepChat>[0], "environmentId">) {
@@ -159,6 +170,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     ChatProblems: ServerChatProblems,
     RunLines: ServerRunLines,
     versions,
+    AgentText,
     Patch,
     LineComments: ServerLineComments,
   };
