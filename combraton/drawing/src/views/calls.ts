@@ -14,6 +14,7 @@ import { Receipt, RunResult } from "./receipt.ts";
 import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
+import { scheduleCalls } from "./schedule.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
@@ -134,10 +135,9 @@ export const calls = {
     Schema.Struct({ workId: text }),
   ),
 
-  /**
-   * The first run. `seen` is the `version` of the drawing that the person looked at. If the saved one
-   * has another by now, nothing starts.
-   */
+  ...scheduleCalls,
+
+  /** The first run. Nothing starts when the saved drawing has another `version` by now than `seen`. */
   startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
   /** Every run of a piece of work, the newest first. */
   listRuns: read({ workId: text }, Schema.Struct({ runs: Schema.Array(RunInList) })),

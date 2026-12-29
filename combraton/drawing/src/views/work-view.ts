@@ -5,6 +5,7 @@ import * as Struct from "effect/Struct";
 import { Problem } from "../check.ts";
 import { AgentId, Workflow } from "../workflow.ts";
 import { RunState, RunView, StepState, StepView } from "./run-view.ts";
+import { ScheduleView } from "./schedule.ts";
 
 /** Where a piece of work is. "drawing" means that an agent is drawing it right now. */
 export const WorkState = Schema.Literals([
@@ -66,6 +67,8 @@ export const WorkRow = Schema.Struct({
   heldChatIds: Schema.Array(Schema.String),
   /** The chats that cannot go on, because the person removed the folder they worked in. */
   closedChatIds: Schema.optional(Schema.Array(Schema.String)),
+  /** Missing when it has none. */
+  schedule: Schema.optionalKey(ScheduleView),
 });
 export type WorkRow = typeof WorkRow.Type;
 
@@ -122,6 +125,8 @@ export const WorkView = Schema.Struct({
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
   lastChange: Schema.NullOr(Schema.String),
+  /** When it starts by itself. Missing when it has no schedule. */
+  schedule: Schema.optionalKey(ScheduleView),
   /**
    * The newest run with the path "first", and the "second" that came from it if there is one. The
    * calls `listRuns` and `showRun` give the older ones.

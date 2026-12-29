@@ -12,6 +12,7 @@ import { example, step as stepView } from "./examples.ts";
 import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
 import { runResult } from "./run-result.ts";
+import { aboutSchedules } from "./schedule.ts";
 
 type Examples = {
   readonly [Name in CallName]: {
@@ -74,6 +75,7 @@ const examples: Examples = {
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   ...moreRuns,
+  ...aboutSchedules,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -253,6 +255,7 @@ describe("the list of calls", () => {
       "watchAllWork",
       "watchWork",
       "watchTelegram",
+      "toSchedule",
       "listRuns",
       "showRun",
       "toRunAgain",
