@@ -98,9 +98,10 @@ it.live(
           yield* until(workId, "first", ({ requests }) => requests.length > 0);
           const chatId = yield* askFor(app, workId);
           const [folder = ""] = foldersOf(told);
-          const linesOf = (file: string) =>
+          // Without the ends of the lines: `echo` writes "once \r\n" on Windows.
+          const wordsOf = (file: string) =>
             NodeFS.existsSync(`${folder}/${file}`)
-              ? NodeFS.readFileSync(`${folder}/${file}`, "utf8")
+              ? NodeFS.readFileSync(`${folder}/${file}`, "utf8").trim().split(/\s+/u)
               : null;
 
           const first = yield* proposes(app, { workId, chatId, file: "first.txt" });
@@ -109,18 +110,18 @@ it.live(
           yield* Effect.all([server.applyProposal(first), server.applyProposal(first)], {
             concurrency: "unbounded",
           });
-          expect(linesOf("first.txt")).toBeNull();
+          expect(wordsOf("first.txt")).toBeNull();
           yield* sayYes(app, workId, "first");
           yield* until(workId, "first", (run) => isOver(run) && run.steps.length === 4);
-          expect(linesOf("first.txt")).toBe("once\n");
+          expect(wordsOf("first.txt")).toEqual(["once"]);
 
           const second = yield* proposes(app, { workId, chatId, file: "second.txt" });
           expect((yield* until(workId, "first", () => true)).state).toBe("done");
-          expect(linesOf("second.txt")).toBeNull();
+          expect(wordsOf("second.txt")).toBeNull();
           yield* server.applyProposal(second);
           yield* until(workId, "first", (run) => isOver(run) && run.steps.length === 5);
-          expect(linesOf("second.txt")).toBe("once\n");
-          expect(linesOf("first.txt")).toBe("once\n");
+          expect(wordsOf("second.txt")).toEqual(["once"]);
+          expect(wordsOf("first.txt")).toEqual(["once"]);
 
           expect(yield* plansOf(app, runId)).toMatchObject([
             { event: { type: "planChanged", proposedBy: "claude", words: "" } },
