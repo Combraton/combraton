@@ -15,7 +15,7 @@ import {
   shown,
   switchOn,
 } from "./schedules.ts";
-import { createWork, projectId, setup, startWork } from "./testkit.ts";
+import { createWork, goal, projectId, setup, startWork } from "./testkit.ts";
 
 const withBlank = {
   ...workflow,
@@ -27,7 +27,7 @@ const withBlank = {
 
 describe("before a schedule is switched on", () => {
   onServer(
-    "the person reads every command, the copied files and the next time",
+    "the person reads the goal, every command, the copied files and the next time",
     Effect.fnUntraced(function* (_place, server) {
       yield* server.saveProjectSetup({ projectId, setup });
       const { workId } = yield* createWork(server);
@@ -39,6 +39,7 @@ describe("before a schedule is switched on", () => {
             { stepId: "tests", command: "npm test" },
           ],
           copyFiles: [".env"],
+          goal,
         },
         zone: "UTC",
         nextAt: "2026-12-28T09:00:00.000Z",
@@ -78,7 +79,7 @@ describe("before a schedule is switched on", () => {
       const save = server.saveSchedule({ workId, times, minutes: 60, agree });
       yield* server.saveProjectSetup({ projectId, setup: { ...setup, prepareCommand: "make" } });
       expect((yield* Effect.flip(save)).message).toBe(
-        "The drawing or a command has changed since you read it, so nothing was switched on.",
+        "The drawing, its goal or a command has changed since you read it, so nothing was switched on.",
       );
       const unread = { ...agree, commands: [] };
       const blind = server.saveSchedule({ workId, times, minutes: 60, agree: unread });
