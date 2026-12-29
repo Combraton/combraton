@@ -52,7 +52,7 @@ function Foot({
         {/* THE PLACE FOR "ASK ABOUT IT". It gets `run`, and whether the chat of the workflow can be asked
             now. It stands after Merge or Copy, as on the board, and shows nothing without a chat. */}
         {/* THE PLACE FOR "START AGAIN". It gets `run`, and whether this run can be run again now. It
-            stands here for a run that was ended (`run.state === "ended"`), before the receipt. */}
+            stands here for a run that finished and for one that was ended, before the receipt. */}
         {run.state === "ended" && run.mergedAt === null ? (
           <Button onClick={onReceipt}>See the receipt</Button>
         ) : null}
