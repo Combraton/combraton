@@ -71,10 +71,14 @@ export const InstructionToRead = Schema.Struct({
 });
 export type InstructionToRead = typeof InstructionToRead.Type;
 
-/** Something an agent may only write when the person asked for it. Nobody but the person knows that. */
+/**
+ * What the person must not overlook. "waits" is a step that no longer waits for a question, a check or a
+ * review, and "loop" one that a loop no longer covers. The others an agent may only write when the person
+ * asked for it, and nobody but the person knows that.
+ */
 export const ToNotice = Schema.Struct({
   stepId: text,
-  about: Schema.Literals(["files", "agent", "model", "effort"]),
+  about: Schema.Literals(["waits", "loop", "files", "agent", "model", "effort"]),
   text,
 });
 export type ToNotice = typeof ToNotice.Type;

@@ -3,12 +3,9 @@
 // the place of an old one. So a part takes nothing away, and nothing in it starts or ends unlooked at.
 import * as Equal from "effect/Equal";
 
-import { stepsBefore, type StepsBefore } from "./order.ts";
+import { isGuard, stepsBefore, type StepsBefore } from "./order.ts";
 import { quoted } from "./words.ts";
 import type { Loop, Step, Workflow } from "./workflow.ts";
-
-/** Whether a step looks at the work of others, or lets the person decide about it. */
-const isGuard = ({ kind }: Step) => kind !== "agent";
 
 const waysBack = ({ loops }: Workflow, id: string) => loops.filter(({ from }) => from === id);
 

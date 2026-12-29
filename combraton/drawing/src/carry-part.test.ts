@@ -1,56 +1,10 @@
 // A part of a change must never be worse than the drawing of now, nor than the whole change.
 import { describe, expect, it } from "vite-plus/test";
 
+import { agent, check, drawing, madeBy, question, review } from "../test/random-drawings.ts";
 import { carryOver } from "./carry-over.ts";
-import { stepsBefore } from "./order.ts";
+import { isGuard, stepsBefore } from "./order.ts";
 import type { Loop, Step, Workflow } from "./workflow.ts";
-
-type After = readonly string[];
-const agent = (id: string, after: After, brief = `Do ${id}.`): Step => ({
-  kind: "agent",
-  id,
-  name: id,
-  agent: "claude",
-  files: "changes",
-  brief,
-  gives: "the work",
-  after,
-});
-const review = (id: string, after: After, brief = `Judge ${id}.`): Step => ({
-  kind: "review",
-  id,
-  name: id,
-  agent: "codex",
-  files: "reads",
-  brief,
-  gives: "a verdict",
-  after,
-});
-const check = (id: string, after: After, command = `run ${id}`): Step => ({
-  kind: "check",
-  id,
-  name: id,
-  command,
-  after,
-});
-const question = (id: string, after: After, text = `${id}?`): Step => ({
-  kind: "question",
-  id,
-  name: id,
-  question: text,
-  answers: [{ say: "Yes", then: "continue" }],
-  after,
-});
-const drawing = (steps: readonly Step[], loops: readonly Loop[] = []): Workflow => ({
-  format: "combraton.workflow/1",
-  name: "Mend it",
-  summary: "It is mended.",
-  useWhen: "It broke.",
-  blanks: [],
-  steps,
-  loops,
-});
-const isGuard = ({ kind }: Step) => kind !== "agent";
 
 const now = drawing([
   agent("build", []),
@@ -155,57 +109,6 @@ describe("the part of a change that can still be done", () => {
   });
 });
 
-/** The same numbers in each run of the tests. */
-const makeRandom = (seed: number) => {
-  let state = seed;
-  const next = () => {
-    state = (Math.imul(state, 48271) >>> 0) % 2147483647;
-    return state / 2147483647;
-  };
-  return {
-    chance: (much: number) => next() < much,
-    below: (most: number) => Math.floor(next() * most),
-  };
-};
-type Random = ReturnType<typeof makeRandom>;
-const kinds = [agent, review, check, question];
-
-const afterSome = (random: Random, before: readonly Step[]) =>
-  before.filter(() => random.chance(0.4)).map(({ id }) => id);
-const loopsOf = (random: Random, steps: readonly Step[]): readonly Loop[] =>
-  steps.flatMap(({ id }, place) =>
-    place > 0 && random.chance(0.3)
-      ? [{ from: id, backTo: steps[random.below(place)]?.id ?? "", max: 1 + random.below(3) }]
-      : [],
-  );
-const stepOf = (random: Random, id: string, before: readonly Step[], text: string) =>
-  (kinds[random.below(4)] ?? check)(id, afterSome(random, before), text);
-
-const drawnBy = (random: Random) => {
-  const steps: Step[] = [];
-  for (let at = 0; at < 3 + random.below(4); at += 1) {
-    steps.push(stepOf(random, `s${at}`, steps, "old"));
-  }
-  return drawing(steps, loopsOf(random, steps));
-};
-
-/** Takes steps out, changes some, puts new ones in between and moves the arrows. */
-const changedBy = (random: Random, { steps, loops }: Workflow, text: string) => {
-  const next: Step[] = [];
-  for (const step of steps) {
-    if (random.chance(0.25)) next.push(stepOf(random, `${text}${next.length}`, next, text));
-    if (random.chance(0.25)) continue;
-    const after = step.after.filter((id) => next.some((one) => one.id === id));
-    const kind = random.below(5);
-    if (kind === 0) next.push(stepOf(random, step.id, next, text));
-    else if (kind === 1) next.push({ ...step, after: afterSome(random, next) });
-    else next.push({ ...step, after });
-  }
-  const isThere = (id: string) => next.some((step) => step.id === id);
-  const same = loops.filter(({ from, backTo }) => isThere(from) && isThere(backTo));
-  return drawing(next, random.chance(0.5) ? same : loopsOf(random, next));
-};
-
 const hasAll = (all: ReadonlySet<string> | undefined, some: ReadonlySet<string> | undefined) =>
   [...(some ?? [])].every((id) => all?.has(id));
 
@@ -242,14 +145,8 @@ function worse(result: Workflow, present: Workflow, whole: Workflow): readonly s
 it("is never worse than the drawing of now or the whole, in 4,000 random drawings", () => {
   let [parts, withSomething] = [0, 0];
   for (let seed = 1; seed <= 4000; seed += 1) {
-    const random = makeRandom(seed * 7919);
-    const from = drawnBy(random);
-    const to = changedBy(random, from, "new");
-    const present = random.chance(0.5) ? from : changedBy(random, from, "hand");
-    const before = stepsBefore(present);
-    const last = present.steps[random.below(present.steps.length)]?.id ?? "";
-    const begun = random.chance(0.8) ? [...(before.get(last) ?? []), last] : [];
-    const isBack = random.chance(0.3);
+    const { from, to, now: present, last, isBack } = madeBy(seed);
+    const begun = last === null ? [] : [...(stepsBefore(present).get(last) ?? []), last];
     const { workflow, left } = carryOver({ from, to, now: present, begun, isBack });
     if (left.length === 0) continue;
     parts += 1;

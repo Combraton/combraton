@@ -4,7 +4,14 @@ import { effortName } from "./effort-name.ts";
 import { modelName } from "./model-name.ts";
 import { stepsBefore } from "./order.ts";
 import { agentNames, capital, quoted } from "./words.ts";
-import { type AgentStep, type ReviewStep, type Step, type Workflow, givesUp } from "./workflow.ts";
+import {
+  type AgentStep,
+  type Answer,
+  givesUp,
+  type ReviewStep,
+  type Step,
+  type Workflow,
+} from "./workflow.ts";
 
 // Where a question stands: before the step that waits for it, or at the end.
 function whenAsked(step: Step, workflow: Workflow): string {
@@ -110,25 +117,45 @@ function commandChanges([old, step]: Pair, { after }: Drawings): readonly Said[]
   return [say(52, `${capital(who)} now ${use} the command ${quoted(step.command)}`, true)];
 }
 
+// Each answer that goes, comes or does something else. An "end" where no answer goes on ends nothing.
+function answerChanges(name: string, old: readonly Answer[], now: readonly Answer[]) {
+  const isIn = (answers: readonly Answer[]) => (answer: Answer) =>
+    answers.some(({ say: words }) => words === answer.say);
+  const [wasThere, isThere] = [isIn(old), isIn(now)];
+  const gone = old
+    .filter((answer) => !isThere(answer))
+    .map((answer) => {
+      const ended = givesUp(old, answer);
+      const did = ended ? "ended the work" : "let the work go on";
+      return say(
+        ended ? 88 : 57,
+        `At ${name} you can no longer choose ${quoted(answer.say)}, which ${did}`,
+      );
+    });
+  const others = now.flatMap((answer): readonly Said[] => {
+    const ends = givesUp(now, answer);
+    const does = ends ? "ends the work" : "lets the work go on";
+    if (!wasThere(answer)) {
+      return [say(46, `At ${name} you can now choose ${quoted(answer.say)}, which ${does}`)];
+    }
+    const same = old.filter((other) => other.say === answer.say);
+    if (same.some((other) => givesUp(old, other) === ends)) return [];
+    return [say(58, `At ${name}, ${quoted(answer.say)} now ${does}`)];
+  });
+  const words = (answers: readonly Answer[]) => answers.map((answer) => quoted(answer.say));
+  const order = words(now.filter(wasThere)).join(" or ");
+  if (order === words(old.filter(isThere)).join(" or ")) return [...gone, ...others];
+  const inOrder = `At ${name} the answers now stand in another order: ${words(now).join(" or ")}`;
+  return [...gone, ...others, say(30, inOrder)];
+}
+
 function questionChanges([old, step]: Pair): readonly Said[] {
   if (old.kind !== "question" || step.kind !== "question") return [];
-  const said: Said[] = [];
-  if (old.question.trim() !== step.question.trim()) {
-    said.push(say(45, `You are now asked ${quoted(step.question)}`));
-  }
-  for (const answer of step.answers) {
-    const same = old.answers.filter((other) => other.say === answer.say);
-    const ends = givesUp(step.answers, answer);
-    if (same.length === 0 || same.some((other) => givesUp(old.answers, other) === ends)) continue;
-    const does = ends ? "ends the work" : "lets the work go on";
-    said.push(say(58, `At ${quoted(step.name)}, ${quoted(answer.say)} now ${does}`));
-  }
-  const words = ({ answers }: typeof step) => answers.map((answer) => answer.say).join("\n");
-  if (words(old) !== words(step)) {
-    const choices = step.answers.map((answer) => quoted(answer.say)).join(" or ");
-    said.push(say(46, `At ${quoted(step.name)} you can now choose ${choices || "nothing"}`));
-  }
-  return said;
+  const isOther = old.question.trim() !== step.question.trim();
+  return [
+    ...(isOther ? [say(45, `You are now asked ${quoted(step.question)}`)] : []),
+    ...answerChanges(quoted(step.name), old.answers, step.answers),
+  ];
 }
 
 /** What is different in the steps themselves and in the loops, but not in their order. */

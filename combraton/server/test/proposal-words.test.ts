@@ -191,6 +191,26 @@ describe("what an agent is told", () => {
   );
 });
 
+describe("a command that waited for the person", () => {
+  onServer("is told first and can be marked, when it waits no longer", (place, server) =>
+    Effect.gen(function* () {
+      const check = { kind: "check", id: "sync", name: "Sync the data" } as const;
+      const sync = { ...check, command: "npm run sync", after: ["decide"] };
+      const drawn = { ...workflow, steps: [...workflow.steps, sync] };
+      const workId = yield* makeWork(server, "Mend it", drawn);
+      const chatId = yield* talks(place, server, workId);
+      yield* reads(chatId, {});
+      const stays = workflow.steps.map(({ id }) => ({ id }));
+      yield* proposes(chatId, { steps: [...stays, { id: "sync", after: ["review"] }] });
+      const { can } = yield* newest(server, workId);
+      const text = "“Sync the data” no longer waits for your answer to “Your decision”.";
+      expect(can?.changes[0]).toBe(text);
+      expect(can?.notice[0]).toEqual({ stepId: "sync", about: "waits", text });
+      expect(can?.commands).toEqual([]);
+    }),
+  );
+});
+
 describe("a proposal that is only about words", () => {
   onServer("says which ones, whole", (place, server) =>
     Effect.gen(function* () {

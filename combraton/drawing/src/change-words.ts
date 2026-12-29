@@ -9,6 +9,8 @@ export interface Said {
   readonly sentence: string;
   /** It is about a command, so it may be the reason why nothing proves the result any more. */
   readonly aboutProof?: boolean;
+  /** Another sentence says why already, so the short form leaves this one out. */
+  readonly follows?: boolean;
 }
 
 /** Puts a change into words, with how important it is. */

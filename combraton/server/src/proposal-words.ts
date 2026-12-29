@@ -4,6 +4,7 @@ import {
   agentNames,
   checkWorkflow,
   describeChanges,
+  describeLostGuards,
   effortName,
   fillText,
   quoted,
@@ -91,12 +92,12 @@ const noticesOf = Effect.fnUntraced(function* (old: Step | undefined, step: Step
   return told;
 });
 
-/** The same for each step of the new drawing. */
+/** What the person must not overlook: first what waits for less, then what an agent chose by itself. */
 export const noticesIn = Effect.fnUntraced(function* (before: Workflow, after: Workflow) {
   const told = yield* Effect.forEach(after.steps, (step) =>
     noticesOf(stepWith(before, step.id), step),
   );
-  return told.flat();
+  return [...describeLostGuards(before, after), ...told.flat()] satisfies readonly ToNotice[];
 });
 
 /**
