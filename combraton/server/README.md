@@ -7,14 +7,14 @@ hands orders to the runner, turns what happens there into what the page shows, a
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
 comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the result of a run, the setup of a project, its drawing rules and its
-memory. The four calls for Telegram are answered in
+memory, and a schedule for a whole workflow. The four calls for Telegram are answered in
 `apps/server/src/combraton/telegram.ts`, which stands beside this package.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
 of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now, and with which models), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+work now, and with which models), `Chats` (what only the app knows about its chats), `AppClock` (the time, its zone and a look every few seconds), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
 `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
 that draws ask for what the project knows.
 
@@ -69,6 +69,15 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   have begun (`begun`). No call of the page reaches this yet.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
+- **A schedule starts a run as the person would** (`run-on-schedule.ts`, `start-when-due.ts`). It goes through `beginRun` with the
+  drawing that the person agreed to, and gets no other rights. Nothing in it answers, allows or merges. `run.plan.dueAt` says the due time.
+- **It starts only what the person agreed to** (`why-paused.ts`): that number of the drawing, its commands, the command that gets a
+  folder ready and the files that are copied. Is one of them another, the schedule pauses and says what is different.
+- **One due time gives one line, and at most one run.** The line, the run and its limit are saved in one go, and the line has the
+  work and the due time as its key. A run that is open skips the time. More than ten minutes late, a time is missed, and one line
+  counts all that were missed in a row (`due-times.ts`).
+- **The limit counts only work** (`schedule-limit.ts`): not the time in which a run waits for the person or stands still, and at
+  most one minute for each look, so sleep of the computer does not count. The run keeps it when its schedule is removed.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends, and after "End the run" in the background, because the folder may not answer. Who needs
   it before then makes it. The comparison and the list before a merge look at the folder again, and when it has

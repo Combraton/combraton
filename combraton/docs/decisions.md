@@ -189,3 +189,20 @@ A piece of work showed only its newest run. The older ones were saved, and nobod
 - **A copy is always a draft with a name of its own.** It takes the drawing with its blanks and what was filled in, and not the filled drawing of a run. The person reads its commands again, because the new goal can stand in one of them.
 - **A change that is saved is told as saved**, also when the run could not go on after it. Before, the person got an error, made the same change again, and was refused.
 - **Telegram tells each end of a run once.** A run can go on after its end, so the number of its drawing is part of the key.
+
+## 29 December 2026: a whole workflow on a schedule
+
+- **A run by the clock is the person's run without the click.** It starts the same way and has the same rights, questions and permissions. It never answers, allows or merges anything.
+- **The person agrees to one drawing, its commands, and what gets the folder ready.** When one of them is another later, the schedule pauses until they switch it on again. Any program that talks to our server can save the setup of a project, so without this it could put a command into a run that nobody looks at. A change that the person makes in such a run pauses it too: they said yes to that run, and not to every one after it.
+- **Only a person makes, changes, pauses, switches on or removes a schedule.** Everybody can read it.
+- **A second run never starts while one is open**, whoever started it, and also when it waits for the person or stands still. The times in between are skipped and counted, and the next one is not made up for.
+- **What was missed is one line.** A time counts for ten minutes, because a run at noon for nine o'clock can surprise the person at their work. After a week with the app closed nothing starts at once. Times during a pause are not missed: the person knows that it stands still.
+- **A clock that was put back starts nothing twice.** The line of a due time stays when a run belongs to it. Lines about times that come after all are taken away.
+- **The limit is for work, from one minute to a day.** Waiting for the person does not count, or an evening would end a run that only had a question. Its end is told as the end by the schedule, and never as the person's.
+- **No dates, only days of the week or every few hours.** So there is no 31 February. The app's own rules for scheduled chats give the times, also when summer time begins and ends, so both lists always agree.
+- **Our own table, and not the scheduled tasks of the app.** Those send a text to a chat, agents can change them, and they know nothing of a drawing. We use only their clock.
+
+## 29 December 2026: whose words they are
+
+- **The lines of an imported chat are not the person's words.** An import can come from another computer, and nobody can tell who typed them. A drawing that is made from such a chat takes its goal from what the person wrote after the import. The chat itself shows everything as before.
+- **Only a person changes the text of a scheduled task that a person made.** The app shows that text as theirs, and an agent could put its own there. Agents can still switch such a task off, move it, or delete it, and change what an agent made.
