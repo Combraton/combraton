@@ -5,7 +5,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { cardsOf } from "../drawing/cards.ts";
 import type { Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { shownWorkflow, stepsOfNow } from "../work/reading.ts";
 
 /** From so many steps on, one line shows how far it is. A dot for each would be a row to count. */
@@ -39,10 +39,8 @@ export function headWords(work: WorkView, run: RunView | null, now: number): str
   if (run === null) {
     if (work.state === "couldNotDraw") return "Could not be drawn";
     if (work.state === "drawing") {
-      const since = Date.parse(work.drawnBy?.startedAt ?? "");
-      return Number.isNaN(since)
-        ? "Being drawn"
-        : `Being drawn, ${duration(Math.max(0, now - since))}`;
+      const took = tookBetween(work.drawnBy?.startedAt, now);
+      return took === null ? "Being drawn" : `Being drawn, ${duration(took)}`;
     }
     return `Draft, ${counted(shownWorkflow(work, null)?.steps.length ?? 0, "step")}`;
   }

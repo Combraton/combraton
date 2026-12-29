@@ -50,7 +50,7 @@ describe("the cards of a drawing", () => {
     expect(getComputedStyle(command).userSelect).toBe("text");
   });
 
-  it("leave the zoom buttons a place where the window is low", async () => {
+  it("leave the zoom buttons a place in the line over them where the window is small", async () => {
     using _large = textSize("32px");
     await using screen = await liveExample("running").show({}, 360);
     const zoom = screen.getByRole("group", { name: "Zoom" });
@@ -58,8 +58,13 @@ describe("the cards of a drawing", () => {
     const ground = document.querySelector("[aria-label='The drawing']")!.parentElement!
       .parentElement!;
     const [all, column] = [ground.getBoundingClientRect(), zoom.element().getBoundingClientRect()];
-    expect(column.left).toBeGreaterThanOrEqual(all.left);
-    expect(column.top).toBeGreaterThanOrEqual(all.top);
+    expect(column.left).toBeGreaterThanOrEqual(0);
+    expect(column.right).toBeLessThanOrEqual(360);
+    expect(column.bottom).toBeLessThanOrEqual(all.top);
+    // Nothing lies on them either.
+    const { left, top, width, height } = column;
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect(zoom.element().contains(hit)).toBe(true);
   });
 });
 

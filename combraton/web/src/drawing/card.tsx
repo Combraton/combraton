@@ -9,7 +9,7 @@ import { stepDot, type Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { WholeName } from "../parts/whole-name.tsx";
-import { duration } from "../step/times.ts";
+import { duration, tookBetween } from "../step/times.ts";
 import { type CardModel, onlyReads } from "./cards.ts";
 import { type Box, cardWidth } from "./geometry.ts";
 import { isSmall, type Whose } from "./two-paths.ts";
@@ -62,9 +62,8 @@ function Dot({ card }: { readonly card: CardModel }) {
 
 function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
   const now = useNow(times.endedAt === null);
-  if (times.startedAt === null) return null;
-  const end = times.endedAt === null ? now : Date.parse(times.endedAt);
-  return <span>{duration(Math.max(0, end - Date.parse(times.startedAt)))}</span>;
+  const took = tookBetween(times.startedAt, times.endedAt ?? now);
+  return took === null ? null : <span>{duration(took)}</span>;
 }
 
 function Besides({ children }: { readonly children: string }) {

@@ -10,6 +10,7 @@ import type { CardModel } from "./cards.ts";
 import { type Edge, usualHeight } from "./geometry.ts";
 import { Ground, useOpenInSight } from "./ground.tsx";
 import { HandWords } from "./hand-words.tsx";
+import { boxAround } from "./in-sight.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { placesKey } from "./moved-storage.ts";
@@ -60,14 +61,7 @@ function cardsToShow({ cards, openId }: CanvasProps, { cards: places, rows, orde
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
   if (place) return place;
   const row = rows.find((ids) => ids.includes(order[0] ?? "")) ?? [];
-  const boxes = row.flatMap((id) => places.get(id) ?? []);
-  if (boxes.length === 0) return null;
-  return {
-    left: Math.min(...boxes.map(({ left }) => left)),
-    right: Math.max(...boxes.map(({ right }) => right)),
-    top: Math.min(...boxes.map(({ top }) => top)),
-    bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-  };
+  return boxAround(places, row);
 }
 
 // The cards as they stand now: in their rows, or where the person put them.
@@ -148,7 +142,7 @@ export function Canvas(props: CanvasProps) {
   ) : null;
   return (
     <Ground
-      {...{ ground, root, layout, text, seen, covered, over }}
+      {...{ ground, root, layout, text, seen, covered, over, cards }}
       onKeyDown={canMove ? hands.onKeyDown : undefined}
       onEmpty={hands.giveUp}
       beside={canTidy ? <Tidy onTidy={hands.tidy} /> : null}

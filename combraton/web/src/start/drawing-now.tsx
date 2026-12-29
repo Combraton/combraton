@@ -8,6 +8,7 @@ import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
+import { tookBetween } from "../step/times.ts";
 import { useSend } from "../use-send.ts";
 import { drawingWords } from "./drawing-words.ts";
 import { howLong } from "./how-long.ts";
@@ -23,6 +24,7 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
   const now = useNow();
   const { workId, drawnBy } = work;
   const { title, more } = drawingWords(work);
+  const took = tookBetween(drawnBy?.startedAt, now);
   // The chat is not there yet for the first moment.
   const chatId = drawnBy?.chatId;
   return (
@@ -31,11 +33,11 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
         <Turning />
         <p role="status" className="font-semibold">
           {title}
-          {drawnBy ? (
+          {took === null ? null : (
             <span aria-hidden className="ms-1.5 font-normal text-muted-foreground">
-              {howLong(now - Date.parse(drawnBy.startedAt))}
+              {howLong(took)}
             </span>
-          ) : null}
+          )}
         </p>
         <p role="status" className="min-w-0 flex-[1_1_16rem] wrap-anywhere text-muted-foreground">
           {more}

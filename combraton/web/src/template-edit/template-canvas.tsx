@@ -6,6 +6,7 @@ import { topRoom } from "../bars/room.ts";
 import { Announce } from "../drawing/announce.tsx";
 import { Canvas } from "../drawing/canvas.tsx";
 import { cardsOf } from "../drawing/cards.ts";
+import { LargePlacesAround } from "../drawing/large-places.tsx";
 import { Said, useSaid } from "../drawing/said.tsx";
 import { Stage } from "../drawing/stage.tsx";
 import { type CanvasHand, Tools } from "../drawing/tools.tsx";
@@ -71,22 +72,27 @@ export function TemplateCanvas(props: CanvasProps) {
   const tools = <Tools key="tools" hand={hand} />;
   const bar = { edits, store, problems, saving, tools, said: <Said {...said} /> };
   return (
-    <Stage top={<Top {...props} />} bottom={<TemplateBar {...bar} isStepOpen={openId !== null} />}>
-      {(covered) => (
-        <>
-          <Canvas
-            workId={id}
-            canAdd
-            run={null}
-            canChange
-            edits={canvas}
-            answers={() => null}
-            onMax={setMax}
-            {...{ workflow, cards, covered, openId, onOpen, hand }}
-          />
-          <Announce cards={cards} />
-        </>
-      )}
-    </Stage>
+    <LargePlacesAround>
+      <Stage
+        top={<Top {...props} />}
+        bottom={<TemplateBar {...bar} isStepOpen={openId !== null} />}
+      >
+        {(covered) => (
+          <>
+            <Canvas
+              workId={id}
+              canAdd
+              run={null}
+              canChange
+              edits={canvas}
+              answers={() => null}
+              onMax={setMax}
+              {...{ workflow, cards, covered, openId, onOpen, hand }}
+            />
+            <Announce cards={cards} />
+          </>
+        )}
+      </Stage>
+    </LargePlacesAround>
   );
 }

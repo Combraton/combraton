@@ -8,10 +8,13 @@ import {
   useLayoutEffect,
 } from "react";
 
+import { isLarger } from "./in-sight.ts";
+import { type LargeCard, LargeLine } from "./large-line.tsx";
 import type { Layout } from "./places.ts";
+import { SmallMap } from "./small-map.tsx";
 import { type Covered, groundDots } from "./stage.tsx";
 import type { useView } from "./use-view.ts";
-import { type Around, type View, zoomColumn } from "./view.ts";
+import { type Around, freeGround, readable, type View, zoomColumn } from "./view.ts";
 import { Zoom } from "./zoom.tsx";
 
 // A card that comes into sight keeps clear of what lies over the ground.
@@ -26,6 +29,8 @@ interface GroundProps {
   readonly text: number;
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
+  /** What is said of the cards where the drawing is larger than its place. */
+  readonly cards: readonly LargeCard[];
   /** The keys that move a card, and Escape while an arrow is drawn. */
   readonly onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   /** The empty ground was clicked. */
@@ -41,19 +46,42 @@ interface GroundProps {
 export function Ground(props: GroundProps) {
   const { seen, covered, text, onKeyDown, beside, over } = props;
   const free = seen.screen.height - covered.top - covered.bottom;
+  const isLarge = hasNoRoom(props);
   return (
-    // It takes the keyboard when the empty ground is clicked, away from a card.
-    <div tabIndex={-1} onKeyDown={onKeyDown} className="absolute inset-0 outline-none">
-      <Dotted {...props} />
-      <Zoom
-        bottom={covered.bottom + 14}
-        flat={free < zoomColumn.height * text}
-        seen={seen}
-        beside={beside}
-      />
-      {over}
-    </div>
+    <>
+      {isLarge ? <LargeLine {...props} /> : null}
+      {/* It takes the keyboard when the empty ground is clicked, away from a card. */}
+      <div tabIndex={-1} onKeyDown={onKeyDown} className="absolute inset-0 outline-none">
+        <Dotted {...props} />
+        <Zoom
+          bottom={covered.bottom + 14}
+          flat={free < zoomColumn.height * text}
+          seen={seen}
+          beside={beside}
+          map={isLarge ? <SmallMap {...props} /> : null}
+          isInLine={isUnderZoom(props)}
+        />
+        {over}
+      </div>
+    </>
   );
+}
+
+// Whether there is no room beside the drawing for the zoom buttons, also at the smallest size that can
+// be read. It asks for nothing that the line over the drawing changes, so they never go to and fro.
+const isUnderZoom = ({ seen: { screen }, covered, layout, text }: GroundProps): boolean => {
+  const free = freeGround(screen, { ...covered, right: zoomColumn.width * text });
+  return screen.width > 0 && layout.width * readable > free.width;
+};
+
+// On a lower ground than this the line about a large drawing would take too much of it.
+const lowest = 240;
+
+// Asked as if the line were not there: else it would go because of the room that it takes itself.
+function hasNoRoom({ seen, covered, layout, text }: GroundProps): boolean {
+  const top = covered.top - (covered.line ?? 0);
+  const free = freeGround(seen.screen, { ...covered, right: seen.right, top });
+  return free.height >= lowest * text && isLarger(layout, seen.view.scale, free);
 }
 
 function groundStyles({ width, height, origin }: Layout, { scale }: View, around: Around) {

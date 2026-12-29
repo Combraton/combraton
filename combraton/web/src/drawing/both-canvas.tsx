@@ -60,15 +60,16 @@ export function BothCanvas(props: BothCanvasProps) {
     const one = byKey.get(key);
     return one ? then(one) : null;
   };
+  const cards = keyedCards(both);
   return (
-    <Ground {...{ ground, root, layout, text, seen, covered }}>
+    <Ground {...{ ground, root, layout, text, seen, covered, cards }}>
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
       <Heads layout={layout} goal={goal} says={pathSays(runs)} />
       <SaidLoops both={both} whoseOf={whoseOf} />
       <Cards
         workflow={workflow}
         run={progress}
-        cards={keyedCards(both)}
+        cards={cards}
         layout={layout}
         roving={roving}
         whoseOf={whoseOf}
