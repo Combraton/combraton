@@ -10,7 +10,7 @@ import { TestClock } from "effect/testing";
 
 import { layer as layerScheduler } from "../scheduling/Scheduler.ts";
 import { ServerActivation } from "../serverActivation.ts";
-import { layerAppClock, nextIn } from "./appClock.ts";
+import { layerAppClock, lookForZone, nextIn } from "./appClock.ts";
 
 const at = (text: string) => DateTime.toUtc(DateTime.makeUnsafe(text));
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
@@ -91,6 +91,32 @@ describe("every few hours", () => {
     expect(
       nextOnes("Europe/Berlin", every, { after: "2027-03-27T17:00:09Z", count: 3, first }),
     ).toEqual(["2027-03-27T21:00:00.000Z", "2027-03-28T01:00:00.000Z", "2027-03-28T05:00:00.000Z"]);
+  });
+});
+
+describe("the time zone of the computer", () => {
+  /** Variables that note when one is removed. That is what lets Node look for the zone again. */
+  const noting = (variables: Record<string, string | undefined>) => {
+    const removed: (string | symbol)[] = [];
+    const env = new Proxy(variables, {
+      deleteProperty: (all, name) => {
+        removed.push(name);
+        return Reflect.deleteProperty(all, name);
+      },
+    });
+    return { env, removed };
+  };
+
+  it("is looked for again when no variable sets it", () => {
+    const { env, removed } = noting({});
+    lookForZone(env);
+    expect(removed).toEqual(["TZ"]);
+  });
+
+  it("stays the one that a variable sets", () => {
+    const { env, removed } = noting({ TZ: "Asia/Tokyo" });
+    lookForZone(env);
+    expect(removed).toEqual([]);
   });
 });
 

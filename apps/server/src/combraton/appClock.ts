@@ -32,6 +32,15 @@ export const nextIn =
     return next({ type: "interval", everyMs: times.every * HOUR }, first);
   };
 
+/**
+ * Node keeps the time zone that the computer had when the app was started. It looks for it again when
+ * this variable is removed, also when there was none. A zone that was set by it stays. On Windows Node
+ * does not look, so there a new zone holds only after the next start.
+ */
+export const lookForZone = (env: Record<string, string | undefined> = process.env) => {
+  if (env.TZ === undefined) delete env.TZ;
+};
+
 // Asked each time, because the person can travel.
 const localZone = Effect.sync(DateTime.zoneMakeLocal);
 
@@ -48,7 +57,13 @@ export const layerAppClock = Layer.effect(
       next: (times, after, first) => nextIn(DateTime.zoneMakeLocal())(times, after, first),
       everyFewSeconds: Effect.fnUntraced(function* (look) {
         yield* scheduler
-          .register("workflows on a schedule", look)
+          .register(
+            "workflows on a schedule",
+            Effect.andThen(
+              Effect.sync(() => lookForZone()),
+              look,
+            ),
+          )
           .pipe(Effect.provideService(ServerActivation, activation));
       }),
     });
