@@ -37,6 +37,7 @@ import {
 import { imageMimeTypeFromBytes } from "@combraton-base/shared/image";
 import { COMBRATON_MCP_TOOL_NAMES } from "@combraton-base/shared/combratonMcpToolPresentation";
 import packageJson from "../../../package.json" with { type: "json" };
+import { endsWithServer } from "../../combraton/agentWatcher.ts";
 import { TOOL_CALL, TOOL_SEARCH } from "../../mcp/McpToolExposure.ts";
 import { ANTIGRAVITY_PLUGIN_MANIFEST_PATHS } from "../Drivers/AntigravitySkills.ts";
 import {
@@ -197,7 +198,10 @@ export const makeAntigravityAcpRuntime = Effect.fn("makeAntigravityAcpRuntime")(
       transformSessionUpdate: normalizeAntigravitySessionUpdate,
     }).pipe(
       Layer.provide(
-        Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, input.childProcessSpawner),
+        Layer.succeed(
+          ChildProcessSpawner.ChildProcessSpawner,
+          endsWithServer(input.childProcessSpawner),
+        ),
       ),
     ),
   );
