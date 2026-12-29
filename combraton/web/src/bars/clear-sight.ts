@@ -112,13 +112,21 @@ export function sightOf(text: HTMLElement, page: Element): readonly Line[] {
   return isReadable(text) ? lines : lines.map((one) => ({ ...one, start: false, end: false }));
 }
 
+// What scrolls around a text. In a low panel that is all of it, and not the part under its tabs.
+function scrollerOf(text: Element): Element | null {
+  for (let up = text.closest(".overflow-auto"); up; up = up.parentElement) {
+    if (getComputedStyle(up).overflowY === "auto") return up;
+  }
+  return null;
+}
+
 /**
  * Scrolls so that a text is in clear sight from `spot` on, as much of it as fits. At its beginning
  * what it belongs to comes too, such as the name of the step.
  */
 export function bringIntoSight(text: HTMLElement, page: Element, { line, side }: Spot) {
   const behavior = "instant";
-  const scroller = text.closest(".overflow-auto");
+  const scroller = scrollerOf(text);
   if (line === 0) {
     text.closest("li, [data-step]")?.scrollIntoView({ block: "nearest", behavior });
     text.scrollIntoView({ block: "nearest", behavior });

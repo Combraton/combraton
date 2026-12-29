@@ -81,7 +81,10 @@ export function SidePanel(props: PanelProps) {
             </span>
           ) : null}
           <div className="flex max-w-full min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5 text-muted-foreground">
-            <h2 className="text-[1.0625rem] leading-6 font-bold tracking-tight wrap-anywhere text-foreground">
+            <h2
+              tabIndex={-1}
+              className="rounded-sm text-[1.0625rem] leading-6 font-bold tracking-tight wrap-anywhere text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {title}
             </h2>
             {about}

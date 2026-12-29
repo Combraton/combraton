@@ -1,6 +1,7 @@
 // The drawing of a piece of work, and beside it or over it the level of the panel that is open.
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
+import { DraftFoot } from "../bars/draft-run.tsx";
 import { DrawingLine } from "../bars/drawing-line.tsx";
 import { RunFoot } from "../bars/run-foot.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
@@ -13,6 +14,7 @@ import { type Sheet, SheetContext } from "../frame/step-sheet.tsx";
 import type { Frame } from "../frame/use-frame.ts";
 import { WorkflowPanel } from "../frame/workflow-panel.tsx";
 import { useHost } from "../host.ts";
+import { KeysRestContext } from "../keys/page-keys.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
@@ -20,8 +22,8 @@ import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { keepsWords } from "./keeps-words.ts";
 import { shownRun } from "./reading.ts";
-import { useKeyboardBack } from "./use-keyboard-back.ts";
-import { RunPressedContext, useStartRun } from "./use-start-run.ts";
+import { useKeyboardBack, useKeyboardOver } from "./use-keyboard-back.ts";
+import { RunPressedContext, type StartRun, useStartRun } from "./use-start-run.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 interface Props extends WorkScreenProps {
@@ -39,55 +41,70 @@ export function DrawingWithPanel(props: Props) {
   const { work, place, plainChat, frame, onPlace } = props;
   const { runId } = place;
   const run = plainChat === null ? shownRun(work, runId) : null;
-  const isCovered = frame.isNarrow && frame.level !== null;
+  const isOver = frame.isNarrow && frame.level !== null;
+  const draft = plainChat === null && work.runs.length === 0;
+  // The panel makes room, so that the person sees the whole drawing begin.
+  const start = useStartRun(work, () => {
+    if (isOver) frame.toDrawing();
+    else if (place.stepId !== null) onPlace({ runId });
+  });
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Both {...props} />
-      {isCovered && run?.endedAt === null ? (
+      <Both {...{ ...props, start, draft, isOver }} />
+      {isOver && run?.endedAt === null ? (
         <RunFoot run={run} onOpen={(stepId) => onPlace({ runId, stepId })} />
+      ) : null}
+      {isOver && draft && work.state === "draft" ? (
+        <DraftFoot work={work} starting={start.starting} onRun={() => void start.run()} />
       ) : null}
     </div>
   );
 }
 
-function Both(props: Props) {
-  const { work, place, plainChat, paths, frame, note, onPlace } = props;
-  const { level, stepId, isNarrow } = frame;
-  const start = useStartRun(work);
-  const draft = plainChat === null && work.runs.length === 0;
+interface BothProps extends Props {
+  readonly start: StartRun;
+  /** Nothing has run yet. */
+  readonly draft: boolean;
+  /** The panel lies over the drawing. */
+  readonly isOver: boolean;
+}
+
+function Both(props: BothProps) {
+  const { work, place, plainChat, paths, frame, note, start, draft, isOver } = props;
+  const { level, stepId } = frame;
+  const box = useRef<HTMLDivElement>(null);
+  // A step leaves the keyboard to the drawing, and so does the whole panel when its room goes.
   useKeyboardBack(level === "needsYou" ? level : stepId);
+  useKeyboardBack(level === null ? null : "panel");
+  useKeyboardOver(box, isOver ? (stepId ?? level) : null);
   useArrival(work.runs, paths.width > 0);
-  // The step makes room, so that the person sees the whole drawing begin.
-  const begin = () => {
-    if (place.stepId !== null) onPlace({ runId: place.runId });
-    void start.run();
-  };
-  const isOver = isNarrow && level !== null;
   return (
-    <div className="@container/work relative flex min-h-0 flex-1">
+    <div ref={box} className="@container/work relative flex min-h-0 flex-1">
       <main inert={isOver} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {note}
-        {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}
-        <Shown
-          {...props}
-          starting={start.starting}
-          onRun={begin}
-          above={
-            <>
-              {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-              {draft ? (
-                <EditBar work={work} isStepOpen={level === "step"} />
-              ) : (
-                <LeftUnsaved work={work} />
-              )}
-            </>
-          }
-        />
+        <KeysRestContext value={isOver}>
+          {note}
+          {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}
+          <Shown
+            {...props}
+            starting={start.starting}
+            onRun={() => void start.run()}
+            above={
+              <>
+                {start.problem === null ? null : <ProblemNote problem={start.problem} />}
+                {draft ? (
+                  <EditBar work={work} isStepOpen={level === "step"} />
+                ) : (
+                  <LeftUnsaved work={work} />
+                )}
+              </>
+            }
+          />
+        </KeysRestContext>
       </main>
       {isOver ? <Veil onPress={frame.close} /> : null}
       {level === null ? null : (
         <RunPressedContext value={start}>
-          <Panel {...props} draft={draft} level={level} />
+          <Panel {...props} level={level} />
         </RunPressedContext>
       )}
       {start.setupNeeded ? (

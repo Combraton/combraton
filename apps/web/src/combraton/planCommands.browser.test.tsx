@@ -1,5 +1,6 @@
-// No command may run that nobody could read. The Plan has all of them, each on one line that is cut
-// until it is opened. A cut line never counts as read, and the bar names what is left and leads there.
+// The Plan has every command that Run starts, each on one line that is cut until it is opened. A cut
+// line never counts as read, and the bar names what is left and leads there. That Run starts nothing
+// before all were read is in `runReadsFirst`.
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -109,8 +110,9 @@ describe("a command on a card", () => {
     await expect.element(plan).toBeVisible();
     await aMoment();
     await aMoment();
-    // The bar lies under the panel, so the Plan has the way to it.
-    const inLayer = plan.getByRole("button", { name: "1 command to read" });
+    // The bar lies under the panel, so the line below has the way to it.
+    const under = page.getByRole("region", { name: "This drawing" });
+    const inLayer = under.getByRole("button", { name: "1 command to read" });
     await expect.element(inLayer).toBeVisible();
     await inLayer.click();
     await expect.poll(() => isRead(inPlan("tests"))).toBe(true);

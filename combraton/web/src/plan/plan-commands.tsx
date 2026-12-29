@@ -3,7 +3,7 @@ import type { Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
-import { CommandsToRead, useOpenedCommands } from "../bars/commands-to-read.tsx";
+import { useCommandsToRead } from "../bars/commands-to-read.tsx";
 import { filled } from "../drawing/words.ts";
 import { CommandBox } from "../parts/command-box.tsx";
 import { PlanPart } from "./plan-part.tsx";
@@ -17,7 +17,7 @@ function CommandRow({
   readonly name: string;
   readonly command: string;
 }) {
-  const { opened, onOpened } = useOpenedCommands();
+  const { opened, onOpened } = useCommandsToRead();
   const isOpen = opened.has(stepId);
   const Chevron = isOpen ? ChevronDownIcon : ChevronRightIcon;
   if (command.trim() === "") {
@@ -34,7 +34,7 @@ function CommandRow({
       <button
         type="button"
         aria-expanded={isOpen}
-        onClick={() => onOpened(stepId, !isOpen)}
+        onClick={() => onOpened([stepId], !isOpen)}
         className="flex min-w-0 cursor-pointer items-center gap-2 rounded-sm text-start text-[0.8125rem] outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Chevron aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -56,7 +56,7 @@ function CommandRow({
   );
 }
 
-/** The commands, each on one line that opens. Where the bar lies under the panel, the way to read them. */
+/** The commands, each on one line that opens. */
 export function PlanCommands({
   workflow,
   values,
@@ -72,15 +72,7 @@ export function PlanCommands({
       ? "1 command that runs on your computer"
       : `${checks.length} commands that run on your computer`;
   return (
-    <PlanPart
-      name="commands"
-      title={title}
-      action={
-        <div className="empty:hidden @min-beside/work:hidden">
-          <CommandsToRead />
-        </div>
-      }
-    >
+    <PlanPart name="commands" title={title}>
       <ul>
         {checks.map(({ id, name, command }) => (
           <CommandRow key={id} stepId={id} name={fill(name)} command={fill(command)} />

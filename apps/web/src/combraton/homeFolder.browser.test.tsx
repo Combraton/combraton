@@ -57,6 +57,12 @@ it("only once in a low window, where Run and a change were both refused", async 
   const run = screen.getByRole("button", { name: "Run", exact: true });
   const notes = () => page.getByRole("alert").elements();
   const change = screen.getByRole("textbox", { name: "What should be different?" });
+  // No command was in sight in so low a window, so the first press shows it.
+  await run.click();
+  await expect
+    .element(screen.getByText("Read this command first.", { exact: false }))
+    .toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /to read$/ })).not.toBeInTheDocument();
   await run.click();
   await expect.poll(notes).toHaveLength(1);
   const [atRun] = notes();
