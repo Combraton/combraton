@@ -41,9 +41,16 @@ export async function startedNothing(began: readonly object[]) {
   await expect.element(asked).toBeVisible();
 }
 
-/** The two ways to press Run. */
+// While a click waits for the browser, the test tool lets the time of the page go by. On a slow
+// computer that is long enough to read a command.
+async function whileTimeStands(act: () => Promise<void>) {
+  using _stands = vi.spyOn(vi, "advanceTimersByTime").mockReturnValue(vi);
+  await act();
+}
+
+/** The two ways to press Run. No time goes by meanwhile. */
 export const press = {
-  button: () => run.click(),
+  button: () => whileTimeStands(() => run.click()),
   key: () => userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}"),
 };
 
