@@ -50,6 +50,7 @@ it.live("makes our tables, and opening the file again changes nothing", () =>
       "memory_words_docsize",
       "memory_words_idx",
       "project_setups",
+      "proposals",
       "run_events",
       "run_limits",
       "runs",

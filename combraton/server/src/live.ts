@@ -23,6 +23,7 @@ import { notFound } from "./errors.ts";
 import { makeFileNews } from "./file-news.ts";
 import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
+import { openProposalOf } from "./proposal-list.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
@@ -94,9 +95,14 @@ const viewOf = Effect.fnUntraced(function* (
   goal: string | null,
 ) {
   const view = workView({ ...work, goal: goal ?? "" }, runs, yield* modelHints(work));
+  const proposal = yield* openProposalOf(work.workId, runs);
   // Work must stay in sight also when its schedule cannot be read.
   const schedule = yield* scheduleViewOf(work.workId, runs).pipe(Effect.orElseSucceed(() => null));
-  return schedule === null ? view : { ...view, schedule };
+  return {
+    ...view,
+    ...(proposal && { proposal }),
+    ...(schedule && { schedule }),
+  } satisfies WorkView;
 });
 
 /** The goal to show: of the run that goes on, or else what the next run would get. */

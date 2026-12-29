@@ -40,7 +40,7 @@ import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import { layerMemoryTools, MemoryToolkit } from "../combraton/memoryTools.ts";
 import { workflowTools } from "../combraton/workflowChatIds.ts";
-import { isThere, layerWorkflowTools, WorkflowReadingToolkit } from "../combraton/workflowTools.ts";
+import { isThere, layerWorkflowTools, WorkflowChatToolkit } from "../combraton/workflowTools.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as DeviceService from "../device/DeviceService.ts";
@@ -2042,13 +2042,13 @@ export const layerMilestoneEvents = Layer.effectDiscard(
 );
 
 /** Outside layerTools: only the chat about a workflow has these tools, and it has no others. */
-const layerWorkflowReading = Layer.merge(
-  servedToolkitRegistration(WorkflowReadingToolkit, layerWorkflowTools),
+const layerWorkflowChatTools = Layer.merge(
+  servedToolkitRegistration(WorkflowChatToolkit, layerWorkflowTools),
   McpServer.visibility(({ method, target }) => isThere(method, target), { global: true }),
 );
 
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerWorkflowReading).pipe(
+  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerWorkflowChatTools).pipe(
     Layer.provide(ToolFailures.layer),
   ),
 );

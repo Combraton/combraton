@@ -64,6 +64,34 @@ it("no other code of the server names the call that opens a program, or what it 
   expect(ofOurs).toEqual(["apps/server/src/combraton/programs.ts"]);
 });
 
+it("a proposal of an agent is applied by the calls of a person, and by no other code", () => {
+  const asked = [
+    "apps/server/src/combraton/onlyAPerson.ts",
+    "combraton/drawing/src/views/proposal.ts",
+    "combraton/server/src/handlers.ts",
+  ];
+  for (const call of [/\bapplyProposal\b/, /\btakeBackProposal\b/, /\bdismissProposal\b/]) {
+    const files = [...asked, "combraton/server/src/decide-proposal.ts"];
+    expect(filesWith(call).toSorted()).toEqual(files.toSorted());
+  }
+  // Whoever could reach one of these would need no proposal.
+  expect(filesWith(/\bchangeWorkflow\b/).toSorted()).toEqual([
+    "apps/server/src/combraton/onlyAPerson.ts",
+    "combraton/drawing/src/views/calls.ts",
+    "combraton/server/src/handlers.ts",
+    "combraton/server/src/works.ts",
+  ]);
+  expect(filesWith(/import \{[^}]*\b(?:changePlan|changePlanNow|saveEdit)\b/).toSorted()).toEqual([
+    "combraton/runner/src/drawing-runs.ts",
+    "combraton/server/src/decide-proposal.ts",
+  ]);
+  // The tool saves a proposal, and has nothing in its hands that decides about one.
+  const tool = ["workflowTools.ts", "workflowChats.ts"].map((name) => `src/combraton/${name}`);
+  const deciding = filesWith(/decide-proposal\.ts"|\bCombratonServer\b/);
+  expect(deciding.filter((file) => tool.some((name) => file.endsWith(name)))).toEqual([]);
+  expect(filesWith(/decide-proposal\.ts"/)).toEqual(["combraton/server/src/handlers.ts"]);
+});
+
 it("on the page only the two questions name them, and nothing sends them by itself", () => {
   // Upstream's own pages have an "openPullRequest" too, which shows one in the panel at the right. Its
   // list of a chat asks for one, and the log of a run gives it a function that does nothing.

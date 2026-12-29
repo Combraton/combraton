@@ -8,6 +8,7 @@ import { followRun } from "./follow-run.ts";
 import { Live } from "./live.ts";
 import { isOfNewest } from "./new-run.ts";
 import { isPlanEvent, takePlan } from "./plan-changes.ts";
+import { closeProposal } from "./proposal-list.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { keepNotes } from "./step-notes.ts";
@@ -89,6 +90,7 @@ export const drawAnew = Effect.fnUntraced(function* (
         Effect.succeed(followRun(work, run, event, at)),
       );
     }
+    yield* closeProposal(run, event, at).pipe(Effect.provideService(Store, store));
     yield* store.changeRun(runId, (saved) => ({
       ...saved,
       seen: { ...saved.seen, followed: number },

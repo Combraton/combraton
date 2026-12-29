@@ -150,6 +150,33 @@ const chatsAboutWorkflows = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN workflow_chat_json TEXT`;
 });
 
+const proposedChanges = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE proposals (
+      proposal_id TEXT PRIMARY KEY,
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      run_id TEXT,
+      last_run_id TEXT,
+      agent TEXT NOT NULL,
+      before_json TEXT NOT NULL,
+      workflow_json TEXT NOT NULL,
+      why TEXT NOT NULL,
+      asked TEXT,
+      made_at TEXT NOT NULL,
+      state TEXT NOT NULL,
+      decided_at TEXT,
+      changes_json TEXT NOT NULL,
+      commands INTEGER NOT NULL,
+      sent_json TEXT,
+      done_json TEXT
+    )
+  `;
+  yield* sql`CREATE INDEX proposals_of_work ON proposals (work_id)`;
+  // The person decides about one at a time.
+  yield* sql`CREATE UNIQUE INDEX open_proposal ON proposals (work_id) WHERE state = 'open'`;
+});
+
 const schedules = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
@@ -204,4 +231,5 @@ export const migrations = {
   "0010_new_goals": newGoals,
   "0011_chats_about_workflows": chatsAboutWorkflows,
   "0012_schedules": schedules,
+  "0013_proposals": proposedChanges,
 };

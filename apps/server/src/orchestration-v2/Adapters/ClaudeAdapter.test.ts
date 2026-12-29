@@ -83,7 +83,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { wholeCommandOf } from "../../combraton/wholeCommands.ts";
 import { readingPolicy } from "../../combraton/workflowLock.ts";
-import { WorkflowReadingToolkit } from "../../combraton/workflowTools.ts";
+import { WorkflowChatToolkit } from "../../combraton/workflowTools.ts";
 import { EnvironmentToolkit } from "../../mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
 import { MessageToolkit } from "../../mcp/toolkits/message/tools.ts";
@@ -788,16 +788,20 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
       ...Object.values(MessageToolkit.tools),
-      ...Object.values(WorkflowReadingToolkit.tools),
+      ...Object.values(WorkflowChatToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
       .map((tool) => `mcp__combraton__${tool.name}`)
       .sort();
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
     assert.include(readOnlyToolNames, "mcp__combraton__combraton_background_wait");
+    // It only saves a proposal for the person, and is there only in the chat about a workflow. Claude
+    // refuses there what is not allowed before, so it has to be on the list.
+    const proposes = "mcp__combraton__propose_change";
+    assert.notInclude(readOnlyToolNames, proposes);
     assert.deepEqual(
       [...ClaudeAdapter.CLAUDE_READ_ONLY_COMBRATON_MCP_ALLOWED_TOOLS].sort(),
-      readOnlyToolNames,
+      [...readOnlyToolNames, proposes].sort(),
     );
   });
 

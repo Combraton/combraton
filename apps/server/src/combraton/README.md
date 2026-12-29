@@ -23,11 +23,13 @@ tools before the run has saved in which chat its step began.
 ## The chat about a workflow
 
 A person can ask about a whole piece of work in one chat. Its agent reads what other agents wrote, and that can try to give it
-orders. So nothing hangs on what it wants: **it has nothing that changes anything.** The app knows such a chat by its id
-alone (`workflowChatIds.ts`), and each of these places asks for itself:
+orders. So nothing hangs on what it wants: **it has nothing that changes a drawing, a run or a file.** The app knows such a chat
+by its id alone (`workflowChatIds.ts`), and each of these places asks for itself:
 
-- `workflowTools.ts`: our server gives it five tools that read its own work, and nothing else. No other chat has them. A new
-  tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
+- `workflowTools.ts`: our server gives it five tools that read its own work, one that saves a proposal, and nothing else. No other
+  chat has them. A new tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
+- `onlyAPerson.ts`: applying, taking back and dismissing a proposal are calls for a person. No tool leads there and no program's
+  key does, and `onlyAPersonCode.test.ts` turns red when another file of the server gets a way to them.
 - `workflowLock.ts`: it works in a copy of the project, reads only, and asks for nothing, whatever mode the chat is set to. Only
   programs for which that was looked at may answer: Claude Code (also with MiniMax) and Codex. Gemini is out until it was tried.
 - Claude Code gets `Read`, `Glob` and `Grep`, no hooks, and of the person's launch arguments only the variables in the settings.

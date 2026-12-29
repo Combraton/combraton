@@ -121,6 +121,16 @@ const aboutMoreRuns = (server: EnvironmentId) => ({
   removeSchedule: ask(server, "removeSchedule"),
 });
 
+// The chat about a workflow, and what its agent proposed there.
+const aboutChat = (server: EnvironmentId) => ({
+  askWorkflow: ask(server, "askWorkflow"),
+  listProposals: ask(server, "listProposals"),
+  showProposal: ask(server, "showProposal"),
+  applyProposal: ask(server, "applyProposal"),
+  takeBackProposal: ask(server, "takeBackProposal"),
+  dismissProposal: ask(server, "dismissProposal"),
+});
+
 const aboutTelegram = (server: EnvironmentId) => ({
   connectTelegram: ask(server, "connectTelegram"),
   allowTelegramAccount: ask(server, "allowTelegramAccount"),
@@ -134,7 +144,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   askForChange: ask(server, "askForChange"),
   stopDrawing: ask(server, "stopDrawing"),
   archiveWork: ask(server, "archiveWork"),
-  askWorkflow: ask(server, "askWorkflow"),
+  ...aboutChat(server),
   startRun: ask(server, "startRun"),
   ...aboutMoreRuns(server),
   answer: ask(server, "answer"),
