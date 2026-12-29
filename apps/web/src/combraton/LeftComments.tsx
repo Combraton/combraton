@@ -1,6 +1,7 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
 // Comments that the person was writing and that have no open field on their lines now. Nothing typed is
 // lost: the words stand here with the file and the lines that they were written for.
+import { showSigns } from "@combraton/drawing";
 import { useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -24,7 +25,8 @@ function Why({ left, canSend }: { readonly left: LeftComment; readonly canSend: 
   return (
     <p>
       You began a comment on{" "}
-      <span className="font-mono text-xs wrap-anywhere">{comment.filePath}</span>, line {lines}.{" "}
+      <span className="font-mono text-xs wrap-anywhere">{showSigns(comment.filePath)}</span>, line{" "}
+      {lines}.{" "}
       {isShown
         ? "It stands here while another comment is open."
         : "That line is not shown here now."}
@@ -48,7 +50,7 @@ function Left({
   const [text, setText] = useState(() => draftWords.get(comment.id));
   // Who was typing on the line goes on here.
   const [goesOn] = useState(isTyping);
-  const place = `${comment.filePath}, line ${reviewCommentRangeText(comment.rangeLabel, useMessages())}`;
+  const place = `${showSigns(comment.filePath)}, line ${reviewCommentRangeText(comment.rangeLabel, useMessages())}`;
   return (
     <section
       aria-label={`Your comment on ${place}`}

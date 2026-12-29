@@ -106,7 +106,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const folderOf = () => Effect.succeed(project.folder);
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
-    Layer.succeed(Projects, { folderOf, placeOf }),
+    Layer.succeed(Projects, { folderOf, placeOf, topOf: folderOf }),
     layerNoneReady,
     layerChatsOf(chats, chatsAtWork),
     layerNobodyAsks,

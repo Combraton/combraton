@@ -51,17 +51,39 @@ export function editorsOf({
   };
 }
 
+/** Why there are none, in the order in which the person can do something about it. */
+export function noEditorsOf({
+  resolution: { state, isResolved },
+  isAllowed,
+  isKnown,
+}: {
+  readonly resolution: RemoteOpenResolution;
+  readonly isAllowed: boolean;
+  /** Whether the server has told which programs it has. */
+  readonly isKnown: boolean;
+}): Host["noEditors"] {
+  if (!isResolved || !isKnown) return "notKnown";
+  if (state.mode !== "local-exec") return "away";
+  return isAllowed ? "noneFound" : "notAllowed";
+}
+
 /** The programs of the computer on which this server runs, when the page is on it too. */
-export function useEditors(environmentId: EnvironmentId): Host["editors"] {
-  const available = useServerConfigs().get(environmentId)?.availableEditors ?? none;
+export function useEditors(environmentId: EnvironmentId): Pick<Host, "editors" | "noEditors"> {
+  const known = useServerConfigs().get(environmentId)?.availableEditors;
+  const available = known ?? none;
   const [chosen, choose] = usePreferredEditor(available);
-  return editorsOf({
-    resolution: useRemoteOpenResolution(environmentId),
-    isAllowed: useEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
-    available,
-    chosen,
-    platform: navigator.platform,
-    choose,
-    ask: callsFor(environmentId).openInProgram,
-  });
+  const resolution = useRemoteOpenResolution(environmentId);
+  const isAllowed = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  return {
+    editors: editorsOf({
+      resolution,
+      isAllowed,
+      available,
+      chosen,
+      platform: navigator.platform,
+      choose,
+      ask: callsFor(environmentId).openInProgram,
+    }),
+    noEditors: noEditorsOf({ resolution, isAllowed, isKnown: known !== undefined }),
+  };
 }

@@ -144,7 +144,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
       }),
     openWork,
     homeFolder,
-    editors,
+    ...editors,
     ...projectWays,
     LeaveGuard,
     changeGoal,

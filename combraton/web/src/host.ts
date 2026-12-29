@@ -1,10 +1,11 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
 import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
-import type { StartFrom, StepDetails, WorksWith } from "@combraton/drawing/views";
+import type { StartFrom, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
-import type { Editors } from "./editors.ts";
+import type { Editors, NoEditors } from "./editors.ts";
+import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -118,22 +119,6 @@ export interface LogProps {
   /** The classes that make every line as wide as the page wants it. */
   readonly lane: string;
   /** Stands after the last line. */
-  readonly children: ReactNode;
-}
-
-/** The changed files of a step on whose lines the person can comment. */
-export interface LineCommentsProps {
-  /** The chat whose next message takes the comments along. */
-  readonly chatId: string;
-  /** The step in its run, from `stepInRun`. It stays when the step gets another chat. */
-  readonly step: string;
-  /** All files of the change, or none while nobody can say what is in it. */
-  readonly files: StepDetails["changedFiles"];
-  /** False when no message can be sent any more. What was typed before still stands there then. */
-  readonly canSend: boolean;
-  /** Opens the chat with that message. */
-  readonly onChat: () => void;
-  /** Stands here instead when there is no line to comment on, or nobody to send it to. */
   readonly children: ReactNode;
 }
 
@@ -274,6 +259,8 @@ export interface Host {
   readonly homeFolder: string | null;
   /** `null` when no program can open here, above all when the page is on another computer. */
   readonly editors: Editors | null;
+  /** What to tell the person while `editors` is `null`. */
+  readonly noEditors: NoEditors;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */

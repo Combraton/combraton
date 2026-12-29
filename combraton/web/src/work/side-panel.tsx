@@ -9,11 +9,19 @@ import { Button } from "../parts/index.ts";
  * The room that a narrow panel takes from what it stands beside, for a page whose own box is not to
  * become a container. It is there from the width on at which the panel no longer lies over the page.
  */
-export const NarrowPanelRoom = () => (
-  <div
-    aria-hidden
-    className="order-last w-[clamp(0px,calc((100%-var(--container-beside)+0.1px)*9999),27.5rem)] shrink-0"
-  />
+export const NarrowPanelRoom = ({ growsWide = false }: Pick<PanelProps, "growsWide">) => (
+  <>
+    <div
+      aria-hidden
+      className="order-last w-[clamp(0px,calc((100%-var(--container-beside)+0.1px)*9999),27.5rem)] shrink-0"
+    />
+    {growsWide ? (
+      <div
+        aria-hidden
+        className="order-last w-[clamp(0px,calc((100%-var(--container-beside-wide)+0.1px)*9999),7.5rem)] shrink-0"
+      />
+    ) : null}
+  </>
 );
 
 const Close = ({ onClose }: { readonly onClose: () => void }) => (
@@ -52,6 +60,8 @@ interface PanelProps {
   readonly onClose: () => void;
   /** For a list that is read beside something else. */
   readonly isNarrow?: boolean;
+  /** For a narrow one that takes more on a wide page, because it shows lines of files. */
+  readonly growsWide?: boolean;
   readonly children: ReactNode;
 }
 
@@ -61,13 +71,13 @@ interface PanelProps {
  * the way back over it.
  */
 export function SidePanel(props: PanelProps) {
-  const { mark, title, about, actions, onClose, isNarrow = false, children } = props;
+  const { mark, title, about, actions, onClose, isNarrow = false, growsWide, children } = props;
   const { PanelRoom } = useHost();
   const sheet = use(SheetContext);
   return (
     <aside
       aria-label={title}
-      className={`${isNarrow ? narrowPlace : panelPlace} ${sheet ? "bg-secondary" : "bg-card"}`}
+      className={`${isNarrow ? narrowPlace : panelPlace} ${growsWide ? "@min-beside-wide:w-140" : ""} ${sheet ? "bg-secondary" : "bg-card"}`}
     >
       {isNarrow ? null : <PanelRoom isNarrow={false} />}
       {sheet ? <SheetLine {...sheet} /> : null}

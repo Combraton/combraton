@@ -1,7 +1,7 @@
 import type { RemoteOpenResolution } from "../remoteOpen";
 import { describe, expect, it } from "vite-plus/test";
 
-import { editorsOf } from "./editors";
+import { editorsOf, noEditorsOf } from "./editors";
 
 const here: RemoteOpenResolution = { state: { mode: "local-exec" }, isResolved: true };
 const where = { kind: "run", runId: "run-1" } as const;
@@ -71,5 +71,15 @@ describe("the programs that show a file", () => {
     ["when no program was found", { available: [], chosen: null }],
   ])("there are none %s", (_, change) => {
     expect(asked(change).editors).toBeNull();
+  });
+
+  it("are missing for a reason that the person can be told", () => {
+    const now = { resolution: here, isAllowed: true, isKnown: true };
+    const away = { state: { mode: "remote-unavailable" }, isResolved: true } as const;
+    expect(noEditorsOf(now)).toBe("noneFound");
+    expect(noEditorsOf({ ...now, isAllowed: false })).toBe("notAllowed");
+    expect(noEditorsOf({ ...now, isAllowed: false, resolution: away })).toBe("away");
+    expect(noEditorsOf({ ...now, isKnown: false })).toBe("notKnown");
+    expect(noEditorsOf({ ...now, resolution: { ...here, isResolved: false } })).toBe("notKnown");
   });
 });

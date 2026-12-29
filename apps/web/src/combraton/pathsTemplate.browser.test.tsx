@@ -19,6 +19,8 @@ async function saved(example: string, shown: string) {
   }));
   await using _screen = await live.show();
   await button(shown).click();
+  // With a run, the changed files stand there first.
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await button("Save as template").click();
   const says = dialog().element().textContent;
   await button("Make a template of it").click();

@@ -126,6 +126,21 @@ export const makePlaceOf = Effect.gen(function* () {
   );
 });
 
+/** Gives what finds the top of the repository of a folder. */
+export const makeTopOf = Effect.gen(function* () {
+  const context = yield* Effect.context<
+    FileSystem.FileSystem | Path.Path | VcsProcess.VcsProcess
+  >();
+  return Effect.fn("combraton.projectFolders.topOf")(
+    function* (folder: string) {
+      const place = yield* findPlace(folder);
+      return "top" in place ? place.top : null;
+    },
+    Effect.orElseSucceed(() => null),
+    Effect.provide(context),
+  );
+});
+
 /** Tells our server where the files of a project of the app are, and what kind of place that is. */
 export const layerProjectFolders = Layer.effect(
   Projects,
@@ -137,6 +152,7 @@ export const layerProjectFolders = Layer.effect(
         return Option.isSome(project) ? project.value.workspaceRoot : null;
       }, Effect.catch(projectsUnreadable)),
       placeOf: yield* makePlaceOf,
+      topOf: yield* makeTopOf,
     });
   }),
 );

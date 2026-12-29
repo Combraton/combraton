@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ComponentType } from "react";
 
+import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
 
@@ -21,9 +22,18 @@ interface TabLine {
   /** Whether it has something true to show now. A tab with nothing in it does not stand there. */
   readonly isThere: (of: Pick<WholeTabProps, "work" | "run">) => boolean;
   readonly Body: ComponentType<WholeTabProps>;
+  /** Stands behind the label once there is a run, such as the number of files. */
+  readonly Count?: ComponentType<{ readonly run: RunView }>;
 }
 
 const lines: readonly TabLine[] = [
+  {
+    name: "changes",
+    label: "Changes",
+    isThere: ({ run }) => run !== null,
+    Body: ChangesTab,
+    Count: ChangesCount,
+  },
   { name: "plan", label: "Plan", isThere: () => true, Body: PlanTab },
 ];
 
