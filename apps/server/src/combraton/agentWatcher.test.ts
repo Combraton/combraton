@@ -17,6 +17,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { endsWithServer, WATCHED_AGENT_SCRIPT } from "./agentWatcher.ts";
+import { probeTheWait } from "./agentWatcherProbe.testkit.ts";
 import { layerStarts, startAgent, type Watched } from "./agentWatcherTestkit.ts";
 
 const onWindows = NodePath.sep === "\\";
@@ -48,16 +49,6 @@ const groupOf = (leader: number) =>
     if (looks.at(-1) !== look) looks.push(look);
     return members.map(([pid]) => Number(pid));
   });
-
-/** How long a shell that ignores the polite stop sleeps for one second here, and what it says. */
-const aSecond = Effect.promise(() => {
-  const text =
-    "trap '' TERM; sleep 1 </dev/null 2>&1; echo $?; readlink -f /bin/sh /usr/bin/sleep; true";
-  return run("/bin/sh", ["-c", text]);
-}).pipe(
-  Effect.timed,
-  Effect.map(([took, { stdout }]) => `${Duration.toMillis(took)} ms: ${stdout}`),
-);
 
 /** Looks at the group again and again until it is so. The test runs out of time when it never is. */
 const until = (leader: () => number, isSo: (group: ReadonlyArray<number>) => boolean) =>
@@ -140,7 +131,7 @@ describe.skipIf(onWindows).each(agents)("%s", (agent) => {
       Effect.gen(function* () {
         // It says itself that it does not listen: otherwise it never gets as far as its loop.
         const { seconds } = yield* killServer(agent, "trap '' TERM; kill -TERM $$");
-        const seen = `${yield* aSecond}\n${looks.join("\n")}`;
+        const seen = `${yield* Effect.promise(probeTheWait)}\n${looks.join("\n")}`;
         // Five seconds of grace, and some room for a busy computer.
         expect(seconds, seen).toBeGreaterThan(4);
         expect(seconds).toBeLessThan(10);
