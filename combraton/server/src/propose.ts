@@ -176,6 +176,7 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
       commands: commandsToRead(both, place.values, answers).length,
       sent: null,
       done: null,
+      takenBack: null,
     });
     return keysHidden(saved(changes, place.on));
   });

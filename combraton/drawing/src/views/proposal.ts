@@ -44,11 +44,33 @@ export const ChangedStep = Schema.Struct({
 });
 export type ChangedStep = typeof ChangedStep.Type;
 
+/** A part of a proposal that cannot be done, or was not, and why. */
+export const LeftOut = Schema.Struct({
+  stepId: text,
+  name: text,
+  what: Schema.Literals(["added", "changed", "removed"]),
+  why: text,
+});
+export type LeftOut = typeof LeftOut.Type;
+
+/** What a press on "Take it back" really did. It is a line of its own beside the one of "Apply". */
+export const TakenBack = Schema.Struct({
+  at: text,
+  changes: Schema.Array(text),
+  steps: Schema.Array(ChangedStep),
+  /** What stayed as "Apply" had made it, with the reason of then. Empty when all of it went back. */
+  left: Schema.Array(LeftOut),
+});
+export type TakenBack = typeof TakenBack.Type;
+
 /** A proposal as a line of the log, also an old one. */
 export const ProposalInList = Schema.Struct({
   ...OpenProposal.fields,
   state: ProposalState,
-  /** When it was applied, taken back, dismissed or replaced. */
+  /**
+   * When it was applied, dismissed or replaced. It stays when it is taken back later. Without
+   * `takenBack`, a proposal that was taken back has the time of that: an older app wrote it over.
+   */
   decidedAt: textOrNull,
   /** The person's last words in the chat before it. `null` when they cannot be read. */
   asked: textOrNull,
@@ -56,6 +78,12 @@ export const ProposalInList = Schema.Struct({
   why: text,
   /** The steps that "Apply" really changed. Not there before it, and not for one from an older app. */
   steps: Schema.optionalKey(Schema.Array(ChangedStep)),
+  /** Those of them that are now as "Apply" made them. Only for one that is applied. */
+  asMade: Schema.optionalKey(Schema.Array(text)),
+  /** Only once it was taken back. */
+  takenBack: Schema.optionalKey(TakenBack),
+  /** Dismissed, while nobody knew whether it had been done. Nobody knows it now either. */
+  mayBeDone: Schema.optionalKey(Schema.Literal(true)),
 });
 export type ProposalInList = typeof ProposalInList.Type;
 
@@ -92,15 +120,6 @@ export const ToNotice = Schema.Struct({
   text,
 });
 export type ToNotice = typeof ToNotice.Type;
-
-/** A part of a proposal that cannot be done, and why. */
-export const LeftOut = Schema.Struct({
-  stepId: text,
-  name: text,
-  what: Schema.Literals(["added", "changed", "removed"]),
-  why: text,
-});
-export type LeftOut = typeof LeftOut.Type;
 
 /** What one press does now: "Apply" for an open proposal, "Take it back" for an applied one. */
 export const PressOfProposal = Schema.Struct({

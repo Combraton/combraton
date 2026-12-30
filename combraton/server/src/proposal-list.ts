@@ -1,4 +1,5 @@
 // The proposals of a piece of work as lines: for its page, for the list of all of them, and for the agent.
+import { changedSteps, type Workflow } from "@combraton/drawing";
 import type {
   CallInput,
   OpenProposal,
@@ -35,12 +36,42 @@ export const nobodyKnows = {
 
 const shownFields = ["proposalId", "runId", "agent", "madeAt", "changes", "commands"] as const;
 
+/** Everything that a line about a proposal is made of. */
+type Listed = Omit<ProposalLine, "workId">;
+
+/** The drawing of its work and all runs of that. */
+interface OfWork {
+  readonly workflow: Workflow | null;
+  readonly runs: readonly RunRecord[];
+}
+
+/** Discarded after a press of which nobody knows whether it was done. */
+const mayBeDone = ({ state, sentAs }: Listed) => state === "dismissed" && sentAs !== null;
+
+/** The steps that "Apply" made or changed, and that are the same in the drawing of now. */
+function asMade({ made, steps, runId }: Listed, { workflow, runs }: OfWork): readonly string[] {
+  const run = runs.find((one) => one.runId === runId);
+  const now = runId === null ? workflow : run?.plan.workflow;
+  if (made === null || !now) return [];
+  const others = new Set(changedSteps(made, now).map(({ step }) => step.id));
+  return (steps ?? []).flatMap(({ what, stepId }) =>
+    what === "removed" || others.has(stepId) ? [] : [stepId],
+  );
+}
+
 /** A proposal as a line of the log. Once it was applied, it says what "Apply" really changed. */
-export const inList = (line: ProposalLine, runs: readonly RunRecord[]): ProposalInList => ({
-  ...Struct.pick(line, [...shownFields, "decidedAt", "asked", "why"]),
-  state: stateOf(line, runs),
-  ...(line.steps !== null && { steps: line.steps }),
-});
+export function inList(line: Listed, of: OfWork): ProposalInList {
+  const { steps, takenBack } = line;
+  const state = stateOf(line, of.runs);
+  return {
+    ...Struct.pick(line, [...shownFields, "decidedAt", "asked", "why"]),
+    state,
+    ...(steps !== null && { steps }),
+    ...(state === "applied" && { asMade: asMade(line, of) }),
+    ...(takenBack !== null && { takenBack }),
+    ...(mayBeDone(line) && { mayBeDone: true }),
+  };
+}
 
 /** The open proposal of a piece of work for its page. */
 export const openProposalOf = Effect.fnUntraced(function* (
@@ -59,7 +90,8 @@ export const listProposals = Effect.fn("listProposals")(function* ({
   const store = yield* Store;
   const runs = yield* store.runsOf(workId);
   const lines = yield* store.proposalLines(workId);
-  return { proposals: lines.map((line) => inList(line, runs)) };
+  const { workflow } = yield* store.work(workId);
+  return { proposals: lines.map((line) => inList(line, { workflow, runs })) };
 });
 
 const told: Readonly<Record<ProposalState, string>> = {
@@ -67,7 +99,8 @@ const told: Readonly<Record<ProposalState, string>> = {
   replaced: "A newer one took its place.",
   applied: "The person applied it, or a part of it. The drawing shows which.",
   dismissed: "The person discarded it, so nothing of it was done.",
-  takenBack: "The person applied it and took it back later.",
+  takenBack:
+    "The person applied it and took it back later, or a part of it. The drawing shows which.",
   unknown:
     "The person pressed, and the log of the run cannot be read. Nobody knows whether it was done, so say that.",
 };
@@ -81,19 +114,18 @@ export const lastProposalText = (
   runs: readonly RunRecord[],
 ): string => {
   if (last === undefined) return "";
-  const isUnsure = last.state === "dismissed" && last.sentAs !== null;
-  const what = isUnsure ? discardedUnread : told[stateOf(last, runs)];
+  const what = mayBeDone(last) ? discardedUnread : told[stateOf(last, runs)];
   return `# Your last proposal\nIt was made ${last.madeAt}. ${what}`;
 };
 
 /**
- * Closes the proposal that this event of a run comes from. Only the log knows that a change was made, so
- * this is the one place where a proposal for a run becomes "applied" or "takenBack".
+ * Closes the proposal that this event of a run comes from, and gives its id. Only the log knows that a
+ * change was made, so this is the one place where a proposal for a run becomes "applied" or "takenBack".
  */
 export const closeProposal = Effect.fnUntraced(function* (
   run: RunRecord,
   { workflow, proposedBy }: PlanEvent,
-  decidedAt: string,
+  at: string,
 ) {
   const store = yield* Store;
   const proposal = (yield* store.proposalsSent(run)).find(
@@ -103,15 +135,16 @@ export const closeProposal = Effect.fnUntraced(function* (
       proposedBy === (sent.as === "applied" ? agent : "person") &&
       Equal.equals(sent.workflow, workflow),
   );
-  if (proposal === undefined || proposal.sent === null) return;
-  const { as, changes, commands, ...done } = proposal.sent;
-  yield* store.changeProposal(proposal.proposalId, (one) => ({
-    ...one,
-    state: as,
-    decidedAt,
-    // Taken back, the line still says what had been applied.
-    ...(as === "applied" && { done, changes, commands }),
-  }));
+  if (proposal === undefined || proposal.sent === null) return {};
+  const { proposalId } = proposal;
+  const { as, changes, commands, left, ...done } = proposal.sent;
+  yield* store.changeProposal(proposalId, (one) => {
+    if (as === "applied") return { ...one, state: as, decidedAt: at, done, changes, commands };
+    // An older app sent it, so nobody knows whether it was all of it. Then only the time is known.
+    if (left === undefined) return { ...one, state: as, decidedAt: at };
+    return { ...one, state: as, takenBack: { at, changes, steps: done.steps ?? [], left } };
+  });
+  return { proposalId };
 });
 
 /**

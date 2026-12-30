@@ -55,14 +55,14 @@ function waitingIn({ byAgent, workflow }: WorkRecord) {
   return { now, fields: wordsNotIn(now, { before, after }) };
 }
 
-/** The work after the person keeps what stands in the step now. */
-export function withDecision(work: WorkRecord): WorkRecord {
+/** The work after the person keeps what stands in the step `at` this time. */
+export function withDecision(work: WorkRecord, at: string): WorkRecord {
   const waiting = waitingIn(work);
   const next = withoutWriting(work);
   if (waiting === null || waiting.fields.length === 0) return next;
   const { now, fields } = waiting;
   const lastChange = `You kept your own words for ${fieldsInSentence(fields, stepWords(now))}.`;
-  return { ...next, lastChange };
+  return { ...next, lastChange, lastChanged: { at }, changedByHandAt: at };
 }
 
 /** The work after an edit. When the person took all the words that waited, there is nothing to decide. */

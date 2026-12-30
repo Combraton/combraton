@@ -1,7 +1,7 @@
 // The changes that agents proposed, as they are saved. A line stays for good: it is the log of who asked
 // for what, and what the person decided.
 import { AgentId, Workflow } from "@combraton/drawing";
-import { ChangedStep } from "@combraton/drawing/views";
+import { ChangedStep, TakenBack } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -42,6 +42,8 @@ const line = {
   /** What it does, in our sentences, and how many commands it brings. Once applied, what was done. */
   changes: json(sentences),
   commands: Schema.Int,
+  /** What taking it back did. `null` before it, and where an older app did it: nobody knows it there. */
+  takenBack: Schema.NullOr(json(TakenBack)),
 };
 const lineKeys = {
   proposalId: "proposal_id",
@@ -50,15 +52,20 @@ const lineKeys = {
   madeAt: "made_at",
   decidedAt: "decided_at",
   changes: "changes_json",
+  takenBack: "taken_back_json",
 } as const;
 
-/** A proposal without its drawings, for lists and pages. */
+/** A proposal without the drawings of the agent, for lists and pages. */
 const ProposalLine = Schema.Struct({
   ...line,
   sentAs: Schema.NullOr(SentAs),
   /** The steps that "Apply" really changed. `null` before it, and where an older app applied it. */
   steps: Schema.NullOr(json(Schema.Array(ChangedStep))),
-}).pipe(Schema.encodeKeys({ ...lineKeys, sentAs: "sent_as", steps: "steps_json" }));
+  /** The drawing that "Apply" made. `null` for one that is not applied now. */
+  made: Schema.NullOr(json(Workflow)),
+}).pipe(
+  Schema.encodeKeys({ ...lineKeys, sentAs: "sent_as", steps: "steps_json", made: "made_json" }),
+);
 export type ProposalLine = typeof ProposalLine.Type;
 
 /** One change of a drawing that an agent proposed. */
@@ -74,7 +81,16 @@ export const ProposalRecord = Schema.Struct({
    * log of the run tells whether it was done, also after a stop of the app in between.
    */
   sent: Schema.NullOr(
-    json(Schema.Struct({ as: SentAs, ...Done.fields, changes: sentences, commands: Schema.Int })),
+    json(
+      Schema.Struct({
+        as: SentAs,
+        ...Done.fields,
+        changes: sentences,
+        commands: Schema.Int,
+        /** What cannot go along. An older app did not save it. */
+        left: Schema.optionalKey(TakenBack.fields.left),
+      }),
+    ),
   ),
   /** What "Apply" really changed. It can be only a part of the proposal. */
   done: Schema.NullOr(json(Done)),
@@ -93,9 +109,9 @@ export type ProposalRecord = typeof ProposalRecord.Type;
 /** The part of the store that knows the proposals. */
 export interface ProposalRows {
   readonly proposal: (proposalId: string) => Answer<ProposalRecord>;
-  /** All of one piece of work, the newest first, without their drawings: these can be long. */
+  /** All of one piece of work, the newest first, without the drawings of the agent. */
   readonly proposalLines: (workId: string) => Answer<readonly ProposalLine[]>;
-  /** The one that waits for the person, also without its drawings. Each update of a page reads it. */
+  /** The one that waits for the person, without any drawing. Each update of a page reads it. */
   readonly openProposal: (workId: string) => Answer<ProposalLine | null>;
   /** Those of a run that the runner was asked to do, the newest first. */
   readonly proposalsSent: (run: {
@@ -114,13 +130,18 @@ const readProposal = Schema.decodeUnknownEffect(ProposalRecord);
 const readLine = Schema.decodeUnknownEffect(ProposalLine);
 const writeProposal = Schema.encodeEffect(ProposalRecord);
 
-const withoutDrawings =
-  "proposal_id, work_id, run_id, agent, why, asked, made_at, state, decided_at, changes_json, commands, json_extract(sent_json, '$.as') AS sent_as, json_extract(done_json, '$.steps') AS steps_json";
+const lineColumns = [
+  "proposal_id, work_id, run_id, agent, why, asked, made_at, state, decided_at, changes_json, commands",
+  "taken_back_json",
+  "json_extract(sent_json, '$.as') AS sent_as",
+  "json_extract(done_json, '$.steps') AS steps_json",
+  "CASE state WHEN 'applied' THEN json_extract(done_json, '$.workflow') END AS made_json",
+].join(", ");
 
 type Several = "proposalLines" | "openProposal" | "proposalsSent";
 
 const readSeveral = (sql: SqlClient.SqlClient): Pick<ProposalRows, Several> => {
-  const columns = sql.literal(withoutDrawings);
+  const columns = sql.literal(lineColumns);
   return {
     proposalLines: Effect.fn("Store.proposalLines")(function* (workId: string) {
       const rows = yield* sql`

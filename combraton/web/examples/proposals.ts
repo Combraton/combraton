@@ -227,8 +227,33 @@ const applied = proposalWith(wayBack, {
     { stepId: "tests", what: "changed", name: "Notification tests" },
     { stepId: "review", what: "removed", name: "Review the change" },
   ],
+  asMade: ["twice", "tests"],
 });
 const unread = { can: null, cannot: null, state: "unknown" } as const;
+
+const { asMade: _asMade, ...wasApplied } = applied;
+/** Taken back when the new step had begun, so only the others went back. */
+const partBack: Proposal = {
+  ...wasApplied,
+  can: null,
+  state: "takenBack",
+  takenBack: {
+    at: minute(12),
+    changes: ["“Review the change” is back.", "“Notification tests” runs another command."],
+    steps: [
+      { stepId: "review", what: "added", name: "Review the change" },
+      { stepId: "tests", what: "changed", name: "Notification tests" },
+    ],
+    left: [
+      {
+        stepId: "twice",
+        name: "Write a test for two sends",
+        what: "added",
+        why: "“Write a test for two sends” has begun already, so it stays as it is.",
+      },
+    ],
+  },
+};
 
 /** The works whose proposals are decided, each with all of them, the newest first. */
 export const decided = [
@@ -241,4 +266,5 @@ export const decided = [
     changedRun,
   ),
   decidedWork("ask-unknown", [proposalWith(null, unread)], readers),
+  decidedWork("ask-part-back", [partBack], reviewing),
 ];

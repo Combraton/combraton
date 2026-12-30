@@ -84,13 +84,13 @@ export const drawAnew = Effect.fnUntraced(function* (
   const tell = Effect.gen(function* () {
     const run = yield* store.run(runId);
     if (number <= (run.seen.followed ?? 0)) return;
+    const closed = yield* closeProposal(run, event, at).pipe(Effect.provideService(Store, store));
     // The log of an older run can be read late. The person has begun another one from this drawing then.
     if (isOfNewest(run, yield* store.runsOf(run.workId))) {
       yield* store.changeWork(run.workId, (work) =>
-        Effect.succeed(followRun(work, run, event, at)),
+        Effect.succeed(followRun(work, run, event, { at, ...closed })),
       );
     }
-    yield* closeProposal(run, event, at).pipe(Effect.provideService(Store, store));
     yield* store.changeRun(runId, (saved) => ({
       ...saved,
       seen: { ...saved.seen, followed: number },

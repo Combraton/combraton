@@ -133,10 +133,12 @@ describe("the work after a change of its run", () => {
   const run = runRecord();
   it("knows no longer all that the person wrote when they changed it by hand", () => {
     const work = { ...workRecord, written: [{ text: "Mend it", at }] };
-    expect(followRun(work, run, changed(withLint, byHand), at)).toMatchObject({
+    expect(followRun(work, run, changed(withLint, byHand), { at })).toMatchObject({
       workflow: withLint,
       written: null,
       changedByHand: true,
+      changedByHandAt: at,
+      lastChanged: { at },
       updatedAt: at,
     });
   });
@@ -144,7 +146,7 @@ describe("the work after a change of its run", () => {
   it("adds their words when an agent proposed it", () => {
     const work = { ...workRecord, written: [{ text: "Mend it", at: "earlier" }] };
     const proposed = changed(withLint, { proposedBy: "codex", words: "Lint it too" });
-    expect(followRun(work, run, proposed, at)).toMatchObject({
+    expect(followRun(work, run, proposed, { at })).toMatchObject({
       written: [
         { text: "Mend it", at: "earlier" },
         { text: "Lint it too", at },
@@ -158,7 +160,7 @@ describe("the work after a change of its run", () => {
     const filled = { ...workflow, name: "Mend the login" };
     const plan = { ...run.plan, workflow: filled };
     const to = { ...filled, name: "Mend it all" };
-    const now = followRun(work, { ...run, plan }, changed(to, byHand), at);
+    const now = followRun(work, { ...run, plan }, changed(to, byHand), { at });
     expect(now.goal).toBe("the login");
     expect(now.workflow?.blanks.map(({ id }) => id)).toEqual(["script"]);
     expect(now.values).toEqual({ script: "test" });
@@ -166,10 +168,10 @@ describe("the work after a change of its run", () => {
 
   it("is the same when it stands there already, or while an agent draws", () => {
     const event = changed(withLint, byHand);
-    const done = followRun(workRecord, run, event, at);
-    expect(followRun(done, run, event, at)).toBe(done);
+    const done = followRun(workRecord, run, event, { at });
+    expect(followRun(done, run, event, { at })).toBe(done);
     const drawing = { ...workRecord, drawingState: "drawing" as const };
-    expect(followRun(drawing, run, event, at)).toBe(drawing);
+    expect(followRun(drawing, run, event, { at })).toBe(drawing);
   });
 });
 

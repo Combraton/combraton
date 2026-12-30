@@ -43,8 +43,9 @@ describe("an applied proposal", () => {
   it("has signs on its cards until the steps begin, and the Plan says who asked for it", async () => {
     const live = deciding("ask-applied");
     await using _screen = await live.show(...inChat);
-    await expect.element(button(/^Added .*\d\d:\d\d\. Write a test for two sends/)).toBeVisible();
-    const changed = button(/^Changed .*\d\d:\d\d\. Notification tests/);
+    // The day of the example is over, and then a card says only the day.
+    await expect.element(button(/^Added 24 Dec\. Write a test for two sends/)).toBeVisible();
+    const changed = button(/^Changed 24 Dec\. Notification tests/);
     await expect.element(changed).toBeVisible();
     await button("Show in Plan").click();
     const history = page.getByRole("heading", { name: "Who changed the drawing" });
@@ -150,7 +151,12 @@ describe("a proposal of which nobody knows whether it was done", () => {
       listProposals: async () => ({ proposals: list }),
       dismissProposal: async (input) => {
         sent.push(input);
-        list = list.map((one) => ({ ...one, state: "dismissed", decidedAt: one.madeAt }));
+        const decided = {
+          state: "dismissed",
+          decidedAt: list[0]!.madeAt,
+          mayBeDone: true,
+        } as const;
+        list = list.map((one) => ({ ...one, ...decided }));
         return {};
       },
     });
@@ -158,16 +164,39 @@ describe("a proposal of which nobody knows whether it was done", () => {
     await expect.element(nobody).toBeVisible();
     expect(button(/^(Apply|Take)/).elements()).toHaveLength(0);
     await button("Discard").click();
-    await expect.element(said("You discarded what Claude Code proposed.")).toBeVisible();
+    const still =
+      "You discarded what Claude Code proposed. Nobody knows whether it was done before that. Look at the log.";
+    await expect.element(said(still)).toBeVisible();
+    await expect.element(said("What it may have changed")).toBeVisible();
     expect(sent).toEqual([{ proposalId: "proposal-1" }]);
   });
 
-  it("has no Discard once it was applied", async () => {
+  it("was applied all the same, when only its taking back is in doubt", async () => {
     const proposals = listOf("ask-unknown").map((one) => ({ ...one, decidedAt: one.madeAt }));
     const listProposals = async () => ({ proposals });
     await using _screen = await deciding("ask-unknown", { listProposals }).show(...inChat);
-    await expect.element(nobody).toBeVisible();
-    expect(button("Discard").elements()).toHaveLength(0);
+    await expect.element(said("You applied what Claude Code proposed.")).toBeVisible();
+    const back = said("Nobody knows whether this was taken back. Look at the log.");
+    await expect.element(back).toBeVisible();
+    expect(button(/^(Discard|Take)/).elements()).toHaveLength(0);
+  });
+});
+
+describe("a proposal that was taken back", () => {
+  it("has the line of the Apply as it was, and one of its own that names what stayed", async () => {
+    await using _screen = await deciding("ask-part-back").show(...inChat);
+    const lines = page.getByText(/^You (applied|took back)/);
+    await expect.element(lines.first()).toBeVisible();
+    expect(lines.elements().map(({ textContent }) => textContent)).toEqual([
+      "You applied it: 1 new, 1 changed, 1 removed.",
+      "You took back a part of it. “Write a test for two sends” has begun already, so it stays as it is.",
+    ]);
+    expect(back.elements()).toHaveLength(0);
+    await button("Show in Plan").click();
+    const part = page.getByText("You took back a part of what Claude Code had proposed");
+    await expect.element(part).toBeVisible();
+    const you = "You asked in the chat, Claude Code proposed, you applied";
+    await expect.element(page.getByText(you)).toBeVisible();
   });
 });
 

@@ -36,8 +36,11 @@ export const showProposal = Effect.fn("showProposal")(function* ({
   const unread = yield* untilRead(workId).pipe(Effect.as(null), Effect.catch(asReason));
   const proposal = yield* store.proposal(proposalId);
   const { before, workflow: after, sent, done } = proposal;
-  const short = { ...proposal, sentAs: sent?.as ?? null, steps: done?.steps ?? null };
-  const line = inList(short, yield* store.runsOf(workId));
+  const applied = { steps: done?.steps ?? null, made: done?.workflow ?? null };
+  const line = inList(
+    { ...proposal, sentAs: sent?.as ?? null, ...applied },
+    { workflow: (yield* store.work(workId)).workflow, runs: yield* store.runsOf(workId) },
+  );
   const press = Effect.gen(function* () {
     if (unread !== null) return unread;
     if (line.state === "unknown") return { can: null, cannot: nobodyKnows };

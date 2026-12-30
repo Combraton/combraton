@@ -35,6 +35,13 @@ export const Origin = Schema.Union([
 ]);
 export type Origin = typeof Origin.Type;
 
+/** When the last change of a drawing was made, and the proposal if one was applied or taken back. */
+export const LastChanged = Schema.Struct({
+  at: Schema.String,
+  proposalId: Schema.optionalKey(Schema.String),
+});
+export type LastChanged = typeof LastChanged.Type;
+
 /** A piece of work in the sidebar, with its agents' chats folded under it. */
 export const WorkRow = Schema.Struct({
   workId: Schema.String,
@@ -128,7 +135,12 @@ export const WorkView = Schema.Struct({
   oldDraftStays: Schema.optionalKey(Schema.NullOr(Schema.String)),
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
+  /** The last change of which there is a sentence. */
   lastChange: Schema.NullOr(Schema.String),
+  /** When that change was made, and by which proposal. Missing when an older app saved the sentence. */
+  lastChanged: Schema.optionalKey(LastChanged),
+  /** When somebody last edited the drawing or an answer in it. Missing when nobody kept that. */
+  changedByHandAt: Schema.optionalKey(Schema.String),
   /** When it starts by itself. Missing when it has no schedule. */
   schedule: Schema.optionalKey(ScheduleView),
   /** The chat about this whole workflow. Missing before the person wrote the first words there. */

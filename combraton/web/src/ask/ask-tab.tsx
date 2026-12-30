@@ -10,6 +10,7 @@ import { useHost } from "../host.ts";
 import { DecidedLine } from "../mending/decided-lines.tsx";
 import { useOpenProposal } from "../mending/open-proposal.tsx";
 import { ProposalBox } from "../mending/proposal-box.tsx";
+import { toldOf } from "../mending/told.ts";
 import type { DecidedNow } from "../mending/use-decided.ts";
 import { ProposalsNotRead } from "../mending/what-it-did.tsx";
 import { Button } from "../parts/button.tsx";
@@ -90,12 +91,16 @@ function proposedIn(
   end: AtTheEnd,
   isShown: (line: { readonly at: string }) => boolean,
 ): readonly ProposedLine[] {
-  const decided = proposals.flatMap((proposal): readonly ProposedLine[] => {
+  const decided = proposals.flatMap((proposal) => {
     const { proposalId, state, decidedAt, madeAt } = proposal;
-    const at = decidedAt ?? madeAt;
-    if (state !== "unknown" && !isShown({ at })) return [];
-    const box = <DecidedLine {...{ work, proposal }} onDecided={again} />;
-    return [{ key: proposalId, at, box }];
+    return toldOf(proposal).flatMap((told): readonly ProposedLine[] => {
+      const at = told.at ?? decidedAt ?? madeAt;
+      const { what } = told;
+      if (what !== "unknown" && what !== "backUnknown" && !isShown({ at })) return [];
+      const canTakeBack = state === "applied";
+      const box = <DecidedLine {...{ work, told, canTakeBack }} onDecided={again} />;
+      return [{ key: `${proposalId} ${what}`, at, box }];
+    });
   });
   if (work.proposal === undefined) return decided;
   const box = <ProposalBox work={work} onSay={goToBox} onShown={end.fromStart} />;

@@ -189,10 +189,12 @@ read the chat.
 - Beside the box the drawing shows the change: **New**, **Changed** and **Removed** stand on the cards, and the line over
   it says that it is only proposed. **Show the drawing as it is** leads back, and **See it on the drawing** shows the
   change again. On a narrow window **Apply** and **Discard** stand under that drawing too.
-- What you applied stands in the chat as a line that counts what was new, changed and removed. Until a step begins, its
-  card says **Added** or **Changed** with the time. **Show in Plan** leads to who asked for it and what it did.
-- **Take it back** on that line is a new change: it first shows what it would do, and you read it before you press. After
-  the end of a run it can be too late, and the box then says so.
+- What you applied stands in the chat as a line that counts what was new, changed and removed. Until a step begins, or is
+  changed again, its card says **Added** or **Changed** with the time. **Show in Plan** leads to who asked for it and
+  what it did.
+- **Take it back** on that line is a new change: it first shows what it would do, and you read it before you press. It
+  gets a line of its own. When a step had begun already and only a part went back, that line names what stayed. After the
+  end of a run it can be too late, and the box then says so.
 - **Ask about it** under a result opens the chat with your question begun. Nothing is sent before you send it.
 - While an agent makes the first drawing, the chat says who draws, since when, and which files it has looked at so far.
 - The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a

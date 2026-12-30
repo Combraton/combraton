@@ -41,9 +41,16 @@ export const withChat = (work: WorkRecord, chatId: string): WorkRecord => {
   });
 };
 
+// When that was new which a work says of its last change: now, or as `before`.
+const sinceWhen = (before: WorkRecord, { lastChange }: WorkRecord, now: string) => {
+  if (lastChange === before.lastChange) return before.lastChanged;
+  return lastChange === null ? null : { at: now };
+};
+
 /** The work after something new. When its agent is through, it says since when. */
-export const withTime = (work: WorkRecord, updatedAt: string): WorkRecord => ({
+export const withTime = (before: WorkRecord, work: WorkRecord, updatedAt: string): WorkRecord => ({
   ...(work.drawingState === "drawing" ? work : withAgent(work, { endedAt: updatedAt })),
+  lastChanged: sinceWhen(before, work, updatedAt),
   updatedAt,
 });
 

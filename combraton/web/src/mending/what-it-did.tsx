@@ -1,17 +1,7 @@
-// What a decided proposal did, as the chat and the Plan say it.
+// What a decided proposal did, as the chat and the Plan show it.
 import type { CallError } from "@combraton/drawing/views";
 
 import { ProblemNote } from "../parts/problem-note.tsx";
-import type { DecidedProposal } from "./use-decided.ts";
-
-/** The heading over the sentences of a proposal, by what became of it. */
-export const whatItDid: Readonly<Record<DecidedProposal["state"], string>> = {
-  applied: "What it changed",
-  takenBack: "What it had changed",
-  dismissed: "What it would have changed",
-  replaced: "What it would have changed",
-  unknown: "What it may have changed",
-};
 
 /** Says that the list of the decided proposals was not read, and why. */
 export const ProposalsNotRead = ({ problem }: { readonly problem: CallError }) => (

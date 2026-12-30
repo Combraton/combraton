@@ -1,4 +1,5 @@
 import { CallError, type CallInput } from "@combraton/drawing/views";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { Drawings, isMeant, newByAgent, wordsForAgent } from "./draw.ts";
@@ -114,10 +115,11 @@ export const stopDrawing = Effect.fn("stopDrawing")(function* ({
   seen,
 }: CallInput<"stopDrawing">) {
   yield* (yield* Drawings).stop(workId, seen);
+  const at = DateTime.formatIso(yield* DateTime.now);
   // Looked at in the moment of the change: another agent can have begun since.
   yield* (yield* Store).changeWork(workId, (now) =>
     Effect.succeed(
-      isMeant(now, seen) && now.byAgent?.mends?.after !== undefined ? withDecision(now) : now,
+      isMeant(now, seen) && now.byAgent?.mends?.after !== undefined ? withDecision(now, at) : now,
     ),
   );
   yield* (yield* Live).refresh(workId);

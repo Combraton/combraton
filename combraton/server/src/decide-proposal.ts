@@ -57,22 +57,23 @@ const changeWork = Effect.fnUntraced(function* (
   { can, number, values, answers }: Press,
 ) {
   const store = yield* Store;
-  const decidedAt = DateTime.formatIso(yield* DateTime.now);
-  const isBack = as === "takenBack";
-  const did = {
-    done: {
-      before: can.before,
-      workflow: can.after,
-      values,
-      steps: stepsIn(can, values, answers),
-    },
-    changes: can.changes,
-    commands: can.commands.length,
-  };
-  const close = (one: ProposalRecord) => ({ ...one, state: as, decidedAt, ...(!isBack && did) });
-  const edit = { workId, basedOn: number, workflow: can.after, values: answers };
+  const at = DateTime.formatIso(yield* DateTime.now);
+  const { before, after: workflow, changes, commands, left } = can;
+  const steps = stepsIn(can, values, answers);
+  // Taken back, the line of "Apply" stays as it is.
+  const did =
+    as === "takenBack"
+      ? { takenBack: { at, changes, steps, left } }
+      : {
+          decidedAt: at,
+          done: { before, workflow, values, steps },
+          changes,
+          commands: commands.length,
+        };
+  const close = (one: ProposalRecord) => ({ ...one, state: as, ...did });
+  const edit = { workId, basedOn: number, workflow, values: answers };
   yield* store.inOneGo(
-    saveEdit(edit, isBack ? "person" : agent).pipe(
+    saveEdit(edit, { proposalId, by: as === "takenBack" ? "person" : agent }).pipe(
       Effect.andThen(store.changeProposal(proposalId, close)),
       Effect.provideService(Store, store),
     ),
@@ -101,7 +102,8 @@ const changeRun = Effect.fnUntraced(function* (
     // The texts of a run have the answers in them already.
     steps: stepsIn(can, values),
   };
-  const sent = { as, ...did, changes: can.changes, commands: can.commands.length };
+  const { changes, commands, left } = can;
+  const sent = { as, ...did, changes, commands: commands.length, left };
   yield* (yield* Store).changeProposal(proposalId, (one) => ({ ...one, sent }));
   yield* changePlanNow({
     runId,

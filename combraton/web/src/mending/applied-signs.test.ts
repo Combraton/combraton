@@ -37,6 +37,21 @@ describe("the signs of what was applied", () => {
     expect(signs({}, { ...run!, steps })).toEqual(both.slice(1));
   });
 
+  it("go when the step is not as the proposal made it any more, after an Undo or an edit", () => {
+    expect(signs({ asMade: ["tests"] })).toEqual(both.slice(1));
+    expect(signs({ asMade: [] })).toEqual([]);
+    // The older one stands again where the newer one was undone.
+    const newer = { ...applied, proposalId: "newer", decidedAt: at(5), asMade: [] };
+    expect(appliedSigns([newer, applied], run!, now).get("twice")?.says).toBe(both[0]?.[2]);
+  });
+
+  it("have only the day once it is another one, because a card has little room", () => {
+    const next = Date.parse("2027-01-02T12:00:00.000Z");
+    const decidedAt = "2026-12-24T12:00:00.000Z";
+    const found = appliedSigns([{ ...applied, decidedAt }], run!, next);
+    expect([...found.values()].map(({ says }) => says)).toEqual(["Added 24 Dec", "Changed 24 Dec"]);
+  });
+
   it("are not there for what was taken back, or may not have been done", () => {
     for (const state of ["takenBack", "unknown", "dismissed", "replaced"] as const) {
       expect(signs({ state }), state).toEqual([]);
@@ -44,7 +59,7 @@ describe("the signs of what was applied", () => {
   });
 
   it("are not guessed for a proposal of an older app", () => {
-    const { steps: _steps, ...old } = applied!;
+    const { steps: _steps, asMade: _asMade, ...old } = applied!;
     expect([...appliedSigns([old], run!, now)]).toEqual([]);
   });
 

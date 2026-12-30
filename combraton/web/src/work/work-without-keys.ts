@@ -85,14 +85,25 @@ export const proposalWithoutKeys = (proposal: Proposal): Proposal => ({
   },
 });
 
+const named = <One extends { readonly name: string }>(one: One): One => ({
+  ...one,
+  name: keysHidden(one.name),
+});
+
 /** A line about a proposal, as the chat, the Plan and the drawing show it. */
 export const listedWithoutKeys = <One extends ProposalInList>(one: One): One => ({
   ...one,
   changes: allWithoutKeys(one.changes),
   why: keysHidden(one.why),
   asked: one.asked && keysHidden(one.asked),
-  ...(one.steps && {
-    steps: one.steps.map((step) => ({ ...step, name: keysHidden(step.name) })),
+  ...(one.steps && { steps: one.steps.map(named) }),
+  ...(one.takenBack && {
+    takenBack: {
+      ...one.takenBack,
+      changes: allWithoutKeys(one.takenBack.changes),
+      steps: one.takenBack.steps.map(named),
+      left: one.takenBack.left.map((left) => ({ ...named(left), why: keysHidden(left.why) })),
+    },
   }),
 });
 
