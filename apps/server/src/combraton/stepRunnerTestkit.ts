@@ -2,7 +2,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type StartStep, StepRunner } from "@combraton/runner";
-import type { WorkflowChats } from "@combraton/server";
+import type { Chats, WorkflowChats } from "@combraton/server";
 import {
   CommandId,
   ProjectId,
@@ -184,6 +184,7 @@ export const withTurns = <E>(
     void,
     E,
     | StepRunner
+    | Chats
     | WorkflowChats
     | ThreadManagement.ThreadManagementService
     | Orchestrator.OrchestratorV2
