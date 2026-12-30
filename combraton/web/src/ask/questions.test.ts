@@ -42,4 +42,9 @@ describe("the examples in the chat of a workflow", () => {
     expect(questionsFor(work, run)).toEqual([]);
     expect(askAbout(work, run)).toBe("Ask about this workflow");
   });
+
+  it("have a heading that writes the largest number of steps as a word too", () => {
+    const { work, run } = shown("large-twenty");
+    expect(askAbout(work, run)).toBe("Ask about all twenty steps at once");
+  });
 });

@@ -131,11 +131,11 @@ export const twoChecks: Workflow = {
   loops: [...pickupWorkflow.loops, { from: "lint", backTo: "build", max: 2 }],
 };
 
-/** The most steps a drawing may have, for a look at how the screens hold them. */
+/** A drawing that is higher than most windows, for a look at how the screens hold it. */
 export const twelveSteps: Workflow = {
   ...pickupWorkflow,
   name: "Move search to a new service",
-  summary: "Twelve steps, the most a drawing may have.",
+  summary: "Twelve steps, one after the other.",
   steps: Array.from({ length: 12 }, (_, index) => {
     const before = index === 0 ? [] : [`step${index}`];
     const step = {

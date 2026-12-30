@@ -48,7 +48,7 @@ const chatOf = (id: string): readonly ChatEntry[] =>
     text: `${id} ${index}: ${paragraph.repeat(4)}`,
   }));
 
-/** A run of that drawing. Nobody can press Run on it: at most 12 steps fit. So it is saved by hand. */
+/** A run of that drawing. Nobody can press Run on it: no check follows its steps. So it is saved by hand. */
 const makeLongRun = Effect.fnUntraced(function* (place: TestPlace) {
   const { workId } = yield* place.whileOpen((server) => createWork(server));
   const { plan, runId } = runRecord();

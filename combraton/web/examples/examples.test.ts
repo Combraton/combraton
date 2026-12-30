@@ -22,6 +22,7 @@ describe("the examples", () => {
       pickupWorkflow,
       twelveSteps,
       twoChecks,
+      ...["large-run", "large-twenty", "twenty-steps"].map((name) => works.get(name)?.workflow),
       ...Object.values(agentDrawings),
       ...templates.map(({ workflow }) => workflow),
     ];

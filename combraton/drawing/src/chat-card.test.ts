@@ -39,15 +39,15 @@ describe("the card of the chat that a work began in", () => {
   });
 
   it("does not count as a step, so the largest drawing has room for it", () => {
-    const steps = Array.from({ length: 12 }, (_, at) =>
+    const steps = Array.from({ length: 20 }, (_, at) =>
       reader(`r${at}`, at === 0 ? [] : [`r${at - 1}`]),
     );
     const largest = withChatInFront({ ...build, blanks: [], loops: [], steps }, "claude");
-    expect(largest.steps).toHaveLength(13);
+    expect(largest.steps).toHaveLength(21);
     expect(checkWorkflow(largest, "agent").problems).toEqual([]);
-    const more = { ...largest, steps: [...largest.steps, reader("r12", ["r11"])] };
+    const more = { ...largest, steps: [...largest.steps, reader("r20", ["r19"])] };
     expect(checkWorkflow(more, "person").problems).toMatchObject([
-      { rule: 12, stepId: "r12", text: "There are 13 steps. At most 12 fit." },
+      { rule: 12, stepId: "r20", text: "There are 21 steps. At most 20 fit." },
     ]);
   });
 

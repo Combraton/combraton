@@ -39,6 +39,14 @@ describe("checkWorkflow", () => {
     ]);
   });
 
+  it("tells an agent and a person the same number of steps", () => {
+    expect(rules[11]?.sentence).toBe("At most 20 steps. Use as few as the goal needs.");
+    const steps = Array.from({ length: 101 }, (_, index) => command(`c${index}`, "npm test", []));
+    expect(checkWorkflow({ ...workflow, steps }, "person").problems).toMatchObject([
+      { rule: 12, text: "There are 101 steps. A drawing has at most 20." },
+    ]);
+  });
+
   it("lets all 18 real drawings run, and finds one hard name or text in two of them", () => {
     expect(fixtures).toHaveLength(18);
     const asPerson = fixtures.map(([, input]) => checkWorkflow(input, "person"));

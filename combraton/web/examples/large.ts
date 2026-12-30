@@ -1,5 +1,4 @@
-// Runs of drawings that are larger than their place. Twelve steps are the most that the checker takes.
-// The screens do not count on that, so one of them has twenty.
+// Drawings that are larger than their place. Twenty steps are the most that the checker takes.
 import type { Step, Workflow } from "@combraton/drawing";
 import type { StepState } from "@combraton/drawing/views";
 
@@ -87,17 +86,34 @@ function running(workId: string, rows: readonly Row[]) {
   return work(workId, { workflow, title: workflow.name, runs: [run] });
 }
 
-/** Two runs that do not fit on the screen, with twelve and with twenty steps. */
+const twenty = [...start.slice(0, 3), ...between, ...start.slice(3), ...after, ...end];
+
+/** Twenty steps with two loops, one inside the other: two steps change files, and tests follow them. */
+function withLoops(): Workflow {
+  const drawing = drawingOf(twenty);
+  const idOf = (name: string) => drawing.steps.find((one) => one.name === name)?.id ?? "";
+  const [connection, refunds] = [idOf("Write the connection"), idOf("Move the refunds")];
+  const tests = idOf("Run the payment tests");
+  return {
+    ...drawing,
+    steps: drawing.steps.map((one) =>
+      one.kind === "agent" && [connection, refunds].includes(one.id)
+        ? { ...one, files: "changes" }
+        : one,
+    ),
+    loops: [
+      { from: tests, backTo: refunds, max: 2 },
+      { from: tests, backTo: connection, max: 1 },
+    ],
+  };
+}
+
+/** Two runs that do not fit on the screen, with twelve and with twenty steps, and a draft with twenty. */
 export const large: Lane = {
   works: [
     running("large-run", [...start, ...end]),
-    running("large-twenty", [
-      ...start.slice(0, 3),
-      ...between,
-      ...start.slice(3),
-      ...after,
-      ...end,
-    ]),
+    running("large-twenty", twenty),
+    work("twenty-steps", { workflow: withLoops() }),
   ],
   pages: {},
   answers: {},

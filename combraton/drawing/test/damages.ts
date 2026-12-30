@@ -121,9 +121,9 @@ export const firstDamages: readonly Damage[] = [
   {
     what: "too many steps",
     rule: 12,
-    stepId: "r6",
+    stepId: "r14",
     input: add(
-      ...Array.from({ length: 7 }, (_, index) =>
+      ...Array.from({ length: 15 }, (_, index) =>
         reader(`r${index}`, [index === 0 ? "decide" : `r${index - 1}`]),
       ),
     ),

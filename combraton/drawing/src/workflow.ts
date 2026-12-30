@@ -4,6 +4,9 @@ import * as Schema from "effect/Schema";
 /** The first line of every workflow file. A new, different format gets a new number. */
 export const WORKFLOW_FORMAT = "combraton.workflow/1";
 
+/** How many steps a drawing can have. The card of a chat, which the app puts in front, does not count. */
+export const MOST_STEPS = 20;
+
 /** The agents a step can ask for, by the short name that a workflow file uses. */
 export const AgentId = Schema.Literals(["claude", "codex", "minimax", "gemini"]);
 export type AgentId = typeof AgentId.Type;

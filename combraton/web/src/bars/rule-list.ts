@@ -1,5 +1,5 @@
 // The rules of the checker in the words of the person who reads the drawing, and what it found.
-import { emptyBlanks, type Problem, type RuleId, rules } from "@combraton/drawing";
+import { emptyBlanks, MOST_STEPS, type Problem, type RuleId, rules } from "@combraton/drawing";
 
 import { problemKey } from "../edit/checks.ts";
 import type { Drawing } from "../edit/drawing-store.ts";
@@ -19,7 +19,7 @@ const sentences: Readonly<Record<RuleId, string>> = {
   9: "After every step that changes files comes a check or a review.",
   10: "Every question offers at least two answers. One lets the work go on, unless it is the last step.",
   11: "Everything that you have to fill in is asked for, and is used somewhere.",
-  12: "There are at most 12 steps, without your chat.",
+  12: `There are at most ${MOST_STEPS} steps, without your chat.`,
   13: "Where the checker sees that a step publishes, deploys, or deletes something outside the project, you are asked first. It can miss one.",
   14: "There is a summary, with at most 40 words.",
   15: "The names of the steps are short and plain, with 2 to 5 words.",
