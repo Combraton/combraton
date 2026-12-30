@@ -3,6 +3,8 @@
 import type { CallError, CallInput, WorkView } from "@combraton/drawing/views";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
+import { type ReadWhere, useReadFirst } from "../bars/use-read-first.ts";
+import { readableAt } from "../bars/use-to-read.ts";
 import { useCalls } from "../calls.ts";
 import { whyNotSent } from "../edit/saving-words.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
@@ -11,7 +13,6 @@ import { useLost } from "../parts/lost.ts";
 import { useSend } from "../use-send.ts";
 import { sentenceKey, textsOf } from "./agreement.ts";
 import { sentenceOf } from "./schedule-words.ts";
-import { useReading } from "./use-reading.ts";
 import { type ToAgree, useToAgree } from "./use-to-agree.ts";
 import { firstWhen, minutesOf, timesOf, type When, whenOf, wrongIn, wrongMinutes } from "./when.ts";
 
@@ -99,6 +100,17 @@ function useSwitchOn(work: WorkView, onDone: () => void) {
   };
 }
 
+// The entry with the name of a text holds that text once, as a command or as words. It is one page, so
+// what was read of a text counts as long as the text is the same.
+const onPage: ReadWhere = {
+  name: "schedule",
+  placeOf: (page, text) =>
+    readableAt(
+      page.querySelector(`[data-agreed="${CSS.escape(text.stepId)}"] :is(code, [data-words])`),
+      text,
+    ),
+};
+
 /** `onDone` is called once the page of the work has the new schedule. */
 export function useMakeSchedule(work: WorkView, onDone: () => void): MakeScheduleState {
   const unsent = whyNotSent(useDrawingEdits(work));
@@ -109,10 +121,11 @@ export function useMakeSchedule(work: WorkView, onDone: () => void): MakeSchedul
   const { shown, news, isNow, problem, askAgain } = toAgree;
   const { runsIn } = useHost();
   const sentence = times && sentenceOf(times, runsIn, isNow ? shown : null, toAgree.now);
-  const reading = useReading([
+  const texts = [
     ...(shown && news ? textsOf(shown.agree, news) : []),
     ...(sentence === null ? [] : [{ stepId: sentenceKey, text: sentence }]),
-  ]);
+  ];
+  const reading = useReadFirst(texts, onPage);
   const { switchOn, isLost, ...sending } = useSwitchOn(work, onDone);
   const { isSwitching } = sending;
   const [isAsked, setAsked] = useState(false);
@@ -127,7 +140,7 @@ export function useMakeSchedule(work: WorkView, onDone: () => void): MakeSchedul
   const off = whyOff();
   const press = () => {
     if (off !== null || isSwitching || shown === null || minutes === null) return;
-    const isRead = reading.askFirst();
+    const isRead = reading.ask() === "read";
     setAsked(!isRead);
     if (!isRead) return;
     // Exactly what stands on the page, and nothing that is fetched now.

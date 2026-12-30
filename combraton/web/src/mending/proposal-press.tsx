@@ -3,11 +3,11 @@ import type { PressOfProposal, WorkView } from "@combraton/drawing/views";
 
 import { use } from "react";
 
+import type { WasRead } from "../bars/use-read-first.ts";
 import { Button } from "../parts/button.tsx";
 import { RunPressedContext } from "../work/use-start-run.ts";
 import { stepRowsOf } from "./proposal-rows.ts";
 import type { ProposalNow, Way } from "./use-proposal.ts";
-import type { WasRead } from "./use-read-first.ts";
 
 const pressNames: Readonly<Record<Way, string>> = { apply: "Apply", takeBack: "Take it back" };
 
