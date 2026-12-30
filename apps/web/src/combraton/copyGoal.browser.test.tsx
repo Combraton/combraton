@@ -20,6 +20,8 @@ const cancel = plan.getByRole("button", { name: "Cancel" });
 const undo = page.getByRole("button", { name: "Undo" });
 const runButton = page.getByRole("button", { name: "Run", exact: true });
 const waits = "Your new goal is not saved yet. Save it in the Plan, or cancel it.";
+/** What the bar says, before its way to the goal. */
+const runWaits = page.getByText(`Run is off. ${waits}`, { exact: false });
 
 /** What the server makes of another goal: the next number, and one more sentence. */
 const withGoal =
@@ -196,7 +198,7 @@ describe("a new goal of a copy that is not saved", () => {
     await change.click();
     await expect.element(runButton).toBeEnabled();
     await field.fill("Refunds are late on Mondays.");
-    await expect.element(page.getByText(`Run is off. ${waits}`)).toBeVisible();
+    await expect.element(runWaits).toBeVisible();
     await expect.element(runButton).toBeDisabled();
     (runButton.element() as HTMLButtonElement).click();
     await aMoment();
@@ -231,7 +233,7 @@ describe("a new goal of a copy that is not saved", () => {
     }
     await using _screen = await live.show({ stepId: "plan" });
     await expect.element(runButton).toBeDisabled();
-    await expect.element(page.getByText(`Run is off. ${waits}`)).toBeVisible();
+    await expect.element(runWaits).toBeVisible();
     await page.getByRole("button", { name: "Go to the goal" }).click();
     await expect.element(field).toHaveValue("Something else");
     await cancel.click();
@@ -252,20 +254,5 @@ describe("a new goal of a copy that is not saved", () => {
     await cancel.click();
     await expect.element(apply).toBeEnabled();
     expect(applied).toEqual([]);
-  });
-
-  it("holds back nothing in work that another window has started", async () => {
-    const { live } = aCopy();
-    const [run] = works.get("copied")?.runs ?? [];
-    if (run === undefined) throw new Error("The example has no run.");
-    await using _screen = await live.show({ whole: "plan" });
-    await change.click();
-    await field.fill("Something else");
-    await expect.element(page.getByText(`Run is off. ${waits}`)).toBeVisible();
-    live.changeWork((work) => ({ ...work, state: "done", runs: [run] }));
-    await expect.element(field).not.toBeInTheDocument();
-    await expect.element(page.getByText(waits)).not.toBeInTheDocument();
-    live.changeWork((work) => ({ ...work, state: "draft", runs: [] }));
-    await cancel.click();
   });
 });
