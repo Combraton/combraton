@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { CopyGoalField, isCopy, useCopyGoal } from "../again/copy-goal.tsx";
 import { OldGoal, useGoalTitle } from "../again/copy-in-plan.tsx";
 import { ChangeGoal } from "../bars/change-goal.tsx";
 import { filled, inTurnSentence } from "../drawing/words.ts";
@@ -25,17 +26,23 @@ export function PlanGoal({
   readonly edits: Editing;
 }) {
   const goal = run === null ? work.goal : goalOfRun(work, run);
-  // Only an agent's drawing has a goal that another drawing could be made for.
-  const couldChange = work.origin.kind === "agent" && work.startedFromChat === null;
+  const { isOpen, close, button } = useCopyGoal(work);
+  // An agent can draw anew for another goal, and a copy keeps its steps.
+  const isDrawnFor = work.origin.kind === "agent" && work.startedFromChat === null;
+  const couldChange = isDrawnFor || isCopy(work);
   return (
     <PlanPart
       name="goal"
       title={useGoalTitle(work)}
-      action={run === null ? <ChangeGoal work={work} edits={edits} /> : null}
+      action={run === null ? (button ?? <ChangeGoal work={work} edits={edits} />) : null}
     >
-      <p className="text-sm leading-5.25 whitespace-pre-wrap wrap-anywhere text-soft">
-        {goal.trim() === "" ? "Nobody wrote a goal." : goal}
-      </p>
+      {isOpen ? (
+        <CopyGoalField {...{ work, edits }} onClose={close} />
+      ) : (
+        <p className="text-sm leading-5.25 whitespace-pre-wrap wrap-anywhere text-soft">
+          {goal.trim() === "" ? "Nobody wrote a goal." : goal}
+        </p>
+      )}
       <OldGoal work={work} />
       {run !== null && couldChange ? (
         <p className="text-[0.8125rem] text-muted-foreground">

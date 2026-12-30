@@ -1,5 +1,5 @@
-// "Copy with a new goal": asks for the goal, and makes the draft. The server takes the goal of a work only
-// when it is made, so it is asked before there is a copy.
+// "Copy with a new goal": asks for the goal, and makes the draft. So no copy ever stands there with the old
+// goal. In the draft it can be changed once more (`copy-goal.tsx`).
 import type { CallError, RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 

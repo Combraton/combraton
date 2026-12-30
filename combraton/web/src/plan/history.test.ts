@@ -156,6 +156,31 @@ describe("a change by hand", () => {
   });
 });
 
+describe("another goal for a copy", () => {
+  const copy = (change: Partial<WorkView>) =>
+    draft({ origin: { kind: "person", copyOf: "w" }, drawnBy: null, ...change });
+  const goal = { at: null, what: "You changed the goal", more: [] };
+  const from = { at: null, what: "Copied from other work", more: [] };
+
+  it("is a line of its own", () => {
+    expect(copy({ lastChange: "You changed the goal." })).toEqual([goal, from]);
+  });
+
+  it("stands over the change before it, which stays as it was", () => {
+    const before = copy({ changedByHand: true, lastChange: sentence });
+    const lastChange = `${sentence} You changed the goal.`;
+    expect(copy({ changedByHand: true, lastChange })).toEqual([goal, ...before]);
+    // An applied proposal of an agent is no change by hand.
+    const applied = { at: null, what: "Changed", more: [sentence] };
+    expect(copy({ lastChange })).toEqual([goal, applied, from]);
+    const stayed = "The drawing is as it was. You stopped Codex before the drawing was there.";
+    expect(copy({ lastChange: `${stayed} You changed the goal.` })).toEqual([
+      goal,
+      ...copy({ lastChange: stayed }),
+    ]);
+  });
+});
+
 describe("the drawing of a run", () => {
   it("begins with the newest: the run, and before it the drawing", () => {
     expect(planEvents(example("two-paths")).map(({ what }) => what)).toEqual([

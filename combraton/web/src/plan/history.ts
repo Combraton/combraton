@@ -1,7 +1,7 @@
 // Who changed the drawing and when, as far as the server tells it. What it does not know is left out,
 // and never guessed. It keeps one sentence for the last change, by whomever, and the agent that drew
 // last with the time at which that began.
-import { agentNames, listed, oneLine, showSentence } from "@combraton/drawing";
+import { agentNames, goalChanged, listed, oneLine, showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { stepBeingWritten, stepWords } from "../edit/writing.ts";
@@ -103,10 +103,20 @@ function began(run: RunView): PlanEvent {
   };
 }
 
+// The goal of a copy was changed after the last change of its drawing, which keeps its own line.
+function withoutGoal(work: WorkView): readonly [WorkView, readonly PlanEvent[]] {
+  const { lastChange } = work;
+  if (!lastChange?.endsWith(goalChanged)) return [work, []];
+  const before = lastChange.slice(0, -goalChanged.length).trim();
+  const event = { at: null, what: goalChanged.slice(0, -1), more: [] };
+  return [{ ...work, lastChange: before === "" ? null : before }, [event]];
+}
+
 /** What happened to the drawing, the newest first. */
 export function planEvents(work: WorkView): readonly PlanEvent[] {
   const only = notDrawn(work);
   if (only !== null) return [only];
   const runs = work.runs.map(began).toReversed();
-  return [...goesOn(work), ...runs, ...changed(work), drawn(work)];
+  const [before, goal] = withoutGoal(work);
+  return [...goesOn(work), ...runs, ...goal, ...changed(before), drawn(before)];
 }
