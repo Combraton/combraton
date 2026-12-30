@@ -109,6 +109,8 @@ export const stepGroup = (name: string): (typeof STEP_GROUPS)[number] => {
 export interface Step<R> {
   readonly name: string;
   readonly run: Effect.Effect<{ readonly ok: boolean; readonly output: string }, never, R>;
+  // What it printed until now. A step that is killed has no output, and this says how far it came.
+  readonly soFar?: () => string;
   // Budget slots the step holds: one per worker it runs in parallel.
   readonly weight?: number;
   // Vitest runs started together race to rebuild node_modules/.vitest-cache (ENOTEMPTY).
@@ -147,7 +149,11 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
             : `${seconds.toFixed(1)}s`;
         if (!options.compact || outcome !== "pass") {
           yield* Console.log(`\n> vp ${step.name}  ${outcome}  ${time}`);
-          const output = Option.getOrUndefined(result)?.output.trimEnd();
+          const printed = Option.match(result, {
+            onNone: () => step.soFar?.(),
+            onSome: ({ output }) => output,
+          });
+          const output = printed?.trimEnd();
           if (output) {
             yield* Console.log(options.compact ? compactStepOutput(output) : output);
           }
@@ -474,7 +480,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   // Output is piped, so keep the colors a terminal would get.
   const env = process.stdout.isTTY ? { FORCE_COLOR: "1" } : {};
-  const vp = (args: ReadonlyArray<string>, cwd = root) =>
+  const vp = (args: ReadonlyArray<string>, cwd = root, onText = (_text: string) => {}) =>
     Effect.scoped(
       Effect.gen(function* () {
         const [command, commandArgs] = vitePlusCommand(args, platform);
@@ -487,13 +493,25 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           }),
         );
         const [output, exitCode] = yield* Effect.all(
-          [Stream.mkString(Stream.decodeText(handle.all)), handle.exitCode],
+          [
+            Stream.decodeText(handle.all).pipe(
+              Stream.tap((text) => Effect.sync(() => onText(text))),
+              Stream.mkString,
+            ),
+            handle.exitCode,
+          ],
           { concurrency: 2 },
         );
         return { ok: exitCode === 0, output };
       }),
     ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
-  const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
+  const command = (name: string, args: ReadonlyArray<string>) => {
+    let printed = "";
+    const run = vp(args, root, (text) => {
+      printed += text;
+    });
+    return { name, run, soFar: () => printed };
+  };
 
   // Format changed files before taking the cache baseline and building the check plan so any
   // concurrent edit during formatting is still checked by every step before caching.
