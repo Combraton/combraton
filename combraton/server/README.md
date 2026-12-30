@@ -425,7 +425,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `src/workflow-copies.ts` the copy of the project that its agent reads, with the time when it was made, and `src/workflow-chats.ts`
   what the app has to do for it. Gemini does not answer there yet. A chat that began while the drawing was made is told once, with
   the next question, that the drawing is there (`lacksDrawing`).
-  `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts` and `src/schedule-text.ts`. `src/others-words.ts` takes keys
+  `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts` and `src/schedule-text.ts`. `src/workflow-file.ts` is
+  its one way to a file of that copy, for an agent without a tool of its own. `src/others-words.ts` takes keys
   out of what others wrote, marks it as theirs and cuts it into parts.
 - `src/propose.ts`: the agent in that chat proposes a change. `src/proposal-input.ts` makes a whole drawing of what it wrote, and
   `src/shown-drawings.ts` knows which drawing it read. `src/show-proposal.ts` and `src/proposal-list.ts`: what the page and that agent see.

@@ -92,6 +92,20 @@ const FilesTool = reads(
   "The names of the files that each step of the work changed. It does not show what is in them.",
   { path, part },
 );
+const FileTool = reads(
+  "workflow_file",
+  "Read a file of the project",
+  "The text of one file in your copy of the project, or the names in one folder. It is not the folder of a run and not the one of the person: the answer begins with when the copy was made. It reads text up to 200 kB, hides keys, and gives nothing of .git. If you have a tool of your own that reads files, use that one.",
+  {
+    file: Schema.optionalKey(
+      Schema.NonEmptyString.check(Schema.isMaxLength(4096)).annotate({
+        description:
+          'The path from the top of the copy, with "/", such as "src/index.ts". The top folder when it is left out.',
+      }),
+    ),
+    part,
+  },
+);
 
 const ProposeTool = Tool.make("propose_change", {
   description:
@@ -133,6 +147,7 @@ export const WorkflowChatToolkit = Toolkit.make(
   StepChatTool,
   DrawingTool,
   FilesTool,
+  FileTool,
   ProposeTool,
 );
 
@@ -198,6 +213,10 @@ export const layerWorkflowTools = McpToolAccess.toLayer(WorkflowChatToolkit, {
   ),
   workflow_drawing: forCaller((read) => read.drawing, same<OnPath>),
   workflow_files: forCaller((read) => read.files, same<OnPath>),
+  workflow_file: forCaller(
+    (read) => read.file,
+    same<{ readonly file?: string; readonly part?: number }>,
+  ),
   propose_change: McpToolAccess.actsAsCaller(propose),
 });
 
