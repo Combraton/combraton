@@ -43,6 +43,8 @@ describe("before the first words", () => {
     const looked = "It looked at the files “src/notify/send.ts” and “src/notify/queue.ts”.";
     await expect.element(said(looked)).toBeVisible();
     await expect.element(said("Drawing the workflow")).toBeVisible();
+    await expect.element(page.getByText("All cards come at once, when it is done.")).toBeVisible();
+    await expect.element(button("Stop drawing")).toBeVisible();
     live.changeWork((work) => ({
       ...work,
       ...works.get("draft")!,

@@ -10,7 +10,6 @@ import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { useHost } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
-import { EmptyPlace } from "../parts/empty-place.tsx";
 import { useUsedBy } from "../parts/model-name.ts";
 import { changersOf } from "../step/run-changes.tsx";
 import { canGrow } from "../work/grow-chat.ts";
@@ -24,7 +23,8 @@ import { type CardModel, cardsOf } from "./cards.ts";
 import { NewPathSaid } from "./new-path.tsx";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
 import { Said, useSaid } from "./said.tsx";
-import { type Covered, groundDots, Stage } from "./stage.tsx";
+import { NothingDrawn } from "./nothing-drawn.tsx";
+import { type Covered, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
 import { cardKey } from "./two-paths.ts";
@@ -76,24 +76,7 @@ function OnePathOrBoth(props: DrawingProps) {
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);
   const workflow = shownWorkflow({ ...edited, values }, run);
-  if (!workflow) {
-    return (
-      <Stage top={above} bottom={null}>
-        {(covered) => (
-          <div
-            className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
-            style={{ paddingTop: covered.top }}
-          >
-            <EmptyPlace>
-              {work.state === "couldNotDraw"
-                ? "Nothing is drawn yet."
-                : "An agent is drawing the workflow."}
-            </EmptyPlace>
-          </div>
-        )}
-      </Stage>
-    );
-  }
+  if (!workflow) return <NothingDrawn work={work} above={above} />;
   const drawn = { ...props, run, workflow, values };
   if (paths.runs && paths.isBoth) {
     const both = bothPaths(work, paths.runs);
