@@ -6,6 +6,7 @@ import type {
   CallInput,
   DueTime,
   RunState,
+  RunView,
   ScheduleTimes,
   ScheduleView,
 } from "@combraton/drawing/views";
@@ -82,6 +83,12 @@ const runOf = (name: string, number: number, state: RunState) => ({
   state,
 });
 
+// "Needs you" knows a request by its id, and lists those of all examples.
+const waits: RunView = {
+  ...asksQuestion,
+  requests: asksQuestion.requests.map((one) => ({ ...one, requestId: "request-schedule" })),
+};
+
 /** One line of each kind. The newest is the run that waits now. */
 const manyTimes: readonly DueTime[] = [
   time(1, { run: runOf("schedule-waits", 9, "needsYou") }),
@@ -132,7 +139,7 @@ export const schedules: Lane = {
     work("schedule-on", { runs: [done], schedule: scheduleOn }),
     work("schedule-paused", { runs: [done], schedule: paused }),
     work("schedule-waits", {
-      runs: [asksQuestion],
+      runs: [waits],
       schedule: { ...scheduleOn, skipped: 1, lastTimes: manyTimes },
     }),
     work("schedule-setup"),
