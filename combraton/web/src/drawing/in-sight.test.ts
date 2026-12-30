@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Box } from "./geometry.ts";
-import { boxAround, boxOfMost, inSight, isLarger, seenWords } from "./in-sight.ts";
+import { boxAround, boxOfMost, hidesOne, inSight, isLarger, seenWords } from "./in-sight.ts";
 
 const box = (left: number, top: number): Box => ({
   left,
@@ -28,6 +28,14 @@ describe("a drawing larger than its place", () => {
     // Here the middle of the last card is just in sight.
     expect(isLarger(drawing, 1, { width: 900, height: 18 * 108 + 37 })).toBe(false);
     expect(isLarger(drawing, 1, { width: 900, height: 18 * 108 + 36 })).toBe(true);
+  });
+
+  it("can have room for all its cards, and hide one where it stands now", () => {
+    const all = part(0, 2100);
+    expect(hidesOne(drawing, all)).toBe(false);
+    // The third card has its middle at 426.
+    expect(hidesOne(drawing, { ...all, left: -140, right: 420 })).toBe(true);
+    expect(isLarger(drawing, 1, { width: 560, height: 2100 })).toBe(false);
   });
 
   it("can also be too wide", () => {

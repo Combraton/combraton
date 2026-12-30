@@ -74,6 +74,10 @@ export function seenWords(
   return `steps ${first} ${seen.length === 2 ? "and" : "to"} ${last} of ${all}`;
 }
 
+/** Whether a card is not in this part of a drawing. */
+export const hidesOne = ({ cards }: Placed, part: Box): boolean =>
+  cards.size > 1 && [...cards.values()].some((card) => wayTo(card, part) !== null);
+
 /** The box around some cards, or `null` around none. */
 export function boxAround(cards: Placed["cards"], ids: readonly string[]): Box | null {
   const boxes = ids.flatMap((id) => cards.get(id) ?? []);

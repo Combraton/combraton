@@ -8,7 +8,7 @@ import {
   useLayoutEffect,
 } from "react";
 
-import { isLarger } from "./in-sight.ts";
+import { hidesOne, isLarger } from "./in-sight.ts";
 import { type LargeCard, LargeLine } from "./large-line.tsx";
 import type { Layout } from "./places.ts";
 import { SmallMap } from "./small-map.tsx";
@@ -79,9 +79,12 @@ const isUnderZoom = ({ seen: { screen }, covered, layout, text }: GroundProps): 
 // On a lower ground than this the line about a large drawing would take too much of it.
 const lowest = 240;
 
-// Asked of the page without the line: else it would go because of the room that it takes itself.
+// Asked of the page without the line: else it would go because of the room that it takes itself. A drawing
+// can have room for all its cards and still open with one of them out of sight, at the side of a phone.
 const hasNoRoom = ({ seen: { bare }, layout, text }: GroundProps): boolean =>
-  bare.free.height >= lowest * text && isLarger(layout, bare.scale, bare.free);
+  bare.free.height >= lowest * text &&
+  (isLarger(layout, bare.scale, bare.room) ||
+    (bare.opens !== null && hidesOne(layout, bare.opens)));
 
 function groundStyles({ width, height, origin }: Layout, { scale }: View, around: Around) {
   const size = {

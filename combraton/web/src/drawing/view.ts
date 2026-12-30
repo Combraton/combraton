@@ -29,6 +29,16 @@ export const freeGround = (screen: Size, { left, right = 0, top, bottom }: Cover
   height: Math.max(1, screen.height - top - bottom - 20),
 });
 
+/** The part of a drawing that nothing covers, when the point of the view stands `at` this place of the screen. */
+export function partSeen({ x, y, scale }: View, at: Point, screen: Size, covered: Covered): Box {
+  return {
+    left: x - (at.x - covered.left) / scale,
+    right: x + (screen.width - at.x) / scale,
+    top: y - (at.y - covered.top) / scale,
+    bottom: y + (screen.height - covered.bottom - at.y) / scale,
+  };
+}
+
 // The middle of what is seen along one side. What does not fit shows the part that matters: its
 // middle, or its beginning when even that part does not fit.
 function middleOf(length: number, seen: number, [from, to]: readonly [number, number]): number {

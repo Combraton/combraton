@@ -9,6 +9,7 @@ import {
   coveredFor,
   fitted,
   freeGround,
+  partSeen,
   readable,
   type Size,
   type View,
@@ -62,8 +63,19 @@ function freeOf({ drawing, covered, text }: Shown, screen: Size) {
 function bareRoom(chosen: Chosen, shown: Shown, { width }: Size) {
   const { bare } = shown.covered;
   const without = { ...shown, covered: bare ?? shown.covered };
-  const { free } = freeOf(without, { width, height: bare?.height ?? 0 });
-  return { free, scale: viewOf(chosen, without, free).scale };
+  const screen = { width, height: bare?.height ?? 0 };
+  const { free, middle } = freeOf(without, screen);
+  const { scale } = viewOf(chosen, without, free);
+  const opens = viewOf(chosen === "whole" ? chosen : null, without, free);
+  const { left, top, bottom } = without.covered;
+  return {
+    free,
+    scale,
+    /** All that nothing covers, up to its edges. */
+    room: { width: screen.width - left, height: screen.height - top - bottom },
+    /** What is seen as it opens. The line asks this also after a scroll, and stays under the hand. */
+    opens: scale < opens.scale ? null : partSeen(opens, middle, screen, without.covered),
+  };
 }
 
 // The view that has the middle of a box `at` this point of the screen.
