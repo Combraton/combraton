@@ -43,16 +43,18 @@ export const useLargePlaces = (): LargePlaces => use(PlacesContext);
 /**
  * Asks something of the page as it is without what a large drawing says of itself. While it asks, the
  * line and its button take no room, and nothing of that is ever painted. Whether they stand there must
- * not hang on the room that they take, or they would come and go without end.
+ * not hang on the room that they take, or they would come and go without end. Each part that changes
+ * with the line is marked by itself, because a mark on the page would cost the styles of every card.
  */
 export function withoutLine<Answer>(page: HTMLElement, ask: () => Answer): Answer {
   // A place that scrolls can be higher for this moment, and would then lose where it was scrolled to.
   const scrolled = [...page.querySelectorAll(".overflow-auto")]
     .filter(({ scrollTop }) => scrollTop > 0)
     .map((place) => [place, place.scrollTop] as const);
-  page.setAttribute("data-bare", "");
+  const parts = page.querySelectorAll("[data-with-line]");
+  for (const part of parts) part.setAttribute("data-bare", "");
   const answer = ask();
-  page.removeAttribute("data-bare");
+  for (const part of parts) part.removeAttribute("data-bare");
   for (const [place, top] of scrolled) if (place.scrollTop !== top) place.scrollTop = top;
   return answer;
 }
@@ -61,7 +63,8 @@ export function withoutLine<Answer>(page: HTMLElement, ask: () => Answer): Answe
 export const RunLinePlace = () => (
   <div
     ref={use(SetContext)?.run}
-    className="peer @container/large min-w-0 flex-[1_1_12rem] empty:hidden in-data-bare:absolute"
+    data-with-line
+    className="peer @container/large min-w-0 flex-[1_1_12rem] empty:hidden data-bare:absolute"
   />
 );
 
@@ -70,13 +73,14 @@ export const LinePlace = () => (
   <div
     ref={use(SetContext)?.line}
     data-large-line
-    className="@container/large -mx-3 -mt-2.5 empty:hidden in-data-bare:absolute"
+    data-with-line
+    className="@container/large -mx-3 -mt-2.5 empty:hidden data-bare:absolute"
   />
 );
 
 /** In the bar of a run: the place of the button that shows who is at work. */
 export const AtWorkPlace = () => (
-  <span ref={use(SetContext)?.bar} className="contents in-data-bare:*:absolute" />
+  <span ref={use(SetContext)?.bar} data-with-line className="contents data-bare:*:absolute" />
 );
 
 /** In the line over a drawing: the place of the zoom buttons where they would lie on a card. */

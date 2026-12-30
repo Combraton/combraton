@@ -107,12 +107,13 @@ function OfRun({
   return (
     <>
       <RunLinePlace />
-      <p className="min-w-0 truncate peer-[:not(:empty)]:hidden in-data-bare:block!">
+      <p data-with-line className="min-w-0 truncate peer-[:not(:empty)]:hidden data-bare:block!">
         {isBoth ? "Two paths. The first one is kept." : summary}
       </p>
       {/* The way to the whole workflow leads there too, so in a narrow line one of them is enough. */}
       <span
-        className={`contents in-data-bare:contents! ${isPanelGone ? "peer-[:not(:empty)]:@max-3xl:hidden" : "peer-[:not(:empty)]:@max-lg:hidden"}`}
+        data-with-line
+        className={`contents data-bare:contents! ${isPanelGone ? "peer-[:not(:empty)]:@max-3xl:hidden" : "peer-[:not(:empty)]:@max-lg:hidden"}`}
       >
         <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
       </span>
