@@ -19,9 +19,11 @@ import { RemoveSchedule } from "./remove-schedule.tsx";
 import { hasOpenRun, RunNow } from "./run-now.tsx";
 import {
   awakeWords,
+  isStuck,
   momentWords,
   nextWords,
   oldLimitWords,
+  stuckWords,
   timesWords,
   zoneWords,
 } from "./schedule-words.ts";
@@ -38,6 +40,7 @@ function Next({ work, schedule }: { readonly work: WorkView; readonly schedule: 
   const isOpen = work.runs.some(({ endedAt }) => endedAt === null);
   return (
     <>
+      {isStuck(schedule) ? <p className="text-sm">{stuckWords}</p> : null}
       {nextAt === null ? null : (
         <p className="text-sm">
           {nextWords(nextAt, now, zone)}
@@ -53,11 +56,12 @@ function Next({ work, schedule }: { readonly work: WorkView; readonly schedule: 
   );
 }
 
-function Pill({ isOn }: { readonly isOn: boolean }) {
-  const look = isOn ? "" : "border-warning text-warning-foreground";
+function Pill({ schedule }: { readonly schedule: ScheduleView }) {
+  const word = schedule.paused !== null ? "Paused" : isStuck(schedule) ? "Starts nothing" : "On";
+  const look = word === "On" ? "" : "border-warning text-warning-foreground";
   return (
     <span className={`rounded-full border px-2.25 text-xs leading-5 font-semibold ${look}`}>
-      {isOn ? "On" : "Paused"}
+      {word}
     </span>
   );
 }
@@ -83,13 +87,13 @@ function Card({ work, schedule, onChange, onRunNow, onRemoved }: CardProps) {
         <h3 className="min-w-0 flex-1 text-[0.9375rem] leading-5.5 font-semibold wrap-anywhere">
           {timesWords(times)}
         </h3>
-        <Pill isOn={paused === null} />
+        <Pill schedule={schedule} />
       </div>
       <div role="status" className="flex flex-col gap-0.5">
         {paused === null ? <Next {...{ work, schedule }} /> : <PausedWords paused={paused} />}
         <p className={small}>
-          It can start only {awakeWords(runsIn)}. A run that it starts is ended after{" "}
-          {counted(minutes, "minute")} of work.
+          {isStuck(schedule) ? null : `It can start only ${awakeWords(runsIn)}. `}A run that it
+          starts is ended after {counted(minutes, "minute")} of work.
           {openRunMinutes === undefined || openRunMinutes === minutes
             ? null
             : ` ${oldLimitWords(openRunMinutes)}`}

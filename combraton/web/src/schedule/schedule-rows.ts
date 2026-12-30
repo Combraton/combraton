@@ -5,7 +5,7 @@ import type { Calls } from "../calls.ts";
 import type { StateLook } from "../parts/state-word.tsx";
 import { rowLook, waitsForPerson } from "../sidebar/rows.ts";
 import { timeLook } from "./last-times.ts";
-import { momentWords, stillAhead, zoneWords } from "./schedule-words.ts";
+import { isStuck, momentWords, stillAhead, zoneWords } from "./schedule-words.ts";
 
 /** One schedule of any computer, as the page of all of them wants it. */
 export interface OneSchedule {
@@ -73,10 +73,13 @@ export function restLine(row: WorkRow, now: number): RestLine | null {
 export const needsOf = (row: WorkRow): string | null =>
   waitsForPerson(row) && (row.state === "needsYou" || row.state === "paused") ? row.now : null;
 
-const rankOf = ({ paused }: ScheduleView): number =>
-  paused === null ? 1 : paused.why === "you" ? 2 : 0;
+function rankOf(schedule: ScheduleView): number {
+  const { paused } = schedule;
+  if (paused === null) return isStuck(schedule) ? 0 : 1;
+  return paused.why === "you" ? 2 : 0;
+}
 
-/** First what paused itself, then what starts next, and at the end what the person paused. */
+/** First what starts nothing by itself, then what starts next, and at the end what the person paused. */
 export const inOrder = <One extends { readonly schedule: ScheduleView }>(
   all: readonly One[],
 ): readonly One[] =>

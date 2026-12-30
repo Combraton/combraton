@@ -118,6 +118,28 @@ describe("the page of all schedules", () => {
     await expect.element(row(links).getByText("Pausing…")).not.toBeInTheDocument();
   });
 
+  it("says of one whose saved time cannot be read that it starts nothing, and what to press", async () => {
+    const schedules = exampleSchedules("schedules").map((one) =>
+      one.key === "schedule-on" ? { ...one, schedule: { ...one.schedule, nextAt: null } } : one,
+    );
+    await using screen = await open({ schedules });
+    await expect
+      .element(
+        row(links).getByText(/^Nobody knows its next time, so nothing starts\. Press “Change”/),
+      )
+      .toBeVisible();
+    // Nothing would be paused by it.
+    expect(
+      row(links)
+        .getByRole("button", { name: /^Pause:/ })
+        .elements(),
+    ).toHaveLength(0);
+    await row(links)
+      .getByRole("button", { name: `Change: ${links}` })
+      .click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { page: "schedule" });
+  });
+
   it("leads from a name to the tab, and from a pause to the page of the yes", async () => {
     await using screen = await open();
     await page.getByRole("button", { name: links }).click();

@@ -16,6 +16,16 @@ const MOST_TIMES = 5;
 /** A moment that we saved ourselves. */
 export const momentOf = (saved: string) => DateTime.toUtc(DateTime.makeUnsafe(saved));
 
+/** Whether a saved moment can be read. It cannot after a hand has changed it, or a disk. */
+export const isReadable = (saved: string) => Option.isSome(DateTime.make(saved));
+
+/** Whether its saved times can be read. If not, nobody can say when it starts next, and nothing starts. */
+export const canBeCounted = ({
+  handledUntil,
+  first,
+}: Pick<ScheduleRecord, "handledUntil" | "first">) =>
+  isReadable(handledUntil) && isReadable(first ?? handledUntil);
+
 /** Counts the due times of a schedule from any moment on. */
 export const nextOf = Effect.fnUntraced(function* (
   record: Pick<ScheduleRecord, "times" | "first">,
@@ -72,12 +82,10 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const record = yield* scheduleOf(workId);
   if (record === null) return null;
   const { times, minutes, agreedAt, paused, handledUntil } = record;
-  // Without them nobody can say when it starts next, and then nothing starts either.
-  const canBeCounted = [handledUntil, record.first ?? handledUntil].every((saved) =>
-    Option.isSome(DateTime.make(saved)),
-  );
   const nextAt =
-    paused === null && canBeCounted ? (yield* nextOf(record))(momentOf(handledUntil)) : null;
+    paused === null && canBeCounted(record)
+      ? (yield* nextOf(record))(momentOf(handledUntil))
+      : null;
   // With the path of it that is over: that can be the one that the schedule started.
   const open = runs.filter((run) => pathsOf(run, runs).some(isOpen)).map(({ runId }) => runId);
   const lastTimes = yield* lastTimesOf(workId, open);

@@ -4,18 +4,26 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import { CallsContext } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
-import { breakButtons } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { PageColumn, PageGround, PageTop } from "../parts/page.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { ProjectFrame } from "../project/project-frame.tsx";
 import { lineOf } from "./last-times.ts";
-import { PauseButton } from "./pause-button.tsx";
+import { nameIn, PauseButton } from "./pause-button.tsx";
 import { PausedButton, PausedWords } from "./paused-help.tsx";
 import { RunNow } from "./run-now.tsx";
 import { inOrder, type OneSchedule } from "./schedule-rows.ts";
-import { awakeWords, nextWords, openWords, stillAhead, timesWords } from "./schedule-words.ts";
+import {
+  awakeWords,
+  isStuck,
+  nextWords,
+  openWords,
+  stillAhead,
+  stuckWords,
+  timesWords,
+} from "./schedule-words.ts";
 
 const small = "text-[0.8125rem] leading-4.75 text-muted-foreground";
 
@@ -58,6 +66,7 @@ function When({ one: { schedule, connected }, now }: Omit<LineProps, "onOpen">) 
         {paused?.why === "you" ? paused.text : null}
         {paused !== null && paused.why !== "you" ? "No next time, it is paused." : null}
         {nextAt !== null && connected ? nextWords(nextAt, now, zone) : null}
+        {isStuck(schedule) && connected ? stuckWords : null}
       </p>
     </div>
   );
@@ -86,9 +95,22 @@ function Last({ one: { schedule, needs }, now }: Omit<LineProps, "onOpen">) {
   );
 }
 
+// Where nothing starts there is nothing to pause, and only a new yes helps.
+function PauseOrChange({
+  one: { workId, title, schedule },
+  onRead,
+}: Pick<LineProps, "one"> & { readonly onRead: () => void }) {
+  if (!isStuck(schedule)) return <PauseButton key={schedule.agreedAt} {...{ workId, title }} />;
+  return (
+    <Button aria-label={nameIn("Change", title)} onClick={onRead}>
+      Change
+    </Button>
+  );
+}
+
 function Line({ one, now, onOpen }: LineProps) {
   const { key, workId, title, calls, connected, state, schedule } = one;
-  const { paused, agreedAt } = schedule;
+  const { paused } = schedule;
   const isItsOwn = paused !== null && paused.why !== "you";
   const onRead = () => onOpen(key, { page: "schedule" });
   const runNow = connected ? (
@@ -108,9 +130,7 @@ function Line({ one, now, onOpen }: LineProps) {
           <When {...{ one, now }} />
           <Last {...{ one, now }} />
           {connected ? null : <p className={small}>Not connected</p>}
-          {connected && paused === null ? (
-            <PauseButton key={agreedAt} {...{ workId, title }} />
-          ) : null}
+          {connected && paused === null ? <PauseOrChange {...{ one, onRead }} /> : null}
           {connected && paused?.why === "you" ? (
             <PausedButton {...{ paused, workId, title, onRead }} />
           ) : null}

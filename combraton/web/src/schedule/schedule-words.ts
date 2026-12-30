@@ -1,7 +1,7 @@
 // What our screens say about a schedule. A person reads these words before a computer starts something
 // without them, so each one has to be true where the reader sits.
 import { listed } from "@combraton/drawing";
-import type { ScheduleTimes } from "@combraton/drawing/views";
+import type { ScheduleTimes, ScheduleView } from "@combraton/drawing/views";
 
 import { counted } from "../receipt/words.ts";
 import { momentOf } from "../step/times.ts";
@@ -104,6 +104,17 @@ export const zoneWords = (zone: string, now: number, own = ownZone()): string =>
 /** This time, or `null` once it is over: what became of it is not known here yet. */
 export const stillAhead = (at: string | null, now: number): string | null =>
   at === null || Date.parse(at) < now ? null : at;
+
+/**
+ * Whether it starts nothing although nobody paused it: a time that the server saved cannot be read, so
+ * the server gives no next one.
+ */
+export const isStuck = ({ paused, nextAt }: Pick<ScheduleView, "paused" | "nextAt">): boolean =>
+  paused === null && nextAt === null;
+
+/** What the person reads of such a one, beside the button "Change". */
+export const stuckWords =
+  "Nobody knows its next time, so nothing starts. Press “Change” and switch it on again.";
 
 /** "Next: tomorrow, 09:00." */
 export const nextWords = (at: string, now: number, zone: string, own = ownZone()): string =>

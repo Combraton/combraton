@@ -57,7 +57,10 @@ export function scheduleText(schedule: ScheduleView | null): string {
     return "# Its schedule\nIt has none: it starts only when the person does it.";
   const { times, zone, minutes, openRunMinutes, nextAt, paused, lastTimes, skipped } = schedule;
   const moment = momentIn(zone);
-  const next = nextAt === null ? "Nobody knows its next time." : `Next time: ${moment(nextAt)}.`;
+  const next =
+    nextAt === null
+      ? "Nobody knows its next time, so it starts nothing until the person switches it on again."
+      : `Next time: ${moment(nextAt)}.`;
   const state =
     paused === null
       ? next

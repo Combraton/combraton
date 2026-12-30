@@ -15,7 +15,7 @@ import { unsavedMark } from "../work/keeps-words.ts";
 import { panelPlace } from "../work/side-panel.tsx";
 import { AgreedParts } from "./agreed-parts.tsx";
 import { sentenceKey } from "./agreement.ts";
-import { jumpNote, openWords, zoneWords } from "./schedule-words.ts";
+import { isStuck, jumpNote, openWords, zoneWords } from "./schedule-words.ts";
 import { type MakeScheduleState, useMakeSchedule } from "./use-make-schedule.ts";
 import { LongestTime, WhenFields } from "./when-fields.tsx";
 
@@ -113,7 +113,7 @@ function Foot({
   readonly onBack: () => void;
 }) {
   const { off, isSwitching, isRead, asked, refused, press } = state;
-  const isOn = work.schedule?.paused === null;
+  const isOn = work.schedule?.paused === null && !isStuck(work.schedule);
   return (
     <section
       ref={keepKeyboard}

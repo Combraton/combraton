@@ -20,7 +20,7 @@ import type { WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useNow } from "../parts/use-now.ts";
-import { shortNext, timesWords } from "../schedule/schedule-words.ts";
+import { isStuck, shortNext, timesWords } from "../schedule/schedule-words.ts";
 import { useNextAt } from "../schedule/use-next-at.ts";
 import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
@@ -157,7 +157,8 @@ function OfSchedule({
   const nextAt = useNextAt(schedule?.nextAt ?? null, now);
   if (schedule === undefined) return null;
   const { times, paused, zone } = schedule;
-  const isWarning = paused !== null && paused.why !== "you";
+  const startsNothing = isStuck(schedule);
+  const isWarning = startsNothing || (paused !== null && paused.why !== "you");
   const onPress = () => frame.toWorkflow("schedule");
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -165,6 +166,7 @@ function OfSchedule({
       <Link {...{ onPress, isWarning }} canShrink>
         <span className="truncate">{timesWords(times)}</span>
         {paused === null ? null : <span className="shrink-0">, paused</span>}
+        {startsNothing ? <span className="shrink-0">, starts nothing</span> : null}
       </Link>
       {nextAt !== null && isPanelGone ? (
         <span className="shrink-0 @max-3xl/line:hidden">{shortNext(times, nextAt, now, zone)}</span>

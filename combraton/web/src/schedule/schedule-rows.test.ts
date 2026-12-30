@@ -123,4 +123,10 @@ describe("the order on the page", () => {
     const order = inOrder(all.map((schedule) => ({ schedule })));
     expect(order.map(({ schedule }) => all.indexOf(schedule))).toEqual([3, 2, 1, 0]);
   });
+
+  it("has one that starts nothing, because its time cannot be read, before all that start", () => {
+    const stuck = { ...on, nextAt: null, agreedAt: "2027-02-01T03:30:00Z" };
+    const order = inOrder([on, stuck].map((schedule) => ({ schedule })));
+    expect(order[0]?.schedule).toBe(stuck);
+  });
 });
