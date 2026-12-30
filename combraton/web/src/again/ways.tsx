@@ -16,6 +16,7 @@ import type { StartAgainProps } from "./start-again.tsx";
 import {
   type CanStart,
   copyWords,
+  failsAgainWords,
   fromStepWords,
   runAgainWords,
   takenWords,
@@ -81,8 +82,13 @@ const Fact = ({ name, children }: { readonly name: string; readonly children: st
   </span>
 );
 
-function FromFailed({ run, place }: { readonly run: RunView; readonly place: CanStart }) {
+function FromFailed({
+  work,
+  run,
+  place,
+}: Pick<StartAgainProps, "work" | "run"> & { readonly place: CanStart }) {
   const { title, taken, notTaken } = takenWords(run, place);
+  const failsAgain = failsAgainWords(work, run, place.stepId);
   return (
     <Way Icon={GitBranchIcon} title={title} onPress={null} isFirst>
       <span>{fromStepWords}</span>
@@ -90,6 +96,7 @@ function FromFailed({ run, place }: { readonly run: RunView; readonly place: Can
         <Fact name="Taken over">{taken}</Fact>
         <Fact name="Not taken">{notTaken}</Fact>
       </span>
+      {failsAgain === null ? null : <span>{failsAgain}</span>}
       <NotYet />
     </Way>
   );
@@ -108,7 +115,12 @@ function FromStep({ run, value, problem }: Answered<StartPlaces> & { readonly ru
 }
 
 /** Each way with what it does. `close` puts the box away when one was chosen. */
-export function Ways({ work, run }: StartAgainProps & { readonly close: () => void }) {
+export function Ways({
+  work,
+  run,
+  onPlace,
+  close,
+}: StartAgainProps & { readonly close: () => void }) {
   const { startPlaces } = useCalls();
   const { runId } = run;
   const ask = useCallback(() => startPlaces({ runId }), [startPlaces, runId]);
@@ -122,10 +134,16 @@ export function Ways({ work, run }: StartAgainProps & { readonly close: () => vo
   }
   return (
     <ul className="flex min-h-0 flex-col overflow-auto">
-      {failed ? <FromFailed run={run} place={failed} /> : null}
-      <Way Icon={RefreshCwIcon} title="Run it again" onPress={null}>
+      {failed ? <FromFailed {...{ work, run }} place={failed} /> : null}
+      <Way
+        Icon={RefreshCwIcon}
+        title="Run it again"
+        onPress={() => {
+          close();
+          onPlace({ page: "again", runId });
+        }}
+      >
         <span>{runAgainWords(work, run)}</span>
-        <NotYet />
       </Way>
       {failed ? null : <FromStep {...{ run, value, problem }} />}
       <Way Icon={CopyIcon} title="Copy with a new goal" onPress={null}>

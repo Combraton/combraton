@@ -29,16 +29,24 @@ export const RunPressedContext = createContext<Pick<StartRun, "presses" | "giveU
   giveUp: () => undefined,
 });
 
-/**
- * Starts the drawing that the page shows. While a command in it was not read, the press shows that
- * command and starts nothing. `makeRoom` clears the page right before a start.
- */
+/** Starts the first run of the drawing on the screen. `makeRoom` clears the page right before that. */
 export function useStartRun(work: WorkView, makeRoom: () => void): StartRun {
   const { startRun } = useCalls();
-  const { askFirst } = useCommandsToRead();
   const { workId } = work;
   // The number of the drawing on the screen, which a save of ours can know before the news does.
   const { version } = useDrawingEdits(work);
+  return usePressRun(version, (seen) => {
+    makeRoom();
+    return startRun({ workId, seen });
+  });
+}
+
+/**
+ * One press on Run, for every run that a person starts. While a command in the drawing was not read,
+ * the press shows that command and starts nothing. `version` is the number of the drawing on the screen.
+ */
+export function usePressRun(version: number, start: (seen: number) => Promise<unknown>): StartRun {
+  const { askFirst } = useCommandsToRead();
   const [starting, setStarting] = useState(false);
   const [presses, setPresses] = useState(0);
   // What stood in the way, and the number that the press on Run named.
@@ -48,13 +56,10 @@ export function useStartRun(work: WorkView, makeRoom: () => void): StartRun {
     // After the setup question goes what the first press named: the drawing that was looked at.
     if (!setupNeeded && !askFirst()) return;
     const seen = setupNeeded ? refused.seen : version;
-    makeRoom();
     setStarting(true);
     setPresses((before) => before + 1);
     setRefused(null);
-    await startRun({ workId, seen }).catch((error: unknown) =>
-      setRefused({ problem: asCallError(error), seen }),
-    );
+    await start(seen).catch((error: unknown) => setRefused({ problem: asCallError(error), seen }));
     setStarting(false);
   };
   return {

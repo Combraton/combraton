@@ -8,9 +8,9 @@ import { stepName } from "../work/reading.ts";
 /** A step where a new run can start. */
 export type CanStart = Extract<StartPlace, { canStart: true }>;
 
-/** Whether no run of this work is open, so that another one can begin. */
-export const isFree = ({ runs }: Pick<WorkView, "runs">): boolean =>
-  runs.every(({ endedAt }) => endedAt !== null);
+/** The run of this work that is not over. While there is one, no other can begin. */
+export const openRunOf = ({ runs }: Pick<WorkView, "runs">): RunView | undefined =>
+  runs.find(({ endedAt }) => endedAt === null);
 
 /** The step that is the person's own chat. Every run takes it over. `null` where there is none. */
 export const chatStepOf = ({ startedFromChat }: Pick<WorkView, "startedFromChat">): string | null =>
@@ -77,6 +77,22 @@ export function takenWords(run: RunView, { stepId, kept, again }: CanStart) {
         ? capital(`what ${stepsWords(run, ids)} did`)
         : failedWords[step?.kind ?? "agent"],
   };
+}
+
+/**
+ * What comes after the check that failed when it fails again: the way back in the drawing of now, or
+ * that it checks the same once more. `null` for any other step, and where its command is another one.
+ */
+export function failsAgainWords(work: WorkView, run: RunView, stepId: string): string | null {
+  const now = work.workflow && fillBlanks(work.workflow, work.values);
+  const step = now?.steps.find(({ id }) => id === stepId);
+  if (step?.kind !== "check") return null;
+  const back = now?.loops.find(({ from }) => from === stepId)?.backTo;
+  if (back !== undefined) return `If it fails again, it goes back to “${stepName(now, back)}”.`;
+  const old = run.workflow.steps.find(({ id }) => id === stepId);
+  return old?.kind === "check" && old.command === step.command
+    ? "The files and the command are the same as then, so it may fail again."
+    : null;
 }
 
 /** Why no new run can start from any step of this run, or `null` when one can. */

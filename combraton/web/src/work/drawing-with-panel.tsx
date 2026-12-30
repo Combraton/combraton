@@ -21,10 +21,10 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
-import { keepsWords } from "./keeps-words.ts";
 import { shownRun } from "./reading.ts";
 import { useKeyboardBack, useKeyboardOver } from "./use-keyboard-back.ts";
 import { RunPressedContext, type StartRun, useStartRun } from "./use-start-run.ts";
+import { Veil } from "./veil.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 interface Props extends WorkScreenProps {
@@ -119,21 +119,6 @@ function Both(props: BothProps) {
         />
       ) : null}
     </div>
-  );
-}
-
-// Dims the drawing under a panel that lies over it. A press on it closes that panel, but never one
-// with words in it that would be lost. The keyboard has the button in the panel for the same.
-function Veil({ onPress }: { readonly onPress: (() => void) | null }) {
-  return (
-    <div
-      data-veil
-      aria-hidden
-      className="absolute inset-0 z-15 bg-(--veil)"
-      onClick={({ currentTarget: { parentElement } }) => {
-        if (parentElement !== null && !keepsWords(parentElement)) onPress?.();
-      }}
-    />
   );
 }
 

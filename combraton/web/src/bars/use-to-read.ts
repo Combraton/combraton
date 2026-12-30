@@ -3,12 +3,14 @@ import type { WorkView } from "@combraton/drawing/views";
 import { type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { useCalls } from "../calls.ts";
 import type { ShowCard } from "../drawing/show-card.ts";
 import { whyNotSent } from "../edit/saving-words.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { isWholeOnCard } from "../parts/command-list.tsx";
 import { counted } from "../receipt/words.ts";
 import { bringIntoSight, isReadable, sightOf } from "./clear-sight.ts";
+import { keepRead, readSoFar } from "./kept-reading.ts";
 import {
   type Command,
   commandsOf,
@@ -29,6 +31,8 @@ export interface ToRead {
   readonly count: number;
   /** Every command was in clear sight long enough, so the next press on Run starts. */
   readonly isRead: boolean;
+  /** The steps whose command was not read yet. */
+  readonly unread: readonly string[];
   /** Leads to the first one: to its first line, and then to its last. */
   readonly show: () => void;
   /** Says whether all are read. If not, it opens the others in the Plan and leads to the first one. */
@@ -75,6 +79,8 @@ export interface OfDraft {
   readonly work: WorkView;
   /** Nothing has run, and Run will start what is drawn. */
   readonly isDraft: boolean;
+  /** The person is asked whether it is to run again. Run then starts what the server has. */
+  readonly isAgain?: boolean;
   /** Opens the Plan, where every command can be read whole. */
   readonly onPlan: () => void;
 }
@@ -127,11 +133,11 @@ export function sightsOf(element: Element, commands: readonly Command[], find = 
 type Places = readonly [page: RefObject<HTMLElement | null>, showCard: RefObject<ShowCard | null>];
 
 // What was read of the draft so far. `look` counts what is in sight at this moment too.
-function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
+function useSeen({ work, isDraft, isAgain = false }: OfDraft, [page, showCard]: Places) {
+  const calls = useCalls();
   const edits = useDrawingEdits(work);
-  const { drawing } = edits;
-  const isSaved = whyNotSent(edits) === null && edits.version === work.version;
-  const [seen, setSeen] = useState<Seen>(new Map());
+  const isSaved = isAgain || (whyNotSent(edits) === null && edits.version === work.version);
+  const [seen, setSeen] = useState(() => readSoFar(calls, work.workId));
   // Two looks can come before the page is drawn again, and the second goes on from the first.
   const last = useRef({ seen, clock: { time: 0, lookedAt: 0 } });
   // The steps that the bar speaks of: only after a look, so that nothing comes up for a moment.
@@ -139,8 +145,8 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
   const [isTooLow, setTooLow] = useState(false);
   // What the person asked for, and what is not on the page yet.
   const wanted = useRef<Command | null>(null);
-  const canRun = isDraft && work.state === "draft" && drawing !== null;
-  const commands = canRun ? commandsOf(drawing.workflow, drawing.values) : none;
+  const drawn = isAgain ? work : isDraft && work.state === "draft" ? edits.drawing : null;
+  const commands = drawn?.workflow ? commandsOf(drawn.workflow, drawn.values) : none;
   const unread = unreadOf(commands, seen);
   const look = (element: Element) => {
     const { current: asked } = wanted;
@@ -156,6 +162,7 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
     const now = withSight(before, found.sight, next.time);
     last.current = { seen: now, clock: next };
     setSeen(now);
+    keepRead(calls, work.workId, now);
     setTooLow(found.isTooLow);
     // What is in sight right now needs no way to it, only time. Nor does what something lies over.
     if (!document.hidden && !found.isCovered) {
@@ -172,7 +179,7 @@ function useSeen({ work, isDraft }: OfDraft, [page, showCard]: Places) {
   const want = (command: Command) => {
     wanted.current = command;
   };
-  return { commands, count, isRead: unread.length === 0, isTooLow, look, want };
+  return { commands, count, unread: unread.map(({ stepId }) => stepId), isTooLow, look, want };
 }
 
 const askedWords = (count: number, isTooLow: boolean) =>
@@ -183,7 +190,8 @@ const askedWords = (count: number, isTooLow: boolean) =>
 /** The commands that are to be read, and the ways to them. */
 export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]): ToRead {
   const { onPlan } = given;
-  const { commands, count, isRead, isTooLow, look, want } = useSeen(given, [page, showCard]);
+  const { commands, count, unread, isTooLow, look, want } = useSeen(given, [page, showCard]);
+  const isRead = unread.length === 0;
   const { opened, onOpened } = useOpened();
   // Said until the drawing has other commands.
   const [said, setSaid] = useState<{ count: number; of: string } | null>(null);
@@ -216,6 +224,7 @@ export function useToRead(given: OfDraft, page: Places[0], showCard: Places[1]):
   return {
     count,
     isRead,
+    unread,
     show,
     askFirst,
     asked: said?.of === of ? askedWords(said.count, isTooLow && !isRead) : null,

@@ -109,6 +109,33 @@ describe("after a run that failed", () => {
     expect(text).toMatch(/It failed there/);
     expect(text).toMatch(/Taken over The results of steps 1 to 6/);
     expect(text).toMatch(/Not taken The failed check/);
+    expect(text).toMatch(/If it fails again, it goes back to “Build the retry queue”\./);
+  });
+
+  const withoutAWayBack = (command: string) => (work: WorkView) => ({
+    ...work,
+    workflow: work.workflow && {
+      ...work.workflow,
+      loops: [],
+      steps: work.workflow.steps.map((step) =>
+        step.kind === "check" ? { ...step, command } : step,
+      ),
+    },
+  });
+
+  it("says that the same check may fail again where nothing leads back", async () => {
+    const change = withoutAWayBack("npm test -- notify");
+    await using _screen = await opened("result-failed", change);
+    const same = "The files and the command are the same as then, so it may fail again.";
+    await expect.element(box.getByText(same)).toBeVisible();
+    await expect.element(box.getByText(/goes back/)).not.toBeInTheDocument();
+  });
+
+  it("does not say so of another command", async () => {
+    const change = withoutAWayBack("npm test -- notify refunds");
+    await using _screen = await opened("result-failed", change);
+    await expect.element(box.getByText("The failed check")).toBeVisible();
+    await expect.element(box.getByText(/fail again/)).not.toBeInTheDocument();
   });
 
   it("offers any step when none can be recommended", async () => {

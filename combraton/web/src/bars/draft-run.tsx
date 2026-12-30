@@ -34,8 +34,8 @@ function useWhyOff(work: WorkView): string | null {
   return `Run is off. ${broken?.text ?? "This drawing cannot run yet."}`;
 }
 
-// Why the last press started nothing. It is always on the page, so that a screen reader hears it.
-const ReadFirst = ({ children }: { readonly children: string | null }) => (
+/** Why the last press started nothing. It is always on the page, so that a screen reader hears it. */
+export const ReadFirst = ({ children }: { readonly children: string | null }) => (
   <p role="status" className="font-semibold text-foreground">
     {children}
   </p>
@@ -78,8 +78,8 @@ interface Starts {
   readonly onRun: () => void;
 }
 
-// Run and its key. While starting it stays switched on, so that it keeps the keyboard for afterwards.
-function RunButton({
+/** Run and its key. While starting it stays switched on, so that it keeps the keyboard for afterwards. */
+export function RunButton({
   off,
   starting,
   onRun,
@@ -105,7 +105,8 @@ function RunButton({
       aria-disabled={starting}
       disabled={off !== null}
       title={`Run the drawing${hint("drawing.run")}`}
-      onClick={press}
+      // The second click of a double click can belong to a button that stood here before.
+      onClick={({ detail }) => (detail > 1 ? undefined : press?.())}
     >
       <PlayIcon aria-hidden />
       {starting ? "Starting…" : "Run"}

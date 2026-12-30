@@ -1,4 +1,5 @@
 // What came out of a run, in every shape it can have: long, short, without files, given up, or old.
+import type { Workflow } from "@combraton/drawing";
 import type {
   RunAnswer,
   RunFile,
@@ -10,6 +11,7 @@ import type {
 import { answersFor, changedFile } from "./changed-files.ts";
 import { firstReceipt } from "./compare-data.ts";
 import type { Answers, Lane } from "./lane.ts";
+import { pickupWorkflow } from "./pickup.ts";
 import { minute, runAt, step, work } from "./story.ts";
 
 const answer = (said: string | null, change: Partial<RunAnswer> = {}): RunAnswer => ({
@@ -110,10 +112,16 @@ interface Example {
   readonly run?: RunView;
   readonly result: Partial<RunResult>;
   readonly files?: readonly RunFile[];
+  /** The command of the check now, where it was another one in the run. */
+  readonly command?: string;
 }
 
 const examples: Readonly<Record<string, Example>> = {
   result: { result: { answer: answer(short), files: outside, open: noted } },
+  "result-changed": {
+    result: { answer: answer(short), open: noted },
+    command: "npm test -- notify refunds",
+  },
   "result-plain": {
     result: {
       answer: answer("The messages wait in a queue now and are sent again. The tests pass."),
@@ -233,9 +241,16 @@ const answersOf = ({ result, files = few }: Example, name: string): Answers => {
   };
 };
 
+const drawnWith = (command: string): Workflow => ({
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((one) => (one.kind === "check" ? { ...one, command } : one)),
+});
+
 /** The examples of what came out of a run. */
 export const results: Lane = {
-  works: Object.entries(examples).map(([name, { run = finished }]) => work(name, { runs: [run] })),
+  works: Object.entries(examples).map(([name, { run = finished, command }]) =>
+    work(name, { runs: [run], ...(command ? { workflow: drawnWith(command) } : {}) }),
+  ),
   pages: {},
   answers: Object.fromEntries(
     Object.entries(examples).map(([name, example]) => [name, answersOf(example, name)]),

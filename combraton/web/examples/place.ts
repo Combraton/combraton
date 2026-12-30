@@ -21,7 +21,7 @@ export type Shown =
   | { readonly kind: "start"; readonly example: string }
   | { readonly kind: "parts" };
 
-const pages = ["drawing", "workflow", "steps", "needsYou", "compare", "receipt"] as const;
+const pages = ["drawing", "workflow", "steps", "needsYou", "compare", "receipt", "again"] as const;
 
 /** The example that an address names. It decides how the fake server answers. */
 export const exampleOf = (address: string): string =>

@@ -32,6 +32,8 @@ export interface Frame {
   readonly toPart: (part: PlanPartName) => void;
   /** Leads to the drawing, with nothing over it. */
   readonly toDrawing: () => void;
+  /** Leads from a question about another run back to the result it came from. */
+  readonly toResult: () => void;
   /** Hides the panel until the person shows it again, also on the next page. */
   readonly hide: () => void;
   readonly show: () => void;
@@ -66,7 +68,7 @@ function levelOf({ page }: WorkPlace, stepId: string | null, isShown: boolean): 
   return isShown && page === "drawing" ? "workflow" : null;
 }
 
-const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workflow"];
+const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workflow", "again"];
 
 type Level = Pick<Frame, "level" | "stepId" | "isAlone" | "hasWorkflow" | "tab"> & {
   /** The workflow has one step, so the whole of it does not come by itself. */
@@ -97,7 +99,7 @@ function useLevel(
   return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null, letGo };
 }
 
-type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">;
+type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "toResult" | "hide" | "show">;
 
 // The ways from what is open to the rest, each with a place for the keyboard.
 function useWays(
@@ -130,6 +132,10 @@ function useWays(
       else then(toShowButton);
       letGo();
       onPlace({ runId });
+    },
+    toResult: () => {
+      then(() => focusIn("[data-start-again]"));
+      onPlace({ runId, whole: "result" });
     },
     hide: () => {
       then(toShowButton);
@@ -168,6 +174,12 @@ export function useFrame(
     workflow: isNarrow ? ways.toDrawing : null,
   };
   const leave = () => {
+    if (page === "again") {
+      // From a step of the new run back to the question, and from there to the result.
+      if (stepId === null) ways.toResult();
+      else onPlace({ page, runId });
+      return;
+    }
     arriveAt({ runId, stepId: null });
     onPlace({ runId });
   };

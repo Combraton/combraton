@@ -129,6 +129,10 @@ const without = (
     return lines.length === 0 || !lines.every(counts);
   });
 
+/** Only the commands of which somebody has read every line. */
+export const onlyRead = (seen: Seen): Seen =>
+  new Map([...seen].filter(([, lines]) => lines.length > 0 && lines.every(isSeen)));
+
 /** The commands of which somebody has not read every line yet. */
 export const unreadOf = (commands: readonly Command[], seen: Seen) =>
   without(commands, seen, isSeen);

@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useRef } from "react";
 
+import { isAgainPage, RunAgainPage } from "../again/run-again-page.tsx";
 import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
 import { useShownPaths } from "../drawing/use-shown-paths.ts";
@@ -61,15 +62,20 @@ function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
   const run = shownRun(work, place.runId);
   if (place.page === "compare") return <ComparePage {...props} />;
   if (place.page === "receipt" && run !== null) return <ReceiptPage {...props} run={run} />;
+  const isAgain = isAgainPage(place, run);
   return (
     <CommandsInSight
       key={work.workId}
       work={work}
       isDraft={plainChat === null && work.runs.length === 0}
-      onPlan={() => frame.toWorkflow("plan")}
+      isAgain={isAgain}
+      // The question before another run shows every command itself.
+      onPlan={() => (isAgain ? undefined : frame.toWorkflow("plan"))}
     >
       <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-        {isWorkflowPage(work, place) ? (
+        {isAgainPage(place, run) ? (
+          <RunAgainPage {...props} run={run} />
+        ) : isWorkflowPage(work, place) ? (
           <WorkflowPage {...props} />
         ) : (
           <DrawingWithPanel {...props} />

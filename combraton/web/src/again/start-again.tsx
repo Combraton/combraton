@@ -6,7 +6,7 @@ import { ChevronDownIcon, XIcon } from "lucide-react";
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { floatingLook, useFloating } from "../parts/floating.ts";
-import { isFree } from "./start-words.ts";
+import { openRunOf } from "./start-words.ts";
 import { Ways } from "./ways.tsx";
 
 const label = "Start again";
@@ -47,7 +47,7 @@ export function StartAgain(props: StartAgainProps) {
                 <XIcon aria-hidden />
               </Button>
             </header>
-            {isFree(work) ? (
+            {openRunOf(work) === undefined ? (
               <Ways {...props} close={close} />
             ) : (
               <p className="border-t px-4 py-3 text-[0.84375rem]">
