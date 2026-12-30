@@ -19,6 +19,7 @@ const chainOf = (count: number) => {
   const events = steps.flatMap(({ id }) => did(id, 1, { result: "Did it", said: long }));
   return { steps, events };
 };
+const idsOf = (steps: readonly { readonly id: string }[]) => steps.map(({ id }) => id);
 const textsFor = (input: RunInput, events: readonly RunEvent[], stepId: string) => {
   const step = input.workflow.steps.find(({ id }) => id === stepId);
   if (step?.kind !== "agent") throw new Error(`There is no agent "${stepId}".`);
@@ -71,6 +72,18 @@ it("a step that hands something straight on stays whole, wherever it stands", ()
   expect(texts.get("s2")?.length).toBe(211);
 });
 
+it("many steps that hand their words straight on share the room evenly, and up to 12 stay whole", () => {
+  const lengthsFor = (count: number) => {
+    const { steps, events } = chainOf(count);
+    const last = agent("last", idsOf(steps));
+    const { handed } = textsFor(runOf([...steps, last]), events, "last");
+    return handed.map(({ theirs }) => theirs.length);
+  };
+  expect(lengthsFor(12)).toEqual(Array.from({ length: 12 }, () => whole.length));
+  // 50,000 for 19 of them, and "[cut here]" on a line of its own.
+  expect(lengthsFor(19)).toEqual(Array.from({ length: 19 }, () => 2631 + 11));
+});
+
 it("an old command keeps the end of what it printed", () => {
   const { steps, events } = chainOf(18);
   const first = check("tests", [], "npm test");
@@ -84,15 +97,20 @@ it("an old command keeps the end of what it printed", () => {
   expect(handed[0]?.theirs).toMatch(/^\[cut here\]\nw{192}1 passed$/);
 });
 
-it("all that a step can be told at once is shorter than the longest message", () => {
-  const { steps, events } = chainOf(19);
-  const drawn = [...steps, check("tests", ["s19"], "npm test")];
-  const input = runOf(drawn, [{ from: "tests", backTo: "s19", max: 2 }], {
-    goal: "g".repeat(20_000),
-  });
-  const note = `The command "npm test" failed.\n\n${"o".repeat(20_000)}`;
-  const back: RunEvent = { type: "sentBack", from: "tests", to: "s19", round: 1, note };
-  const { brief } = textsFor(input, [...events, back], "s19");
-  // The app refuses a message of more than 120,000 characters, and then the step cannot start.
-  expect(brief.length).toBeLessThan(110_000);
-});
+it.each(["the one before it", "all others"])(
+  "all that a step can be told at once is shorter than the longest message, after %s",
+  (which) => {
+    const { steps, events } = chainOf(18);
+    const last = agent("last", which === "all others" ? idsOf(steps) : ["s18"]);
+    const drawn = [...steps, last, check("tests", ["last"], "npm test")];
+    const input = runOf(drawn, [{ from: "tests", backTo: "last", max: 2 }], {
+      goal: "g".repeat(20_000),
+    });
+    const note = `The command "npm test" failed.\n\n${"o".repeat(20_000)}`;
+    const back: RunEvent = { type: "sentBack", from: "tests", to: "last", round: 1, note };
+    const { brief } = textsFor(input, [...events, ...did("last", 1), back], "last");
+    // The app refuses a message of more than 120,000 characters, and then the step cannot start.
+    // What is left is for the step's own text.
+    expect(brief.length).toBeLessThan(110_000);
+  },
+);

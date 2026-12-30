@@ -60,8 +60,8 @@ does it and saves new events. So a move that was cut off can be made again.
   words count where they differ from the goal or from the text of the step, and to which step they were said. A review is told
   the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
 - What the steps before a step hand on has at most 4,000 letters each, and about 50,000 together, so that it always fits into one message.
-  When it is more, the oldest are cut first, down to their first 200, and "[cut here]" stands where something is missing. A step with an
-  arrow straight to this one is not cut for that.
+  When it is more, the oldest are cut first, down to their first 200, and "[cut here]" stands where something is missing. Steps with an
+  arrow straight to this one are not cut for that, unless they alone hand on more than 50,000: then each gets an even share.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent.
 - `given` in the input of a run changes what one step is told, in every round and after a restart. No other step is told it, also not

@@ -229,8 +229,8 @@ describe("nothing lies on a card", () => {
     }
   });
 
-  // Long commands, four checks side by side, long names, and a run.
-  const names = ["edit-commands", "edit-four", "edit-long", "large-run", "edit"];
+  // Long commands, four checks side by side, long names, a run, and as many steps as there can be.
+  const names = ["edit-commands", "edit-four", "edit-long", "large-run", "edit", "twenty-steps"];
   it.each(names)("in the example %s, from a wide window to a phone", async (name) => {
     for (const width of [1440, 1152, 900, 640, 360]) {
       await using _screen = await liveExample(name).show({}, width);

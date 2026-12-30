@@ -74,27 +74,57 @@ const isSaid = (id: string, finished: Finished, said: readonly SaidBefore[]) =>
   (finished.kind === "reused" &&
     said.some(({ answerOf, text }) => answerOf === id && text === finished.result));
 
-/**
- * What all steps before this one hand on to it, in the order of the drawing. When that is too much
- * together, the oldest are cut first, but never a step with an arrow straight to this one.
- */
-export function handOffs(input: RunInput, step: Step, history: RunHistory): readonly HandOff[] {
+interface Ended {
+  readonly step: Step;
+  readonly finished: Finished;
+}
+
+// The steps before this one that have something to hand on, the nearest first.
+function endedBefore(input: RunInput, step: Step, history: RunHistory): readonly Ended[] {
   const byId = new Map(input.workflow.steps.map((one) => [one.id, one]));
-  // The nearest first. A set also goes through what is added on the way.
+  // A set also goes through what is added on the way.
   const before = new Set(step.after);
   for (const id of before) for (const one of byId.get(id)?.after ?? []) before.add(one);
-  const handed = new Map<string, HandOff>();
-  let room = MOST_OF_ALL;
-  for (const id of before) {
+  return [...before].flatMap((id) => {
     const earlier = byId.get(id);
     const finished = history.steps.get(id)?.finished;
-    if (!earlier || finished == null || isSaid(id, finished, history.said)) continue;
-    const most = step.after.includes(id)
-      ? MOST_OF_A_TEXT
+    if (!earlier || finished == null || isSaid(id, finished, history.said)) return [];
+    return [{ step: earlier, finished }];
+  });
+}
+
+// How much each step with an arrow straight to this one may hand on: a whole text, or an even share
+// when these alone are too much.
+function mostOfStraight(straight: readonly Ended[]): number {
+  const lengths = straight.map(
+    ({ step, finished }) => resultOf(step, finished, MOST_OF_A_TEXT).theirs.length,
+  );
+  const all = lengths.reduce((sum, length) => sum + length, 0);
+  return all <= MOST_OF_ALL ? MOST_OF_A_TEXT : Math.floor(MOST_OF_ALL / straight.length);
+}
+
+/**
+ * What all steps before this one hand on to it, in the order of the drawing. When that is too much
+ * together, the oldest are cut first. Those with an arrow straight to this one are cut only when they
+ * alone are too much.
+ */
+export function handOffs(input: RunInput, step: Step, history: RunHistory): readonly HandOff[] {
+  const isStraight = (one: Ended) => step.after.includes(one.step.id);
+  const ended = endedBefore(input, step, history);
+  const ofStraight = mostOfStraight(ended.filter(isStraight));
+  const handed = new Map<string, HandOff>();
+  let room = MOST_OF_ALL;
+  for (const one of ended) {
+    const most = isStraight(one)
+      ? ofStraight
       : Math.min(MOST_OF_A_TEXT, Math.max(LEAST_OF_A_TEXT, room));
-    const result = resultOf(earlier, finished, most);
+    const result = resultOf(one.step, one.finished, most);
     room -= result.theirs.length;
-    handed.set(id, { step: earlier, isTaken: finished.kind === "reused", ...result });
+    handed.set(one.step.id, {
+      step: one.step,
+      isTaken: one.finished.kind === "reused",
+      ...result,
+    });
   }
   return input.workflow.steps.flatMap(({ id }) => handed.get(id) ?? []);
 }
