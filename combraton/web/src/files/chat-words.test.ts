@@ -18,6 +18,12 @@ describe("the words about the files of a chat", () => {
     );
   });
 
+  it("leave out a time that cannot be read", () => {
+    const endedAt = "2026-03-17T09:58:00";
+    expect(answerWords({ askedAt: "soon", endedAt }, now)).toBe("after your message");
+    expect(answerWords({ askedAt: null, endedAt: "" }, now)).toBe("in an answer");
+  });
+
   it("count a file once, and tell how many are not listed", () => {
     const file = { path: "a.ts", added: 2, removed: 1, isElsewhere: false };
     const answer = { askedAt: null, endedAt: "", added: 2, removed: 1, files: [file] };

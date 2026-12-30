@@ -1,26 +1,30 @@
 // What the page says of the files that the answers of a normal chat changed.
 import { dayWords } from "../sidebar/time-words.ts";
+import { momentOf } from "../step/times.ts";
 import type { AnswerChanges, AnswerFile } from "./chat-files.tsx";
 import { isPicture, many } from "./file-words.ts";
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-// "at 09:52" today, and with the day before that.
-function timeOf(at: string, now: number): string {
-  const time = clock.format(Date.parse(at));
+// "at 09:52" today, and with the day before that. `null` where the time cannot be read.
+function timeOf(at: string, now: number): string | null {
+  const moment = momentOf(at);
+  if (moment === null) return null;
+  const time = clock.format(moment);
   const day = dayWords(at, now);
   if (day === "Today") return `at ${time}`;
   return day === "Yesterday" ? `yesterday at ${time}` : `on ${day} at ${time}`;
 }
 
 /** Which answer changed a file, by the message of the person, or by its own time. */
-export const answerWords = (
+export function answerWords(
   { askedAt, endedAt }: Pick<AnswerChanges, "askedAt" | "endedAt">,
   now: number,
-): string =>
-  askedAt === null
-    ? `in the answer that ended ${timeOf(endedAt, now)}`
-    : `after your message ${timeOf(askedAt, now)}`;
+): string {
+  const time = timeOf(askedAt ?? endedAt, now);
+  if (askedAt !== null) return time === null ? "after your message" : `after your message ${time}`;
+  return time === null ? "in an answer" : `in the answer that ended ${time}`;
+}
 
 /** The files of all answers in one list, and the numbers above it. Each file counts once there. */
 export function listedOf(answers: readonly AnswerChanges[]) {
