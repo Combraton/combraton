@@ -25,12 +25,20 @@ const quiet = (word: string): StateLook => ({ word, tone: "quiet" });
 export const isStart = ({ state }: DueTime): boolean =>
   state === "started" || state === "stoppedAtLimit";
 
-/** The path of that run which goes on, and else the one that the schedule started, if the page has it. */
+/** The path of that run which goes on, or is in the folder, and else the one that the schedule started. */
 export function pathToShow(runs: readonly RunView[], runId: string | null): RunView | undefined {
   const own = runs.find((run) => run.runId === runId);
   if (own === undefined || own.endedAt === null) return own;
   const others = runs.filter(({ branchedFrom }) => branchedFrom?.runId === runId);
-  return others.find(({ endedAt }) => endedAt === null) ?? own;
+  const isIn = ({ mergedAt }: RunView) => mergedAt !== null;
+  return others.find(({ endedAt }) => endedAt === null) ?? [own, ...others].find(isIn) ?? own;
+}
+
+// Whether its changes are in the folder of the project. Of a run without changes there is nothing to say.
+function folderWords({ mergedAt, steps }: RunView): string {
+  if (mergedAt !== null) return " In your folder.";
+  const hasChanges = steps.some(({ changedFiles = 0 }) => changedFiles > 0);
+  return hasChanges ? " Not in your folder." : "";
 }
 
 /** What became of a due time, in a word. `live` is its run as the page follows it. */
@@ -54,8 +62,7 @@ function textOf(time: DueTime, live: RunView | undefined, { now, zone }: Clock):
   const [asked] = live?.requests ?? [];
   if (asked) return `Run ${run.number} asks: “${asked.title}”`;
   const said = `Run ${run.number}. ${text}`;
-  if (live?.state !== "done") return said;
-  return `${said} ${live.mergedAt === null ? "Not in your folder." : "In your folder."}`;
+  return live?.state === "done" ? `${said}${folderWords(live)}` : said;
 }
 
 /**

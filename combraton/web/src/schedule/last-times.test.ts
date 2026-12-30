@@ -76,11 +76,15 @@ describe("a time that started a run", () => {
 
   it("says of a finished one whether it is in the folder, where the page knows it", () => {
     const text = "Run 9. It started in time.";
-    expect(line({ run: run("done") }, done)).toMatchObject({
+    const steps = done.steps.map(({ changedFiles: _none, ...step }) => step);
+    const changed = { ...done, steps: steps.map((step) => ({ ...step, changedFiles: 2 })) };
+    expect(line({ run: run("done") }, changed)).toMatchObject({
       look: { word: "Finished", tone: "quiet" },
       text: `${text} Not in your folder.`,
       leadsTo: "result",
     });
+    // A run that only looked has nothing that could be in the folder.
+    expect(line({ run: run("done") }, { ...done, steps }).text).toBe(text);
     const merged = { ...done, mergedAt: today };
     expect(line({ run: run("done") }, merged).text).toBe(`${text} In your folder.`);
     // An older run is not on this page, so nothing is said of it and nothing leads there.
@@ -100,6 +104,9 @@ describe("a time that started a run", () => {
     const second = { ...asksQuestion, runId: "run-2", branchedFrom: from };
     expect(pathToShow([done, second], done.runId)).toBe(second);
     expect(pathToShow([done, { ...second, endedAt: today }], done.runId)).toBe(done);
+    // Of two that are over, the one whose changes are in the folder.
+    const merged = { ...second, endedAt: today, mergedAt: today };
+    expect(pathToShow([done, merged], done.runId)).toBe(merged);
     // A new path of another run has no part in it.
     const other = { ...second, branchedFrom: { ...from, runId: "run-9" } };
     expect(pathToShow([done, other], done.runId)).toBe(done);
