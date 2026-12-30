@@ -106,11 +106,11 @@ export function useMakeSchedule(work: WorkView, onDone: () => void): MakeSchedul
   const times = useMemo(() => timesOf(fields.when), [fields.when]);
   const minutes = minutesOf(fields.minutes);
   const toAgree = useToAgree(work, times);
-  const { shown, first, isNow, problem, askAgain } = toAgree;
+  const { shown, news, isNow, problem, askAgain } = toAgree;
   const { runsIn } = useHost();
   const sentence = times && sentenceOf(times, runsIn, isNow ? shown : null, toAgree.now);
   const reading = useReading([
-    ...(shown && first ? textsOf(shown.agree, first) : []),
+    ...(shown && news ? textsOf(shown.agree, news) : []),
     ...(sentence === null ? [] : [{ stepId: sentenceKey, text: sentence }]),
   ]);
   const { switchOn, isLost, ...sending } = useSwitchOn(work, onDone);

@@ -1,11 +1,18 @@
 // What a schedule with these times would run, and when it would start next, as the server says it. The
 // page shows this answer and sends the same one back, so nobody says yes to something they did not see.
-import type { AgreedTo, CallError, ScheduleTimes, WorkView } from "@combraton/drawing/views";
+import type {
+  AgreedTo,
+  CallError,
+  ScheduleTimes,
+  SinceLastYes,
+  WorkView,
+} from "@combraton/drawing/views";
 import { useCallback, useMemo, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useNow } from "../parts/use-now.ts";
 import { useAnswer } from "../use-answer.ts";
+import { type News, newsOf } from "./agreement.ts";
 
 /** What the page knows about that. */
 export interface ToAgree {
@@ -14,10 +21,13 @@ export interface ToAgree {
     readonly agree: AgreedTo;
     readonly zone: string;
     readonly nextAt: string;
+    readonly since?: SinceLastYes | null;
     readonly times: ScheduleTimes;
   } | null;
-  /** What stood there first, to say what is different now. */
-  readonly first: AgreedTo | null;
+  /** What was agreed to the last time, or else what stood there first, to say what is different now. */
+  readonly before: AgreedTo | null;
+  /** What is different, in lines that are to be read. */
+  readonly news: News | null;
   /** `shown` is the answer to the last question: for the times in the fields and the drawing of now. */
   readonly isNow: boolean;
   readonly problem: CallError | null;
@@ -43,7 +53,7 @@ export function useToAgree(work: WorkView, times: ScheduleTimes | null): ToAgree
   const [shown, setShown] = useState<(NonNullable<ToAgree["shown"]> & { why: object }) | null>(
     null,
   );
-  const [first, setFirst] = useState<AgreedTo | null>(null);
+  const [opened, setOpened] = useState<AgreedTo | null>(null);
   // The same time again is no news, so a page whose clock is ahead does not ask without end.
   const over = shown !== null && Date.parse(shown.nextAt) <= now ? shown.nextAt : null;
   const question = useMemo(
@@ -58,11 +68,13 @@ export function useToAgree(work: WorkView, times: ScheduleTimes | null): ToAgree
   const { value, problem } = useAnswer(ask);
   if (value !== null && value !== shown) {
     setShown(value);
-    if (first === null) setFirst(value.agree);
+    if (opened === null) setOpened(value.agree);
   }
+  const hasSchedule = work.schedule !== undefined;
   return {
     shown,
-    first,
+    before: shown?.since?.agreed ?? opened,
+    news: shown && opened && newsOf(shown, { opened, hasSchedule }),
     isNow: times !== null && times === of && shown?.why === question,
     problem,
     now,

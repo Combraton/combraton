@@ -119,6 +119,16 @@ export const ScheduleView = Schema.Struct({
 });
 export type ScheduleView = typeof ScheduleView.Type;
 
+/**
+ * What is different since the last yes: what was agreed to then, and in sentences of the server all that
+ * is not the same now. No `changes` when nothing is.
+ */
+export const SinceLastYes = Schema.Struct({
+  agreed: AgreedTo,
+  changes: Schema.Array(Schema.String),
+});
+export type SinceLastYes = typeof SinceLastYes.Type;
+
 const work = { workId: Schema.String };
 const nothing = Schema.Struct({});
 
@@ -127,7 +137,13 @@ export const scheduleCalls = {
   /** What a schedule would run, and when for the first time. Refused when the work cannot run alone. */
   toSchedule: read(
     { ...work, times: ScheduleTimes },
-    Schema.Struct({ agree: AgreedTo, zone: Schema.String, nextAt: Schema.String }),
+    Schema.Struct({
+      agree: AgreedTo,
+      zone: Schema.String,
+      nextAt: Schema.String,
+      /** `null` before the first yes. Missing from a server that is older than this. */
+      since: Schema.optionalKey(Schema.NullOr(SinceLastYes)),
+    }),
   ),
   /**
    * Makes the schedule of a work, changes it, or switches it on again. `agree` is what `toSchedule`

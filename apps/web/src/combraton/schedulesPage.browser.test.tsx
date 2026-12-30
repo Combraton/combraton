@@ -76,6 +76,10 @@ describe("the page of all schedules", () => {
       "Find out why orders arrive twice",
       "Bring the packages up to date",
     ]);
+    // Also of a pause by hand it says that the workflow is another one by now.
+    await expect
+      .element(page.getByText(/^You paused it\. The workflow has changed since your yes: /))
+      .toBeVisible();
   });
 
   it("pauses on the server of the row, and says so only when the news say it", async () => {

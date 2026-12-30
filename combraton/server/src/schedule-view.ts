@@ -70,7 +70,7 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
     zone: yield* (yield* AppClock).zone,
     minutes,
     nextAt: nextAt && DateTime.formatIso(nextAt),
-    paused,
+    paused: paused && { why: paused.why, text: paused.text, at: paused.at },
     agreedAt,
     lastTimes: lastTimes.map((time) => dueTimeOf(time, runs)),
     skipped: yield* skippedBecauseOf(workId, open),

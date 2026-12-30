@@ -39,7 +39,10 @@ const all: readonly OneSchedule[] = [
   }),
   one("schedule-you", "Bring the packages up to date", "harbour-shop", {
     times: mondays,
-    ...pausedBy("you", "You paused it."),
+    ...pausedBy(
+      "you",
+      "You paused it. The workflow has changed since your yes: The command of “Tests” is “npm test” now.",
+    ),
   }),
 ];
 

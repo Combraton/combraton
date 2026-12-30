@@ -1,11 +1,11 @@
 // What the person does with the schedule of a work: reads what it would run, makes it, pauses it, removes
 // it. Only a person may, as `onlyAPerson.ts` of the app says.
-import type { Workflow } from "@combraton/drawing";
-import type { AgreedTo, CallInput, ProjectSetup, ScheduleTimes } from "@combraton/drawing/views";
+import type { CallInput, ScheduleTimes } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
+import { agreementOf, changesSince } from "./agreement.ts";
 import { AppClock } from "./app-clock.ts";
 import { notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
@@ -18,34 +18,6 @@ import { momentOf } from "./schedule-view.ts";
 import { checkProject, goalToRun, workToRun } from "./start-run.ts";
 
 const press = "switch the schedule on";
-
-interface ToRun extends Pick<AgreedTo, "version" | "folder" | "goal"> {
-  readonly workflow: Workflow;
-  readonly setup: ProjectSetup | null;
-}
-
-/** All that a run of this drawing starts on the computer without a question, and where. */
-export const agreementOf = ({ version, folder, goal, workflow, setup }: ToRun): AgreedTo => {
-  const prepare = setup?.prepareCommand ?? null;
-  return {
-    version,
-    folder,
-    commands: [
-      ...(prepare === null ? [] : [{ stepId: null, command: prepare }]),
-      ...workflow.steps.flatMap((step) =>
-        step.kind === "check" ? [{ stepId: step.id, command: step.command }] : [],
-      ),
-    ],
-    copyFiles: setup?.copyFiles ?? [],
-    ...(goal !== undefined && { goal }),
-  };
-};
-
-/** What gets a new folder ready, as the person said yes to it. */
-export const setupIn = ({ commands, copyFiles }: AgreedTo): ProjectSetup => ({
-  prepareCommand: commands.find(({ stepId }) => stepId === null)?.command ?? null,
-  copyFiles,
-});
 
 /** What a schedule would run now. Refused with a sentence when the work cannot run without help. */
 const toAgree = Effect.fnUntraced(function* (workId: string) {
@@ -74,14 +46,16 @@ const firstTime = Effect.fnUntraced(function* (workId: string, times: ScheduleTi
   return { same, nextAt: DateTime.formatIso(next) };
 });
 
-/** What the person reads before they switch a schedule on. It saves nothing. */
+/** What the person reads before they switch a schedule on, and what is new in it. It saves nothing. */
 export const toSchedule = Effect.fn("toSchedule")(function* ({
   workId,
   times,
 }: CallInput<"toSchedule">) {
-  const { agree } = yield* toAgree(workId);
+  const now = yield* toAgree(workId);
   const { nextAt } = yield* firstTime(workId, times);
-  return { agree, zone: yield* (yield* AppClock).zone, nextAt };
+  const before = yield* scheduleOf(workId);
+  const since = before && { agreed: before.agreed, changes: changesSince(before, now) };
+  return { agree: now.agree, zone: yield* (yield* AppClock).zone, nextAt, since };
 });
 
 /** The record that this input makes. One that goes on with the same times misses none of them. */

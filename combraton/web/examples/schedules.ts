@@ -1,6 +1,7 @@
 // oxlint-disable effecttsgo/global-date -- Plain examples with no Effect runtime.
 // Workflows that start by the clock, or can. The fake server counts the next time from now on, by the
 // clock of this computer, so that a picture says "tomorrow" on every day.
+import { describeChange, describeChanges, type Workflow } from "@combraton/drawing";
 import type {
   AgreedTo,
   CallInput,
@@ -9,6 +10,7 @@ import type {
   RunView,
   ScheduleTimes,
   ScheduleView,
+  SinceLastYes,
 } from "@combraton/drawing/views";
 
 import { fails, type Lane, nothing } from "./lane.ts";
@@ -48,8 +50,19 @@ export const agreed: AgreedTo = {
   goal: pickupGoal,
 };
 
-const toSchedule = ({ times }: CallInput<"toSchedule">) =>
-  Promise.resolve({ agree: agreed, zone, nextAt: nextStart(times) });
+/** The drawing of the last yes in the paused example: Claude Code built then. */
+const drawnThen: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((step) =>
+    step.kind === "agent" && step.id === "build" ? { ...step, agent: "claude" } : step,
+  ),
+};
+
+const toScheduleSince =
+  (since: SinceLastYes | null) =>
+  ({ times }: CallInput<"toSchedule">) =>
+    Promise.resolve({ agree: agreed, zone, nextAt: nextStart(times), since });
+const toSchedule = toScheduleSince(null);
 
 const weekdays: ScheduleTimes = { kind: "days", at: "09:00", weekdays: [1, 2, 3, 4, 5] };
 
@@ -119,7 +132,7 @@ const paused: ScheduleView = {
   nextAt: null,
   paused: {
     why: "drawingChanged",
-    text: "The drawing is not the one that you agreed to.",
+    text: describeChange(drawnThen, pickupWorkflow) ?? "",
     at: "2026-12-24T11:00:00.000Z",
   },
 };
@@ -130,6 +143,7 @@ const canSave = {
   pauseSchedule: nothing,
   removeSchedule: nothing,
 };
+const canChange = { ...canSave, toSchedule: toScheduleSince({ agreed, changes: [] }) };
 
 /** The lane of schedules. */
 export const schedules: Lane = {
@@ -153,9 +167,15 @@ export const schedules: Lane = {
   answers: {
     schedule: canSave,
     "schedule-draft": canSave,
-    "schedule-on": canSave,
-    "schedule-paused": canSave,
-    "schedule-waits": canSave,
+    "schedule-on": canChange,
+    "schedule-paused": {
+      ...canSave,
+      toSchedule: toScheduleSince({
+        agreed: { ...agreed, version: 0 },
+        changes: describeChanges(drawnThen, pickupWorkflow),
+      }),
+    },
+    "schedule-waits": canChange,
     "schedule-setup": {
       toSchedule: fails(
         "Combraton does not know yet how to get a new folder of this project ready.",

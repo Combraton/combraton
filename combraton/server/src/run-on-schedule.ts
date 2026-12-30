@@ -2,6 +2,7 @@
 // as long as it may.
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as FiberMap from "effect/FiberMap";
 import * as Layer from "effect/Layer";
 
@@ -24,16 +25,27 @@ import { momentOf, nextOf } from "./schedule-view.ts";
 import { startWhenDue } from "./start-when-due.ts";
 import { Store } from "./store.ts";
 import { type Before, whyMissed } from "./why-missed.ts";
-import { whyPaused } from "./why-paused.ts";
+import { stillPaused, whyPaused } from "./why-paused.ts";
 
 const MINUTE = 60_000;
 // Longer than any look should take, and shorter than it takes a person to wonder.
 const PATIENCE = "4 seconds";
 
+/** A paused schedule starts nothing. But why it is paused is said anew when more has changed. */
+const toSayAnew = Effect.fnUntraced(function* (
+  record: ScheduleRecord,
+  before: NonNullable<ScheduleRecord["paused"]>,
+) {
+  const paused = yield* stillPaused(record, before);
+  if (Equal.equals(paused, before)) return { restsUntil: Infinity };
+  return { restsUntil: null, anew: { ...record, paused } };
+});
+
 /** What is to do for the schedule of a work now, or until when nothing is. */
 const whatIsDue = Effect.fnUntraced(function* (workId: string) {
   const record = yield* scheduleOf(workId);
-  if (record === null || record.paused !== null) return { restsUntil: Infinity };
+  if (record === null) return { restsUntil: Infinity };
+  if (record.paused !== null) return yield* toSayAnew(record, record.paused);
   const clock = yield* AppClock;
   const now = yield* clock.now;
   const zone = yield* clock.zone;
@@ -79,6 +91,7 @@ const handle = Effect.fnUntraced(function* (workId: string, before: () => Before
   // Looked at again, because a click can have come first.
   const found = yield* whatIsDue(workId);
   if (found.restsUntil !== null) return;
+  if ("anew" in found) return yield* saveRecord(found.anew);
   const { record, now, zone, isPutBack, pause, inTime, missed } = found;
   const store = yield* Store;
   if (isPutBack) return yield* store.inOneGo(beginAgainAt(record, now));

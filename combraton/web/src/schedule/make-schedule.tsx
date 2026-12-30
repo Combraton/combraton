@@ -169,7 +169,7 @@ export function MakeSchedule({
 }) {
   const { PanelRoom } = useHost();
   const state = useMakeSchedule(work, onDone);
-  const { when, change, minutes, changeMinutes, isChanged, shown, first, now } = state;
+  const { when, change, minutes, changeMinutes, isChanged, shown, now } = state;
   return (
     <aside aria-label={scheduleTitle(work)} className={`${panelPlace} bg-card`}>
       <PanelRoom isNarrow={false} />
@@ -192,7 +192,7 @@ export function MakeSchedule({
           <WhenFields {...{ when, change }} zone={shown ? zoneWords(shown.zone, now) : ""} />
           <LongestTime minutes={minutes} change={changeMinutes} />
           <WhyNot {...{ work, state }} />
-          {shown && first ? <AgreedParts {...{ work, first }} agree={shown.agree} /> : null}
+          <AgreedParts {...{ work, state }} />
           <InOneSentence state={state} />
         </div>
       </div>

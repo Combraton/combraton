@@ -53,7 +53,7 @@ function When({ one: { schedule, connected }, now }: Omit<LineProps, "onOpen">) 
     <div className="min-w-0 text-sm">
       <p className="wrap-anywhere">{timesWords(times)}</p>
       <p className={small}>
-        {paused?.why === "you" ? "You paused it." : null}
+        {paused?.why === "you" ? paused.text : null}
         {paused !== null && paused.why !== "you" ? "No next time, it is paused." : null}
         {nextAt !== null && connected ? nextWords(nextAt, now, zone) : null}
       </p>

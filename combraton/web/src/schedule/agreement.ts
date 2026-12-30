@@ -1,5 +1,5 @@
 // What the person says yes to with a schedule, as texts that are to be read. Nothing here knows the page.
-import type { AgreedTo } from "@combraton/drawing/views";
+import type { AgreedTo, SinceLastYes } from "@combraton/drawing/views";
 
 import type { Command } from "../bars/read-commands.ts";
 
@@ -7,12 +7,13 @@ import type { Command } from "../bars/read-commands.ts";
 export const commandKey = (stepId: string | null) =>
   stepId === null ? "prepare" : `step:${stepId}`;
 
-/** What stands on the page once the drawing is another one than when it was opened. */
-export const newDrawing =
+// Once the drawing is another one than when the page was opened.
+const newDrawing =
   "The drawing was changed while this page was open. The schedule runs it as it is now.";
 
-/** The name of that line. Each new drawing has its own, so that it is read anew. */
-export const drawingKey = ({ version }: AgreedTo) => `drawing:${version}`;
+// Of a server that is older than this page: it does not say what is different.
+const nobodyKnows =
+  "Nobody can tell what has changed since you last said yes to this schedule. So read all of it.";
 
 /** The name of the sentence with the times. Whoever sets another time reads it anew. */
 export const sentenceKey = "sentence";
@@ -29,16 +30,37 @@ const parts = (agree: AgreedTo): readonly Command[] =>
     { stepId: "files", text: filesText(agree) },
   ].filter(({ text }) => text.trim() !== "");
 
-/**
- * All that has to be read before the yes counts, by the rule for the commands of Run. `first` is what
- * stood there when the page was opened.
- */
-export const textsOf = (agree: AgreedTo, first: AgreedTo): readonly Command[] => [
-  ...(agree.version === first.version ? [] : [{ stepId: drawingKey(agree), text: newDrawing }]),
+/** The lines that say that something is not the same, each to be read as a command is. */
+export interface News {
+  /** Each says by itself what it is about. */
+  readonly alone: readonly Command[];
+  /** All that is different since the last yes, in the words of the server. */
+  readonly sinceYes: readonly Command[];
+}
+
+/** `opened` is what stood there when the page was opened, and `hasSchedule` whether there was a yes before. */
+export function newsOf(
+  { agree, since }: { readonly agree: AgreedTo; readonly since?: SinceLastYes | null },
+  { opened, hasSchedule }: { readonly opened: AgreedTo; readonly hasSchedule: boolean },
+): News {
+  const { version } = agree;
+  const alone = [
+    // Each new drawing has a line of its own, so that it is read anew.
+    ...(version === opened.version ? [] : [{ stepId: `drawing:${version}`, text: newDrawing }]),
+    ...(since === undefined && hasSchedule ? [{ stepId: "unknown", text: nobodyKnows }] : []),
+  ];
+  const changes = since?.changes ?? [];
+  return { alone, sinceYes: changes.map((text, place) => ({ stepId: `since:${place}`, text })) };
+}
+
+/** All that has to be read before the yes counts, by the rule for the commands of Run. */
+export const textsOf = (agree: AgreedTo, { alone, sinceYes }: News): readonly Command[] => [
+  ...alone,
+  ...sinceYes,
   ...parts(agree),
 ];
 
-/** What is not as it was when the page was opened. */
+/** What is not as it was before. */
 export interface Difference {
   /** By the name of the text. */
   readonly changed: ReadonlyMap<string, "new" | "changed">;
@@ -46,15 +68,15 @@ export interface Difference {
   readonly gone: readonly string[];
 }
 
-/** Compares what the page showed first with what it shows now. */
-export function differenceOf(first: AgreedTo, now: AgreedTo): Difference {
-  const before = new Map(parts(first).map(({ stepId, text }) => [stepId, text]));
+/** Compares what was agreed to the last time, or what the page showed first, with what it shows now. */
+export function differenceOf(before: AgreedTo, now: AgreedTo): Difference {
+  const old = new Map(parts(before).map(({ stepId, text }) => [stepId, text]));
   const after = parts(now);
   const changed = after.flatMap(({ stepId, text }) => {
-    const old = before.get(stepId);
-    return old === text ? [] : [[stepId, old === undefined ? "new" : "changed"] as const];
+    const was = old.get(stepId);
+    return was === text ? [] : [[stepId, was === undefined ? "new" : "changed"] as const];
   });
   const stays = new Set(after.map(({ stepId }) => stepId));
-  const gone = first.commands.filter(({ stepId }) => !stays.has(commandKey(stepId)));
+  const gone = before.commands.filter(({ stepId }) => !stays.has(commandKey(stepId)));
   return { changed: new Map(changed), gone: gone.map(({ command }) => command) };
 }

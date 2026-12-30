@@ -1,6 +1,6 @@
 // A workflow that gets a schedule, with a server that a test can speak for, and what it takes to read
 // the page and to press its button. The time goes by only as the test says.
-import type { AgreedTo, CallInput, ScheduleView } from "@combraton/drawing/views";
+import type { AgreedTo, CallInput, ScheduleView, SinceLastYes } from "@combraton/drawing/views";
 import type { Calls, Host } from "@combraton/web";
 import { agreed, scheduleOn } from "@combraton/web/examples/schedules.ts";
 import { page } from "vite-plus/test/browser";
@@ -37,10 +37,11 @@ function fakeServer() {
   let agree: AgreedTo = { ...agreed, version };
   let nextAt = nextMorning;
   let refusal: Error | null = null;
+  let since: SinceLastYes | null | "unknown" = null;
   const calls = {
     toSchedule: async (input) => {
       asked.push(input);
-      return { agree, zone, nextAt };
+      return { agree, zone, nextAt, ...(since !== "unknown" && { since }) };
     },
     saveSchedule: async (input) => {
       if (refusal !== null) throw refusal;
@@ -59,6 +60,10 @@ function fakeServer() {
     },
     refuse: (error: Error | null) => {
       refusal = error;
+    },
+    /** What is different since the last yes. An older server does not say it: it is "unknown" then. */
+    changed: (changes: readonly string[] | "unknown", then: Partial<AgreedTo> = {}) => {
+      since = changes === "unknown" ? changes : { agreed: { ...agree, ...then }, changes };
     },
     /** When a schedule would start next, as it counts from now on. */
     startsNext: (at: string) => {

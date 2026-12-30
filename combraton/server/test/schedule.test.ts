@@ -44,6 +44,7 @@ describe("before a schedule is switched on", () => {
         },
         zone: "UTC",
         nextAt: "2026-12-28T09:00:00.000Z",
+        since: null,
       });
       expect(yield* shown(server, workId)).not.toHaveProperty("schedule");
     }),

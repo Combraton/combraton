@@ -203,6 +203,61 @@ describe("what changes under the eyes of the person", () => {
   });
 });
 
+describe("what changed since the last yes", () => {
+  const byClaude = "Claude Code now builds, and not Codex.";
+  const news = panel.getByRole("region", { name: "Different since your last yes" });
+  const pausedByHand = {
+    nextAt: null,
+    paused: { why: "you", text: "You paused it.", at: "2026-12-29T15:00:00.000Z" },
+  } as const;
+
+  it("stands there in the words of the server, beside what is new", async () => {
+    using _time = tuesday();
+    const example = scheduleExample({ name: "schedule-on" });
+    example.isKnown(pausedByHand);
+    const later = "The command that gets a new folder ready is “npm ci” now.";
+    example.changed([byClaude, later], { commands: [{ stepId: null, command: "make" }] });
+    await using _screen = await open(example);
+    const lines = news.getByRole("listitem").elements();
+    expect(lines.map(({ textContent }) => textContent)).toEqual([byClaude, later]);
+    const entry = (name: string) => document.querySelector(`[data-agreed="${name}"]`)?.textContent;
+    expect(entry("prepare")).toContain("Changed");
+    expect(entry("folder")).not.toContain("Changed");
+  });
+
+  it("is read before the press counts, also when no command is another one", async () => {
+    using _time = tuesday();
+    const example = scheduleExample({ name: "schedule-on" });
+    example.isKnown(pausedByHand);
+    await using _screen = await open(example);
+    aSecond();
+    await expect.element(switchOn).toHaveAttribute("data-starts", "true");
+    example.changed([byClaude]);
+    example.refuse(new CallError({ reason: "notNow", message: "Not now.", nextAction: "Again." }));
+    await pressSwitch();
+    await expect.element(news.getByText(byClaude)).toBeVisible();
+    example.refuse(null);
+    await expect.element(switchOn).toBeEnabled();
+    await pressSwitch();
+    await expect.element(readFirst).toBeVisible();
+    expect(example.saved).toHaveLength(0);
+    aSecond();
+    await pressSwitch();
+    await expect.poll(() => example.saved).toHaveLength(1);
+  });
+
+  it("is said to be unknown where an older server does not tell it", async () => {
+    using _time = tuesday();
+    const example = scheduleExample({ name: "schedule-on" });
+    example.changed("unknown");
+    await using _screen = await open(example);
+    await expect.element(panel.getByText(/^Nobody can tell what has changed since/)).toBeVisible();
+    expect(isInSight("unknown")()).toBe(true);
+    await pressSwitch();
+    await expect.element(readFirst).toBeVisible();
+  });
+});
+
 it("a press that is on its way is not sent twice, and the page stays until the work has it", async () => {
   using _time = tuesday();
   const example = scheduleExample();

@@ -4,29 +4,17 @@ import type { AgreedTo, WorkView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import type { Command } from "../bars/read-commands.ts";
 import { filled } from "../drawing/words.ts";
 import { CommandBox } from "../parts/command-box.tsx";
 import { mayHoldSecrets } from "../setup/secret.ts";
-import {
-  commandKey,
-  type Difference,
-  differenceOf,
-  drawingKey,
-  filesText,
-  newDrawing,
-} from "./agreement.ts";
+import { commandKey, type Difference, differenceOf, filesText } from "./agreement.ts";
+import type { ToAgree } from "./use-to-agree.ts";
 import { Part } from "./when-fields.tsx";
 
 const note = "text-[0.8125rem] leading-4.5 text-muted-foreground";
 
-interface PartsProps {
-  readonly work: WorkView;
-  readonly agree: AgreedTo;
-  /** What stood there when the page was opened. */
-  readonly first: AgreedTo;
-}
-
-// Stands beside a text that is not what it was when the page was opened.
+// Stands beside a text that is not what it was before.
 function Changed({ of, name }: { readonly of: Difference; readonly name: string }) {
   const how = of.changed.get(name);
   if (how === undefined) return null;
@@ -75,7 +63,15 @@ const Gone = ({ commands }: { readonly commands: readonly string[] }) => (
   </div>
 );
 
-function Commands({ work, agree, of }: PartsProps & { readonly of: Difference }) {
+function Commands({
+  work,
+  agree,
+  of,
+}: {
+  readonly work: WorkView;
+  readonly agree: AgreedTo;
+  readonly of: Difference;
+}) {
   const { commands } = agree;
   const nameOf = (stepId: string | null) => {
     if (stepId === null) return "Before the first step, to get the new folder ready";
@@ -154,23 +150,59 @@ const usesUsualModel = ({ workflow, startedFromChat }: WorkView) =>
     (step) => "agent" in step && step.model === undefined && step.id !== startedFromChat?.stepId,
   ) ?? false;
 
-/** All that the person says yes to. Each text is marked, so that the page knows when it was read. */
-export function AgreedParts(props: PartsProps) {
-  const { work, agree, first } = props;
-  const of = differenceOf(first, agree);
+// Lines that say what is not the same. They count as texts to read, or a yes could be given to something
+// that nobody noticed: a new agent is no command.
+function NewLines({
+  title,
+  lines,
+}: {
+  readonly title?: string;
+  readonly lines: readonly Command[];
+}) {
+  if (lines.length === 0) return null;
   return (
-    <>
-      {agree.version === first.version ? null : (
-        <ul className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-[0.8125rem]">
-          <li data-agreed={drawingKey(agree)} className="flex gap-2">
+    <section
+      aria-label={title}
+      className="flex flex-col gap-1 rounded-lg border border-warning bg-warning/10 px-3 py-2 text-[0.8125rem]"
+    >
+      {title === undefined ? null : <h3 className="font-semibold">{title}</h3>}
+      <ul className="flex flex-col gap-1">
+        {lines.map(({ stepId, text }) => (
+          <li key={stepId} data-agreed={stepId} className="flex gap-2">
             <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p data-words tabIndex={-1} className="min-w-0 outline-none">
-              {newDrawing}
+            <p
+              data-words
+              tabIndex={-1}
+              className="min-w-0 rounded-sm wrap-anywhere whitespace-pre-wrap outline-none focus:ring-2 focus:ring-ring"
+            >
+              {text}
             </p>
           </li>
-        </ul>
-      )}
-      <Commands {...{ ...props, of }} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * All that the person says yes to, once the server has said it. Each text is marked, so that the page
+ * knows when it was read.
+ */
+export function AgreedParts({
+  work,
+  state: { shown, before, news },
+}: {
+  readonly work: WorkView;
+  readonly state: Pick<ToAgree, "shown" | "before" | "news">;
+}) {
+  if (shown === null || before === null || news === null) return null;
+  const { agree } = shown;
+  const of = differenceOf(before, agree);
+  return (
+    <>
+      <NewLines lines={news.alone} />
+      <NewLines title="Different since your last yes" lines={news.sinceYes} />
+      <Commands {...{ work, agree, of }} />
       <Uses {...{ agree, of }} />
       {usesUsualModel(work) ? (
         <p className={note}>
