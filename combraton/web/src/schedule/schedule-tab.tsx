@@ -11,7 +11,7 @@ import { StateWord } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { counted } from "../receipt/words.ts";
 import { shownRun } from "../work/reading.ts";
-import { type TimeLine, lineOf } from "./last-times.ts";
+import { type TimeLine, lineOf, pathToShow } from "./last-times.ts";
 import { PauseButton } from "./pause-button.tsx";
 import { PausedButton, PausedWords } from "./paused-help.tsx";
 import { RemoveSchedule } from "./remove-schedule.tsx";
@@ -138,8 +138,8 @@ function LastTimes({
       {lastTimes.length === 0 ? <p className={small}>No time was due yet.</p> : null}
       <ul className="flex flex-col">
         {lastTimes.map((time) => {
-          const runId = time.run?.runId ?? null;
-          const live = work.runs.find((run) => run.runId === runId);
+          const live = pathToShow(work.runs, time.run?.runId ?? null);
+          const runId = live?.runId ?? null;
           const line = lineOf(time, live, { now, zone });
           return (
             <Line key={time.dueAt} line={line}>

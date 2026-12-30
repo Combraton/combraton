@@ -21,6 +21,18 @@ type Clock = { readonly now: number; readonly zone: string };
 
 const quiet = (word: string): StateLook => ({ word, tone: "quiet" });
 
+/** Whether a run started at this time. One that the limit ended can go on as a new path. */
+export const isStart = ({ state }: DueTime): boolean =>
+  state === "started" || state === "stoppedAtLimit";
+
+/** The path of that run which goes on, and else the one that the schedule started, if the page has it. */
+export function pathToShow(runs: readonly RunView[], runId: string | null): RunView | undefined {
+  const own = runs.find((run) => run.runId === runId);
+  if (own === undefined || own.endedAt === null) return own;
+  const others = runs.filter(({ branchedFrom }) => branchedFrom?.runId === runId);
+  return others.find(({ endedAt }) => endedAt === null) ?? own;
+}
+
 /** What became of a due time, in a word. `live` is its run as the page follows it. */
 export function timeLook({ state, count, run }: DueTime, live?: RunView): StateLook {
   if (state === "missed") return quiet(count === 1 ? "Missed" : `Missed ${count} times`);
@@ -57,7 +69,7 @@ export function originWords(
   own?: string,
 ): string | null {
   const start = lastTimes.find(
-    ({ state, run }) => state === "started" && run !== null && runIds.includes(run.runId),
+    (time) => isStart(time) && time.run !== null && runIds.includes(time.run.runId),
   );
   const times = `skipped ${counted(skipped, "time")}`;
   const why = "because this run is still open.";
@@ -69,7 +81,7 @@ export function originWords(
 
 /** `live` is its run as the page follows it. An older run is not on the page, so nothing leads there. */
 export function lineOf(time: DueTime, live: RunView | undefined, clock: Clock): TimeLine {
-  const isOwn = time.state === "started" || time.state === "stoppedAtLimit";
+  const isOwn = isStart(time);
   const asks = live !== undefined && live.requests.length > 0;
   const isOver = live !== undefined && live.endedAt !== null;
   return {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { asksQuestion } from "../../examples/questions.ts";
 import { scheduleOn } from "../../examples/schedules.ts";
 import { done } from "../../examples/story.ts";
-import { lineOf, originWords } from "./last-times.ts";
+import { lineOf, originWords, pathToShow } from "./last-times.ts";
 
 // A Tuesday, 21:30 in India.
 const now = Date.parse("2026-12-29T16:00:00Z");
@@ -43,6 +43,8 @@ describe("what a question says of the schedule", () => {
     );
     // Also when it is the new path of that run that asks.
     expect(said(0, [start], ["run-2", "run-1"])).toMatch(/^The schedule started/);
+    const cut = time({ state: "stoppedAtLimit", run: run("needsYou") });
+    expect(said(0, [cut], ["run-2", "run-1"])).toMatch(/^The schedule started/);
   });
 
   it("names the zone where the reader's clock shows another time", () => {
@@ -91,6 +93,17 @@ describe("a time that started a run", () => {
       look: { word: "Working" },
       leadsTo: null,
     });
+  });
+
+  it("follows the new path as long as that one goes on", () => {
+    const from = { runId: done.runId, stepId: "tests", kind: "branch", note: "" } as const;
+    const second = { ...asksQuestion, runId: "run-2", branchedFrom: from };
+    expect(pathToShow([done, second], done.runId)).toBe(second);
+    expect(pathToShow([done, { ...second, endedAt: today }], done.runId)).toBe(done);
+    // A new path of another run has no part in it.
+    const other = { ...second, branchedFrom: { ...from, runId: "run-9" } };
+    expect(pathToShow([done, other], done.runId)).toBe(done);
+    expect(pathToShow([second], done.runId)).toBeUndefined();
   });
 
   it("says that the limit ended it", () => {

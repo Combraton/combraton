@@ -28,11 +28,21 @@ export const nextOf = Effect.fnUntraced(function* (
 export const numberOf = ({ runId, branchedFrom }: RunRecord, runs: readonly RunRecord[]) =>
   numberedRuns(runs).find(({ run }) => run.runId === (branchedFrom?.runId ?? runId))?.number ?? 1;
 
+/** Both paths of the run that this path belongs to. For the person they are one run. */
+const pathsOf = ({ runId, branchedFrom }: RunRecord, runs: readonly RunRecord[]) => {
+  const first = branchedFrom?.runId ?? runId;
+  return runs.filter((one) => (one.branchedFrom?.runId ?? one.runId) === first);
+};
+
+const isOpen = ({ endedAt }: RunRecord) => endedAt === null;
+
 function dueTimeOf({ workId: _workId, runId, ...time }: TimeRecord, runs: readonly RunRecord[]) {
   const run = runs.find((one) => one.runId === runId);
-  const view = run?.view;
+  // A run goes on as long as one of its paths does, also when that one is a new path.
+  const now = run && (isOpen(run) ? run : (pathsOf(run, runs).find(isOpen) ?? run));
+  const view = now?.view;
   const minutes = run?.seen.endedAtLimit;
-  const isCut = time.state === "started" && view?.state === "ended" && minutes !== undefined;
+  const isCut = time.state === "started" && run?.view?.state === "ended" && minutes !== undefined;
   const dueTime: DueTime = {
     ...time,
     ...(isCut && {
@@ -63,7 +73,8 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const { times, minutes, agreedAt, paused, handledUntil } = record;
   const next = yield* nextOf(record);
   const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
-  const open = runs.filter(({ endedAt }) => endedAt === null).map(({ runId }) => runId);
+  // With the path of it that is over: that can be the one that the schedule started.
+  const open = runs.filter((run) => pathsOf(run, runs).some(isOpen)).map(({ runId }) => runId);
   const lastTimes = yield* lastTimesOf(workId, open);
   const limited = (yield* limitedRuns()).find(({ runId }) => open.includes(runId));
   const view: ScheduleView = {

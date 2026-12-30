@@ -2,6 +2,8 @@
 import { listed, showSentence } from "@combraton/drawing";
 import type { WorkRow } from "@combraton/drawing/views";
 
+import { isStart } from "../schedule/last-times.ts";
+
 /** What a notice says about a piece of work. */
 export type About = "asks" | "paused" | "finished" | "drawn" | "notDrawn";
 
@@ -30,7 +32,7 @@ const what: Readonly<Record<About, string>> = {
 function isByClock(about: About, { schedule }: WorkRow): boolean {
   const waits = about === "asks" ? "needsYou" : about === "paused" ? "paused" : null;
   if (waits === null || schedule === undefined) return false;
-  return schedule.lastTimes.some(({ state, run }) => state === "started" && run?.state === waits);
+  return schedule.lastTimes.some((time) => isStart(time) && time.run?.state === waits);
 }
 
 // The project's name and our own words. The name of a work may be an agent's words, and what a

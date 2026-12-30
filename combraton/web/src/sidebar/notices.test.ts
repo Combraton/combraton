@@ -101,7 +101,10 @@ describe("telling a person who looks elsewhere", () => {
   });
 
   it("says that nobody was there when the schedule started what waits", () => {
-    const startedByIt = (now: WorkRow, state: "started" | "skipped" = "started") => {
+    const startedByIt = (
+      now: WorkRow,
+      state: "started" | "stoppedAtLimit" | "skipped" = "started",
+    ) => {
       const dueAt = at("09:00:00");
       const run = { runId: "run-1", number: 1, state: now.state === "paused" ? now.state : asked };
       const line = { dueAt, since: dueAt, count: 1, state, text: "", run };
@@ -111,6 +114,9 @@ describe("telling a person who looks elsewhere", () => {
     const title = (now: WorkRow) => noticeFor(before, now, "fernpost")?.title;
     expect(title(startedByIt(asks))).toBe("fernpost: a scheduled workflow needs you");
     expect(title(startedByIt(paused))).toBe("fernpost: a scheduled workflow is paused");
+    // Its first path was ended at the limit, and the new one asks.
+    const another = title(startedByIt(asks, "stoppedAtLimit"));
+    expect(another).toBe("fernpost: a scheduled workflow needs you");
     // The person started this one, and the schedule waits for it.
     expect(title(startedByIt(asks, "skipped"))).toBe("fernpost: a workflow needs you");
   });
