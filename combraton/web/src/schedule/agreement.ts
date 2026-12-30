@@ -1,4 +1,5 @@
 // What the person says yes to with a schedule, as texts that are to be read. Nothing here knows the page.
+import { keysHidden } from "@combraton/drawing";
 import type { AgreedTo, SinceLastYes } from "@combraton/drawing/views";
 
 import type { Command } from "../bars/read-commands.ts";
@@ -64,7 +65,7 @@ export const textsOf = (agree: AgreedTo, { alone, sinceYes }: News): readonly Co
 export interface Difference {
   /** By the name of the text. */
   readonly changed: ReadonlyMap<string, "new" | "changed">;
-  /** The commands that do not run any more. */
+  /** The commands that do not run any more. Nobody says yes to them, so without their keys. */
   readonly gone: readonly string[];
 }
 
@@ -78,5 +79,5 @@ export function differenceOf(before: AgreedTo, now: AgreedTo): Difference {
   });
   const stays = new Set(after.map(({ stepId }) => stepId));
   const gone = before.commands.filter(({ stepId }) => !stays.has(commandKey(stepId)));
-  return { changed: new Map(changed), gone: gone.map(({ command }) => command) };
+  return { changed: new Map(changed), gone: gone.map(({ command }) => keysHidden(command)) };
 }

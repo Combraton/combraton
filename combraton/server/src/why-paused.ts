@@ -1,10 +1,10 @@
 // Whether a schedule still runs what the person said yes to, and in one sentence what is different.
-import { describeChange, fillBlanks } from "@combraton/drawing";
+import { fillBlanks } from "@combraton/drawing";
 import type { WhyPaused } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
-import { agreementOf, changedBack, setupChanges } from "./agreement.ts";
+import { agreementOf, changedBack, drawingSaid, setupChanges } from "./agreement.ts";
 import { asInRun } from "./new-run.ts";
 import { savedSetup } from "./project-setup.ts";
 import { Projects } from "./projects.ts";
@@ -24,7 +24,8 @@ const drawingChanged = Effect.fnUntraced(function* (work: WorkRecord, agreed: Sc
   const now = workflow && fillBlanks(workflow, values);
   if (now === null) return "There is no drawing any more.";
   if (Equal.equals(now, agreed.workflow)) return changedBack;
-  const said = describeChange(agreed.workflow, now) ?? "The words of the drawing have changed.";
+  const { short } = drawingSaid(agreed.workflow, now);
+  const said = short.length > 0 ? short.join(" ") : "The words of the drawing have changed.";
   const runs = yield* (yield* Store).runsOf(work.workId);
   const run = runs.findLast(
     ({ seen, plan }) =>

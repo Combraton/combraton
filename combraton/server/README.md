@@ -230,6 +230,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **No view of a run holds a key** (`keys-in-view.ts`). `viewWithoutKeys` hides them where a run becomes a view, so the cards,
   the lists, the messages and the receipt never have one. The saved events and what the next agent gets stay as they are. So
   do the command of a permission question and the commands of a drawing, because the person must see what runs.
+  The sentences of a schedule have none either (`scheduleWithoutKeys`), and what is different since the last yes is told from
+  drawings without keys (`drawingToTell`), because a sentence can cut a key in two. Only the commands to say yes to are whole.
 - **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks (the last one along the arrows), the
   files outside that agents told of, and what is open. It is worked out from the saved events with each call, so old runs have one
   too. A branch, a pull request and Telegram are written from the receipt and the view of a run, and neither holds that answer.

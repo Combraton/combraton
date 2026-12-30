@@ -54,7 +54,7 @@ const Gone = ({ commands }: { readonly commands: readonly string[] }) => (
       {commands.length === 1 ? "This one does not run any more:" : "These do not run any more:"}
     </p>
     <ul>
-      {commands.map((command) => (
+      {[...new Set(commands)].map((command) => (
         <li key={command} className="font-mono text-xs line-through wrap-anywhere">
           {command}
         </li>

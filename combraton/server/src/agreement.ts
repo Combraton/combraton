@@ -1,9 +1,10 @@
 // What a person says yes to with a schedule, and in sentences what is different from it later. The page
 // of the next yes and the reason of a pause both take their words from here.
-import { describeChanges, type Workflow } from "@combraton/drawing";
+import { describeChange, describeChanges, keysHidden, type Workflow } from "@combraton/drawing";
 import type { AgreedTo, ProjectSetup } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 
+import { drawingToTell } from "./keys-in-view.ts";
 import { folderMoved } from "./project-setup.ts";
 import type { ScheduleRecord } from "./schedule-records.ts";
 
@@ -38,16 +39,31 @@ export const setupIn = ({ commands, copyFiles }: AgreedTo): ProjectSetup => ({
 /** What is said of a drawing that is another one by its number only. */
 export const changedBack = "The drawing was changed, and changed back.";
 
+/**
+ * What is different in the drawing, without a key in any sentence: `all` of it, and in `short` the most
+ * important with the number of the others. A key that is another one is said without showing it.
+ */
+export function drawingSaid(before: Workflow, now: Workflow) {
+  const told = [drawingToTell(before), drawingToTell(now)] as const;
+  const said = describeChanges(...told);
+  const keys =
+    describeChanges(before, now).length > said.length
+      ? ["A key or a password in the drawing is another one now."]
+      : [];
+  const short = describeChange(...told);
+  return { all: [...said, ...keys], short: [...(short === null ? [] : [short]), ...keys] };
+}
+
 function drawingChanges(before: Workflow, now: Workflow): readonly string[] {
   if (Equal.equals(before, now)) return [changedBack];
-  const said = describeChanges(before, now);
+  const { all } = drawingSaid(before, now);
   // Never silent: the person has said yes to another drawing.
-  return said.length > 0
-    ? said
+  return all.length > 0
+    ? all
     : ["In the drawing only the order of the list is different, or a space in a text."];
 }
 
-/** What is different in where a new folder comes from and in how it gets ready, each in a sentence. */
+/** What is different in where a new folder comes from and in how it gets ready, without a key. */
 export function setupChanges(agreed: AgreedTo, now: AgreedTo): readonly string[] {
   const command = setupIn(now).prepareCommand;
   return [
@@ -57,7 +73,7 @@ export function setupChanges(agreed: AgreedTo, now: AgreedTo): readonly string[]
       : [
           command === null
             ? "No command gets a new folder ready any more."
-            : `The command that gets a new folder ready is “${command}” now.`,
+            : `The command that gets a new folder ready is “${keysHidden(command)}” now.`,
         ]),
     ...(Equal.equals(now.copyFiles, agreed.copyFiles)
       ? []

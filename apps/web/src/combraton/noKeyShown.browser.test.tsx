@@ -6,6 +6,7 @@ import type { AskChat, ChatProblem, WorkPlace } from "@combraton/web";
 import { expect, it } from "vite-plus/test";
 
 import { aMoment, liveExample } from "./liveExample";
+import { nextMorning as dueAt, panel, scheduleExample, tall, tuesday } from "./scheduleExample";
 
 // Put together here, so that no file of ours holds anything that looks like a real key.
 const key = ["sk", "ant", "Zq7Vn2Kdabcdefghijklmnopqrstuvwx"].join("-");
@@ -140,6 +141,23 @@ it("a template of such a run is saved with the words as they are, not as they ar
   const saved = JSON.stringify(kept[0]!.steps);
   expect(saved).toContain(key);
   expect(saved).not.toContain("[hidden]");
+});
+
+it("before a schedule is switched on again, a key stands only in the command that will run", async () => {
+  using _time = tuesday();
+  const example = scheduleExample({ name: "schedule-on" });
+  const command = `API_KEY=${key} pnpm install`;
+  const old = { stepId: "old", command: `./old --with ${key}` };
+  // The sentences as the server sends them, which hides keys in them.
+  const said = keysHidden(`The command that gets a new folder ready is “${command}” now.`);
+  example.would({ commands: [{ stepId: null, command }] });
+  example.changed([said], { commands: [old] });
+  example.isKnown({ nextAt: null, paused: { why: "folderSetupChanged", text: said, at: dueAt } });
+  await using _screen = await example.show({ page: "schedule" }, undefined, tall);
+  await expect.element(panel.getByText(said)).toBeVisible();
+  await expect.element(panel.getByText("./old --with [hidden]")).toBeVisible();
+  expect(document.querySelector('[data-agreed="prepare"] code')?.textContent).toBe(command);
+  expect(shownKeys()).toHaveLength(1);
 });
 
 const pages: readonly (readonly [string, Partial<WorkPlace>])[] = [
