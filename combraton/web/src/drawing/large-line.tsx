@@ -49,7 +49,7 @@ function AtWork({
   if (working.length === 0) return null;
   const more = working.length - mostNames;
   return (
-    <p className="flex min-w-0 flex-[1_1_0] items-baseline gap-x-1.5 whitespace-nowrap text-muted-foreground @max-3xl:hidden">
+    <p className="flex min-w-0 flex-[1_1_0] items-baseline gap-x-1.5 whitespace-nowrap text-muted-foreground @max-3xl/line:hidden">
       At work:
       {working.slice(0, mostNames).map(({ step: { id, name } }, at, { length }) => (
         <Fragment key={id}>
@@ -78,23 +78,28 @@ function ToHidden({
   readonly hidden: ReturnType<typeof inSight>["hidden"];
   readonly onShow: (ids: readonly string[]) => void;
 }) {
+  const there = ways.filter(([way]) => hidden[way].length > 0);
+  // In a narrow line the arrow says it. Three or four of them need more room for their words.
+  const quiet = there.length > 2 ? "@max-2xl/large:sr-only" : "@max-md/large:sr-only";
   return (
-    <div className="ms-auto flex flex-wrap gap-2 empty:hidden">
-      {ways.map(([way, words, icon]) =>
-        hidden[way].length === 0 ? null : (
-          <Button key={way} size="small" onClick={() => onShow(hidden[way].slice(0, 1))}>
-            {icon}
-            <span>
-              {hidden[way].length}
-              {/* In a narrow line the arrow says it. */}
-              <span className="@max-md:sr-only"> {words}</span>
-            </span>
-          </Button>
-        ),
-      )}
+    <div className="ms-auto flex min-h-7 shrink-0 gap-2 @max-[25rem]/large:gap-1 @max-[25rem]/large:*:gap-1 @max-[25rem]/large:*:px-1.5 @max-xs/large:ms-0">
+      {there.map(([way, words, icon]) => (
+        <Button key={way} size="small" onClick={() => onShow(hidden[way].slice(0, 1))}>
+          {icon}
+          <span>
+            {hidden[way].length}
+            <span className={quiet}> {words}</span>
+          </span>
+        </Button>
+      ))}
     </div>
   );
 }
+
+// Its height hangs on its width alone: one row, or two in a narrow place. If it hung on what it says,
+// a higher line would hide a card, say other words, and be lower again.
+const lineLook =
+  "flex items-center gap-x-3.5 gap-y-1 text-[0.8125rem] outline-none @max-xs/large:flex-col @max-xs/large:items-start";
 
 /** The line, and in the bar the button that brings who is at work into sight. */
 export function LargeLine({ ground, layout, seen, covered, cards }: LargeProps) {
@@ -117,9 +122,15 @@ export function LargeLine({ ground, layout, seen, covered, cards }: LargeProps) 
       data-covers
       role="group"
       aria-label="What you see of the drawing"
-      className={`flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[0.8125rem] outline-none ${places.run ? "" : "min-h-10 border-b bg-background py-1 ps-4.5 pe-3.5"}`}
+      className={`${lineLook} ${places.run ? "" : "min-h-10 border-b bg-background py-1 ps-4.5 pe-3.5"}`}
     >
-      <p className="font-semibold text-foreground">{seenWords(now.seen, layout.order.length)}</p>
+      <p className="min-w-0 truncate font-semibold text-foreground">
+        {/* A narrow line only speaks these two words, so that all four ways fit beside the numbers. */}
+        <span className="@max-[25rem]/large:sr-only">You see </span>
+        <span className="@max-[25rem]/large:inline-block @max-[25rem]/large:first-letter:uppercase">
+          {seenWords(now.seen, layout.order.length)}
+        </span>
+      </p>
       <AtWork working={working} onShow={show} />
       <ToHidden hidden={now.hidden} onShow={show} />
     </div>

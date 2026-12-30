@@ -40,18 +40,44 @@ export function LargePlacesAround({ children }: { readonly children: ReactNode }
 /** The places, for the drawing. One that is not on the page is `null`. */
 export const useLargePlaces = (): LargePlaces => use(PlacesContext);
 
+/**
+ * Asks something of the page as it is without what a large drawing says of itself. While it asks, the
+ * line and its button take no room, and nothing of that is ever painted. Whether they stand there must
+ * not hang on the room that they take, or they would come and go without end.
+ */
+export function withoutLine<Answer>(page: HTMLElement, ask: () => Answer): Answer {
+  // A place that scrolls can be higher for this moment, and would then lose where it was scrolled to.
+  const scrolled = [...page.querySelectorAll(".overflow-auto")]
+    .filter(({ scrollTop }) => scrollTop > 0)
+    .map((place) => [place, place.scrollTop] as const);
+  page.setAttribute("data-bare", "");
+  const answer = ask();
+  page.removeAttribute("data-bare");
+  for (const [place, top] of scrolled) if (place.scrollTop !== top) place.scrollTop = top;
+  return answer;
+}
+
 /** In the line over a run. It is empty while the whole drawing is in sight. */
 export const RunLinePlace = () => (
-  <div ref={use(SetContext)?.run} className="peer min-w-0 flex-[1_1_12rem] empty:hidden" />
+  <div
+    ref={use(SetContext)?.run}
+    className="peer @container/large min-w-0 flex-[1_1_12rem] empty:hidden in-data-bare:absolute"
+  />
 );
 
 /** A line of its own at the top of the ground. It is empty over a drawing that fits. */
 export const LinePlace = () => (
-  <div ref={use(SetContext)?.line} data-large-line className="-mx-3 -mt-2.5 empty:hidden" />
+  <div
+    ref={use(SetContext)?.line}
+    data-large-line
+    className="@container/large -mx-3 -mt-2.5 empty:hidden in-data-bare:absolute"
+  />
 );
 
 /** In the bar of a run: the place of the button that shows who is at work. */
-export const AtWorkPlace = () => <span ref={use(SetContext)?.bar} className="contents" />;
+export const AtWorkPlace = () => (
+  <span ref={use(SetContext)?.bar} className="contents in-data-bare:*:absolute" />
+);
 
 /** In the line over a drawing: the place of the zoom buttons where they would lie on a card. */
 export const ZoomPlace = () => <div ref={use(SetContext)?.zoom} className="ms-auto empty:hidden" />;

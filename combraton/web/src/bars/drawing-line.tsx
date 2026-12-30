@@ -107,12 +107,12 @@ function OfRun({
   return (
     <>
       <RunLinePlace />
-      <p className="min-w-0 truncate peer-[:not(:empty)]:hidden">
+      <p className="min-w-0 truncate peer-[:not(:empty)]:hidden in-data-bare:block!">
         {isBoth ? "Two paths. The first one is kept." : summary}
       </p>
       {/* The way to the whole workflow leads there too, so in a narrow line one of them is enough. */}
       <span
-        className={`contents ${isPanelGone ? "peer-[:not(:empty)]:@max-3xl:hidden" : "peer-[:not(:empty)]:@max-lg:hidden"}`}
+        className={`contents in-data-bare:contents! ${isPanelGone ? "peer-[:not(:empty)]:@max-3xl:hidden" : "peer-[:not(:empty)]:@max-lg:hidden"}`}
       >
         <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
       </span>
@@ -151,7 +151,7 @@ export function DrawingLine({
   return (
     // On a phone the way to the panel goes below the words, before it would cover them.
     <div
-      className={`@container flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
+      className={`@container/line flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-background py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
     >
       {runs && run ? (
         <PathLine shown={isBoth ? "both" : run.path} second={runs.second} onShow={onShow}>

@@ -43,7 +43,7 @@ describe("a drawing larger than its place", () => {
 describe("what is in sight", () => {
   it("counts the others by where they are, the nearest first", () => {
     const { seen, hidden } = inSight(drawing, part(8 * 108, 14 * 108));
-    expect(seenWords(seen, 20)).toBe("You see steps 10 to 15 of 20");
+    expect(seenWords(seen, 20)).toBe("steps 10 to 15 of 20");
     expect(hidden.above).toHaveLength(9);
     expect(hidden.above[0]).toBe("step9");
     expect(hidden.below).toEqual(["step16", "step17", "step18", "step19", "step20"]);
@@ -53,14 +53,14 @@ describe("what is in sight", () => {
     const { seen, hidden } = inSight(drawing, part(0, 200, 0, 300));
     expect(hidden.right).toEqual(["step3"]);
     expect(hidden.left).toEqual([]);
-    expect(seenWords(seen, 20)).toBe("You see steps 1 and 2 of 20");
+    expect(seenWords(seen, 20)).toBe("steps 1 and 2 of 20");
   });
 
   it("says it in words that are true", () => {
-    expect(seenWords([], 20)).toBe("You see none of the 20 steps");
-    expect(seenWords([4], 20)).toBe("You see step 4 of 20");
-    expect(seenWords([1, 2, 4], 20)).toBe("You see 3 of 20 steps");
-    expect(seenWords([1, 2, 3], 3)).toBe("You see all 3 steps");
+    expect(seenWords([], 20)).toBe("none of the 20 steps");
+    expect(seenWords([4], 20)).toBe("step 4 of 20");
+    expect(seenWords([1, 2, 4], 20)).toBe("3 of 20 steps");
+    expect(seenWords([1, 2, 3], 3)).toBe("all 3 steps");
   });
 });
 
