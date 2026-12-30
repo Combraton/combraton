@@ -7,10 +7,12 @@ import { AskTab } from "../ask/ask-tab.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
+import type { PlanPartName } from "../plan/plan-part.tsx";
 import { PlanTab } from "../plan/plan-tab.tsx";
 import { isOver } from "../receipt/words.ts";
 import { ResultFoot } from "../result/foot.tsx";
 import { ResultTab } from "../result/result-tab.tsx";
+import { ScheduleTab } from "../schedule/schedule-tab.tsx";
 
 /** What every tab gets. The frame around it scrolls. */
 export interface WholeTabProps {
@@ -20,6 +22,8 @@ export interface WholeTabProps {
   readonly place: WorkPlace;
   /** Goes to another place of this work, such as `{ runId, stepId }` for one of its steps. */
   readonly onPlace: (place: Partial<WorkPlace>) => void;
+  /** Shows one part of the Plan, with the keyboard on it. */
+  readonly toPart: (part: PlanPartName) => void;
 }
 
 interface TabLine {
@@ -67,6 +71,12 @@ const lines: readonly TabLine[] = [
     isThere: () => true,
     opensFirst: isHeldUp,
     Body: PlanTab,
+  },
+  {
+    name: "schedule",
+    label: "Schedule",
+    isThere: ({ work }) => work.schedule !== undefined,
+    Body: ScheduleTab,
   },
 ];
 

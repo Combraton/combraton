@@ -215,8 +215,9 @@ it("a press that is on its way is not sent twice, and the page stays until the w
   (switchOn.element() as HTMLElement).click();
   expect(example.saved).toHaveLength(1);
   example.isKnown();
-  const plan = page.getByRole("complementary", { name: "The whole workflow" });
-  await expect.element(plan.getByText("Every weekday at 09:00.")).toBeVisible();
-  await expect.element(plan.getByText(/Next: tomorrow, 09:00/)).toBeVisible();
-  await expect.element(plan.getByRole("heading", { name: "Schedule" })).toHaveFocus();
+  // Then it leads to where the schedule stands with its Pause.
+  const whole = page.getByRole("complementary", { name: "The whole workflow" });
+  await expect.element(whole.getByRole("tab", { name: "Schedule" })).toHaveFocus();
+  await expect.element(whole.getByText(/^Next: tomorrow, 09:00/)).toBeVisible();
+  await expect.element(whole.getByRole("button", { name: "Pause" })).toBeVisible();
 });

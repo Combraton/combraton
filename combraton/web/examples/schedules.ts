@@ -1,10 +1,18 @@
 // oxlint-disable effecttsgo/global-date -- Plain examples with no Effect runtime.
 // Workflows that start by the clock, or can. The fake server counts the next time from now on, by the
 // clock of this computer, so that a picture says "tomorrow" on every day.
-import type { AgreedTo, CallInput, ScheduleTimes, ScheduleView } from "@combraton/drawing/views";
+import type {
+  AgreedTo,
+  CallInput,
+  DueTime,
+  RunState,
+  ScheduleTimes,
+  ScheduleView,
+} from "@combraton/drawing/views";
 
-import { fails, type Lane } from "./lane.ts";
+import { fails, type Lane, nothing } from "./lane.ts";
 import { pickupGoal, pickupWorkflow } from "./pickup.ts";
+import { asksQuestion } from "./questions.ts";
 import { done, work } from "./story.ts";
 
 const atTime = (day: Date, time: string) => {
@@ -56,6 +64,49 @@ export const scheduleOn: ScheduleView = {
   skipped: 0,
 };
 
+const nineOn = (daysAgo: number) => {
+  const now = new Date();
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+  return atTime(day, "09:00").toISOString();
+};
+
+const time = (daysAgo: number, change: Partial<DueTime>): DueTime => {
+  const dueAt = nineOn(daysAgo);
+  const text = "It started in time.";
+  return { dueAt, since: dueAt, count: 1, state: "started", text, run: null, ...change };
+};
+
+const runOf = (name: string, number: number, state: RunState) => ({
+  runId: `${name}-run-1`,
+  number,
+  state,
+});
+
+/** One line of each kind. The newest is the run that waits now. */
+const manyTimes: readonly DueTime[] = [
+  time(1, { run: runOf("schedule-waits", 9, "needsYou") }),
+  time(2, {
+    state: "stoppedAtLimit",
+    text: "It started in time. After 60 minutes of work it was ended.",
+    run: runOf("older", 8, "ended"),
+  }),
+  time(3, {
+    state: "skipped",
+    text: "Run 7 still waited for your answer, so no other one started.",
+    run: runOf("oldest", 7, "done"),
+  }),
+  time(4, {
+    state: "refused",
+    text: "Codex could not work: not installed, switched off or not signed in.",
+  }),
+  time(5, {
+    state: "missed",
+    count: 3,
+    since: nineOn(7),
+    text: "This computer slept, or its clock was put forward.",
+  }),
+];
+
 const paused: ScheduleView = {
   ...scheduleOn,
   nextAt: null,
@@ -66,7 +117,12 @@ const paused: ScheduleView = {
   },
 };
 
-const canSave = { toSchedule, saveSchedule: () => Promise.resolve({}) };
+const canSave = {
+  toSchedule,
+  saveSchedule: nothing,
+  pauseSchedule: nothing,
+  removeSchedule: nothing,
+};
 
 /** The lane of schedules. */
 export const schedules: Lane = {
@@ -75,6 +131,10 @@ export const schedules: Lane = {
     work("schedule-draft"),
     work("schedule-on", { runs: [done], schedule: scheduleOn }),
     work("schedule-paused", { runs: [done], schedule: paused }),
+    work("schedule-waits", {
+      runs: [asksQuestion],
+      schedule: { ...scheduleOn, skipped: 1, lastTimes: manyTimes },
+    }),
     work("schedule-setup"),
     work("schedule-refused"),
   ],
@@ -84,6 +144,7 @@ export const schedules: Lane = {
     "schedule-draft": canSave,
     "schedule-on": canSave,
     "schedule-paused": canSave,
+    "schedule-waits": canSave,
     "schedule-setup": {
       toSchedule: fails(
         "Combraton does not know yet how to get a new folder of this project ready.",

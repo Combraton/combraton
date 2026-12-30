@@ -20,7 +20,7 @@ import { type MakeScheduleState, useMakeSchedule } from "./use-make-schedule.ts"
 import { LongestTime, WhenFields } from "./when-fields.tsx";
 
 /** What the page is called: of a work that has a schedule it changes that one. */
-export const scheduleTitle = ({ schedule }: WorkView) =>
+const scheduleTitle = ({ schedule }: WorkView) =>
   schedule === undefined ? "Make a schedule" : "Change the schedule";
 
 function Head({ work }: { readonly work: WorkView }) {
@@ -150,24 +150,30 @@ function Foot({
   );
 }
 
-/** The page in the panel. It leads back to the Plan, also once the schedule is on. */
+/** The page in the panel. */
 export function MakeSchedule({
   work,
+  backTo,
   onBack,
+  onDone,
   onDrawing,
 }: {
   readonly work: WorkView;
+  /** Where `onBack` leads, as the line over the page says it. */
+  readonly backTo: string;
   readonly onBack: () => void;
+  /** The schedule is on, and the page of the work has it. */
+  readonly onDone: () => void;
   /** Leads to the drawing where the panel lies over it, or `null` beside it. */
   readonly onDrawing: (() => void) | null;
 }) {
   const { PanelRoom } = useHost();
-  const state = useMakeSchedule(work, onBack);
+  const state = useMakeSchedule(work, onDone);
   const { when, change, minutes, changeMinutes, isChanged, shown, first, now } = state;
   return (
     <aside aria-label={scheduleTitle(work)} className={`${panelPlace} bg-card`}>
       <PanelRoom isNarrow={false} />
-      <SheetLine label="Back to Plan" onBack={onBack} onDrawing={onDrawing} />
+      <SheetLine label={backTo} onBack={onBack} onDrawing={onDrawing} />
       <div className="flex min-h-0 flex-1 flex-col overflow-auto border-t">
         <Head work={work} />
         <div

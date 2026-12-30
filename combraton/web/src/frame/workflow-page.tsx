@@ -53,6 +53,7 @@ export function WorkflowPage({
           </>
         }
         onPlace={onPlace}
+        toPart={frame.toPart}
         tab={frame.tab}
         onTab={(whole) => onPlace({ page: "workflow", runId, whole })}
       />

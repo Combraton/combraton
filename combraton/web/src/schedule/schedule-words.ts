@@ -60,15 +60,18 @@ function wallOf(at: number, timeZone: string) {
   };
 }
 
-/** "tomorrow, 09:00", by the calendar of this zone. A day that is far away has its date. */
-export function momentWords(at: string, now: number, zone: string): string {
-  const then = wallOf(Date.parse(at), zone);
-  const away = then.dayNumber - wallOf(now, zone).dayNumber;
-  if (away === 0) return `today, ${then.clock}`;
-  if (away === 1) return `tomorrow, ${then.clock}`;
-  const isNear = away > 1 && away < 7;
-  return `${then.weekday}, ${isNear ? "" : `${then.date}, `}${then.clock}`;
+const nearDays: Readonly<Record<number, string>> = { [-1]: "yesterday", 0: "today", 1: "tomorrow" };
+
+// "tomorrow", by the calendar of this zone. A day that is a week away or more has its date.
+function dayWords(at: string, now: number, zone: string): string {
+  const { dayNumber, weekday, date } = wallOf(Date.parse(at), zone);
+  const away = dayNumber - wallOf(now, zone).dayNumber;
+  return nearDays[away] ?? (Math.abs(away) < 7 ? `${weekday}` : `${weekday}, ${date}`);
 }
+
+/** "tomorrow, 09:00". */
+export const momentWords = (at: string, now: number, zone: string): string =>
+  `${dayWords(at, now, zone)}, ${wallOf(Date.parse(at), zone).clock}`;
 
 const season = 91 * 86_400_000;
 
@@ -84,7 +87,7 @@ export const isSameClock = (one: string, other: string, now: number): boolean =>
   });
 
 /** The zone in which the reader sits. */
-export const ownZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+const ownZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** " (Asia/Kolkata)" where the reader's own clock shows another time, and else nothing. */
 export const zoneWords = (zone: string, now: number, own = ownZone()): string =>
@@ -93,6 +96,10 @@ export const zoneWords = (zone: string, now: number, own = ownZone()): string =>
 /** "Next: tomorrow, 09:00." */
 export const nextWords = (at: string, now: number, zone: string, own = ownZone()): string =>
   `Next: ${momentWords(at, now, zone)}${zoneWords(zone, now, own)}.`;
+
+/** "Next: Monday", beside words that say the time of day already. "Every 4 hours" does not say it. */
+export const shortNext = (times: ScheduleTimes, at: string, now: number, zone: string): string =>
+  `Next: ${times.kind === "days" ? dayWords(at, now, zone) : momentWords(at, now, zone)}`;
 
 /** Why the next start is not at the time that was set, on a day on which the clock is put forward. */
 export function jumpNote(times: ScheduleTimes, nextAt: string, zone: string): string | null {

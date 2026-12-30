@@ -167,7 +167,8 @@ export function useFrame(
   const closes = {
     step: closeStep,
     needsYou: () => onPlace({ runId }),
-    schedule: () => ways.toPart("schedule"),
+    // Back to where it was opened: the tab of the schedule, or its part in the Plan.
+    schedule: () => (tab === "schedule" ? ways.toWorkflow("schedule") : ways.toPart("schedule")),
     workflow: isNarrow ? ways.toDrawing : null,
   };
   const leave = () => {

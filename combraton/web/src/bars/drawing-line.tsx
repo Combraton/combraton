@@ -1,7 +1,7 @@
 // The quiet line over a drawing. It takes its own space, so it covers none of the drawing, and says in
 // a few words what stands whole in the Plan.
 import type { RunView, WorkView } from "@combraton/drawing/views";
-import { CheckIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { RunLinePlace, ZoomPlace } from "../drawing/large-places.tsx";
@@ -16,25 +16,30 @@ import type { Frame } from "../frame/use-frame.ts";
 import type { WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { useNow } from "../parts/use-now.ts";
+import { shortNext, timesWords } from "../schedule/schedule-words.ts";
 import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
 
 const linkLook =
-  "shrink-0 cursor-pointer rounded-sm font-semibold underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "cursor-pointer rounded-sm font-semibold underline decoration-line-strong underline-offset-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 const Link = ({
   onPress,
   isWarning = false,
+  canShrink = false,
   children,
 }: {
   readonly onPress: () => void;
   readonly isWarning?: boolean;
+  /** Its words are cut where there is no room. */
+  readonly canShrink?: boolean;
   readonly children: ReactNode;
 }) => (
   <button
     type="button"
     onClick={onPress}
-    className={`${linkLook} ${isWarning ? "text-warning-foreground" : "text-soft"}`}
+    className={`${linkLook} ${canShrink ? "flex min-w-0" : "shrink-0"} ${isWarning ? "text-warning-foreground" : "text-soft"}`}
   >
     {children}
   </button>
@@ -107,7 +112,11 @@ function OfRun({
   return (
     <>
       <RunLinePlace />
-      <p data-with-line className="min-w-0 truncate peer-[:not(:empty)]:hidden data-bare:block!">
+      {/* It gives way before the words of a schedule do. */}
+      <p
+        data-with-line
+        className="min-w-0 shrink-[9999] truncate peer-[:not(:empty)]:hidden data-bare:block!"
+      >
         {isBoth ? "Two paths. The first one is kept." : summary}
       </p>
       {/* The way to the whole workflow leads there too, so in a narrow line one of them is enough. */}
@@ -118,6 +127,35 @@ function OfRun({
         <Link onPress={() => frame.toPart("goal")}>Read the goal</Link>
       </span>
     </>
+  );
+}
+
+// When the work starts by itself. The next time stands here only where no panel says it.
+function OfSchedule({
+  work: { schedule },
+  frame,
+  isPanelGone,
+}: {
+  readonly work: WorkView;
+  readonly frame: Frame;
+  readonly isPanelGone: boolean;
+}) {
+  const now = useNow(schedule !== undefined, 60_000);
+  if (schedule === undefined) return null;
+  const { times, nextAt, paused, zone } = schedule;
+  const isWarning = paused !== null && paused.why !== "you";
+  const onPress = () => frame.toWorkflow("schedule");
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <ClockIcon aria-hidden className={`size-4 shrink-0 ${isWarning ? "text-warning" : ""}`} />
+      <Link {...{ onPress, isWarning }} canShrink>
+        <span className="truncate">{timesWords(times)}</span>
+        {paused === null ? null : <span className="shrink-0">, paused</span>}
+      </Link>
+      {nextAt !== null && isPanelGone ? (
+        <span className="shrink-0 @max-3xl/line:hidden">{shortNext(times, nextAt, now, zone)}</span>
+      ) : null}
+    </span>
   );
 }
 
@@ -146,6 +184,7 @@ export function DrawingLine({
       // What a run does is cut, so its line stays one. The ways into the Plan of a draft go on below.
       className={`flex min-w-0 flex-[1_1_12rem] items-center gap-x-3.5 gap-y-1 ${run ? "" : "flex-wrap"}`}
     >
+      <OfSchedule {...{ work, frame, isPanelGone }} />
       {words}
     </div>
   );

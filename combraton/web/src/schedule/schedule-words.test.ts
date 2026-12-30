@@ -38,7 +38,9 @@ describe("the next time", () => {
     ["2027-01-04T03:30:00Z", "Monday, 09:00"],
     // The same day of the next week must not read as today.
     ["2027-01-05T03:30:00Z", "Tuesday, 5 January, 09:00"],
-    ["2026-12-28T03:30:00Z", "Monday, 28 December, 09:00"],
+    ["2026-12-28T03:30:00Z", "yesterday, 09:00"],
+    ["2026-12-23T03:30:00Z", "Wednesday, 09:00"],
+    ["2026-12-22T03:30:00Z", "Tuesday, 22 December, 09:00"],
   ])("%s is %s there", (at, words) => expect(momentWords(at, now, india)).toBe(words));
 
   it("is counted by the days of the computer that starts it, not by those of the reader", () => {

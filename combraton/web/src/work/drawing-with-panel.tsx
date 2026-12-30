@@ -159,7 +159,15 @@ function Panel(props: Props & { readonly draft: boolean; readonly level: string 
   }
   if (level === "schedule") {
     const onDrawing = frame.isNarrow ? frame.toDrawing : null;
-    return <MakeSchedule key={work.workId} {...{ work, onDrawing }} onBack={onClose} />;
+    return (
+      <MakeSchedule
+        key={work.workId}
+        {...{ work, onDrawing }}
+        backTo={frame.tab === "schedule" ? "Back to the schedule" : "Back to Plan"}
+        onBack={onClose}
+        onDone={() => frame.toWorkflow("schedule")}
+      />
+    );
   }
   if (stepId === null) return <WorkflowPanel {...{ work, place, onPlace, frame }} />;
   const run = shownRun(work, place.runId);
