@@ -39,6 +39,7 @@ const shownFields = ["proposalId", "runId", "agent", "madeAt", "changes", "comma
 export const inList = (line: ProposalLine, runs: readonly RunRecord[]): ProposalInList => ({
   ...Struct.pick(line, [...shownFields, "decidedAt", "asked", "why"]),
   state: stateOf(line, runs),
+  ...(line.steps !== null && { steps: line.steps }),
 });
 
 /** The open proposal of a piece of work for its page. */

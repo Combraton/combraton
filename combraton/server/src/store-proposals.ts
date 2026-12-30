@@ -1,6 +1,7 @@
 // The changes that agents proposed, as they are saved. A line stays for good: it is the log of who asked
 // for what, and what the person decided.
 import { AgentId, Workflow } from "@combraton/drawing";
+import { ChangedStep } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -18,6 +19,8 @@ const Done = Schema.Struct({
   before: Workflow,
   workflow: Workflow,
   values: Schema.Record(Schema.String, Schema.String),
+  /** The steps that it changed, with their names then. An older app did not save them. */
+  steps: Schema.optionalKey(Schema.Array(ChangedStep)),
 });
 
 const SentAs = Schema.Literals(["applied", "takenBack"]);
@@ -50,9 +53,12 @@ const lineKeys = {
 } as const;
 
 /** A proposal without its drawings, for lists and pages. */
-const ProposalLine = Schema.Struct({ ...line, sentAs: Schema.NullOr(SentAs) }).pipe(
-  Schema.encodeKeys({ ...lineKeys, sentAs: "sent_as" }),
-);
+const ProposalLine = Schema.Struct({
+  ...line,
+  sentAs: Schema.NullOr(SentAs),
+  /** The steps that "Apply" really changed. `null` before it, and where an older app applied it. */
+  steps: Schema.NullOr(json(Schema.Array(ChangedStep))),
+}).pipe(Schema.encodeKeys({ ...lineKeys, sentAs: "sent_as", steps: "steps_json" }));
 export type ProposalLine = typeof ProposalLine.Type;
 
 /** One change of a drawing that an agent proposed. */
@@ -109,7 +115,7 @@ const readLine = Schema.decodeUnknownEffect(ProposalLine);
 const writeProposal = Schema.encodeEffect(ProposalRecord);
 
 const withoutDrawings =
-  "proposal_id, work_id, run_id, agent, why, asked, made_at, state, decided_at, changes_json, commands, json_extract(sent_json, '$.as') AS sent_as";
+  "proposal_id, work_id, run_id, agent, why, asked, made_at, state, decided_at, changes_json, commands, json_extract(sent_json, '$.as') AS sent_as, json_extract(done_json, '$.steps') AS steps_json";
 
 type Several = "proposalLines" | "openProposal" | "proposalsSent";
 

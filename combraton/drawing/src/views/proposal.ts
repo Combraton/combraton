@@ -36,6 +36,14 @@ export const OpenProposal = Schema.Struct({
 });
 export type OpenProposal = typeof OpenProposal.Type;
 
+/** A step that a press really changed, with its name after the press, or the last one of a removed step. */
+export const ChangedStep = Schema.Struct({
+  stepId: text,
+  what: Schema.Literals(["added", "changed", "removed"]),
+  name: text,
+});
+export type ChangedStep = typeof ChangedStep.Type;
+
 /** A proposal as a line of the log, also an old one. */
 export const ProposalInList = Schema.Struct({
   ...OpenProposal.fields,
@@ -46,6 +54,8 @@ export const ProposalInList = Schema.Struct({
   asked: textOrNull,
   /** Why the agent wants this. These are the agent's words and never ours. */
   why: text,
+  /** The steps that "Apply" really changed. Not there before it, and not for one from an older app. */
+  steps: Schema.optionalKey(Schema.Array(ChangedStep)),
 });
 export type ProposalInList = typeof ProposalInList.Type;
 

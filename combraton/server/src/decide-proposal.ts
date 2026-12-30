@@ -10,6 +10,7 @@ import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { nobodyKnows, nothingElseWasDone, stateOf } from "./proposal-list.ts";
 import { pressOf } from "./proposal-press.ts";
+import { stepsIn } from "./proposal-words.ts";
 import type { ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
 import { saveEdit } from "./works.ts";
@@ -59,7 +60,12 @@ const changeWork = Effect.fnUntraced(function* (
   const decidedAt = DateTime.formatIso(yield* DateTime.now);
   const isBack = as === "takenBack";
   const did = {
-    done: { before: can.before, workflow: can.after, values },
+    done: {
+      before: can.before,
+      workflow: can.after,
+      values,
+      steps: stepsIn(can, values, answers),
+    },
     changes: can.changes,
     commands: can.commands.length,
   };
@@ -88,8 +94,14 @@ const changeRun = Effect.fnUntraced(function* (
   as: "applied" | "takenBack",
   { can, number, values }: Press,
 ) {
-  const drawings = { before: can.before, workflow: can.after, values };
-  const sent = { as, ...drawings, changes: can.changes, commands: can.commands.length };
+  const did = {
+    before: can.before,
+    workflow: can.after,
+    values,
+    // The texts of a run have the answers in them already.
+    steps: stepsIn(can, values),
+  };
+  const sent = { as, ...did, changes: can.changes, commands: can.commands.length };
   yield* (yield* Store).changeProposal(proposalId, (one) => ({ ...one, sent }));
   yield* changePlanNow({
     runId,
