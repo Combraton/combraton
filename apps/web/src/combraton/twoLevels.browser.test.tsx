@@ -37,6 +37,7 @@ describe("beside the drawing", () => {
       "Chat",
       "Changes1, 1 file",
       "Plan",
+      "Runs1, 1 run",
     ]);
   });
 

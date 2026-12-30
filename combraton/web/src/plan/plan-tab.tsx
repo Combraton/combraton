@@ -2,6 +2,8 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { useCopied } from "../again/copied.tsx";
+import { CopiedFrom, TakenOverAnswers } from "../again/copy-in-plan.tsx";
 import { sortProblems } from "../bars/rule-list.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { templateOf } from "../drawing/two-paths.ts";
@@ -12,6 +14,7 @@ import type { Drawing } from "../edit/drawing-store.ts";
 import { Notices } from "../edit/notices.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
+import { PlanSchedule } from "../schedule/plan-schedule.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
 import { PlanCommands } from "./plan-commands.tsx";
@@ -44,9 +47,11 @@ function useFirstThing() {
 // The person's answers in the blanks. They stand first: without them nothing runs.
 function PlanAnswers({
   children,
+  drawing,
   missing,
 }: {
   readonly children: ReactNode;
+  readonly drawing: Drawing;
   readonly missing: number;
 }) {
   const title =
@@ -56,7 +61,7 @@ function PlanAnswers({
         ? "1 answer is missing"
         : `${missing} answers are missing`;
   return (
-    <PlanPart name="answers" title={title}>
+    <PlanPart name="answers" title={title} action={<TakenOverAnswers drawing={drawing} />}>
       <div {...savedAsTyped} className="text-[0.8125rem]">
         {children}
       </div>
@@ -88,6 +93,9 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
   const problems = everyProblem(work, drawing);
   const { broken, missing, looks } = sortProblems(problems, drawing);
   const open = (stepId: string) => onPlace({ stepId });
+  // A copy begins with its new goal, because that is what its steps are to be read for.
+  const isCopy = useCopied().oldId !== null;
+  const goal = <PlanGoal {...{ work, run, edits }} />;
   return (
     <>
       {canChange ? (
@@ -97,15 +105,17 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
         </div>
       ) : null}
       {canChange ? <PlanBroken {...{ work, drawing, broken, store }} onOpen={open} /> : null}
+      {isCopy ? goal : null}
       {canChange && drawing.workflow.blanks.length > 0 ? (
-        <PlanAnswers missing={missing.length}>
+        <PlanAnswers drawing={drawing} missing={missing.length}>
           <BlankAnswers drawing={drawing} store={store} onOpen={open} />
         </PlanAnswers>
       ) : null}
       {work.oldDraftStays && canChange ? (
         <p className="border-b py-3.25 text-[0.8125rem]">{work.oldDraftStays}</p>
       ) : null}
-      <PlanGoal {...{ work, run, edits }} />
+      {isCopy ? null : goal}
+      <PlanSchedule {...{ work, onPlace }} />
       <PlanName {...{ work, drawing, edits, canChange }} />
       {canChange ? (
         <PlanPart title="Change the drawing">
@@ -115,6 +125,7 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
       <PlanCommands {...drawing} />
       <PlanRules problems={[...broken, ...looks]} isBroken={canChange && broken.length > 0} />
       <PlanHistory work={work} />
+      <CopiedFrom />
       {run !== null || canChange ? <Template {...{ work, run, drawing }} /> : null}
     </>
   );

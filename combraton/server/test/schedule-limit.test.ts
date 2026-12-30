@@ -4,9 +4,19 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import type { Handlers } from "../src/index.ts";
+import { scheduleText } from "../src/schedule-text.ts";
 import { answers, asks, proved, started } from "./examples.ts";
 import { onServer } from "./more-runs.ts";
-import { atNine, lastRun, lines, lookAt, runsOf, scheduled, scheduleNow } from "./schedules.ts";
+import {
+  atNine,
+  lastRun,
+  lines,
+  lookAt,
+  runsOf,
+  scheduled,
+  scheduleNow,
+  switchOn,
+} from "./schedules.ts";
 import { lastStart } from "./second-path.ts";
 import { makeTestPlace, pushAll, runStateIs, type TestPlace, watchUntil } from "./testkit.ts";
 
@@ -80,6 +90,29 @@ describe("the limit of a scheduled run", () => {
       yield* begun(place, server);
       yield* lookAt(place, "28 17:00");
       expect(yield* endsOf(place)).toBe(0);
+    }),
+  );
+
+  onServer(
+    "is told as the open run has it, also when the schedule has another one by now",
+    Effect.fnUntraced(function* (place, server) {
+      const { workId, runId } = yield* begun(place, server);
+      expect(yield* scheduleNow(server, workId)).toMatchObject({ minutes: 5, openRunMinutes: 5 });
+      yield* switchOn(server, workId, atNine, 60);
+      const changed = yield* scheduleNow(server, workId);
+      expect(changed).toMatchObject({ minutes: 60, openRunMinutes: 5 });
+      // The agent in the chat about the workflow is told the same.
+      const told = scheduleText(changed);
+      expect(told).toContain("The run that is open now may work for 5 minutes.");
+      yield* minutes(place, 1, 5);
+      expect(yield* endsOf(place)).toBe(1);
+      yield* pushAll(place, runId, [{ type: "ended" }]);
+      yield* watchUntil(server, workId, runStateIs("ended"));
+      expect(yield* scheduleNow(server, workId)).not.toHaveProperty("openRunMinutes");
+      // The person's own run has none.
+      const other = yield* scheduled(server);
+      yield* server.startRun({ workId: other, seen: 1 });
+      expect(yield* scheduleNow(server, other)).not.toHaveProperty("openRunMinutes");
     }),
   );
 

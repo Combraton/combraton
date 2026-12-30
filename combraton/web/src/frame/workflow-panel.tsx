@@ -53,6 +53,7 @@ export function WorkflowPanel({
         </WorkflowHead>
         <WorkflowTabs
           {...{ work, run, place, onPlace }}
+          toPart={frame.toPart}
           first={<PausedHere run={run} stepId={null} projectId={work.projectId} />}
           tab={frame.tab}
           onTab={(whole) => onPlace({ runId: place.runId, whole })}

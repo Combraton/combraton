@@ -13,11 +13,13 @@ import {
 } from "../src/index.ts";
 import { ProjectScreen } from "../src/project/project-screen.tsx";
 import { ProjectsPage } from "../src/project/projects-page.tsx";
+import { SchedulesPage } from "../src/schedule/schedules-page.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
 import { StartHead } from "../src/start/start-head.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
 import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
+import { exampleSchedules } from "./all-schedules.ts";
 import { claudeSignedOut, fakeHost } from "./fake-host.tsx";
 import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
@@ -48,7 +50,11 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
   const { state: rows } = useAllWork();
   const [unfolded, setUnfolded] = useState<Readonly<Record<string, boolean>>>({});
   return (
-    <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
+    // On a phone the app puts its sidebar away too.
+    <nav
+      aria-label="Examples"
+      className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2 max-sm:hidden"
+    >
       <ul>
         {rows.map((row) => (
           <WorkItem
@@ -179,6 +185,16 @@ function Screen({ shown }: { readonly shown: Shown }) {
           isHere
           onOpen={() => host.openProject(projectId, "work")}
           onOpenFolder={() => undefined}
+        />
+      );
+    case "schedules":
+      return (
+        <SchedulesPage
+          schedules={exampleSchedules(shown.example)}
+          away={[]}
+          isHere
+          onOpen={host.openWork}
+          onTasks={() => undefined}
         />
       );
     case "chat":

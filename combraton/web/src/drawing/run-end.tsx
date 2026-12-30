@@ -4,6 +4,7 @@ import { showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { RunsBeside } from "../again/old-run.tsx";
 import { Bar, barLine, barTitle } from "../bars/bar.tsx";
 import { OtherPath } from "../bars/other-path.tsx";
 import { Spent } from "../bars/run-bar.tsx";
@@ -74,6 +75,7 @@ export function RunEnd({ work, run, path, said, isBeside, onPlace }: RunEndProps
       words={<Words run={run} sentence={sentence} />}
     >
       {path === undefined ? <OtherPath work={work} run={run} /> : null}
+      {path === undefined ? <RunsBeside {...{ run, onPlace }} /> : null}
       {work.runs.length > 1 ? <Button onClick={goTo("compare")}>Compare paths</Button> : null}
       <Button onClick={goTo("receipt")}>See the receipt</Button>
       {isBeside ? null : (

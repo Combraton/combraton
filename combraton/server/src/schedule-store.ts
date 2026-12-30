@@ -70,6 +70,17 @@ export const timesOf = Effect.fn("timesOf")(function* (workId: string, most: num
   `.pipe(Effect.flatMap(readTimes));
 }, Effect.catch(cannotRead));
 
+/** The due time that started one of these runs, or nothing when a person started them. */
+export const startOf = Effect.fn("startOf")(function* (workId: string, runIds: readonly string[]) {
+  if (runIds.length === 0) return [];
+  const sql = yield* SqlClient.SqlClient;
+  return yield* sql`
+    SELECT * FROM schedule_times
+    WHERE work_id = ${workId} AND state = 'started' AND ${sql.in("run_id", runIds)}
+    ORDER BY due_at DESC LIMIT 1
+  `.pipe(Effect.flatMap(readTimes));
+}, Effect.catch(cannotRead));
+
 /** How many due times were left out because these runs were open. */
 export const skippedBecauseOf = Effect.fn("skippedBecauseOf")(function* (
   workId: string,

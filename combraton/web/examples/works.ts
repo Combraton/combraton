@@ -5,14 +5,18 @@ import { ask } from "./ask.ts";
 import { changedFiles } from "./changed-files.ts";
 import { checks } from "./checks.ts";
 import { compare } from "./compare.ts";
+import { copies } from "./copies.ts";
 import { follow } from "./follow.ts";
+import { fromStep } from "./from-step.ts";
 import { given } from "./given.ts";
 import type { Lane } from "./lane.ts";
 import { large } from "./large.ts";
 import { memory } from "./memory.ts";
+import { olderRuns } from "./older-runs.ts";
 import { projects } from "./projects.ts";
 import { publish } from "./publish.ts";
 import { results } from "./results.ts";
+import { schedules } from "./schedules.ts";
 import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
 import { twoPaths } from "./two-paths.ts";
@@ -30,6 +34,10 @@ export const lanes: readonly Lane[] = [
   sharedCheck,
   changedFiles,
   results,
+  schedules,
+  olderRuns,
+  fromStep,
+  copies,
   checks,
   ask,
   large,
@@ -77,6 +85,7 @@ export const rowOf = (one: WorkView): WorkRow => {
           ],
     ),
     heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
+    ...(one.schedule ? { schedule: one.schedule } : {}),
   };
 };
 

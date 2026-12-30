@@ -52,7 +52,7 @@ const lineOf = ({ dueAt, state, text, count, run }: DueTime, moment: (at: string
 export function scheduleText(schedule: ScheduleView | null): string {
   if (schedule === null)
     return "# Its schedule\nIt has none: it starts only when the person does it.";
-  const { times, zone, minutes, nextAt, paused, lastTimes, skipped } = schedule;
+  const { times, zone, minutes, openRunMinutes, nextAt, paused, lastTimes, skipped } = schedule;
   const moment = momentIn(zone);
   const next = nextAt === null ? "Nobody knows its next time." : `Next time: ${moment(nextAt)}.`;
   const state =
@@ -63,6 +63,9 @@ export function scheduleText(schedule: ScheduleView | null): string {
     "# Its schedule",
     `It is set to start ${timesText(times)}. All these times are in the zone of the person's computer, ${zone}. A run may work for ${inMinutes(minutes)}.`,
     state,
+    ...(openRunMinutes === undefined
+      ? []
+      : [`The run that is open now may work for ${inMinutes(openRunMinutes)}.`]),
     ...(skipped === 0 ? [] : [`Left out because of the run that is open now: ${skipped}.`]),
     ...(lastTimes.length === 0
       ? ["No time was due yet."]

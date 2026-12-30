@@ -19,7 +19,7 @@ async function picture() {
       page: { type: "string" },
       step: { type: "string" },
       whole: { type: "string" },
-      press: { type: "string" },
+      press: { type: "string", multiple: true, default: [] },
     },
   });
   const [example, file] = positionals;
@@ -46,7 +46,8 @@ async function picture() {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   await page.goto(`${address}?${query}`, { waitUntil: "networkidle" });
-  if (values.press !== undefined) await page.getByRole("button", { name: values.press }).click();
+  // Several presses are done one after the other.
+  for (const name of values.press) await page.getByRole("button", { name }).first().click();
   await page.screenshot({ path: file });
   if (problems.length > 0) throw new Error(`The page has errors: ${problems.join(" ")}`);
   console.log(`Saved ${file}`);

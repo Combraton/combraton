@@ -15626,6 +15626,8 @@
   "ce581268956c79c1": "Reset composer context to default",
   "b5b841f1f227da08": "Keep composer context visible in active threads",
   "23b9335e655cc1be": "Unarchive",
+  "89257a5d2d21ec89": "Schedules",
+  "d0a6321a46b12777": "Workflows that start at a set time are under Schedules",
   "5f7c82ed85a51275": ["Archive “", ["title"], "”?"],
   "a069b8e067b76254": "Waiting for you",
   "26463279eff9898f": "The token is in the terminal where Combraton was started, at the end of the pairing address, after “token=”. Opening that whole address signs you in too.",

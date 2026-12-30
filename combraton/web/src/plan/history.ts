@@ -1,7 +1,14 @@
 // Who changed the drawing and when, as far as the server tells it. What it does not know is left out,
 // and never guessed. It keeps one sentence for the last change, by whomever, with its time, the time of
 // the last edit by hand, and the agent that drew last with the time at which that began.
-import { agentNames, capital, listed, oneLine, showSentence } from "@combraton/drawing";
+import {
+  agentNames,
+  capital,
+  goalChanged,
+  listed,
+  oneLine,
+  showSentence,
+} from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { stepBeingWritten, stepWords } from "../edit/writing.ts";
@@ -44,7 +51,9 @@ function drawn(work: WorkView): PlanEvent {
     return { at: null, what: `Made from the template “${origin.name}”`, more: [] };
   }
   if (origin.kind === "chat") return { at: null, what: "Made from your chat", more: [] };
-  if (origin.kind === "person") return { at: null, what: "Drawn by hand", more: [] };
+  if (origin.kind === "person") {
+    return { at: null, what: origin.copyOf ? "Copied from other work" : "Drawn by hand", more: [] };
+  }
   const isLast = lastChange === null && drawnBy !== null && !drawnBy.isDrawing && !drawnBy.mends;
   const checked = `The checker sent it back ${sentBack === 1 ? "once" : `${sentBack} times`}.`;
   return {
@@ -66,6 +75,9 @@ const byHand = ({ workflow }: WorkView) =>
 // step of a run can have proposed it too, and then the page is told no name.
 function said(work: WorkView, sentence: string): PlanEvent {
   const { lastChanged, changedByHand, changedByHandAt, drawnBy, runs } = work;
+  if (sentence === goalChanged) {
+    return { at: lastChanged?.at ?? null, what: goalChanged.slice(0, -1), more: [] };
+  }
   const more = [sentence];
   // While an agent draws, the name and the time are of what it does now.
   const last = drawnBy?.isDrawing ? null : drawnBy;

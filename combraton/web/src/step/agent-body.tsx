@@ -201,7 +201,7 @@ export function ChatTab({
   );
 }
 
-/** Names a step in its run, or `null` when it was taken over from the first path with its chat. */
+/** Names a step in its run, or `null` when it was taken over from another one with its chat. */
 export const stepInRun = (runId: string, { stepId, reused }: StepView): string | null =>
   reused ? null : `${runId}:${stepId}`;
 
@@ -253,7 +253,7 @@ export function Recorded({
           round={round ?? view.round}
           earlier={round !== null}
           isWorking={view.state === "working"}
-          // A step taken over from the first path has its chat there.
+          // A step that was taken over has its chat where it ran.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
           renderOpen={canOpen ? (file) => <OpenChanged {...{ run, file }} /> : undefined}
           renderPicture={pictureOfStep({ runId, stepId: view.stepId })}

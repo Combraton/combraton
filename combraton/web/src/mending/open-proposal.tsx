@@ -54,19 +54,22 @@ export function OpenProposalAround({
   work,
   frame,
   isPage,
+  isOldRun,
   children,
 }: {
   readonly work: WorkView;
   readonly frame: Frame;
   /** The whole workflow has a page of its own, with no drawing beside it. */
   readonly isPage: boolean;
+  /** An old run is on the screen. No proposal changes it, so its drawing never shows one. */
+  readonly isOldRun: boolean;
   readonly children: ReactNode;
 }) {
   const proposalId = work.proposal?.proposalId ?? null;
   const now = useProposal(work, proposalId, "apply");
   const decided = useDecided(work, frame.hasWorkflow);
   const [{ isBoxHere, chosen, wanted }, change] = useStateFor(proposalId ?? "none", byItself);
-  const can = now.value?.state === "open" ? now.value.can : null;
+  const can = now.value?.state === "open" && !isOldRun ? now.value.can : null;
   const isShown = proposalId !== null && (chosen ?? isBoxHere);
   const leave = isPage ? (frame.leave ?? frame.toDrawing) : frame.isNarrow ? frame.toDrawing : null;
   const toDrawing = () => {

@@ -9,6 +9,7 @@ import { expect, type Page, test as base } from "playwright/test";
 
 import { type BuiltServer, run, startServer } from "../built-server.ts";
 import { namesAsked, type Play } from "./agents/play.ts";
+import { clockAt } from "./clock.ts";
 import { makeHome, makeProject, NO_GIT_SETTINGS } from "./project.ts";
 
 /** What a journey can use besides the page. */
@@ -20,10 +21,9 @@ export interface Journey {
   readonly asked: () => readonly string[];
   /** Ends the server at once, as a power cut would. */
   readonly cutOff: () => Promise<void>;
-  /** Starts it again at the same address. */
-  readonly startAgain: () => Promise<void>;
+  /** Starts it again at the same address. With `at` its clock then shows that moment, and goes on. */
+  readonly startAgain: (at?: Date) => Promise<void>;
 }
-
 function environment(home: string, path: string): NodeJS.ProcessEnv {
   return {
     HOME: home,
@@ -134,8 +134,9 @@ export function journey(name: string, play: Play, walk: (journey: Journey) => Pr
       watch.expectNoServer();
       return server.stop("SIGKILL");
     };
-    const startAgain = async () => {
-      server = await startServer(env, { port: Number(new URL(url).port), output: output.fd });
+    const startAgain = async (at?: Date) => {
+      const port = Number(new URL(url).port);
+      server = await startServer({ ...env, ...(at && clockAt(at)) }, { port, output: output.fd });
       await server.ready();
     };
     await walk({ page, folder, asked: () => namesAsked(home), cutOff, startAgain });

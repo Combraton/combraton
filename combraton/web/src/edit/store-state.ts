@@ -41,6 +41,8 @@ export interface Edits {
   readonly saved: boolean;
   /** What was asked for in words and not answered or not looked at yet. */
   readonly asked: Asked | null;
+  /** Another goal is typed in the Plan and not saved. The store knows no goal: the page fills it in. */
+  readonly hasNewGoal: boolean;
 }
 
 /** The drawing as it was before a change was asked for in words, to go back to. */
@@ -89,6 +91,7 @@ export const nothing: Edits = {
   saving: false,
   saved: false,
   asked: null,
+  hasNewGoal: false,
 };
 
 /** One sentence about the step from one drawing to the next. */

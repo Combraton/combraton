@@ -1,5 +1,12 @@
 import { type ComponentProps, type ReactNode, useRef } from "react";
 
+import { AllRunsContext, useListOfRuns } from "../again/all-runs.ts";
+import { CopiedAround } from "../again/copied.tsx";
+import { CopyQuestion } from "../again/copy-question.tsx";
+import { FromStepPage, isFromPage } from "../again/from-step-page.tsx";
+import { OldRunLine, OldRunWaits } from "../again/old-run.tsx";
+import { isAgainPage, RunAgainPage } from "../again/run-again-page.tsx";
+import { useShownWork } from "../again/use-shown-work.ts";
 import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
 import { useShownPaths } from "../drawing/use-shown-paths.ts";
@@ -38,51 +45,82 @@ export function WorkScreen(
 }
 
 function Screen(given: ComponentProps<typeof WorkScreen>) {
-  const { work, problem, onRetry, note = null } = given;
+  const { problem, onRetry, onPlace, note = null } = given;
   const box = useRef<HTMLDivElement>(null);
   const isNarrow = useNarrow(box);
-  const paths = useShownPaths({ ...given, isMeasured: isNarrow !== null });
-  useCloseChanges(work);
-  const frame = useFrame({ ...given, place: paths.place }, isNarrow, box);
+  const all = useListOfRuns(given);
+  const { work, oldId, waits } = useShownWork(given, all);
+  const shown = { ...given, work };
+  const paths = useShownPaths({ ...shown, isMeasured: isNarrow !== null });
+  useCloseChanges(given.work);
+  const frame = useFrame({ ...shown, place: paths.place }, isNarrow, box);
   const place = { ...paths.place, stepId: frame.stepId };
   // In a small window what the app asks stands behind "More", and takes no line from the page.
-  const props = { ...given, place, paths, frame, note: frame.isNarrow ? null : note };
+  const props = { ...shown, place, paths, frame, note: frame.isNarrow ? null : note };
   useEscape(box, frame.close, frame.leave);
   const isBehind =
     isWorkflowPage(work, place) || place.page === "compare" || place.page === "receipt";
   return (
     <PageKeys>
-      <WhileLost {...{ work, problem }}>
-        <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-          <WorkHeader {...props} folded={frame.isNarrow ? { note } : null} />
-          {/* Over the drawing it does not stand over the panel too. */}
-          {isBehind ? props.note : null}
-          <ArchivedNote workId={work.workId} />
-          <PageProblem {...{ work, problem, onRetry }} />
-          <Shown {...props} />
-        </div>
+      <WhileLost {...{ work: given.work, problem }}>
+        <AllRunsContext value={all}>
+          <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+            <WorkHeader {...props} folded={frame.isNarrow ? { note } : null} />
+            {oldId === null ? null : <OldRunLine runId={oldId} onPlace={onPlace} />}
+            {/* Over the drawing it does not stand over the panel too. */}
+            {isBehind ? props.note : null}
+            <ArchivedNote workId={work.workId} />
+            <PageProblem {...{ work, problem, onRetry }} />
+            {isFromPage(place, given.work) && given.plainChat === null ? (
+              // Its panel has the chat, which speaks of the proposals too.
+              <OpenProposalAround {...{ work, frame }} isPage={false} isOldRun={oldId !== null}>
+                <FromStepPage {...{ place, onPlace, frame }} shown={{ work, oldId, waits }} />
+              </OpenProposalAround>
+            ) : waits === null ? (
+              // Another run is another drawing: nothing of the last one stays on the screen.
+              <Shown key={oldId} {...props} isOldRun={oldId !== null} />
+            ) : (
+              <OldRunWaits {...{ waits, onPlace }} />
+            )}
+          </div>
+          <CopyQuestion work={given.work} />
+        </AllRunsContext>
       </WhileLost>
     </PageKeys>
   );
 }
 
 // What stands under the top line at this place of the work.
-function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
+function Shown({
+  isOldRun,
+  ...props
+}: ComponentProps<typeof DrawingWithPanel> & { readonly isOldRun: boolean }) {
   const { work, place, plainChat, frame } = props;
   const run = shownRun(work, place.runId);
   const isPage = isWorkflowPage(work, place);
   if (place.page === "compare") return <ComparePage {...props} />;
   if (place.page === "receipt" && run !== null) return <ReceiptPage {...props} run={run} />;
+  const isAgain = isAgainPage(place, run);
   return (
     <CommandsInSight
       key={work.workId}
       work={work}
       isDraft={plainChat === null && work.runs.length === 0}
-      onPlan={() => frame.toWorkflow("plan")}
+      isAgain={isAgain}
+      // The question before another run shows every command itself.
+      onPlan={() => (isAgain ? undefined : frame.toWorkflow("plan"))}
     >
       <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-        <OpenProposalAround {...{ work, frame }} isPage={isPage}>
-          {isPage ? <WorkflowPage {...props} /> : <DrawingWithPanel {...props} />}
+        <OpenProposalAround {...{ work, frame, isPage, isOldRun }}>
+          <CopiedAround work={work} onPlace={props.onPlace}>
+            {isAgainPage(place, run) ? (
+              <RunAgainPage {...props} run={run} />
+            ) : isPage ? (
+              <WorkflowPage {...props} />
+            ) : (
+              <DrawingWithPanel {...props} />
+            )}
+          </CopiedAround>
         </OpenProposalAround>
       </DrawnProjectContext>
     </CommandsInSight>

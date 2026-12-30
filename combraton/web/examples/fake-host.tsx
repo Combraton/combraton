@@ -153,6 +153,7 @@ export function fakeHost(go: (address: string) => void): Host {
     homeFolder: null,
     editors,
     noEditors: "away",
+    runsIn: "macApp",
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     ...changes,
   };

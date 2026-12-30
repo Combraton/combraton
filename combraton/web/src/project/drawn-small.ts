@@ -6,7 +6,7 @@ import type { Tone } from "../parts/state-word.tsx";
 
 /** A step of the picture. `tone` is `null` for one on which nothing has happened. */
 export type SmallStep = SmallDrawing["steps"][number] & {
-  readonly tone: Exclude<Tone, "quiet"> | "done" | null;
+  readonly tone: Exclude<Tone, "quiet" | "stopped"> | "done" | null;
 };
 
 /** A picture of a drawing. */

@@ -6,6 +6,7 @@ import type { AskChat, ChatProblem, WorkPlace } from "@combraton/web";
 import { expect, it } from "vite-plus/test";
 
 import { aMoment, liveExample } from "./liveExample";
+import { nextMorning as dueAt, panel, scheduleExample, tall, tuesday } from "./scheduleExample";
 
 // Put together here, so that no file of ours holds anything that looks like a real key.
 const key = ["sk", "ant", "Zq7Vn2Kdabcdefghijklmnopqrstuvwx"].join("-");
@@ -32,16 +33,19 @@ const inside = (value: unknown): unknown => {
 };
 const withKey = <Value,>(value: Value): Value => inside(value) as Value;
 
-const ofWork = (work: WorkView): WorkView => ({
-  ...work,
-  goal: `${work.goal} ${told}`,
-  workflow: withKey(work.workflow),
-  runs: work.runs.map((run) => ({
+const withKeyInRuns = <Told extends Pick<WorkView, "runs">>(of: Told): Told => ({
+  ...of,
+  runs: of.runs.map((run) => ({
     ...run,
-    goal: `${work.goal} ${told}`,
+    goal: `The goal of this run. ${told}`,
     workflow: withKey(run.workflow),
     branchedFrom: withKey(run.branchedFrom),
   })),
+});
+const ofWork = (work: WorkView): WorkView => ({
+  ...withKeyInRuns(work),
+  goal: `${work.goal} ${told}`,
+  workflow: withKey(work.workflow),
 });
 
 const problem: ChatProblem = {
@@ -142,6 +146,23 @@ it("a template of such a run is saved with the words as they are, not as they ar
   expect(saved).not.toContain("[hidden]");
 });
 
+it("before a schedule is switched on again, a key stands only in the command that will run", async () => {
+  using _time = tuesday();
+  const example = scheduleExample({ name: "schedule-on" });
+  const command = `API_KEY=${key} pnpm install`;
+  const old = { stepId: "old", command: `./old --with ${key}` };
+  // The sentences as the server sends them, which hides keys in them.
+  const said = keysHidden(`The command that gets a new folder ready is “${command}” now.`);
+  example.would({ commands: [{ stepId: null, command }] });
+  example.changed([said], { commands: [old] });
+  example.isKnown({ nextAt: null, paused: { why: "folderSetupChanged", text: said, at: dueAt } });
+  await using _screen = await example.show({ page: "schedule" }, undefined, tall);
+  await expect.element(panel.getByText(said)).toBeVisible();
+  await expect.element(panel.getByText("./old --with [hidden]")).toBeVisible();
+  expect(document.querySelector('[data-agreed="prepare"] code')?.textContent).toBe(command);
+  expect(shownKeys()).toHaveLength(1);
+});
+
 const pages: readonly (readonly [string, Partial<WorkPlace>])[] = [
   ["done", { page: "drawing" }],
   ["done", { page: "steps" }],
@@ -154,6 +175,11 @@ const pages: readonly (readonly [string, Partial<WorkPlace>])[] = [
   ["two-paths", { page: "drawing" }],
   ["two-paths", { page: "compare" }],
   ["paths-given", { page: "compare" }],
+  ["runs", { whole: "runs" }],
+  ["runs", { runId: "runs-run-3", whole: "plan" }],
+  ["done", { page: "again" }],
+  ["done", { page: "from", stepId: "build" }],
+  ["from-step", { stepId: "plan" }],
 ];
 
 it.each(pages)("a run with a key in all its words shows it nowhere: %s %o", async (name, at) => {
@@ -163,6 +189,12 @@ it.each(pages)("a run with a key in all its words shows it nowhere: %s %o", asyn
       stepDetails: async (input) => withKey(await base.stepDetails(input)),
       receipt: async (input) => withKey(await base.receipt(input)),
       runResult: async (input) => withKey(await base.runResult(input)),
+      showRun: async (input) => withKeyInRuns(await base.showRun(input)),
+      toRunAgain: async (input) => withKey(await base.toRunAgain(input)),
+      startPlaces: async (input) => {
+        const { places, ...told } = withKey(await base.startPlaces(input));
+        return { ...told, places: places.map((one) => ({ ...one, saidLater: [told.goal] })) };
+      },
     }),
     {
       host: {

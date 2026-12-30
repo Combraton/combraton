@@ -24,7 +24,7 @@ import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
-import { quitQuestion } from "./unsavedChanges.ts";
+import { needsQuitQuestion, quitQuestion } from "./unsavedChanges.ts";
 
 export class DesktopLifecycleRelaunchError extends Schema.TaggedError<DesktopLifecycleRelaunchError>()(
   "DesktopLifecycleRelaunchError",
@@ -165,24 +165,27 @@ const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
 const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
   quit.systemEnds === 0 &&
   quit.question !== "agreed" &&
-  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved).length > 0);
+  needsQuitQuestion(Ref.getUnsafe(state.workCounts), Ref.getUnsafe(state.unsaved));
 
-/** Asks whether to quit on runs at work and unsaved changes. A yes quits again, and that one goes through. */
+/** Asks whether to quit on all that a quit would touch. A yes quits again, and that one goes through. */
 const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
   const electronDialog = yield* ElectronDialog.ElectronDialog;
   const state = yield* DesktopState.DesktopState;
   quit.question = "asking";
-  // The quit shortcut made the windows invisible before it asked the app to quit.
   const electronWindow = yield* ElectronWindow.ElectronWindow;
-  yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
-  const { response } = yield* (
-    electronDialog
-      .showMessageBox(
-        quitQuestion((yield* Ref.get(state.workCounts)).atWork, yield* Ref.get(state.unsaved)),
-      )
-      // A question that cannot be shown must not keep the app from quitting.
-      .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
-  );
+  const question = quitQuestion(yield* Ref.get(state.workCounts), yield* Ref.get(state.unsaved));
+  // The quit shortcut made the windows invisible before it asked the app to quit.
+  const { response } = yield* electronWindow
+    .syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)))
+    .pipe(
+      Effect.andThen(electronDialog.showMessageBox(question)),
+      // Whatever goes wrong here, a question that cannot be shown must not keep the app from quitting.
+      Effect.catchCause((cause) =>
+        logLifecycleError("could not ask before the quit", { cause }).pipe(
+          Effect.as({ response: 0 }),
+        ),
+      ),
+    );
   quit.question = response === 0 ? "agreed" : "notAsked";
   if (response === 0) return yield* (yield* ElectronApp.ElectronApp).quit;
   if ((yield* Ref.get(state.unsaved)).length === 0) return;

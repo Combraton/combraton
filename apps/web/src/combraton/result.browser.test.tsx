@@ -44,7 +44,8 @@ describe("a run that is over", () => {
       .getByRole("tab")
       .elements()
       .map((one) => one.textContent);
-    expect(names).toEqual(["Result", "Chat", expect.stringMatching(/^Changes/), "Plan"]);
+    const files = expect.stringMatching(/^Changes/);
+    expect(names).toEqual(["Result", "Chat", files, "Plan", "Runs1, 1 run"]);
   });
 
   it("does not take the place of a tab that somebody reads", async () => {

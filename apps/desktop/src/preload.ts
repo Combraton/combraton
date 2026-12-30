@@ -11,6 +11,7 @@ import type {
 import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
+import type { DesktopWorkCounts } from "./app/DesktopState.ts";
 import * as IpcChannels from "./ipc/channels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
 
@@ -616,7 +617,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
 
 // What Combraton's own pages tell the app, beside what the upstream bridge offers.
 contextBridge.exposeInMainWorld("combratonDesktop", {
-  setWorkCounts: (counts: { readonly atWork: number; readonly waiting: number }) =>
+  setWorkCounts: (counts: DesktopWorkCounts) =>
     ipcRenderer.invoke(IpcChannels.SET_WORK_COUNTS_CHANNEL, counts),
   setUnsaved: (places: readonly string[]) =>
     ipcRenderer.invoke(IpcChannels.SET_UNSAVED_CHANNEL, places),

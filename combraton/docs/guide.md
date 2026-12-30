@@ -391,6 +391,14 @@ box with **Workflow** chosen. On a drawing at its smallest, one more press of **
 stands on top. A computer that is not connected is named, and its projects show when it is back. **Open a folder** adds a project. The small button beside **All projects** chooses which projects the
 sidebar shows. On our pages the key **P** opens the project, and **G** all projects.
 
+**Schedules** stands above it as soon as one workflow has a schedule, which you make in its Plan. The page lists when
+each one starts next and what became of the last time. **Pause** stops the next starts, and a run that goes on is left
+alone. A schedule that paused itself stands on top and says why. A run that a schedule started waits for your answer
+like every other, and **Needs you** says that it came from the schedule. Until that run is over the next times are skipped.
+**Run it now** shows you first what would run, and starts only when you press **Run**. That run is yours: it has no limit,
+and no time of the schedule is used up. **Scheduled tasks** in the settings are something else: each of them starts a
+single chat.
+
 ## Memory
 
 A note is a short text about a project: a **Decision**, a **Finding**, or what was **Rejected**. Agents in
@@ -480,8 +488,9 @@ that the app is no longer above it. Let agents work only in projects you trust, 
 ## Close, restart and archive
 
 - Closing the browser tab stops nothing. Ctrl+C in the terminal stops the app. In the Mac app, closing the
-  window stops nothing and quitting stops the runs. It asks first when a run is at work or your last changes
-  are not saved.
+  window stops nothing and quitting stops the runs. It asks first when a run is at work, a schedule is on or your
+  last changes are not saved.
+- No schedule starts anything while the app is closed, and what it misses is not made up for.
 - After a start, open runs go on. Some pause and wait for **Continue**. An open question stays.
 - A command that was at work when the app stopped runs again after the start, and its card says so. One
   that looks as if it can publish, deploy, send or delete something, or that you were asked about right before,

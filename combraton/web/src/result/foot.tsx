@@ -1,7 +1,7 @@
 // What stays in sight under the result: what nobody checked, and beside it what can be done now.
-import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { StartAgain, type StartAgainProps } from "../again/start-again.tsx";
 import { AskAbout } from "../ask/ask-about.tsx";
 import { folderSentence, notInFolder } from "../drawing/run-end-words.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
@@ -14,15 +14,7 @@ import { useResult } from "./kept-result.ts";
 import { NotChecked } from "./not-checked.tsx";
 import { openPoints } from "./open-points.ts";
 
-function Foot({
-  work,
-  run,
-  onReceipt,
-}: {
-  readonly work: WorkView;
-  readonly run: RunView;
-  readonly onReceipt: () => void;
-}) {
+function Foot({ work, run, onPlace }: StartAgainProps) {
   const { value: result, problem } = useResult(run);
   const files = useRunFiles(run).value?.files.map(({ path }) => path);
   const [merged, setMerged] = useState<Merged | null>(null);
@@ -54,10 +46,11 @@ function Foot({
         <AskAbout work={work} runId={run.runId} words="About the result: ">
           Ask about it
         </AskAbout>
-        {/* THE PLACE FOR "START AGAIN". It gets `run`, and whether this run can be run again now. It
-            stands here for a run that finished and for one that was ended, before the receipt. */}
+        <StartAgain {...{ work, run, onPlace }} />
         {run.state === "ended" && run.mergedAt === null ? (
-          <Button onClick={onReceipt}>See the receipt</Button>
+          <Button onClick={() => onPlace({ page: "receipt", runId: run.runId })}>
+            See the receipt
+          </Button>
         ) : null}
       </div>
     </section>
@@ -67,8 +60,5 @@ function Foot({
 /** Stands below the tab "Result" and does not scroll with it. */
 export function ResultFoot({ work, run, onPlace }: WholeTabProps) {
   if (run === null) return null;
-  const { runId } = run;
-  return (
-    <Foot key={runId} {...{ work, run }} onReceipt={() => onPlace({ page: "receipt", runId })} />
-  );
+  return <Foot key={run.runId} {...{ work, run, onPlace }} />;
 }

@@ -1,6 +1,6 @@
 # Click tests
 
-They open the built app in a browser and walk through it like a person: twenty-four journeys, each with its own
+They open the built app in a browser and walk through it like a person. Each journey has its own
 project, home folder and server. In place of Claude Code and Codex two small programs of ours answer, so
 no account, model or money is needed.
 
@@ -28,6 +28,8 @@ record of every click (`node_modules/.bin/playwright show-trace <trace.zip>`). G
 - `on-screen.ts`: what they do again and again, such as drawing from a template.
 - `plays.ts`: what the made up agents do, where several journeys share it.
 - `journey.ts`: starts the app for a journey, opens it and looks for errors.
+- `clock.ts`, `later.ts`: put the clock of a server forward, so that a schedule is due without waiting. The app has no
+  setting for that: Node.js loads this file before the app.
 - `project.ts`: the made up project and home folder. It stops when a real agent would be found.
   Your own git settings play no part.
 - `agents/claude.ts`, `agents/codex.ts`: the two programs. They speak what the real ones speak. What they

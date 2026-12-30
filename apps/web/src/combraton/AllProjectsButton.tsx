@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 
 import { SidebarMenuButton, useSidebarMobile } from "../components/ui/sidebar";
 import { nameTip } from "./NameTip";
+import { SchedulesButton } from "./SchedulesButton";
 
 /** The way to the page of all projects, in the words of the design. */
 function ToAllProjects() {
@@ -31,7 +32,7 @@ function ToAllProjects() {
 }
 
 /**
- * The last line of the sidebar: the way to the page of all projects, and at its end the button that
+ * The end of the sidebar: the way to the schedules, below it that to the page of all projects, and at its end the button that
  * opens the list of choices. Once the sidebar shows only some of the projects, that button says which.
  */
 export function AllProjectsButton({
@@ -48,26 +49,29 @@ export function AllProjectsButton({
   const gt = useGT();
   const says = label ?? gt`Projects`;
   return (
-    <div
-      data-all-projects=""
-      className="flex flex-wrap items-center justify-between gap-x-1 border-t px-2.5 pt-2 pb-1"
-    >
-      <ToAllProjects />
-      {/* A button that opens a list of choices does not take its name from the words in it. */}
-      {nameTip(
-        says,
-        <SidebarMenuButton
-          type="button"
-          aria-label={says}
-          {...rest}
-          className="relative ms-auto h-auto min-h-8 w-auto min-w-0"
-        >
-          {children}
-          {chosen === "" ? null : (
-            <span className="min-w-0 truncate text-sidebar-foreground">{chosen}</span>
-          )}
-        </SidebarMenuButton>,
-      )}
-    </div>
+    <>
+      <SchedulesButton />
+      <div
+        data-all-projects=""
+        className="flex flex-wrap items-center justify-between gap-x-1 border-t px-2.5 pt-2 pb-1"
+      >
+        <ToAllProjects />
+        {/* A button that opens a list of choices does not take its name from the words in it. */}
+        {nameTip(
+          says,
+          <SidebarMenuButton
+            type="button"
+            aria-label={says}
+            {...rest}
+            className="relative ms-auto h-auto min-h-8 w-auto min-w-0"
+          >
+            {children}
+            {chosen === "" ? null : (
+              <span className="min-w-0 truncate text-sidebar-foreground">{chosen}</span>
+            )}
+          </SidebarMenuButton>,
+        )}
+      </div>
+    </>
   );
 }

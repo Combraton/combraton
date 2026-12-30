@@ -88,6 +88,7 @@ it("the list names every call of ours, and these are for a person", () => {
     "askForChange",
     "askWorkflow",
     "branchFrom",
+    "changeCopyGoal",
     "changeMemory",
     "changeWorkflow",
     "connectTelegram",
@@ -117,6 +118,7 @@ it.live.each([
   ["branchFrom", '{"runId":"r","stepId":"s","kind":"branch","note":"Go on.","by":null}'],
   ["runAgain", '{"workId":"w","seen":1,"number":2}'],
   ["copyWork", '{"workId":"w","seen":1,"goal":"g"}'],
+  ["changeCopyGoal", '{"workId":"w","seen":1,"goal":"g"}'],
   ["startFromStep", '{"runId":"r","stepId":"s","seen":1,"number":2}'],
   [
     "saveSchedule",

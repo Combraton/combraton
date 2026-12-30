@@ -34,6 +34,7 @@ import { ChatProblems, ChatTurnOf, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
 import { useProjectName } from "./projectName";
 import { useProjectWays } from "./projectWays";
+import { useRunsIn } from "./runsIn";
 import { useKeys } from "./useKeys";
 import { searchOf } from "./workAddress";
 import { WorkflowChat } from "./WorkflowChat";
@@ -171,6 +172,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const isProjectGone = useIsProjectGone(environmentId);
   const keys = useKeys(environmentId);
   const editors = useEditors(environmentId);
+  const runsIn = useRunsIn(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     ...keys,
@@ -188,6 +190,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     openWork,
     homeFolder,
     ...editors,
+    runsIn,
     ...projectWays,
     LeaveGuard,
     changeGoal,

@@ -1,4 +1,10 @@
-import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
+import type {
+  CallError,
+  OpenRequest,
+  RunView,
+  ScheduleView,
+  WorkView,
+} from "@combraton/drawing/views";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
@@ -6,6 +12,8 @@ import { useHost, type WorkPlace } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useNow } from "../parts/use-now.ts";
+import { originWords } from "../schedule/last-times.ts";
 import { shownRows } from "../sidebar/rows.ts";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
@@ -51,6 +59,22 @@ const tags: Readonly<Record<OpenRequest["kind"], string>> = {
   agentQuestion: "Question",
 };
 
+// The person was not there when the schedule began this run, so the question says it.
+function Origin({
+  runs,
+  schedule,
+}: {
+  readonly runs: readonly RunView[];
+  readonly schedule: ScheduleView;
+}) {
+  const now = useNow(true, 60_000);
+  const ids = runs.map(({ runId }) => runId);
+  const words = originWords(schedule, ids, now);
+  return words === null ? null : (
+    <p className="text-[0.8125rem] leading-4.75 text-muted-foreground">{words}</p>
+  );
+}
+
 // One request: where it comes from, what is asked, and the buttons.
 function Asked({
   waiting: { work, run, request },
@@ -84,6 +108,7 @@ function Asked({
           </button>
           {step && "agent" in step ? agentNames[step.agent] : null}
         </p>
+        {work.schedule ? <Origin runs={work.runs} schedule={work.schedule} /> : null}
         <RequestButtons run={run} request={request} path={path} titled onOpenChat={onOpenStep} />
       </div>
     </li>

@@ -6,15 +6,17 @@ import * as Equal from "effect/Equal";
 import { untilRead } from "./going-on.ts";
 import { inList, nobodyKnows } from "./proposal-list.ts";
 import { pressOf } from "./proposal-press.ts";
-import type { ProposalRecord } from "./store-proposals.ts";
+import { hasOtherGoal, type ProposalRecord } from "./store-proposals.ts";
 import { Store } from "./store.ts";
 
-/** Whether the drawing is another one by now than the agent saw. */
-const hasMoved = Effect.fnUntraced(function* ({ workId, runId, state, before }: ProposalRecord) {
+/** Whether the drawing, or the goal that it is for, is another one by now than the agent saw. */
+const hasMoved = Effect.fnUntraced(function* (proposal: ProposalRecord) {
+  const { workId, runId, state, before } = proposal;
   if (state !== "open") return false;
   const store = yield* Store;
-  const { workflow } = runId === null ? yield* store.work(workId) : (yield* store.run(runId)).plan;
-  return !Equal.equals(workflow, before);
+  if (runId !== null) return !Equal.equals((yield* store.run(runId)).plan.workflow, before);
+  const work = yield* store.work(workId);
+  return !Equal.equals(work.workflow, before) || hasOtherGoal(proposal, work);
 });
 
 // What broke of ours is no answer about the proposal.

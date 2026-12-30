@@ -42,8 +42,10 @@ function lineOf(run: RunRecord, view: RunView): string {
   return `${how} while “${nameOf(stopped)}” was at work.`;
 }
 
-function changesOf({ mergedAt, folderRemoved, endedAt, receipt }: RunRecord): ChangesNow {
+function changesOf({ mergedAt, folderRemoved, endedAt, receipt, seen }: RunRecord): ChangesNow {
   if (mergedAt !== null) return "inYourFolder";
+  // Nobody saw the end of that merge, so its files can be there.
+  if (seen.merging) return "unknown";
   if (endedAt === null || receipt === null) return "unknown";
   if (receipt.files.length === 0) return "nothingChanged";
   return folderRemoved === null ? "notInYourFolder" : "removed";

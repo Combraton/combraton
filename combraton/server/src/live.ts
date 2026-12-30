@@ -21,6 +21,7 @@ import { Chats } from "./chats.ts";
 import { makeDoing } from "./doing.ts";
 import { notFound } from "./errors.ts";
 import { makeFileNews } from "./file-news.ts";
+import { scheduleWithoutKeys } from "./keys-in-view.ts";
 import { modelHints } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
 import { openProposalOf } from "./proposal-list.ts";
@@ -101,7 +102,7 @@ const viewOf = Effect.fnUntraced(function* (
   return {
     ...view,
     ...(proposal && { proposal }),
-    ...(schedule && { schedule }),
+    ...(schedule && { schedule: scheduleWithoutKeys(schedule) }),
   } satisfies WorkView;
 });
 

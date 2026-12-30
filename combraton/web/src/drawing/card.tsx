@@ -22,6 +22,7 @@ const loud: Readonly<Record<Tone, string>> = {
   failed: "border-error ring-4 ring-error/8",
   working: "border-info",
   quiet: "",
+  stopped: "",
   proved: "",
 };
 
@@ -30,6 +31,7 @@ const lines: Readonly<Record<Tone, string>> = {
   failed: "font-semibold text-error-foreground",
   working: "text-soft",
   quiet: "text-soft",
+  stopped: "text-soft",
   proved: "text-success-foreground",
 };
 
@@ -38,6 +40,7 @@ const clamps: Readonly<Record<Tone, string>> = {
   failed: "line-clamp-4",
   working: "line-clamp-2",
   quiet: "line-clamp-2",
+  stopped: "line-clamp-2",
   proved: "line-clamp-2",
 };
 
@@ -46,6 +49,7 @@ const paleLines: Readonly<Record<Tone, string>> = {
   ...lines,
   working: "",
   quiet: "",
+  stopped: "",
   proved: "text-[color-mix(in_srgb,var(--color-success-foreground)_85%,var(--color-foreground))]",
 };
 
@@ -54,10 +58,7 @@ function Dot({ card }: { readonly card: CardModel }) {
   // It beats only while the page hears from the step.
   const beats = useLost() === null && tone === "working" ? "motion-safe:animate-status-pulse" : "";
   return (
-    <span
-      data-dot
-      className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${stepDot(tone)} ${beats}`}
-    />
+    <span data-dot className={`ms-auto mt-1.5 size-[9px] shrink-0 ${stepDot(tone)} ${beats}`} />
   );
 }
 

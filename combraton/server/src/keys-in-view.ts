@@ -1,7 +1,14 @@
 // The one place where keys and passwords are taken out of what a person reads of a run: its view and
 // its log. Its events stay as they are, and so does what the next agent gets.
-import { keyShapesHidden, keysHidden } from "@combraton/drawing";
-import type { OpenRequest, Pause, RunLogEvent, RunView, StepView } from "@combraton/drawing/views";
+import { keyShapesHidden, keysHidden, type Workflow } from "@combraton/drawing";
+import type {
+  OpenRequest,
+  Pause,
+  RunLogEvent,
+  RunView,
+  ScheduleView,
+  StepView,
+} from "@combraton/drawing/views";
 import type { RunEvent } from "@combraton/runner";
 
 const stepWithoutKeys =
@@ -55,6 +62,33 @@ const pauseWithoutKeys = (pause: Pause): Pause => ({
   ...(pause.sides && {
     sides: pause.sides.map(({ title, text }) => ({ title, text: keysHidden(text) })),
   }),
+});
+
+// Other parts of the drawing name a step by these, so they stay as they are.
+const namesOfSteps = new Set(["id", "after", "from", "backTo"]);
+
+const wordsWithoutKeys = (value: unknown, name = ""): unknown => {
+  if (typeof value === "string") return namesOfSteps.has(name) ? value : keysHidden(value);
+  if (Array.isArray(value)) return value.map((one) => wordsWithoutKeys(one, name));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, one]) => [key, wordsWithoutKeys(one, key)]),
+  );
+};
+
+/**
+ * A drawing to make sentences of. They cut a long command, and half a key is not known as one any more,
+ * so the keys have to be out before. Never what runs.
+ */
+export const drawingToTell = (workflow: Workflow): Workflow =>
+  // Only words in it are other ones, so it is still a drawing.
+  wordsWithoutKeys(workflow) as Workflow;
+
+/** A schedule without keys: a command can stand in why it is paused, and in why nothing started. */
+export const scheduleWithoutKeys = (schedule: ScheduleView): ScheduleView => ({
+  ...schedule,
+  paused: schedule.paused && { ...schedule.paused, text: keysHidden(schedule.paused.text) },
+  lastTimes: schedule.lastTimes.map((time) => ({ ...time, text: keysHidden(time.text) })),
 });
 
 /** A run without the keys that agents, programs and providers wrote into its words. */

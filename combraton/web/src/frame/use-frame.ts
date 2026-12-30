@@ -15,7 +15,7 @@ import { firstTab } from "./whole-tabs.ts";
 
 /** What stands beside the drawing, and every way to change that. */
 export interface Frame {
-  readonly level: "workflow" | "step" | "needsYou" | null;
+  readonly level: "workflow" | "step" | "needsYou" | "schedule" | null;
   /** The step that is open. In a workflow of one step it opens by itself. */
   readonly stepId: string | null;
   /** The page has no room for both: the panel lies over the drawing, which waits until it goes. */
@@ -32,6 +32,10 @@ export interface Frame {
   readonly toPart: (part: PlanPartName) => void;
   /** Leads to the drawing, with nothing over it. */
   readonly toDrawing: () => void;
+  /** Leads from a question about another run back to the result it came from. */
+  readonly toResult: () => void;
+  /** From the question before another run back to where it was asked, and the words for that way. */
+  readonly back: { readonly label: string; readonly go: () => void };
   /** Hides the panel until the person shows it again, also on the next page. */
   readonly hide: () => void;
   readonly show: () => void;
@@ -61,12 +65,19 @@ function useLastTab({ whole }: WorkPlace): WholeTab | null {
 
 function levelOf({ page }: WorkPlace, stepId: string | null, isShown: boolean): Frame["level"] {
   if (page === "needsYou") return page;
+  if (page === "schedule") return isShown ? page : null;
   if (page !== "drawing" && page !== "steps") return null;
   if (stepId !== null) return "step";
   return isShown && page === "drawing" ? "workflow" : null;
 }
 
-const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workflow"];
+const pagesBehind: readonly WorkPlace["page"][] = [
+  "compare",
+  "receipt",
+  "workflow",
+  "again",
+  "from",
+];
 
 type Level = Pick<Frame, "level" | "stepId" | "isAlone" | "hasWorkflow" | "tab"> & {
   /** The workflow has one step, so the whole of it does not come by itself. */
@@ -93,11 +104,12 @@ function useLevel(
   const onlyStep = hasWorkflow ? onlyStepOf(props) : null;
   const opensStep = page === "drawing" && whole === undefined && isBeside;
   const stepId = place.stepId ?? (opensStep ? onlyStep : null);
-  const level = levelOf(place, stepId, hasWorkflow && (whole !== undefined || isBeside));
+  const isShown = whole !== undefined || isBeside || page === "schedule";
+  const level = levelOf(place, stepId, hasWorkflow && isShown);
   return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null, letGo };
 }
 
-type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">;
+type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "toResult" | "hide" | "show">;
 
 // The ways from what is open to the rest, each with a place for the keyboard.
 function useWays(
@@ -106,7 +118,7 @@ function useWays(
   isNarrow: boolean | null,
   box: RefObject<HTMLElement | null>,
 ): Ways {
-  const { runId, whole } = place;
+  const { page, runId, whole } = place;
   const then = useThen(box);
   // Named, it opens also where it would not come by itself.
   const named = tab ?? firstTab(work, shownRun(work, runId))?.name ?? "plan";
@@ -131,11 +143,17 @@ function useWays(
       letGo();
       onPlace({ runId });
     },
+    toResult: () => {
+      // While a step is chosen the same button stands there already, and goes with that page.
+      then(() => !document.querySelector("[data-choosing]") && focusIn("[data-start-again]"));
+      onPlace({ runId, whole: "result" });
+    },
     hide: () => {
       then(toShowButton);
       letGo();
       setHidden(true);
-      if (whole !== undefined) onPlace({ runId });
+      // Whoever chooses a step on the drawing still does without the panel.
+      if (whole !== undefined) onPlace(page === "from" ? { page, runId } : { runId });
     },
     show: () => {
       then(toTab);
@@ -144,6 +162,12 @@ function useWays(
     },
   };
 }
+
+// "Run it now" asks from the tab of the schedule, and every other question comes from the result.
+const backFrom = (page: WorkPlace["page"], tab: WholeTab | null, ways: Ways): Frame["back"] =>
+  page === "again" && tab === "schedule"
+    ? { label: "Back to the schedule", go: () => ways.toWorkflow("schedule") }
+    : { label: "Back to the result", go: ways.toResult };
 
 /** The frame of the page in `box`. `isNarrow` is `null` until the page is measured. */
 export function useFrame(
@@ -165,14 +189,24 @@ export function useFrame(
   const closes = {
     step: closeStep,
     needsYou: () => onPlace({ runId }),
+    // Back to where it was opened: the tab of the schedule, or its part in the Plan.
+    schedule: () => (tab === "schedule" ? ways.toWorkflow("schedule") : ways.toPart("schedule")),
     workflow: isNarrow ? ways.toDrawing : null,
   };
+  const back = backFrom(page, tab, ways);
   const leave = () => {
+    if (page === "again" || page === "from") {
+      // From a step of the new run back to the question, and from there to where it was asked.
+      if (stepId === null || page === "from") back.go();
+      else onPlace({ page, runId });
+      return;
+    }
     arriveAt({ runId, stepId: null });
     onPlace({ runId });
   };
   return {
     ...ways,
+    back,
     level,
     stepId,
     isAlone,

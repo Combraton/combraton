@@ -44,6 +44,7 @@ describe("before a schedule is switched on", () => {
         },
         zone: "UTC",
         nextAt: "2026-12-28T09:00:00.000Z",
+        since: null,
       });
       expect(yield* shown(server, workId)).not.toHaveProperty("schedule");
     }),
@@ -116,6 +117,9 @@ describe("a schedule", () => {
       const every = { kind: "hours", every: 5, firstAt: "09:00" } as const;
       const workId = yield* scheduled(server, every);
       place.clock.now = "2026-12-28T12:00:00Z";
+      const next = "2026-12-28T14:00:00.000Z";
+      // The person reads the time that will be, and not the first one of a new schedule.
+      expect(yield* server.toSchedule({ workId, times: every })).toMatchObject({ nextAt: next });
       yield* switchOn(server, workId, every, 30);
       // The time at nine was before the change, and nobody had looked at it yet.
       yield* lookAt(place, "28 12:00:05");
@@ -124,7 +128,7 @@ describe("a schedule", () => {
       ]);
       expect(yield* scheduleNow(server, workId)).toMatchObject({
         minutes: 30,
-        nextAt: "2026-12-28T14:00:00.000Z",
+        nextAt: next,
       });
     }),
   );
