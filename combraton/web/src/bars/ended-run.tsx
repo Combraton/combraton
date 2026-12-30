@@ -1,8 +1,8 @@
 // What the bar says of a run that did not come to a good end: which run it is, and at which step.
+import { stepOrder } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
 import { listedRun, useAllRuns } from "../again/all-runs.ts";
-import { stepOrder } from "../drawing/places.ts";
 import { endedNow, failedStep } from "../result/result-words.ts";
 import { barLine, barTitle } from "./bar.tsx";
 

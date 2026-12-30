@@ -1,7 +1,7 @@
 // What the list of runs, the head and the line over an old run say of one run.
+import { stepOrder } from "@combraton/drawing";
 import type { PathInList, RunInList, RunView } from "@combraton/drawing/views";
 
-import { stepOrder } from "../drawing/places.ts";
 import { type StateLook, workLook } from "../parts/state-word.tsx";
 import { pathNames, thePath } from "../receipt/words.ts";
 import { dayWords } from "../sidebar/time-words.ts";

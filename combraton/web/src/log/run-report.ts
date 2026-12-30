@@ -1,5 +1,6 @@
 // The text a person copies to ask someone for help with a whole run. Like the report about one step
 // it hides what may open a door or name the person, who reads it before it goes.
+import { stepOrder } from "@combraton/drawing";
 import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 
 import { ranLook } from "../drawing/looks.ts";
@@ -29,9 +30,10 @@ const MOST_LINES = 40;
 type Clean = (text: string) => string;
 
 function stepLines({ work, run }: RunFacts, clean: Clean): readonly string[] {
-  return run.workflow.steps.flatMap((step, index) => {
-    const view = run.steps.find(({ stepId }) => stepId === step.id);
-    if (view === undefined) return [];
+  return stepOrder(run.workflow).flatMap((id, index) => {
+    const step = run.workflow.steps.find((one) => one.id === id);
+    const view = run.steps.find(({ stepId }) => stepId === id);
+    if (step === undefined || view === undefined) return [];
     const { word } = ranLook(step, view, takenFrom(work, run, view));
     const { startedAt, endedAt, round } = view;
     const took = tookBetween(startedAt, endedAt);

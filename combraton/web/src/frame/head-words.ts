@@ -1,9 +1,8 @@
 // What the head of the whole workflow says in a few words, and which colour each of its steps has.
-import { showSentence, type Workflow } from "@combraton/drawing";
+import { showSentence, stepOrder, type Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { cardsOf } from "../drawing/cards.ts";
-import { stepOrder } from "../drawing/places.ts";
 import type { Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
 import { duration, tookBetween } from "../step/times.ts";

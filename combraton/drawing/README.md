@@ -89,6 +89,7 @@ with the same patterns, for a text that agents work from, such as the goal of a 
 - `src/unseen.ts`: the one list of signs that nobody can see, for commands and for ordinary writing. `replaceUnseen`
   writes them out or deletes them.
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
+  `src/step-order.ts`: where each stands in its row, and the one order in which steps are counted.
 - `src/blanks.ts`: finds and fills blanks. `src/propose-blanks.ts` finds what could become one.
 - `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts`, `change-order.ts` and `change-texts.ts`.
 - `src/carry-over.ts`: puts a change onto a drawing that has moved on since, step by step. It says which steps had to stay and why.

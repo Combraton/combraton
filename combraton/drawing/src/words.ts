@@ -1,3 +1,5 @@
+import type { Shape } from "./rows.ts";
+import { stepOrder } from "./step-order.ts";
 import type { Pause, PathName } from "./views/run-view.ts";
 import type { AgentId, Step } from "./workflow.ts";
 
@@ -44,10 +46,9 @@ export function quoted(text: string): string {
   return `“${line.length > 60 ? `${line.slice(0, 57)}...` : line}”`;
 }
 
-/** How a sentence names a step: by its name, or by its place when it has none. */
-export function called(step: Step, steps: readonly Step[]): string {
-  return step.name.trim() === "" ? `Step ${steps.indexOf(step) + 1}` : quoted(step.name);
-}
+/** How a sentence names a step: by its name, or by its place in the drawing when it has none. */
+export const called = ({ id, name }: Step, workflow: Shape): string =>
+  name.trim() === "" ? `Step ${stepOrder(workflow).indexOf(id) + 1}` : quoted(name);
 
 /** How many words a text has. A lone sign is no word, and neither is the number at the end of a name. */
 export function countWords(text: string): number {

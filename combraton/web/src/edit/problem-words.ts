@@ -20,9 +20,9 @@ export function textAtStep(
 ): string {
   const { steps } = workflow;
   const namesOf = (step: Step) => [
-    called(step, steps),
+    called(step, workflow),
     // Some rules look at the drawing with the answers in it.
-    called({ ...step, name: filled(step.name, workflow, values) }, steps),
+    called({ ...step, name: filled(step.name, workflow, values) }, workflow),
   ];
   const step = steps.find(({ id }) => id === stepId);
   const name = step && namesOf(step).find((one) => text.startsWith(`${one} `));
