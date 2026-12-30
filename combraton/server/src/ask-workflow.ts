@@ -87,22 +87,27 @@ const readyCopy = Effect.fnUntraced(function* (
   return { saved, folder: workflowChat.folder };
 }, Effect.uninterruptible);
 
+interface Question {
+  readonly questionId: string;
+  readonly words: string;
+  readonly by: WhoAnswers | null;
+}
+
+const newId = Effect.flatMap(SecureRandom.SecureRandom, ({ uuidV4 }) => uuidV4());
+
 /** Begins the chat. Its id is saved before, so that a chat that is there is always known. */
-const begin = Effect.fnUntraced(function* (
-  work: WorkRecord,
-  { words, by }: { words: string; by: WhoAnswers | null },
-) {
+const begin = Effect.fnUntraced(function* (work: WorkRecord, { questionId, words, by }: Question) {
   const { workId, projectId, title } = work;
   const chats = yield* WorkflowChats;
   const who = by ?? (yield* usualFor(work));
-  const chatId = chats.idOf(yield* (yield* SecureRandom.SecureRandom).uuidV4());
+  const chatId = chats.idOf(yield* newId);
   const { saved, folder } = yield* readyCopy(work, {
     chatId,
     ...(work.workflow === null && { lacksDrawing: true }),
   });
   const text = firstMessage(saved, yield* (yield* Store).runsOf(workId), words);
   yield* chats
-    .begin({ ...who, chatId, projectId, folder, title: `About: ${title}`, text })
+    .begin({ ...who, chatId, questionId, projectId, folder, title: `About: ${title}`, text })
     .pipe(Effect.catch(fromRunner));
   yield* (yield* Live).refresh(workId);
   return chatId;
@@ -112,40 +117,53 @@ const begin = Effect.fnUntraced(function* (
 const writeOn = Effect.fnUntraced(function* (
   work: WorkRecord,
   chat: WorkflowChat,
-  { words, by }: { words: string; by: WhoAnswers | null },
+  { questionId, words, by }: Question,
 ) {
   const { saved } = yield* readyCopy(work, chat);
   const { lacksDrawing, ...told } = saved.workflowChat ?? chat;
   const isNews = lacksDrawing === true && saved.workflow !== null;
   const { write } = yield* WorkflowChats;
   const text = isNews ? withDrawingCame(words) : words;
-  yield* write({ chatId: chat.chatId, text, by }).pipe(Effect.catch(fromRunner));
+  yield* write({ chatId: chat.chatId, questionId, text, by }).pipe(Effect.catch(fromRunner));
   if (!isNews) return;
   yield* (yield* Store).changeWork(work.workId, (now) =>
     Effect.succeed({ ...now, workflowChat: told }),
   );
 });
 
-/** Writes the person's words into the chat about a workflow, and makes that chat when there is none. */
+/** The chat of this work, or `null` when it has none or its chat was deleted. */
+const chatNow = Effect.fnUntraced(function* ({ workflowChat: chat }: WorkRecord) {
+  if (chat === null) return null;
+  const name = yield* (yield* Chats).nameOf(chat.chatId).pipe(Effect.catch(fromRunner));
+  return name === null ? null : chat;
+});
+
+/**
+ * Writes the person's words into the chat about a workflow, and makes that chat when there is none. The
+ * page sends a question again when it lost the answer to it. One that is there is not written again.
+ */
 export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<"askWorkflow">) {
-  const { workId } = input;
+  const { workId, questionId = yield* newId } = input;
   const words = yield* wordsForAgent(input.words);
   if (words === "") return yield* wrongInput("Nothing is asked yet.", "Write your question first.");
   const ask = Effect.gen(function* () {
     const work = yield* (yield* Store).work(workId);
+    const chat = yield* chatNow(work);
+    if (chat !== null) {
+      const { chatId } = chat;
+      const { has } = yield* WorkflowChats;
+      if (yield* has({ chatId, questionId }).pipe(Effect.catch(fromRunner))) {
+        // The first try can have been cut off before the pages were told of its new chat.
+        yield* (yield* Live).refresh(workId);
+        return { chatId };
+      }
+    }
     if (work.archived) {
       return yield* notNow("This work is in the archive.", "Unarchive it first.");
     }
     const by = input.by === null ? null : yield* chosen(work.projectId, input.by);
-    const chat = work.workflowChat;
-    const name =
-      chat === null
-        ? null
-        : yield* (yield* Chats).nameOf(chat.chatId).pipe(Effect.catch(fromRunner));
-    if (chat === null || name === null) {
-      return { chatId: yield* begin(work, { words, by }) };
-    }
-    yield* writeOn(work, chat, { words, by });
+    if (chat === null) return { chatId: yield* begin(work, { questionId, words, by }) };
+    yield* writeOn(work, chat, { questionId, words, by });
     return { chatId: chat.chatId };
   });
   // Not in the row of the runs: a copy of a large project takes long, and an answer must not wait.

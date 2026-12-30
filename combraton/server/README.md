@@ -47,6 +47,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   agent always changes the newest drawing, also when it was asked from an old page.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
   not remembered. Its agent reads only its own work, and each answer says what it left out.
+- **A question that comes twice is written once.** The page gives it an id and sends the same one again when it lost the answer.
+  The id of the message is made from the chat and that id (`messageIdsOf`), so the chat itself knows it, also after a restart.
+  In the chat of another work, or in a new one after the old one was deleted, the same id counts for nothing.
 - **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal
   goes through the same checks as every other drawing and through `hasBegun` of the runner. It is made against the drawing that the
   server showed the agent last (`shown-drawings.ts`): the agent never says which one that was. After a start of the app it has to

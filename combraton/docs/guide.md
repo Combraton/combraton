@@ -187,8 +187,8 @@ read the chat.
   on, and Gemini cannot yet.
 - **The chats of its steps** lists the chat of every agent. What you write there goes to that agent alone.
 - The box takes no pictures or files yet.
-- When the connection was lost while you sent something, the chat shows whether it arrived. Until then you cannot send it
-  a second time.
+- When the connection was lost while you sent something, the chat shows whether it arrived. If it is not there, send it
+  again: the same words arrive only once.
 
 When the page loses its connection to the app, it says since when. What you see is from then, and the run may have
 gone on. The page tries again by itself.

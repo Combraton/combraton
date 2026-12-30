@@ -9,7 +9,6 @@ import {
   addToBox,
   chooseAnswerer,
   compareWithChat,
-  reopenBox,
   sendBox,
   useBox,
   writeInBox,
@@ -64,7 +63,7 @@ describe("the box of a workflow's chat", () => {
     expect(boxOf("once")).toMatchObject({ words: " Why? ", isSending: true });
     takes();
     await sending;
-    expect(sent).toEqual([{ workId: "once", words: "Why?", by: null }]);
+    expect(sent).toMatchObject([{ workId: "once", words: "Why?", by: null }]);
     expect(boxOf("once")).toMatchObject({
       words: "",
       isSending: false,
@@ -161,10 +160,9 @@ describe("words whose answer was lost with the connection", () => {
     refuses(outcomeUnknown());
     await sending;
     expect(boxOf(workId)).toMatchObject({ words: "Why? ", problem: null, sent: null });
-    // What the chat showed before the loss proves nothing.
-    compareWithChat(workId, { lines: [before], isOld: false });
-    expect(boxOf(workId).unsure).toEqual({ text: "Why?", after: "before", chat: "asBefore" });
+    // The older "Why?" does not tell that this one arrived.
     compareWithChat(workId, { lines: [before], isOld: true });
+    expect(boxOf(workId).unsure).toEqual({ text: "Why?", after: "before" });
   }
 
   it("go out of the box when they arrived", async () => {
@@ -185,20 +183,51 @@ describe("words whose answer was lost with the connection", () => {
     expect(boxOf("changed")).toMatchObject({ words: "Why?? Nobody knows.", unsure: null });
   });
 
-  it("stay when the chat was read again without them, and go when they come late", async () => {
+  it("stay while the chat does not have them, and go when they come late", async () => {
     await loses("late");
     compareWithChat("late", { lines: [before], isOld: false });
-    expect(boxOf("late")).toMatchObject({ words: "Why? ", unsure: { chat: "read" } });
+    expect(boxOf("late")).toMatchObject({ words: "Why? ", unsure: { text: "Why?" } });
     compareWithChat("late", { lines: [before, person("new", "Why?")], isOld: false });
     expect(boxOf("late")).toMatchObject({ words: "", unsure: null });
   });
+});
 
-  it("are looked for in the chat that a box finds when it opens anew", async () => {
-    await loses("reopened");
-    compareWithChat("reopened", { lines: [before], isOld: false });
-    reopenBox("reopened");
-    expect(boxOf("reopened").unsure?.chat).toBe("old");
-    compareWithChat("reopened", { lines: [before], isOld: false });
-    expect(boxOf("reopened").unsure?.chat).toBe("read");
+describe("the id of the words that are sent", () => {
+  /** Sends these words, and gives the id that they went out with. */
+  async function idOf(workId: string, text: string, why: Error | null = null) {
+    const { sent, askWorkflow, takes, refuses } = slowServer();
+    writeInBox(workId, text);
+    const sending = sendBox(askWorkflow, workId, begins);
+    if (why === null) takes();
+    else refuses(why);
+    await sending;
+    return sent[0]?.questionId;
+  }
+
+  it("has the form that the server takes", async () => {
+    const form = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(await idOf("form", "Why?")).toMatch(form);
+  });
+
+  it.each([outcomeUnknown(), new Error("It broke behind the writing.")])(
+    "is the same one when the same words go again after: %s",
+    async (why) => {
+      const workId = `again ${why.message}`;
+      const first = await idOf(workId, "Why?", why);
+      expect(await idOf(workId, " Why? ", why)).toBe(first);
+      expect(await idOf(workId, "Why?")).toBe(first);
+    },
+  );
+
+  it("is another one for other words, and for the same ones once they arrived", async () => {
+    const lost = await idOf("another", "Why?", outcomeUnknown());
+    const other = await idOf("another", "And who?");
+    const once = await idOf("another", "Why?");
+    const twice = await idOf("another", "Why?");
+    expect(new Set([lost, other, once, twice]).size).toBe(4);
+
+    const seen = await idOf("seen", "Why?", outcomeUnknown());
+    compareWithChat("seen", { lines: [person("new", "Why?")], isOld: false });
+    expect(await idOf("seen", "Why?")).not.toBe(seen);
   });
 });

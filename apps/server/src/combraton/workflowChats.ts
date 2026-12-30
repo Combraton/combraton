@@ -1,10 +1,12 @@
 // The chats about whole workflows, as normal chats of the app. What their agents may do is not decided
 // here: workflowLock.ts, workflowTools.ts and the programs of the agents hold them to reading.
 import { keysHidden } from "@combraton/drawing";
+import { messageIdsOf } from "@combraton/drawing/workflow-chat";
 import type { RunnerError } from "@combraton/runner";
 import {
   type ChatEntry,
   type NewWorkflowChat,
+  type QuestionInChat,
   type WhoAnswers,
   WorkflowChats,
 } from "@combraton/server";
@@ -60,7 +62,7 @@ const begin = Effect.fn("workflowChats.begin")(function* (chat: NewWorkflowChat)
       interactionMode: "default",
       workspaceStrategy: { type: "existing_worktree", worktreePath: chat.folder },
       initialMessage: {
-        messageId: MessageId.make(chat.chatId),
+        messageId: MessageId.make(messageIdsOf(chat.chatId, chat.questionId).first),
         text: chat.text,
         attachments: [],
       },
@@ -68,28 +70,37 @@ const begin = Effect.fn("workflowChats.begin")(function* (chat: NewWorkflowChat)
     .pipe(Effect.mapError(cannot("The agent could not be asked.")));
 });
 
-const write = Effect.fn("workflowChats.write")(function* (message: {
-  readonly chatId: string;
-  readonly text: string;
-  readonly by: WhoAnswers | null;
-}) {
-  const { projectId } = yield* chatOf(message.chatId);
-  const { by } = message;
+const write = Effect.fn("workflowChats.write")(function* (
+  message: Parameters<WorkflowChats["Service"]["write"]>[0],
+) {
+  const { chatId, questionId, by } = message;
+  const { projectId } = yield* chatOf(chatId);
   const modelSelection = by === null ? undefined : yield* selectionFor(projectId, by);
-  const name = `workflow-question:${yield* (yield* SecureRandom.SecureRandom).uuidV4()}`;
+  // Not made from the question: the app refuses a command for good that it refused once.
+  const command = `workflow-question:${yield* (yield* SecureRandom.SecureRandom).uuidV4()}`;
   yield* (yield* ThreadManagement.ThreadManagementService)
     .sendToThread({
       ...byThePerson,
       projectId,
-      commandId: CommandId.make(name),
-      messageId: MessageId.make(name),
-      threadId: ThreadId.make(message.chatId),
+      commandId: CommandId.make(command),
+      messageId: MessageId.make(messageIdsOf(chatId, questionId).later),
+      threadId: ThreadId.make(chatId),
       text: message.text,
       attachments: [],
       ...(modelSelection === undefined ? {} : { modelSelection }),
       mode: "queue",
     })
     .pipe(Effect.mapError(cannot("The agent could not be asked.")));
+});
+
+const has = Effect.fn("workflowChats.has")(function* ({ chatId, questionId }: QuestionInChat) {
+  const { first, later } = messageIdsOf(chatId, questionId);
+  const { messages } = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(ThreadId.make(chatId), ["messages"], {
+      messageIds: [first, later].map((id) => MessageId.make(id)),
+    })
+    .pipe(Effect.mapError(cannot("What was said in this chat could not be read.")));
+  return messages.length > 0;
 });
 
 interface Said extends Pick<ChatEntry, "who" | "text"> {
@@ -186,6 +197,7 @@ export const layerWorkflowChats = Layer.effect(
       idOf: workflowChatId,
       begin: flow(begin, here),
       write: flow(write, here),
+      has: flow(has, here),
       entriesOf: flow(entriesOf, here),
     });
   }),

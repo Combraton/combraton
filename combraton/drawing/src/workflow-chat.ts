@@ -10,6 +10,19 @@ export const ABOUT_A_WORKFLOW = "workflow-chat:";
  */
 export const isWorkflowChat = (chatId: string): boolean => chatId.startsWith(ABOUT_A_WORKFLOW);
 
+/**
+ * The id that the message with this question has: `first` when it began the chat, and `later` in a chat
+ * that was there. The chat's own id is in both, so a question of another chat never counts in this one.
+ */
+export const messageIdsOf = (chatId: string, questionId: string) => ({
+  first: `${chatId}:${questionId}`,
+  later: `workflow-question:${chatId}:${questionId}`,
+});
+
+/** Whether this message began the chat. One from before questions had ids has that of the chat itself. */
+export const beganChat = (chatId: string, messageId: string): boolean =>
+  messageId === chatId || messageId.startsWith(`${chatId}:`);
+
 // The person's own words stand after this line in the first message.
 const beforeWords = "\n\n# What the person writes\n\n";
 

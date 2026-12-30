@@ -8,11 +8,10 @@ import { useCalls } from "../calls.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
-import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepsOfNow } from "../work/reading.ts";
-import { isStillUnsure, UnsureNote, useArrivals } from "./after-loss.tsx";
+import { UnsureNote, useArrivals } from "./after-loss.tsx";
 import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
 import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
@@ -128,17 +127,14 @@ function Foot({
   const { workId } = work;
   const { agents } = useHost();
   const { askWorkflow } = useCalls();
-  const isLost = useLost() !== null;
   const { words, chosen, unsure, isSending, problem } = useBox(workId);
-  useArrivals(workId, chat);
+  // Also true before the chat is read, when nobody knows whether these words begin it.
+  const isOld = useArrivals(workId, chat);
   const who = whoAnswers(work, agents, chosen, chat?.by ?? null);
   const ready = answerersOf(agents);
   // An empty list also means that the app has not looked for them yet.
   const isReady = agents.length === 0 || (who !== null && ready.includes(who.agent));
-  // Before the chat is read, nobody knows whether these words begin it.
-  const isKnown = chat === null || chat.isLoaded;
-  const isHeld = isLost || isSending || isStillUnsure(unsure);
-  const isOff = isHeld || !isReady || !isKnown || words.trim() === "";
+  const isOff = isOld || isSending || !isReady || words.trim() === "";
   const send = () => {
     if (isOff) return;
     const after = newestOfPerson(chat?.lines ?? []);
@@ -156,7 +152,7 @@ function Foot({
       )}
       <WaitsNotice {...{ work, run, onPlace }} />
       {problem ? <ProblemNote problem={problem} /> : null}
-      {unsure ? <UnsureNote unsure={unsure} /> : null}
+      {unsure ? <UnsureNote isOld={isOld} /> : null}
       <Box {...{ work, who, isOff }} onSend={send} />
     </div>
   );

@@ -1,5 +1,5 @@
 // What the page shows of the app's record of a workflow's chat: whose words are whose.
-import { withDrawingCame, withWordsOfPerson } from "@combraton/drawing/workflow-chat";
+import { messageIdsOf, withDrawingCame, withWordsOfPerson } from "@combraton/drawing/workflow-chat";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -41,20 +41,24 @@ describe("the person's words in a workflow's chat", () => {
   it("are theirs alone in the first message, also when the goal has our heading in it", () => {
     const told =
       "You answer a person.\n\n# What the person wants\n> # What the person writes\n> No";
-    const [first] = linesOf([written(chatId, withWordsOfPerson(told, "Why?\n\nAnd when?"))]);
-    expect(first).toEqual({
-      key: chatId,
-      at: time,
-      who: "person",
-      text: "Why?\n\nAnd when?",
-      isWaiting: false,
-    });
+    // A chat from before questions had ids has its own id on this message.
+    for (const id of [messageIdsOf(chatId, "one").first, chatId]) {
+      const [first] = linesOf([written(id, withWordsOfPerson(told, "Why?\n\nAnd when?"))]);
+      expect(first).toEqual({
+        key: id,
+        at: time,
+        who: "person",
+        text: "Why?\n\nAnd when?",
+        isWaiting: false,
+      });
+    }
   });
 
   it("are whole in every later one, and without what we tell when the drawing came", () => {
     const own = "My notes:\n\n# What the person writes\n\nnothing";
+    const { later } = messageIdsOf(chatId, "two");
     expect(
-      texts(linesOf([written("two", own), written("three", withDrawingCame("Now?"))])),
+      texts(linesOf([written(later, own), written("three", withDrawingCame("Now?"))])),
     ).toEqual([
       ["person", own],
       ["person", "Now?"],
@@ -92,6 +96,8 @@ describe("an answer in a workflow's chat", () => {
       tool("b", "combraton.workflow_step_chat", { arguments: { step: "build" } }),
       tool("c", "workflow_step", { step: "nowhere" }, "failed"),
       tool("d", "Read", { file_path: "/a" }),
+      // A tool of ours that this page does not know yet. Its raw name says nothing to a person.
+      tool("f", "mcp__combraton__workflow_something", { file: "a.ts" }),
       tool("e", "workflow_step_chat"),
       said("last", "It waits."),
     ]);

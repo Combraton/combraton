@@ -1,12 +1,28 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Schema from "effect/Schema";
 
+import { calls } from "./views/index.ts";
 import {
+  beganChat,
   isWorkflowChat,
+  messageIdsOf,
   withDrawingCame,
   withWordsOfPerson,
   wordsOfLater,
   wordsOfPerson,
 } from "./workflow-chat.ts";
+
+describe("a question to the whole workflow", () => {
+  it("comes with an id only in the form of a uuid, or without one from an older page", () => {
+    const takes = Schema.is(calls.askWorkflow.input);
+    const question = { workId: "work-1", words: "Is it done?", by: null };
+    const questionId = "0b0f3c1e-7d2a-4c55-9a53-6f1f0c9d1a01";
+    expect([question, { ...question, questionId }].map((one) => takes(one))).toEqual([true, true]);
+    for (const wrong of ["", "first", `${questionId}:x`, "workflow-chat:1"]) {
+      expect(takes({ ...question, questionId: wrong }), wrong).toBe(false);
+    }
+  });
+});
 
 describe("the first message in the chat about a workflow", () => {
   it("gives back only what the person wrote", () => {
@@ -29,5 +45,13 @@ describe("the first message in the chat about a workflow", () => {
   it("is known by its id alone", () => {
     expect(isWorkflowChat("workflow-chat:1")).toBe(true);
     expect(isWorkflowChat("chat-of-a-step")).toBe(false);
+  });
+
+  it("is known among the messages, also from before questions had ids", () => {
+    const chatId = "workflow-chat:1";
+    const { first, later } = messageIdsOf(chatId, "a");
+    expect([first, chatId].map((id) => beganChat(chatId, id))).toEqual([true, true]);
+    const others = [later, messageIdsOf("workflow-chat:12", "a").first, "from the page"];
+    expect(others.map((id) => beganChat(chatId, id))).toEqual([false, false, false]);
   });
 });

@@ -5,7 +5,7 @@ import type {
   OrchestrationV2TurnItem,
 } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
-import { wordsOfLater, wordsOfPerson } from "@combraton/drawing/workflow-chat";
+import { beganChat, wordsOfLater, wordsOfPerson } from "@combraton/drawing/workflow-chat";
 import type { AskLine, LookedAt } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
 
@@ -21,9 +21,9 @@ type Item<Type> = Extract<OrchestrationV2TurnItem, { type: Type }>;
 const timeOf = ({ startedAt, updatedAt }: OrchestrationV2TurnItem) =>
   DateTime.formatIso(startedAt ?? updatedAt);
 
-// The first message has more in it than the person wrote, and its id is that of the chat.
+// The first message has more in it than the person wrote.
 const personWords = (chatId: string, id: string, text: string) =>
-  id === chatId ? wordsOfPerson(text) : wordsOfLater(text);
+  beganChat(chatId, id) ? wordsOfPerson(text) : wordsOfLater(text);
 
 const fieldOf = (input: unknown, name: string): unknown =>
   typeof input === "object" && input !== null ? Reflect.get(input, name) : undefined;

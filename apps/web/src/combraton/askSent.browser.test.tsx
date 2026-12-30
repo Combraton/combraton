@@ -54,26 +54,41 @@ describe("words whose answer was lost with the connection", () => {
   const lines = [person("one", "Why?")];
   const note = page.getByRole("alert");
 
-  // "Why?" stands in the chat already, so only a newer one tells that it arrived.
+  const again = note.getByText(
+    /lost\. Your words are not in the chat above yet\. Send them again: they arrive only once\.$/,
+  );
+  const isOff = note.getByText(
+    /lost\. Send is off until the chat above is up to date\. It comes back by itself\.$/,
+  );
+
+  // "Why?" stands in the chat already, so only a newer one tells that it arrived. The call fails when the
+  // test says so: the page can notice the loss before that or after it.
   function losing() {
     changeAskChat("ask-answers", askChat(lines));
-    return asking("ask-answers", { answer: () => Promise.reject(outcomeUnknown()) });
+    let fails = () => {};
+    const answer = () =>
+      new Promise<never>((_resolve, reject) => {
+        fails = () => reject(outcomeUnknown());
+      });
+    return { ...asking("ask-answers", { answer }), fails: () => fails() };
   }
 
-  async function sendInVain() {
+  const drops = () => changeAskChat("ask-answers", { ...askChat(lines), isUpToDate: false });
+
+  async function sendInVain({ fails }: { readonly fails: () => void }) {
     await box.fill("Why?");
     await send.click();
-    await expect.element(note.getByText(/Send is off until the chat above shows/)).toBeVisible();
-    await expect.element(send).toBeDisabled();
-    changeAskChat("ask-answers", { ...askChat(lines), isUpToDate: false });
-    await aMoment();
+    await expect.element(button("Sending")).toBeDisabled();
+    drops();
+    fails();
+    await expect.element(isOff).toBeVisible();
     await expect.element(send).toBeDisabled();
   }
 
   it("go out of the box when they arrived, and what was typed meanwhile stays", async () => {
     const live = losing();
     await using _screen = await live.show();
-    await sendInVain();
+    await sendInVain(live);
     await box.fill("Why? And then?");
     await userEvent.keyboard("{Enter}");
     changeAskChat("ask-answers", askChat([...lines, person("two", "Why?")]));
@@ -101,7 +116,7 @@ describe("words whose answer was lost with the connection", () => {
     await box.fill("The first question");
     await send.click();
     line.drops?.();
-    await expect.element(note.getByText(/Send is off until/)).toBeVisible();
+    await expect.element(isOff).toBeVisible();
     changeAskChat("first", askChat([person("first", "The first question")]));
     line.isBack?.();
     await expect.element(said("The first question")).toBeVisible();
@@ -109,16 +124,53 @@ describe("words whose answer was lost with the connection", () => {
     await expect.element(note).not.toBeInTheDocument();
   });
 
-  it("can be sent again when the chat was read and does not have them", async () => {
-    const live = losing();
-    await using _screen = await live.show();
-    await sendInVain();
-    changeAskChat("ask-answers", askChat(lines));
-    await expect.element(note.getByText(/so they did not arrive\. You can send/)).toBeVisible();
+  /** Presses Send once more, and expects the same words with the same id. */
+  async function sendsAgain(live: ReturnType<typeof losing>) {
+    await expect.element(again).toBeVisible();
     await expect.element(box).toHaveValue("Why?");
     await send.click();
     await expect.poll(() => live.asked).toHaveLength(2);
+    const [first, second] = live.asked;
+    expect(second).toEqual(first);
+    expect(first?.questionId).toHaveLength(36);
     changeAskChat("ask-answers", askChat([...lines, person("two", "Why?")]));
+    live.fails();
     await expect.element(box).toHaveValue("");
+  }
+
+  it("go again with the same id when the page noticed the loss before the call failed", async () => {
+    const live = losing();
+    await using _screen = await live.show();
+    await sendInVain(live);
+    changeAskChat("ask-answers", askChat(lines));
+    await sendsAgain(live);
+  });
+
+  it("go again with the same id when the page noticed the loss after the call failed", async () => {
+    const live = losing();
+    await using _screen = await live.show();
+    await box.fill("Why?");
+    await send.click();
+    live.fails();
+    // Nothing on the page says yet that the connection is gone, and to send them twice does no harm.
+    await expect.element(again).toBeVisible();
+    await expect.element(send).toBeEnabled();
+    drops();
+    await expect.element(isOff).toBeVisible();
+    await expect.element(send).toBeDisabled();
+    changeAskChat("ask-answers", askChat(lines));
+    await sendsAgain(live);
+  });
+
+  it("wait for the chat, also when nothing was sent yet", async () => {
+    await using _screen = await losing().show();
+    await box.fill("Why?");
+    await expect.element(send).toBeEnabled();
+    drops();
+    await expect.element(send).toBeDisabled();
+    await expect.element(note).not.toBeInTheDocument();
+    changeAskChat("ask-answers", askChat(lines));
+    await expect.element(send).toBeEnabled();
+    await box.fill("");
   });
 });

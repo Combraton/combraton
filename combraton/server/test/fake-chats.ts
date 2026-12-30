@@ -40,6 +40,12 @@ const layerWorkflowChats = ({ talk, chatNames }: TestAgents) =>
       Effect.suspend(() =>
         talk.isClosed ? Effect.fail(gone) : Effect.sync(() => void talk.written.push(message)),
       ),
+    has: ({ chatId, questionId }) =>
+      Effect.sync(() =>
+        [...talk.begun, ...talk.written].some(
+          (one) => one.chatId === chatId && one.questionId === questionId,
+        ),
+      ),
     entriesOf: (chatId) =>
       Effect.suspend(() => {
         const entries = talk.entries.get(chatId);
