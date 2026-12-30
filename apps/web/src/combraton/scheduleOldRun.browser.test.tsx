@@ -42,6 +42,8 @@ it("opens the old run of a last time, and the schedule still knows the run of no
   await workflow.getByRole("tab", { name: "Schedule" }).click();
   await expect.element(oldLine).toBeVisible();
   // Run 5 is at work, although the page shows run 3.
+  const waits = "It starts only if the open run is over by then.";
+  await expect.element(workflow.getByText(waits, { exact: false })).toBeVisible();
   await workflow.getByRole("button", { name: "Go to the open run" }).click();
   await expect.element(oldLine).not.toBeInTheDocument();
 });

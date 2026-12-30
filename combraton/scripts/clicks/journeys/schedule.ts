@@ -5,7 +5,7 @@ import { expect, type Locator, type Page, test } from "playwright/test";
 import type { Move } from "../agents/play.ts";
 import { nextMorning } from "../clock.ts";
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, openPlan, panel, press, see } from "../on-screen.ts";
+import { card, letAgentDraw, openPlan, panel, press, pressRun, see } from "../on-screen.ts";
 import { buildOwl, draw } from "../plays.ts";
 import { PROOF } from "../project.ts";
 
@@ -80,9 +80,25 @@ const asksFirst: readonly Move[] = [
   ...buildOwl,
 ];
 
+/** One more run by hand, from the tab "Schedule". It is read like every other one. */
+async function runItNow(page: Page, whole: Locator): Promise<void> {
+  await test.step("run it now, which is no time of the schedule", async () => {
+    await press(whole, "Run it now");
+    const question = page.getByRole("complementary", { name: "Run it again" });
+    await press(question, "Back to the schedule");
+    await press(whole, "Run it now");
+    await see(question, "All 2 steps run, from the first one");
+    await pressRun(page);
+    await see(page, "Finished. Not in your folder yet.");
+    await page.getByRole("tab", { name: "Schedule", exact: true }).click();
+    await see(theSchedule(page), /^On$/);
+    await expect(whole.getByText("It started in time.")).toHaveCount(1);
+  });
+}
+
 journey(
-  "at its time a run starts by itself, asks, and is finished after the answer",
-  { drawing: [draw("claude")], "Add the bird": [asksFirst] },
+  "at its time a run starts by itself and asks, and one more is started by hand",
+  { drawing: [draw("claude")], "Add the bird": [asksFirst, buildOwl] },
   async ({ page, cutOff, startAgain, asked }) => {
     await letAgentDraw(page);
     await readAndSwitchOn(await openMakeSchedule(page));
@@ -105,5 +121,9 @@ journey(
     await see(page, "“Run the tests” passed.");
     await page.getByRole("tab", { name: "Schedule", exact: true }).click();
     await see(whole, "Run 1. It started in time. Not in your folder.");
+    await runItNow(page, whole);
+    // The run of that time is an old one now, and still opens.
+    await press(whole, "Open");
+    await see(page, "You are looking at an old run: run 1.");
   },
 );

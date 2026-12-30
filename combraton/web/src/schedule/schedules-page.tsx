@@ -90,9 +90,10 @@ function Line({ one, now, onOpen }: LineProps) {
       <li
         className={`overflow-hidden rounded-xl border bg-card shadow-card ${isItsOwn ? "border-warning" : ""}`}
       >
-        {/* Its buttons stand right in the grid, so that the words of "Pause" get a line of their own. */}
+        {/* Its buttons stand right in the grid, so that the words of "Pause" get a line of their own.
+            On a phone they are side by side. Else one is close under the other, however long the rest. */}
         <div
-          className={`grid items-start gap-x-4 gap-y-2.5 px-4.5 py-3.5 @3xl/page:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem] @3xl/page:[&>:nth-child(-n+3)]:row-span-2 [&>button]:justify-self-start @3xl/page:[&>button]:col-start-4 @3xl/page:[&>button]:justify-self-end ${breakButtons}`}
+          className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 px-4.5 py-3.5 [&>:nth-child(-n+3)]:col-span-full @3xl/page:grid-cols-[minmax(0,1fr)_13rem_13rem_10rem] @3xl/page:grid-rows-[auto_1fr] @3xl/page:[&>:nth-child(-n+3)]:col-span-1 @3xl/page:[&>:nth-child(-n+3)]:row-span-2 [&>button]:justify-self-start @3xl/page:[&>button]:col-start-4 @3xl/page:[&>button]:justify-self-end ${breakButtons}`}
         >
           <Name {...{ one, onOpen }} />
           <When {...{ one, now }} />

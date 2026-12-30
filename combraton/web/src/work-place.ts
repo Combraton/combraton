@@ -1,7 +1,7 @@
 // Where a person is inside a piece of work. The address of its page says the same.
 
 /** The tabs that the whole workflow can have, by the names that stand in an address. */
-export const wholeTabs = ["result", "chat", "changes", "plan", "runs", "schedule"] as const;
+export const wholeTabs = ["result", "chat", "changes", "plan", "schedule", "runs"] as const;
 /** One tab of the whole workflow. */
 export type WholeTab = (typeof wholeTabs)[number];
 

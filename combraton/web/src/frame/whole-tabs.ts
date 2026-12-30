@@ -73,13 +73,13 @@ const lines: readonly TabLine[] = [
     opensFirst: isHeldUp,
     Body: PlanTab,
   },
-  { name: "runs", label: "Runs", isThere: () => true, Body: RunsTab, Count: RunsCount },
   {
     name: "schedule",
     label: "Schedule",
     isThere: ({ work }) => work.schedule !== undefined,
     Body: ScheduleTab,
   },
+  { name: "runs", label: "Runs", isThere: () => true, Body: RunsTab, Count: RunsCount },
 ];
 
 /** The tab that opens while the person has chosen none. */
