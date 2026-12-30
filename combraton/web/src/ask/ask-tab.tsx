@@ -7,8 +7,11 @@ import { useEffect, useState } from "react";
 import { Turning } from "../bars/turning.tsx";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
-import { DecidedLine, type DecidedNow, useDecided } from "../mending/decided-lines.tsx";
+import { DecidedLine } from "../mending/decided-lines.tsx";
+import { useOpenProposal } from "../mending/open-proposal.tsx";
 import { ProposalBox } from "../mending/proposal-box.tsx";
+import type { DecidedNow } from "../mending/use-decided.ts";
+import { ProposalsNotRead } from "../mending/what-it-did.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
@@ -18,6 +21,7 @@ import { type AskChat, isEmptyChat, isInChat } from "./ask-chat.ts";
 import { AskLines, PersonWords, type ProposedLine, runLinesOf } from "./ask-lines.tsx";
 import { StillWaits } from "./ask-notices.tsx";
 import { type AtTheEnd, atTheEnd } from "./at-the-end.ts";
+import { BeingDrawn, isBeingDrawn } from "./being-drawn.tsx";
 import { useBox } from "./box-store.ts";
 import { FirstPage } from "./first-page.tsx";
 import { goToBox } from "./go-to-box.ts";
@@ -66,6 +70,18 @@ function useOlder(chat: AskChat, end: AtTheEnd) {
   };
 }
 
+const Earlier = ({
+  more,
+  isLoading,
+}: {
+  readonly more: () => void;
+  readonly isLoading: boolean;
+}) => (
+  <Button size="small" className="self-center" disabled={isLoading} onClick={more}>
+    {isLoading ? "Loading" : "Show what was said before"}
+  </Button>
+);
+
 // The open proposal, and what became of the others. `isShown` leaves out what is older than the lines
 // here, but never one of which nobody knows whether it was done.
 function proposedIn(
@@ -85,14 +101,6 @@ function proposedIn(
   const box = <ProposalBox work={work} onSay={goToBox} onShown={end.fromStart} />;
   return [...decided, { key: "proposal", at: work.proposal.madeAt, box }];
 }
-
-const NotRead = ({ problem }: Pick<DecidedNow, "problem">) =>
-  problem === null ? null : (
-    <div className="flex flex-col gap-1.5 text-sm">
-      <p>What became of the changes proposed here was not read.</p>
-      <ProblemNote problem={problem} />
-    </div>
-  );
 
 function Lines({
   chat,
@@ -115,12 +123,8 @@ function Lines({
   const proposed = proposedIn(work, decided, end, isAfterFirst);
   return (
     <div ref={end.ref} className="flex flex-col gap-5 px-5 py-4.5">
-      <NotRead problem={decided.problem} />
-      {more === null ? null : (
-        <Button size="small" className="self-center" disabled={isLoading} onClick={more}>
-          {isLoading ? "Loading" : "Show what was said before"}
-        </Button>
-      )}
+      {decided.problem === null ? null : <ProposalsNotRead problem={decided.problem} />}
+      {more === null ? <BeingDrawn {...{ work, run }} /> : <Earlier {...{ more, isLoading }} />}
       <AskLines
         lines={lines}
         ofRun={runLinesOf(run).filter(isAfterFirst)}
@@ -154,6 +158,7 @@ const notBegun: AskChat = {
   earlier: null,
   by: null,
   answersSince: null,
+  looksAt: [],
   stop: () => Promise.resolve(),
 };
 
@@ -164,7 +169,7 @@ function Inside({
 }: { readonly chat: AskChat | null; readonly run: RunView | null } & Pick<WholeTabProps, "work">) {
   const { sent } = useBox(work.workId);
   const isArchived = useIsArchived(work);
-  const decided = useDecided(work);
+  const { decided } = useOpenProposal();
   if (chat?.isLoaded === false) {
     return (
       <p role="status" className="px-5 py-4.5 text-sm text-muted-foreground">
@@ -177,7 +182,8 @@ function Inside({
   const isEmpty = isEmptyChat(chat) && (sent === null || sent.after !== null);
   if (isEmpty && work.proposal === undefined && decided.proposals.length === 0) {
     // Nobody answers in the archive, and the foot says so.
-    return isArchived ? null : <FirstPage work={work} run={run} />;
+    if (isArchived) return null;
+    if (!isBeingDrawn(work, run)) return <FirstPage work={work} run={run} />;
   }
   return <Lines chat={chat ?? notBegun} {...{ work, run, decided }} />;
 }

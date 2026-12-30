@@ -3,6 +3,7 @@ import { askChat } from "@combraton/web/examples/ask.ts";
 import { claudeSignedOut } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { changeAskChat } from "@combraton/web/examples/fake-workflow-chat.tsx";
+import { works } from "@combraton/web/examples/works.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -33,6 +34,21 @@ describe("before the first words", () => {
     await expect.element(box).toHaveAttribute("placeholder", "Ask, or say what should change");
     await expect.element(said(/You can ask already/)).toBeVisible();
     expect(said(/choose its card/).elements()).toHaveLength(0);
+  });
+
+  it("shows who draws and what that agent looked at so far, until the drawing is there", async () => {
+    const live = liveExample("drawing");
+    await using _screen = await live.show();
+    await expect.element(said(/draws for you, since \d\d:\d\d/)).toBeVisible();
+    const looked = "It looked at the files “src/notify/send.ts” and “src/notify/queue.ts”.";
+    await expect.element(said(looked)).toBeVisible();
+    await expect.element(said("Drawing the workflow")).toBeVisible();
+    live.changeWork((work) => ({
+      ...work,
+      ...works.get("draft")!,
+      workId: work.workId,
+    }));
+    await expect.element(said("Drawing the workflow")).not.toBeInTheDocument();
   });
 });
 

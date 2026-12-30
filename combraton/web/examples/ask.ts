@@ -82,6 +82,7 @@ export const askChat = (lines: readonly AskLine[], more: Partial<AskChat> = {}):
   earlier: null,
   by,
   answersSince: null,
+  looksAt: [],
   stop: () => Promise.resolve(),
   ...more,
 });
@@ -113,6 +114,14 @@ export const askChats: Readonly<Record<string, AskChat>> = {
   ]),
   "ask-long": askChat(long),
   "ask-archived": askChat(twice),
+  // That of the agent that draws. Its first message is the app's own.
+  "drawing-chat": askChat([], {
+    answersSince: minute(0),
+    looksAt: [
+      { what: "file", path: "src/notify/send.ts" },
+      { what: "file", path: "src/notify/queue.ts" },
+    ],
+  }),
   ...Object.fromEntries(
     [...proposed, ...decided].map((one) => [one.work.workId, askChat(proposing)]),
   ),
