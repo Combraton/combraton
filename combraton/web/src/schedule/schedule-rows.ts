@@ -2,6 +2,9 @@
 import type { ScheduleView, WhyPaused, WorkRow } from "@combraton/drawing/views";
 
 import type { Calls } from "../calls.ts";
+import type { StateLook } from "../parts/state-word.tsx";
+import { rowLook } from "../sidebar/rows.ts";
+import { timeLook } from "./last-times.ts";
 import { momentWords, zoneWords } from "./schedule-words.ts";
 
 /** One schedule of any computer, as the page of all of them wants it. */
@@ -28,17 +31,34 @@ const pausedWords: Readonly<Record<WhyPaused, string>> = {
   cannotStart: "Paused, it could not start",
 };
 
-/**
- * The line of a work in the sidebar while nothing goes on in it. `null` where its state says more, and
- * where the next time is over: the row is old then.
- */
-export function restWords({ state, requests, schedule }: WorkRow, now: number): string | null {
-  const isAtRest = state === "draft" || state === "done" || state === "ended";
-  if (schedule === undefined || !isAtRest || requests > 0) return null;
-  const { paused, nextAt, zone } = schedule;
+/** What the sidebar says below a work with a schedule while nothing goes on in it. */
+export interface RestLine {
+  /** What went wrong the last time, which nobody may miss. `null` when nothing did. */
+  readonly look: StateLook | null;
+  readonly words: string;
+}
+
+function wordsOf({ paused, nextAt, zone }: ScheduleView, now: number): string | null {
   if (paused !== null) return pausedWords[paused.why];
   if (nextAt === null || Date.parse(nextAt) < now) return null;
   return `Next: ${momentWords(nextAt, now, zone)}${zoneWords(zone, now)}`;
+}
+
+function wentWrong(row: WorkRow, { paused, lastTimes }: ScheduleView): StateLook | null {
+  if (row.state === "ended") return rowLook(row);
+  const [last] = lastTimes;
+  // Why it paused is said already, and that can be the time that was refused.
+  if (last === undefined || paused !== null) return null;
+  return last.state === "refused" || last.state === "missed" ? timeLook(last) : null;
+}
+
+/** `null` where the state of the work says more, and where the next time is over: the row is old then. */
+export function restLine(row: WorkRow, now: number): RestLine | null {
+  const { state, requests, schedule } = row;
+  const isAtRest = state === "draft" || state === "done" || state === "ended";
+  if (schedule === undefined || !isAtRest || requests > 0) return null;
+  const words = wordsOf(schedule, now);
+  return words === null ? null : { look: wentWrong(row, schedule), words };
 }
 
 const rankOf = ({ paused }: ScheduleView): number =>

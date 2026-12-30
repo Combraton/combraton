@@ -20,7 +20,8 @@ type Clock = { readonly now: number; readonly zone: string };
 
 const quiet = (word: string): StateLook => ({ word, tone: "quiet" });
 
-function lookOf({ state, count, run }: DueTime, live: RunView | undefined): StateLook {
+/** What became of a due time, in a word. `live` is its run as the page follows it. */
+export function timeLook({ state, count, run }: DueTime, live?: RunView): StateLook {
   if (state === "missed") return quiet(count === 1 ? "Missed" : `Missed ${count} times`);
   if (state === "skipped") return quiet("Skipped");
   if (state === "refused") return { word: "Did not start", tone: "failed" };
@@ -51,7 +52,7 @@ export function lineOf(time: DueTime, live: RunView | undefined, clock: Clock): 
   const isOver = live !== undefined && live.endedAt !== null;
   return {
     when: capital(momentWords(time.dueAt, clock.now, clock.zone)),
-    look: lookOf(time, live),
+    look: timeLook(time, live),
     text: textOf(time, live, clock),
     leadsTo: !isOwn ? null : asks ? "answer" : isOver ? "result" : null,
   };

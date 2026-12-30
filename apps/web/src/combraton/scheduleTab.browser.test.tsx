@@ -5,6 +5,7 @@ import { CallError, type ScheduleView, type WorkRow } from "@combraton/drawing/v
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+import { act } from "../../test/render";
 import { nextMorning, panel, scheduleExample, tuesday } from "./scheduleExample";
 
 const whole = page.getByRole("complementary", { name: "The whole workflow" });
@@ -15,13 +16,8 @@ const tab = whole.getByRole("tab", { name: "Schedule" });
 const question = page.getByRole("dialog");
 const press = (name: RegExp) => (button(name).element() as HTMLElement).click();
 
-// The clock of a test stands still, and its frames with it. This is the one of the browser.
-const nextFrame = window.requestAnimationFrame.bind(window);
-
-/** The page had the time to go elsewhere, for a test that says it did not. */
-async function drawn() {
-  for (let frame = 0; frame < 5; frame += 1) await new Promise(nextFrame);
-}
+/** Goes on once React has drawn all that this brings, for a test that says that nothing came of it. */
+const andItIsDrawn = (happens: () => void) => act(happens);
 
 const pausedBy = (why: NonNullable<ScheduleView["paused"]>["why"], text: string) => ({
   nextAt: null,
@@ -91,9 +87,8 @@ describe("Pause", () => {
     await expect.element(card.getByText("On", { exact: true })).toBeVisible();
     press(/^Pausing/);
     expect(example.asked).toEqual(["pause"]);
-    example.last()?.yes();
     // The call was answered, but the work does not say yet that it is paused.
-    await drawn();
+    await andItIsDrawn(() => example.last()?.yes());
     expect(card.getByText(/^The pause is on its way/).elements()).toHaveLength(1);
     expect(pause.element().textContent).toBe("Pausing…");
     expect(card.getByText(/paused/i).elements()).toHaveLength(0);
@@ -111,8 +106,8 @@ describe("Pause", () => {
     // The news were quick, so this button lies already where "Pause" was.
     const on = button("Switch it on again");
     await expect.element(on).toBeVisible();
-    on.element().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
-    await drawn();
+    const secondClick = new MouseEvent("click", { bubbles: true, detail: 2 });
+    await andItIsDrawn(() => void on.element().dispatchEvent(secondClick));
     expect(panel.elements()).toHaveLength(0);
   });
 
@@ -219,9 +214,8 @@ describe("Remove", () => {
     await closeWhileOnItsWay();
     expect(example.asked).toEqual(["remove", "remove"]);
     example.changeWork(({ schedule: _schedule, ...work }) => work);
-    example.last()?.yes();
     await expect.element(tab).not.toBeInTheDocument();
-    await drawn();
+    await andItIsDrawn(() => example.last()?.yes());
     const result = whole.getByRole("tab", { name: "Result" });
     expect(result.element().getAttribute("aria-selected")).toBe("true");
   });

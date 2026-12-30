@@ -27,15 +27,15 @@ const pausedBy = (why: WhyPaused, text: string): Partial<ScheduleView> => ({
   paused: { why, text, at: "2026-12-24T11:00:00.000Z" },
 });
 
-const everyFourHours = { kind: "hours", every: 4, firstAt: "10:00" } as const;
+const evenings = { kind: "days", at: "18:00", weekdays: [0, 1, 2, 3, 4, 5, 6] } as const;
 const mondays = { kind: "days", at: "07:30", weekdays: [1] } as const;
 
 const all: readonly OneSchedule[] = [
   one("schedule-waits", "Find out why orders arrive twice", "harbour-shop"),
   one("schedule-paused", "Tidy the reports", "birds", { times: mondays }),
   one("schedule-on", "Look for broken links", "harbour-docs", {
-    times: everyFourHours,
-    nextAt: nextStart(everyFourHours),
+    times: evenings,
+    nextAt: nextStart(evenings),
   }),
   one("schedule-you", "Bring the packages up to date", "harbour-shop", {
     times: mondays,

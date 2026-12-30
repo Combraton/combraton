@@ -1,7 +1,7 @@
 // Schedules in the sidebar: the line with their number, and the words below a work that rests.
 import "../index.css";
 
-import type { ScheduleView } from "@combraton/drawing/views";
+import type { DueTime, ScheduleView } from "@combraton/drawing/views";
 import { scheduleOn } from "@combraton/web/examples/schedules.ts";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -17,6 +17,11 @@ const paused: ScheduleView = {
     at: "2026-12-25T10:00:00.000Z",
   },
 };
+const dueAt = "2026-12-25T03:30:00.000Z";
+const lastWas = (state: DueTime["state"], text: string): ScheduleView => ({
+  ...scheduleOn,
+  lastTimes: [{ dueAt, since: dueAt, count: 1, state, text, run: null }],
+});
 
 const line = (screen: SidebarScreen) => screen.getByRole("button", { name: /^Schedules/ });
 const said = (screen: SidebarScreen, title: string) =>
@@ -61,6 +66,24 @@ describe("schedules in the sidebar", () => {
     expect(said(screen, "Look for")).toMatch(/Next: (today|tomorrow|\w+), /);
     expect(said(screen, "Look for")).not.toMatch(/Finished|steps/);
     expect(said(screen, "Tidy")).toMatch(/Paused, the drawing changed/);
+  });
+
+  it("say first what did not go well the last time, and then the next time", async () => {
+    const work = (id: string, title: string, change: Parameters<typeof example.work>[3]) =>
+      example.work(id, title, 60, { state: "done", ...change });
+    const refused = lastWas("refused", "Codex could not work: not signed in.");
+    await using screen = await openSidebar(
+      [],
+      [
+        work("cut", "Ended at its limit", { state: "ended", schedule: scheduleOn }),
+        work("no", "Codex was signed out", { schedule: refused }),
+        work("slept", "The Mac slept", { schedule: lastWas("missed", "This computer slept.") }),
+      ],
+    );
+    await expect.element(rowOf(screen, "Ended at")).toBeVisible();
+    expect(said(screen, "Ended at")).toMatch(/limit.*Ended.*Next: /);
+    expect(said(screen, "Codex was")).toMatch(/Did not start.*Next: /);
+    expect(said(screen, "The Mac")).toMatch(/Missed.*Next: /);
   });
 
   it("say nothing there while the work goes on or needs the person", async () => {

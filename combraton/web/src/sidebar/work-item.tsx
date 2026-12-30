@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { DrawingIcon } from "../parts/index.ts";
 import { useNow } from "../parts/use-now.ts";
 import { WholeName } from "../parts/whole-name.tsx";
-import { restWords } from "../schedule/schedule-rows.ts";
+import { restLine } from "../schedule/schedule-rows.ts";
 import { canArchive, progressWords, rowLook } from "./rows.ts";
 import { sideNameLook, sideRowLook, SideLine, SideState } from "./side-line.tsx";
 import { WorkChats } from "./work-chats.tsx";
@@ -118,7 +118,7 @@ export function WorkWords({
   timeLook = "",
 }: Pick<WorkItemProps, "row" | "time" | "places"> & { readonly timeLook?: string }) {
   const now = useNow(row.schedule !== undefined, 60_000);
-  const rest = restWords(row, now);
+  const rest = restLine(row, now);
   return (
     <>
       <span className="flex w-4.5 shrink-0 justify-center pt-0.5">
@@ -137,15 +137,20 @@ export function WorkWords({
             words={[progressWords(row), ...places]}
           />
         ) : (
-          <SideLine
-            state={
-              <span className="inline-flex items-start gap-1">
-                <ClockIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
-                {rest}
-              </span>
-            }
-            words={places}
-          />
+          <>
+            {rest.look === null ? null : (
+              <SideLine state={<SideState look={rest.look} />} words={[]} />
+            )}
+            <SideLine
+              state={
+                <span className="inline-flex items-start gap-1">
+                  <ClockIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
+                  {rest.words}
+                </span>
+              }
+              words={places}
+            />
+          </>
         )}
       </span>
     </>

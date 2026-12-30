@@ -59,7 +59,16 @@ function withServers() {
 
 describe("the page of all schedules", () => {
   it("has what paused itself on top, then the next to start, and last what the person paused", async () => {
-    await using _ = await open();
+    // The times of the examples follow the real clock, and which comes first changes with it.
+    const next = new Map([
+      ["schedule-on", "2026-12-30T12:30:00.000Z"],
+      ["schedule-waits", "2026-12-31T03:30:00.000Z"],
+    ]);
+    const schedules = exampleSchedules("schedules").map((one) => ({
+      ...one,
+      schedule: { ...one.schedule, nextAt: next.get(one.key) ?? null },
+    }));
+    await using _ = await open({ schedules });
     const titles = page.getByRole("listitem").elements();
     expect(titles.map((one) => one.querySelector("button")?.textContent)).toEqual([
       "Tidy the reports",
