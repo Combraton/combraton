@@ -38,7 +38,7 @@ export const moreRunsAnswers = {
   runAgain: ({ workId }) => Promise.resolve({ runId: `${workId}-run-5` }),
   startPlaces,
   startFromStep: ({ runId }) => Promise.resolve({ runId: `${runId}-next` }),
-  copyWork: notHere,
+  copyWork: () => Promise.resolve({ workId: "copy" }),
   toSchedule: notHere,
   saveSchedule: notHere,
   pauseSchedule: notHere,

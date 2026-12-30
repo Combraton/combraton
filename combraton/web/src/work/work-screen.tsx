@@ -1,6 +1,7 @@
 import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import { AllRunsContext, useListOfRuns } from "../again/all-runs.ts";
+import { CopiedAround } from "../again/copied.tsx";
 import { FromStepPage, isFromPage } from "../again/from-step-page.tsx";
 import { OldRunLine, OldRunWaits } from "../again/old-run.tsx";
 import { isAgainPage, RunAgainPage } from "../again/run-again-page.tsx";
@@ -100,13 +101,15 @@ function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
       onPlan={() => (isAgain ? undefined : frame.toWorkflow("plan"))}
     >
       <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-        {isAgainPage(place, run) ? (
-          <RunAgainPage {...props} run={run} />
-        ) : isWorkflowPage(work, place) ? (
-          <WorkflowPage {...props} />
-        ) : (
-          <DrawingWithPanel {...props} />
-        )}
+        <CopiedAround work={work} onPlace={props.onPlace}>
+          {isAgainPage(place, run) ? (
+            <RunAgainPage {...props} run={run} />
+          ) : isWorkflowPage(work, place) ? (
+            <WorkflowPage {...props} />
+          ) : (
+            <DrawingWithPanel {...props} />
+          )}
+        </CopiedAround>
       </DrawnProjectContext>
     </CommandsInSight>
   );

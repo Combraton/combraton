@@ -73,9 +73,6 @@ function Way({
   );
 }
 
-// The page behind this way is not built yet.
-const NotYet = () => <span className="text-muted-foreground">Not there yet.</span>;
-
 const Fact = ({ name, children }: { readonly name: string; readonly children: string }) => (
   <span className="grid grid-cols-[5.5rem_1fr] gap-x-2">
     <span className="text-muted-foreground">{name} </span>
@@ -132,7 +129,8 @@ export function Ways({
   run,
   onPlace,
   close,
-}: StartAgainProps & { readonly close: () => void }) {
+  onCopy,
+}: StartAgainProps & { readonly close: () => void; readonly onCopy: () => void }) {
   const { startPlaces } = useCalls();
   const { runId } = run;
   const ask = useCallback(() => startPlaces({ runId }), [startPlaces, runId]);
@@ -163,9 +161,8 @@ export function Ways({
       {failed ? null : (
         <FromStep {...{ run, value, problem }} onPress={() => goTo({ page: "from" })} />
       )}
-      <Way Icon={CopyIcon} title="Copy with a new goal" onPress={null}>
+      <Way Icon={CopyIcon} title="Copy with a new goal" onPress={onCopy}>
         <span>{copyWords(work, run)}</span>
-        <NotYet />
       </Way>
     </ul>
   );

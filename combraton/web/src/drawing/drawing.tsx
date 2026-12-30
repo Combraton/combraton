@@ -2,6 +2,7 @@ import type { Loop } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type RefObject, useRef } from "react";
 
+import { useMarkedCards } from "../again/copied.tsx";
 import { BranchByKey } from "../compare/branch-by-key.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
@@ -204,7 +205,7 @@ function Steps({
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
   const usedBy = useUsedBy(work.projectId);
   const about = { values, problems: wrong, drawnBy, plainChat, startedFromChat, usedBy };
-  const cards = cardsOf({ workflow, run, ...about });
+  const cards = useMarkedCards(cardsOf({ workflow, run, ...about }));
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   const { store } = useDrawingEdits(work);
   const setMax = ({ from, backTo }: Loop, max: number) =>

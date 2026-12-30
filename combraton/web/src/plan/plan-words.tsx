@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { OldGoal, useGoalTitle } from "../again/copy-in-plan.tsx";
 import { ChangeGoal } from "../bars/change-goal.tsx";
 import { filled, inTurnSentence } from "../drawing/words.ts";
 import type { Drawing, DrawingStore, Edits } from "../edit/drawing-store.ts";
@@ -29,12 +30,13 @@ export function PlanGoal({
   return (
     <PlanPart
       name="goal"
-      title="Goal"
+      title={useGoalTitle(work)}
       action={run === null ? <ChangeGoal work={work} edits={edits} /> : null}
     >
       <p className="text-sm leading-5.25 whitespace-pre-wrap wrap-anywhere text-soft">
         {goal.trim() === "" ? "Nobody wrote a goal." : goal}
       </p>
+      <OldGoal work={work} />
       {run !== null && couldChange ? (
         <p className="text-[0.8125rem] text-muted-foreground">
           You can change the goal only before the run.

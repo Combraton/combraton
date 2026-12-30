@@ -38,7 +38,9 @@ function drawn(work: WorkView): PlanEvent {
     return { at: null, what: `Made from the template “${origin.name}”`, more: [] };
   }
   if (origin.kind === "chat") return { at: null, what: "Made from your chat", more: [] };
-  if (origin.kind === "person") return { at: null, what: "Drawn by hand", more: [] };
+  if (origin.kind === "person") {
+    return { at: null, what: origin.copyOf ? "Copied from other work" : "Drawn by hand", more: [] };
+  }
   const isLast = lastChange === null && drawnBy !== null && !drawnBy.isDrawing && !drawnBy.mends;
   const checked = `The checker sent it back ${sentBack === 1 ? "once" : `${sentBack} times`}.`;
   return {

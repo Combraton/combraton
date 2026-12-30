@@ -8,6 +8,7 @@ import { Button } from "../parts/button.tsx";
 import { floatingLook, useFloating } from "../parts/floating.ts";
 import { capital } from "../receipt/words.ts";
 import { isOldRun, newestName, useAllRuns } from "./all-runs.ts";
+import { CopyQuestion, useCopyAsked } from "./copy-question.tsx";
 import { openRunOf } from "./start-words.ts";
 import { Ways } from "./ways.tsx";
 
@@ -33,6 +34,17 @@ const StillOpen = ({ name }: { readonly name: string | null }) => (
   </p>
 );
 
+const Head = ({ close }: { readonly close: () => void }) => (
+  <header className="flex shrink-0 items-center gap-2 py-2.5 ps-4 pe-2.5">
+    <h2 ref={takeKeyboard} tabIndex={-1} className="flex-1 text-[0.9375rem] font-bold outline-none">
+      {label}
+    </h2>
+    <Button look="quiet" size="icon" aria-label="Close" onClick={close}>
+      <XIcon aria-hidden />
+    </Button>
+  </header>
+);
+
 /**
  * The button, with its box over it. After a newest run that did not end well it is the main thing to
  * do. In an old run it never is.
@@ -45,6 +57,11 @@ export function StartAgain(props: StartAgainProps) {
   const open = openRunOf(work);
   const isOld = isOldRun(all, run.runId);
   const { isOpen, close, ofButton, ofBox } = useFloating(524);
+  const asked = useCopyAsked(work);
+  const onCopy = () => {
+    close();
+    asked.open();
+  };
   return (
     <>
       <Button
@@ -58,20 +75,9 @@ export function StartAgain(props: StartAgainProps) {
       <div {...ofBox} role="dialog" aria-label={label} className={floatingLook}>
         {isOpen ? (
           <>
-            <header className="flex shrink-0 items-center gap-2 py-2.5 ps-4 pe-2.5">
-              <h2
-                ref={takeKeyboard}
-                tabIndex={-1}
-                className="flex-1 text-[0.9375rem] font-bold outline-none"
-              >
-                {label}
-              </h2>
-              <Button look="quiet" size="icon" aria-label="Close" onClick={close}>
-                <XIcon aria-hidden />
-              </Button>
-            </header>
+            <Head close={close} />
             {open === undefined ? (
-              <Ways {...props} work={work} close={close} />
+              <Ways {...props} {...{ work, close, onCopy }} />
             ) : (
               <StillOpen name={isOld ? newestName(all) : null} />
             )}
@@ -81,6 +87,7 @@ export function StartAgain(props: StartAgainProps) {
           </>
         ) : null}
       </div>
+      <CopyQuestion {...{ work, run, asked }} />
     </>
   );
 }

@@ -34,6 +34,7 @@ describe("the first drawing", () => {
     expect(draft({ origin: { kind: "person" }, drawnBy: null })).toEqual([byHand]);
     const origins = [
       [{ kind: "chat", chatId: "c" }, "Made from your chat"],
+      [{ kind: "person", copyOf: "w" }, "Copied from other work"],
       [
         { kind: "template", templateId: "t", name: "Fix a bug" },
         "Made from the template “Fix a bug”",
