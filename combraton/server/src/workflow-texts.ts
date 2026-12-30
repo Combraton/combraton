@@ -2,6 +2,7 @@
 import {
   agentNames,
   capital,
+  isChatCard,
   keysHidden,
   type Step,
   thePath,
@@ -37,14 +38,29 @@ const states: Readonly<Record<StepView["state"] | RunView["state"], string>> = {
   ended: "given up",
 };
 
-const lineOf = (step: Step, now: StepView | undefined, isShort: boolean): string => {
+/** Where a step stands, for its line. */
+interface Standing {
+  readonly now: StepView | undefined;
+  /** The step of an older run from which this run began. Else what is taken over is of the first path. */
+  readonly begunFrom: RunView["begunFrom"];
+}
+
+const takenFrom = (step: Step, begunFrom: Standing["begunFrom"]): string => {
+  // Its line says whether anything was taken from it.
+  if (isChatCard(step)) return "from a chat of the person";
+  return `taken over from ${begunFrom === undefined ? "the first path" : "an older run"}`;
+};
+
+const lineOf = (step: Step, { now, begunFrom }: Standing, isShort: boolean): string => {
   const line = `- ${idOf(step.id)}: ${theirName(step.name)}, ${doneBy(step)}`;
   if (now === undefined) return line;
-  const state = `${line}, ${states[now.state]}`;
-  if (isShort || now.round === 0) return state;
-  const taken = now.reused ? ", taken over from the first path" : "";
+  // It did not run here, so it has no round.
+  const taken = now.reused ? `, ${takenFrom(step, begunFrom)}` : "";
+  const state = `${line}, ${states[now.state]}${taken}`;
+  if (isShort || (now.round === 0 && !now.reused)) return state;
+  const round = now.round === 0 ? "" : `, round ${now.round}`;
   const warning = now.warning === null ? "" : ` ${theirName(now.warning)}`;
-  return `${state}, round ${now.round}${taken}: ${theirName(now.line)}${warning}`;
+  return `${state}${round}: ${theirName(now.line)}${warning}`;
 };
 
 const requestOf = (request: OpenRequest): string => {
@@ -63,14 +79,17 @@ const waitsIn = ({ requests }: RunView): readonly string[] =>
       ];
 
 const runText = (run: RunView, isShort: boolean): string => {
-  const { workflow, state, path, startedAt, endedAt, mergedAt, now } = run;
-  const stepOf = (id: string) => run.steps.find(({ stepId }) => stepId === id);
+  const { workflow, state, path, startedAt, endedAt, mergedAt, now, begunFrom } = run;
+  const standing = (id: string) => ({
+    now: run.steps.find(({ stepId }) => stepId === id),
+    begunFrom,
+  });
   const until = endedAt === null ? "" : `, ended ${endedAt}`;
   const merged = mergedAt === null ? "" : `, merged into the project ${mergedAt}`;
   return [
     `# ${capital(thePath[path])}`,
     `${capital(states[state])}. Began ${startedAt}${until}${merged}. The page says: ${theirName(now)}`,
-    ...workflow.steps.map((step) => lineOf(step, stepOf(step.id), isShort)),
+    ...workflow.steps.map((step) => lineOf(step, standing(step.id), isShort)),
     ...waitsIn(run),
   ].join("\n");
 };
@@ -81,7 +100,7 @@ const drawingText = (work: WorkRecord, { runs, workflow, version }: WorkView): s
   const steps = runs.length === 0 ? (workflow?.steps ?? []) : [];
   return [
     `# The drawing\n${count}${isNews ? ` ${drawingWords(work)}` : ""}`,
-    ...steps.map((step) => lineOf(step, undefined, true)),
+    ...steps.map((step) => lineOf(step, { now: undefined, begunFrom: undefined }, true)),
   ];
 };
 
@@ -197,21 +216,20 @@ const lastCommand = (events: readonly NumberedRunEvent[], stepId: string): reado
   return [`The command ${how}.${cut} What it printed:`, theirs(text)];
 };
 
+interface Happened extends Standing {
+  /** The run in which the step was really done, and its events. */
+  readonly run: RunRecord | null;
+  readonly events: readonly NumberedRunEvent[];
+}
+
 /** One step and what came out of it: the last round whole, and of those before only the line. */
-export function stepText(
-  step: Step,
-  {
-    run,
-    events,
-    now,
-  }: { run: RunRecord | null; events: readonly NumberedRunEvent[]; now?: StepView },
-): string {
+export function stepText(step: Step, { run, events, ...standing }: Happened): string {
   const rounds =
     run === null ? [] : endedRounds(run, events).filter((one) => one.step.id === step.id);
   const last = rounds.at(-1);
   const earlier = rounds.slice(0, -1);
   return [
-    lineOf(step, now, false),
+    lineOf(step, standing, false),
     ...askedOf(step),
     ...earlier.map(
       ({ round, end }) =>

@@ -91,11 +91,12 @@ const findStep = Effect.fnUntraced(function* (chatId: string, { stepId, path }: 
   const asked = yield* runOn(runs, path);
   const steps = (asked?.plan.workflow ?? work.workflow)?.steps ?? [];
   const step = yield* stepIn(steps, stepId);
-  if (asked === null) return { work, step, run: null, events: [], now: undefined };
+  const { begunFrom } = asked?.plan ?? {};
+  if (asked === null) return { work, step, run: null, events: [], now: undefined, begunFrom };
   const run = yield* whereDone({ runId: asked.runId, stepId });
   const shown = workView(work, runs).runs.find(({ runId }) => runId === asked.runId);
   const now = shown?.steps.find((one) => one.stepId === stepId);
-  return { work, step, run, events: yield* eventsOf(run), now };
+  return { work, step, run, events: yield* eventsOf(run), now, begunFrom };
 });
 
 const speakers: Readonly<Record<ChatEntry["who"], string>> = {
@@ -166,8 +167,8 @@ const readings = {
     return yield* partOf([state, schedule, proposal].filter(Boolean).join("\n\n"), how);
   }),
   step: Effect.fn("WorkflowReading.step")(function* (chatId: string, how: Named & Part) {
-    const { step, run, events, now } = yield* findStep(chatId, how);
-    return yield* partOf(stepText(step, { run, events, ...(now && { now }) }), how);
+    const { step, ...found } = yield* findStep(chatId, how);
+    return yield* partOf(stepText(step, found), how);
   }),
   stepChat: Effect.fn("WorkflowReading.stepChat")(function* (
     chatId: string,
