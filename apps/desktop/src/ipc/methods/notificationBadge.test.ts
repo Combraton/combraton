@@ -143,6 +143,14 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(3);
     native.listeners.get("browser-window-focus")!();
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(1);
+    // A page from before schedules says nothing of them. What waits still counts.
+    yield* send("desktop:set-work-counts", { atWork: 1, waiting: 2 });
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(2);
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).workCounts)).toEqual({
+      atWork: 1,
+      waiting: 2,
+      scheduled: 0,
+    });
     yield* counts(0, 0);
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(0);
     yield* Effect.promise(() =>

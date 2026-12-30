@@ -24,7 +24,12 @@ const NotificationBadge = Schema.Struct({
 });
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }));
-const WorkCounts = Schema.Struct({ atWork: Count, waiting: Count, scheduled: Count });
+const WorkCounts = Schema.Struct({
+  atWork: Count,
+  waiting: Count,
+  // A page from before schedules does not send it, and its other two numbers must still count.
+  scheduled: Count.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
+});
 
 // They hold the names of projects and drawings, which come from outside.
 const UnsavedPlaces = Schema.Array(
