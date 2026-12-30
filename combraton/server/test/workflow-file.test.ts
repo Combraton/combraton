@@ -170,7 +170,9 @@ describe("nothing outside of the copy is read", () => {
         expect(yield* refused("other/.GIT/config")).toBe("Nothing of .git can be read here.");
         expect(yield* read("other")).toMatch(/The folder "other":\n\n.*\n\nIt is empty\.$/);
         // Where the disk takes another spelling for the same file, only the one in the list counts.
-        expect(yield* refused("LOGIN.TS")).toBe(notThere);
+        // Windows itself says the real name, so there it is read, and the answer has that name.
+        if (onWindows) expect(yield* read("LOGIN.TS")).toContain('The file "login.ts":');
+        else expect(yield* refused("LOGIN.TS")).toBe(notThere);
         expect(yield* read()).not.toContain('.git/"');
         expect(yield* read("part")).toMatch(/The folder "part":\n\n.*\n\nIt is empty\.$/);
         // Files that only begin so are ordinary ones.
