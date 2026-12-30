@@ -59,14 +59,14 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const about = { stepId: step.id, round };
-  // The first agent is gone. When was the app closed since it began?
+  // When was the app closed since the agents at work began? With `again` the first one here is gone.
   const { openedAt } = place.shared;
   const wasClosed = Effect.map(log.read(runId), (events) =>
-    appClosedSaid(events, step.id, { openedAt, isGone: true }),
+    appClosedSaid(events, step.id, { openedAt, isGone: again }),
   );
   const starting = {
     ...({ type: "stepStarting", ...about, again, filesBefore, chatId } as const),
-    ...(again && (yield* wasClosed)),
+    ...(yield* wasClosed),
   };
   // The second agent goes on with a round that has begun, so a changed drawing is nothing to it.
   const announced =

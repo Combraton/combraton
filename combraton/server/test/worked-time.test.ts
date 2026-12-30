@@ -149,6 +149,43 @@ describe("how long the agent of a step worked", () => {
     expect(workedOf(view, "beside")).toEqual({ milliseconds: 9 * minute, ...known });
   });
 
+  it("counts neither of two nights when its agent says nothing between them", () => {
+    const [build, ...others] = workflow.steps;
+    const both = { ...workflow, steps: [build!, { ...build!, id: "beside" }, ...others] };
+    const night = (day: string, hour: number, next: string) => ({
+      appClosed: { from: clock(day, hour, 10), until: clock(next, 9, 0) },
+    });
+    const view = viewAt(
+      [
+        [clock("22", 18, 0), started("build")],
+        [clock("22", 18, 10), nothing],
+        // The next step begins on the day between, and tells of the night before.
+        [
+          clock("23", 9, 5),
+          {
+            type: "stepStarting",
+            stepId: "beside",
+            round: 1,
+            again: false,
+            filesBefore: { folder: "f", ref: "r" },
+            chatId: null,
+            ...night("22", 18, "23"),
+          },
+        ],
+        [clock("23", 9, 6), started("beside")],
+        [clock("23", 9, 10), ended("beside")],
+        [clock("24", 9, 15), { ...ended("build"), ...night("23", 9, "24") }],
+      ],
+      { plan: { ...runRecord().plan, workflow: both } },
+    );
+    // Ten minutes on each of the first two days, and fifteen on the last.
+    expect(workedOf(view, "build")).toEqual({
+      milliseconds: 35 * minute,
+      since: null,
+      atLeast: true,
+    });
+  });
+
   it("counts up to the last sign of a run that the server had to end", () => {
     const events = [
       [clock("23", 18, 0), started("build")],

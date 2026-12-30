@@ -200,7 +200,8 @@ above, can change at any time: it is read anew with each move.
 - `src/brief.ts`: what an agent is told. `src/hand-offs.ts`, `src/complaints.ts` and `src/too-long.ts` say how much of it.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run. `src/app-closed.ts`: when the app was closed while an agent worked,
-  which the events by which that agent is heard of again say in `appClosed`.
+  which the events by which that agent is heard of again say in `appClosed`. An event of another step says it too, because that agent
+  can be silent until the app is closed once more. What the person does between two such times has no field for it yet.
 - `src/drawing-runs.ts`: the orders of the person. `src/change-plan.ts`: the one that changes the drawing or goes on after the end. `planEventFor` there says without doing it whether a change would be taken.
 - `src/run-engine.ts`: `RunEngine`, and how a part of a run starts in it.
 - `src/plan.ts`: what has begun, and the run with another drawing.

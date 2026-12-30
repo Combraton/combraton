@@ -2,6 +2,7 @@
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
+import { stepsAtWork } from "./at-work.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
 
 /** The app was closed at some moment after `from`, the last event before. It was open again at `until`. */
@@ -30,13 +31,19 @@ function closedSince(
 
 /**
  * What an event of this step says of that, from the events before it. `openedAt` is when this start of
- * the app began. Of an agent that `isGone` it says also that the app was open all the time.
+ * the app began. It speaks for the other agents at work too: one that says nothing until the app is
+ * closed again could not tell of this time any more. Of an agent that `isGone` it says only what is
+ * true of that one, also that the app was open all the time.
  */
 export function appClosedSaid(
   events: readonly NumberedRunEvent[],
   stepId: string,
   { openedAt, isGone = false }: { readonly openedAt: DateTime.Utc; readonly isGone?: boolean },
 ): { readonly appClosed?: AppClosed | null } {
-  const appClosed = closedSince(events, stepId, openedAt);
-  return appClosed === null && !isGone ? {} : { appClosed };
+  const others = isGone ? [] : stepsAtWork(events);
+  for (const one of [stepId, ...others]) {
+    const appClosed = closedSince(events, one, openedAt);
+    if (appClosed !== null) return { appClosed };
+  }
+  return isGone ? { appClosed: null } : {};
 }

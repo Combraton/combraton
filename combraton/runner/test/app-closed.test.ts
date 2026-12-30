@@ -1,11 +1,14 @@
 // What the events say of the time in which the app was closed while an agent was at work.
 import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { appClosedSaid } from "../src/app-closed.ts";
 import {
+  emptyEnd,
   NumberedRunEvent,
   type RunEvent,
   RunFolders,
@@ -14,7 +17,7 @@ import {
   StepRunner,
 } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
-import { agent } from "./drawings.ts";
+import { agent, reader } from "./drawings.ts";
 import { live, makeMoves, provided } from "./run-kit.ts";
 
 const readSaved = Schema.decodeUnknownSync(NumberedRunEvent);
@@ -29,10 +32,11 @@ const goesOnInTheMorning = (
   test: (events: readonly RunEvent[]) => void,
   /** Done when a permission of the agent is saved. */
   isAsked = Deferred.makeUnsafe<void>(),
+  steps = [agent("a")],
 ) =>
   provided(
     Effect.gen(function* () {
-      const moves = yield* makeMoves([agent("a")], agents);
+      const moves = yield* makeMoves(steps, agents);
       yield* Effect.gen(function* () {
         yield* (yield* RunLog).follow("run-1").pipe(
           Stream.takeUntil(({ event }) => event.type === "permissionAsked"),
@@ -103,6 +107,53 @@ describe("an agent that was at work when the app was closed", () => {
       isAsked,
     );
   });
+});
+
+const filesBefore = { folder: "f", ref: "r" };
+/** Events of a run in which "a" and "b" work side by side, and "c" comes after "b". */
+const startedAt = (at: string, stepId: string) => ({
+  at,
+  event: { type: "stepStarted", stepId, round: 1, chatId: stepId, brief: "", filesBefore },
+});
+const endedAt = (at: string, stepId: string) => ({
+  at,
+  event: { type: "stepEnded", stepId, round: 1, end: emptyEnd, savePoint: null },
+});
+const inOrder = (events: readonly { readonly at: string; readonly event: object }[]) =>
+  events.map((one, index) => readSaved({ number: index + 1, ...one }));
+
+describe("an agent that says nothing while the app is closed and opened", () => {
+  const evenings = inOrder([startedAt(evening, "a"), startedAt(evening, "b"), endedAt(later, "b")]);
+  const openedAt = DateTime.makeUnsafe("2025-12-24T09:00:00.000Z");
+  const closed = { from: later, until: "2025-12-24T09:00:00.000Z" };
+
+  it("is spoken for by the event of another step, also of one that begins only then", () => {
+    expect(appClosedSaid(evenings, "c", { openedAt })).toEqual({ appClosed: closed });
+  });
+
+  it("changes nothing of what is said of an agent that is gone: the app saw that one", () => {
+    const begun = inOrder([...evenings, startedAt("2025-12-24T09:10:00.000Z", "c")]);
+    expect(appClosedSaid(begun, "c", { openedAt, isGone: true })).toEqual({ appClosed: null });
+  });
+
+  it("is not spoken for when it had ended before", () => {
+    const allOver = inOrder([...evenings, endedAt(later, "a")]);
+    expect(appClosedSaid(allOver, "c", { openedAt })).toEqual({});
+  });
+
+  live("is spoken for by the start of the next step in a real move", () =>
+    goesOnInTheMorning(
+      {},
+      (events) =>
+        expect(closedIn(events)).toContainEqual([
+          "stepStarting",
+          { from: later, until: expect.any(String) },
+        ]),
+      undefined,
+      // Only steps that read work side by side, so only they can begin beside one that goes on.
+      [reader("a"), reader("b")],
+    ),
+  );
 });
 
 describe("an agent that began and crashed while the app was open", () => {
