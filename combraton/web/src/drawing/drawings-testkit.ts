@@ -1,5 +1,5 @@
 // For tests of where the lines of a drawing run: points on them, and drawings made at random.
-import type { Step, Workflow } from "@combraton/drawing";
+import { MOST_STEPS, type Step, type Workflow } from "@combraton/drawing";
 
 import type { Chance } from "../edit/drawing-chance-testkit.ts";
 import type { Box, Point } from "./geometry.ts";
@@ -47,11 +47,11 @@ export interface RandomDrawing {
   readonly text: number;
 }
 
-/** A drawing of 2 to 12 steps with up to two loops, high cards, and now and then large text. */
+/** A drawing of 2 to 20 steps with up to two loops, high cards, and now and then large text. */
 export function randomDrawing(like: Workflow, next: Chance): RandomDrawing {
   const [step] = like.steps;
   if (!step) throw new Error("The drawing to start from has no step.");
-  const steps = Array.from({ length: 2 + next(11) }, (_, index): Step => {
+  const steps = Array.from({ length: 2 + next(MOST_STEPS - 1) }, (_, index): Step => {
     const before = () => `s${Math.max(0, index - 1 - next(3))}`;
     const after = index === 0 ? [] : next(100) < 35 ? [before(), before()] : [before()];
     return { ...step, id: `s${index}`, name: `S${index}`, after: [...new Set(after)] };

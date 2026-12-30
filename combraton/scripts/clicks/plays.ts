@@ -54,11 +54,12 @@ const drawingWith = (builder: string) => ({
   loops: [{ from: "tests", backTo: "build", max: 1 }],
 });
 
-/**
- * Answers with a drawing in which `builder` does the work. The app asks for a short result first, and
- * then for the drawing in words.
- */
-export const draw = (builder: "claude" | "codex"): readonly Move[] => [
+/** Answers with this drawing. The app asks for a short result first, and then for the drawing in words. */
+export const drawThis = (drawing: object): readonly Move[] => [
   { do: "handIn", result: "Add the owl" },
-  { do: "say", text: JSON.stringify(drawingWith(builder)) },
+  { do: "say", text: JSON.stringify(drawing) },
 ];
+
+/** Answers with a drawing in which `builder` does the work. */
+export const draw = (builder: "claude" | "codex"): readonly Move[] =>
+  drawThis(drawingWith(builder));

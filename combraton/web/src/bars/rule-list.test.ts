@@ -39,7 +39,7 @@ describe("the list of rules", () => {
     // The checker knows words and commands, and a step can publish or delete in other words.
     expect(said(13)).toMatch(/^Where the checker sees that .* It can miss one\.$/);
     expect(said(10)).toMatch(/unless it is the last step/);
-    expect(said(12)).toMatch(/without your chat/);
+    expect(said(12)).toBe("There are at most 20 steps, without your chat.");
     expect(said(14)).toBe("There is a summary, with at most 40 words.");
     expect(said(18)).toMatch(/no signs that could hide something/);
   });

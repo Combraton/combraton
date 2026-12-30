@@ -79,6 +79,8 @@ this in your browser. In a small window the panel lies over the drawing, and **S
   or **Loop**. Press a line to change it. **Rename**, **Move earlier**, **Move later** and **Remove step** are behind
   the three dots at the top. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
+- In a long workflow a step may get only the beginning of what much earlier steps said. A step that needs the whole
+  text of one of them, such as the plan, gets an arrow straight from it.
 - When a step does not say what to do, or a check has no command, its card is yellow. Open it and press **Write it
   for me**: an agent writes only what is missing, and changes nothing else. You can go on with other steps, or
   press **Stop**. Then press **Keep it** or **Go back**. What you type there meanwhile stays. Where both of you

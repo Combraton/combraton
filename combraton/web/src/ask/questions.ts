@@ -61,7 +61,10 @@ export function questionsFor(work: WorkView, run: RunView | null): readonly Ques
   return steps.length === 0 ? [] : ofDraft(steps);
 }
 
-const numbers = "two three four five six seven eight nine ten eleven twelve".split(" ");
+const numbers =
+  "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(
+    " ",
+  );
 
 /** The heading over the examples: "Ask about all seven steps at once". */
 export function askAbout(work: WorkView, run: RunView | null): string {

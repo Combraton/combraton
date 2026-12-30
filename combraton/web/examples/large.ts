@@ -1,5 +1,4 @@
-// Runs of drawings that are larger than their place. Twelve steps are the most that the checker takes.
-// The screens do not count on that, so one of them has twenty.
+// Drawings that are larger than their place. Twenty steps are the most that the checker takes.
 import type { Step, Workflow } from "@combraton/drawing";
 import type { StepState } from "@combraton/drawing/views";
 

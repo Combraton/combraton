@@ -6,9 +6,9 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 
-import { newTexts } from "./given.ts";
 import { type HandOff, handOffs, keepStart, lines } from "./hand-offs.ts";
 import type { Complaint, RunHistory, StepHistory } from "./history.ts";
+import { newTexts } from "./new-texts.ts";
 import { failedWords, mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
@@ -24,14 +24,8 @@ const aboutMarks = (mark: string) =>
 
 const CHANGED_HAND_OFF = "The person changed what this step handed on:";
 
-const earlierResults = (
-  handed: readonly HandOff[],
-  changed: ReturnType<typeof newTexts>["handOff"],
-  mark: string,
-) => {
-  const texts = handed.flatMap((one) => {
-    const { step, ours, theirs } = one;
-    const now = changed(one);
+const earlierResults = (handed: readonly HandOff[], mark: string) => {
+  const texts = handed.flatMap(({ step, ours, theirs, now }) => {
     if (now === null) return [];
     const text =
       now === undefined
@@ -66,9 +60,7 @@ const changedAfter = (input: RunInput, step: Step, handed: readonly HandOff[]) =
   const names = [
     now.goal == null ? "" : "the goal",
     now.brief == null ? "" : "your step",
-    ...handed.map((one) =>
-      now.handOff(one) == null ? "" : `what ${inQuotes(one.step.name)} handed on`,
-    ),
+    ...handed.map((one) => (one.now == null ? "" : `what ${inQuotes(one.step.name)} handed on`)),
   ].filter((name) => name !== "");
   if (names.length === 0) return "";
   return `Then the person changed what you are given above: ${names.join(", ")}. Where that goes against the words before this line, it counts.`;
@@ -254,7 +246,7 @@ export function writeBrief(about: {
   const goal = now.goal === undefined ? input.goal : now.goal;
   const hasGoal = goal !== null;
   const handed = handOffs(input, step, history);
-  const earlier = earlierResults(handed, now.handOff, mark);
+  const earlier = earlierResults(handed, mark);
   const changes = own === undefined ? "" : changesText(input.workflow, own, mark);
   const others = inMarks(mark, memory.others);
   const open = personsWork(about.personsFiles, mark, input.beganInChat === true);

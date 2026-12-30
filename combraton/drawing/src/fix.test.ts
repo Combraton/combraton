@@ -137,13 +137,19 @@ describe("fixProblem", () => {
     expect(fixProblem(good, problem)).toBeNull();
   });
 
-  it("adds no step when there are 12 already", () => {
-    const chain = Array.from({ length: 6 }, (_, index) =>
-      reader(`r${index}`, [index === 0 ? "decide" : `r${index - 1}`]),
-    );
-    const full = changeStep(addSteps(good, ...chain), "r5", { files: "changes" });
-    const [problem] = problemsOf(full);
-    expect(problem?.rule).toBe(9);
-    expect(problem && fixProblem(full, problem)).toBeNull();
+  it("adds no step when there are 20 already", () => {
+    const mended = (more: number) => {
+      const chain = Array.from({ length: more }, (_, index) =>
+        reader(`r${index}`, [index === 0 ? "decide" : `r${index - 1}`]),
+      );
+      const last = `r${more - 1}`;
+      const drawn = changeStep(addSteps(good, ...chain), last, { files: "changes" });
+      const [problem] = problemsOf(drawn);
+      expect(problem?.rule).toBe(9);
+      return problem && fixProblem(drawn, problem)?.steps.length;
+    };
+    expect(good.steps).toHaveLength(6);
+    expect(mended(13)).toBe(20);
+    expect(mended(14)).toBeUndefined();
   });
 });

@@ -296,7 +296,7 @@ Rules 14 to 17 are about reading and stand further down.
 10. A question has two or more answers, and each answer says if the work continues or ends. At a last
     question where no answer continues, the work goes to its end with each of them.
 11. Every blank is defined.
-12. At most 12 steps.
+12. At most 20 steps. The card of the chat that the work began in does not count.
 13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.

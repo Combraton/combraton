@@ -59,6 +59,11 @@ does it and saves new events. So a move that was cut off can be made again.
   tells it once, in one block after the text of the step and after what a review wants changed, because small models follow what stands last. It says that these
   words count where they differ from the goal or from the text of the step, and to which step they were said. A review is told
   the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
+- What the steps before a step hand on has at most 4,000 letters each, and about 50,000 together, so that the message does not get too long.
+  When it is more, the oldest are cut first, and "[cut here]" stands where something is missing. Steps with an arrow straight to this one
+  are not cut for that, unless they alone hand on more than 50,000: then the long ones share evenly what the short ones leave. Of each
+  text at least 1,000 letters stay, of a command the last ones, also when it is a little more than 50,000 then. What the person left out
+  takes no room, and what they wrote anew is never cut. Our own sentence about a command is not cut and not counted.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent.
 - `given` in the input of a run changes what one step is told, in every round and after a restart. No other step is told it, also not
@@ -199,7 +204,7 @@ above, can change at any time: it is read anew with each move.
 - `src/checks-at-work.ts`: `ChecksAtWork`, what the commands of checks have printed until now. It comes with `layerRunWork`.
 - `src/history.ts`: reads where a run is from its events, with `src/step-history.ts` for one step. `src/next-move.ts` decides what comes next.
 - `src/brief.ts`: what an agent is told. `src/hand-offs.ts`: what the steps before it hand on. `src/given.ts`: the same part by part,
-  for the page, and what the person changed of it (`given` in `RunInput`). `src/answer.ts`: what it hands back.
+  for the page. `src/new-texts.ts`: what the person changed of it (`given` in `RunInput`). `src/answer.ts`: what it hands back.
 - `src/run-log.ts`: saves and follows the events.
 - `src/errors.ts`: `RunnerError`, with a sentence for the person.
 - `src/migration.ts`: the table of the events.

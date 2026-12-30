@@ -3,7 +3,7 @@ import { blanksIn, blanksOfStep, notBlanksIn } from "../blanks.ts";
 import { isChatCard } from "../chat-card.ts";
 import { giveNumber } from "../mend.ts";
 import { asSentence, called, quoted } from "../words.ts";
-import type { Step } from "../workflow.ts";
+import { MOST_STEPS, type Step } from "../workflow.ts";
 import { at, type Rule } from "./rule.ts";
 
 const isEmpty = (text: string) => text.trim() === "";
@@ -130,13 +130,13 @@ export const blanksFit: Rule = {
 /** 12. A drawing stays small enough to understand. */
 export const fewSteps: Rule = {
   number: 12,
-  sentence: "At most 12 steps. Use as few as the goal needs.",
+  sentence: `At most ${MOST_STEPS} steps. Use as few as the goal needs.`,
   check: ({ steps }) => {
     // The app puts the card of a chat in front of a drawing that may be full already.
     const card = steps.find(isChatCard);
     const counted = steps.filter((step) => step !== card);
-    if (counted.length <= 12) return [];
-    const text = `There are ${counted.length} steps. At most 12 fit.`;
-    return [{ stepId: counted[12]?.id ?? null, text }];
+    if (counted.length <= MOST_STEPS) return [];
+    const text = `There are ${counted.length} steps. At most ${MOST_STEPS} fit.`;
+    return [{ stepId: counted[MOST_STEPS]?.id ?? null, text }];
   },
 };
