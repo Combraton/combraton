@@ -7,6 +7,7 @@ import {
   fillBlanks,
   type Workflow,
 } from "@combraton/drawing";
+import type { LastChanged } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 
 import { cardOfChat, titleOf, typedGoalOf } from "./goal.ts";
@@ -50,13 +51,14 @@ const writtenWith = (
 
 /**
  * The work after its `run` got the drawing of this event. It stays the same when the person has another
- * draft there than the run had, while an agent draws, and when it has that drawing already.
+ * draft there than the run had, while an agent draws, and when it has that drawing already. `proposalId`
+ * is the proposal of the workflow's chat that the event applies or takes back.
  */
 export function followRun(
   work: WorkRecord,
   { plan }: Pick<RunRecord, "plan">,
   event: PlanEvent,
-  at: string,
+  { at, proposalId }: LastChanged,
 ): WorkRecord {
   const { workflow: own, values: answers, drawingState } = work;
   if (own === null || drawingState === "drawing") return work;
@@ -70,12 +72,16 @@ export function followRun(
   const typed = typedGoalOf(work);
   const goal = typedGoalOf({ ...work, workflow, values }) === typed ? work.goal : typed;
   const next = { ...work, workflow, values, goal };
+  const isOfPerson = event.proposedBy === "person";
+  const said = describeChange(filled, event.workflow);
   return {
     ...next,
     title: titleOf(next),
-    changedByHand: work.changedByHand || event.proposedBy === "person",
+    changedByHand: work.changedByHand || isOfPerson,
+    changedByHandAt: isOfPerson && proposalId === undefined ? at : work.changedByHandAt,
     startedFromStep: cardOfChat(work, workflow),
-    lastChange: describeChange(filled, event.workflow) ?? work.lastChange,
+    lastChange: said ?? work.lastChange,
+    lastChanged: said === null ? work.lastChanged : { at, ...(proposalId && { proposalId }) },
     written: writtenWith(work, event, { workflow, values, updatedAt: at }),
     updatedAt: at,
   };

@@ -69,6 +69,7 @@ describe("another goal for a copy", () => {
         goal: right,
         version: 2,
         lastChange: "You changed the goal.",
+        lastChanged: { at: expect.any(String) },
       });
     }),
   );
@@ -78,26 +79,30 @@ describe("another goal for a copy", () => {
     Effect.fnUntraced(function* (_place, server) {
       const workId = yield* copiedWithBlank(server);
       yield* server.changeCopyGoal({ workId, seen: 1, goal: right });
-      expect(yield* shown(server, workId)).toMatchObject({
+      const now = yield* shown(server, workId);
+      expect(now).toMatchObject({
         goal: right,
         values: { what: right, place: "src/login" },
         title: `Copy of Mend ${right}`,
         version: 2,
         lastChange: "You changed the goal.",
+        changedByHand: true,
       });
+      expect(now.changedByHandAt).toBe(now.lastChanged?.at);
     }),
   );
 
   onServer(
-    "keeps the sentence about the change before it, and says its own only once",
+    "is the last change, and an edit from before it keeps its time",
     Effect.fnUntraced(function* (_place, server) {
       const workId = yield* copied(server);
       yield* server.changeWorkflow({ workId, basedOn: 1, workflow: withLint, values: {} });
-      const { lastChange } = yield* shown(server, workId);
-      expect(lastChange).not.toBeNull();
+      const { lastChanged: edited } = yield* shown(server, workId);
       yield* server.changeCopyGoal({ workId, seen: 2, goal: right });
-      yield* server.changeCopyGoal({ workId, seen: 3, goal: `${right} Mend it.` });
-      expect((yield* shown(server, workId)).lastChange).toBe(`${lastChange} You changed the goal.`);
+      const { lastChange, lastChanged, ...now } = yield* shown(server, workId);
+      expect(lastChange).toBe("You changed the goal.");
+      expect(Date.parse(lastChanged!.at)).toBeGreaterThanOrEqual(Date.parse(edited!.at));
+      expect(now).toMatchObject({ changedByHand: true, changedByHandAt: edited!.at });
     }),
   );
 

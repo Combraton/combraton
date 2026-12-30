@@ -2,6 +2,7 @@
 import { useState } from "react";
 
 import { StartAgain, type StartAgainProps } from "../again/start-again.tsx";
+import { AskAbout } from "../ask/ask-about.tsx";
 import { folderSentence, notInFolder } from "../drawing/run-end-words.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useRunFiles } from "../files/run-files.ts";
@@ -42,8 +43,9 @@ function Foot({ work, run, onPlace }: StartAgainProps) {
         ) : hasOnlyAnswer && result.answer ? (
           <CopyAnswer answer={result.answer} isMain />
         ) : null}
-        {/* THE PLACE FOR "ASK ABOUT IT". It gets `run`, and whether the chat of the workflow can be asked
-            now. It stands after Merge or Copy, as on the board, and shows nothing without a chat. */}
+        <AskAbout work={work} runId={run.runId} words="About the result: ">
+          Ask about it
+        </AskAbout>
         <StartAgain {...{ work, run, onPlace }} />
         {run.state === "ended" && run.mergedAt === null ? (
           <Button onClick={() => onPlace({ page: "receipt", runId: run.runId })}>

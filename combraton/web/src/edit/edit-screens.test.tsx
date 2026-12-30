@@ -12,6 +12,7 @@ import { Drawing } from "../drawing/drawing.tsx";
 import { useShownPaths } from "../drawing/use-shown-paths.ts";
 import { HostContext } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
+import { FirstDrawingNow } from "../start/drawing-now.tsx";
 import { plainDrawing } from "../work/reading.ts";
 import { EditBar } from "./edit-bar.tsx";
 import { StepEditor } from "./step-editor.tsx";
@@ -29,6 +30,7 @@ function html(name: string, screen: (work: WorkView) => ReactNode): string {
 }
 
 const bar = (name: string) => html(name, (work) => <EditBar work={work} />);
+const firstBar = (name: string) => html(name, (work) => <FirstDrawingNow work={work} />);
 const plan = (name: string) =>
   html(name, (work) => <PlanTab work={work} run={null} onPlace={none} />);
 const panel = (name: string, stepId: string) =>
@@ -101,28 +103,32 @@ describe("over a drawing that has not run", () => {
   });
 
   it("says who draws and for how long, with its chat and Stop", () => {
-    expect(bar("drawing-long")).toContain("Claude Code is drawing.");
-    expect(bar("drawing-long")).toContain("for 3 minutes");
-    expect(bar("drawing-long")).toContain(">Open its chat<");
-    expect(bar("drawing-long")).toContain("Stop</button>");
-    expect(bar("drawing-new")).not.toContain("Open its chat");
+    const page = firstBar("drawing-long");
+    expect(page).toContain("Claude Code is drawing.");
+    expect(page).toContain("for 3 minutes");
+    expect(page).toContain(">Open its chat<");
+    expect(page).toContain("Stop drawing</button>");
+    expect(firstBar("drawing-new")).not.toContain("Open its chat");
+    expect(bar("drawing-change")).toContain("Stop</button>");
   });
 
   it("says what the checker does, and keeps the old drawing while it is changed", () => {
-    expect(bar("drawing")).toContain(`then the checker goes through ${rules.length} rules`);
-    expect(bar("drawing-checked")).toContain(`Checking ${rules.length} rules.`);
-    expect(bar("drawing-checked")).toContain("The checker reads what Claude Code drew.");
+    const later = `then the checker goes through ${rules.length} rules`;
+    expect(firstBar("drawing")).toContain(later);
+    expect(firstBar("drawing-checked")).toContain(`Checking ${rules.length} rules.`);
+    expect(firstBar("drawing-checked")).toContain("The checker reads what Claude Code drew.");
     expect(bar("drawing-change")).toContain("The drawing below stays");
   });
 
   it("says why the drawing went back, and that the agent draws again", () => {
-    const page = bar("drawing-again");
+    const page = firstBar("drawing-again");
     expect(page).toContain("Claude Code draws again.");
     expect(page).toContain("The checker sent it back a second time: “Review the change”");
     expect(page).toContain("from 1 to 5. And 1 more problem.");
     // What an agent wrote into a name cannot hide anything.
-    expect(bar("drawing-back")).toContain("The checker sent it back: The drawing has no summary.");
-    expect(bar("drawing-back")).not.toContain("more problem");
+    const back = firstBar("drawing-back");
+    expect(back).toContain("The checker sent it back: The drawing has no summary.");
+    expect(back).not.toContain("more problem");
   });
 
   it("lets a failed drawing be tried again", () => {
@@ -179,9 +185,9 @@ describe("Run over a drawing", () => {
   });
 
   it("asks only once to leave the page while an agent draws the first one", () => {
-    expect(drawing("drawing-new")).not.toContain("You can leave this page");
+    expect(count(drawing("drawing-new"), "You can leave this page")).toBe(1);
+    expect(bar("drawing-new")).toBe("");
     expect(bar("drawing-change")).not.toContain("You can leave this page");
-    expect(bar("drawing-new")).toContain("You can leave this page");
   });
 });
 

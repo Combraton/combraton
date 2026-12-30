@@ -3,7 +3,7 @@ import { messageIdsOf, withDrawingCame, withWordsOfPerson } from "@combraton/dra
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { askLinesOf, type ChatRecord } from "./askLines";
+import { askLinesOf, type ChatRecord, looksIn } from "./askLines";
 
 const chatId = "workflow-chat:1";
 const time = "2026-12-24T10:00:00.000Z";
@@ -146,6 +146,18 @@ describe("an answer in a workflow's chat", () => {
     const runs = [{ id: "run", status: "running", providerInstanceId: "claudeAgent" }];
     const lines = linesOf([tool("a", "workflow_state"), said("now", "It")], { runs });
     expect(lines).toMatchObject([{ who: "agent", lookedAt: [] }]);
+  });
+
+  it("can say of the turn at work what it looked at so far, and of no other turn", () => {
+    const visibleTurnItems = [
+      item("old", { type: "dynamic_tool", toolName: "Read", input: {}, runId: "before" }),
+      tool("a", "Read", { file_path: "/copies/1/src/login.ts" }),
+      tool("b", "Read", { file_path: "/copies/1/src/late.ts" }, "running"),
+    ];
+    const record = { visibleTurnItems, thread: { worktreePath: "/copies/1" } };
+    expect(looksIn(record as unknown as ChatRecord, "run")).toEqual([
+      { what: "file", path: "src/login.ts" },
+    ]);
   });
 
   it("tells that it was stopped, and why there is none", () => {

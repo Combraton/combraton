@@ -2,6 +2,7 @@
 // to read, what an agent chose by itself, and what can run again.
 import {
   agentNames,
+  changedSteps,
   checkWorkflow,
   describeChanges,
   describeLostGuards,
@@ -12,7 +13,13 @@ import {
   stepsAfter,
   type Workflow,
 } from "@combraton/drawing";
-import type { CommandToRead, InstructionToRead, ToNotice } from "@combraton/drawing/views";
+import type {
+  ChangedStep,
+  CommandToRead,
+  InstructionToRead,
+  PressOfProposal,
+  ToNotice,
+} from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
@@ -60,6 +67,19 @@ export const instructionsToRead = (
       return was === text ? [] : [{ stepId, name, what, text, before: was }];
     });
   });
+
+/** The steps that this press changes, by the names that the person reads there. It is saved with it. */
+export const stepsIn = (
+  { before, after, commands, instructions }: PressOfProposal,
+  now: Values,
+  then: Values = now,
+): readonly ChangedStep[] => {
+  const readAnew = [...commands, ...instructions].map(({ stepId }) => stepId);
+  return changedSteps(before, after, readAnew).map(({ what, step }) => {
+    const name = fillText(step.name, what === "removed" ? now : then);
+    return { stepId: step.id, what, name };
+  });
+};
 
 /** What an agent may only choose when the person asked for it. We cannot know that, so we show it. */
 const noticesOf = Effect.fnUntraced(function* (old: Step | undefined, step: Step) {

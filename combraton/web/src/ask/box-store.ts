@@ -80,7 +80,8 @@ export function writeInBox(workId: string, next: string): void {
 /** Puts words that the person did not type into the box, on a line behind those that stand there. */
 export function addToBox(workId: string, more: string): void {
   const now = words.get(workId)?.trimEnd() ?? "";
-  if (now === more || now.endsWith(`\n${more}`)) return;
+  const same = more.trimEnd();
+  if (now === same || now.endsWith(`\n${same}`)) return;
   writeInBox(workId, now === "" ? more : `${now}\n${more}`);
 }
 
@@ -122,6 +123,8 @@ export async function sendBox(
     takeOut(workId, text);
     change(workId, { isSending: false, sent: out });
   } catch (error) {
+    // Whoever emptied the box meanwhile is done with these words.
+    if ((words.get(workId) ?? "").trim() === "") return change(workId, { isSending: false });
     const problem = asCallError(error);
     const isUnsure = problem.message === outcomeUnknown().message;
     change(workId, {

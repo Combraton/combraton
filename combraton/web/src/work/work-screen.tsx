@@ -14,6 +14,7 @@ import { useNarrow } from "../frame/use-narrow.ts";
 import { WorkflowPage } from "../frame/workflow-page.tsx";
 import { DrawnProjectContext } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
+import { OpenProposalAround } from "../mending/open-proposal.tsx";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { useCloseChanges } from "../step/kept-changes.ts";
 import { ArchivedNote } from "./archived-note.tsx";
@@ -70,10 +71,13 @@ function Screen(given: ComponentProps<typeof WorkScreen>) {
             <ArchivedNote workId={work.workId} />
             <PageProblem {...{ work, problem, onRetry }} />
             {isFromPage(place, given.work) && given.plainChat === null ? (
-              <FromStepPage {...{ place, onPlace, frame }} shown={{ work, oldId, waits }} />
+              // Its panel has the chat, which speaks of the proposals too.
+              <OpenProposalAround {...{ work, frame }} isPage={false} isOldRun={oldId !== null}>
+                <FromStepPage {...{ place, onPlace, frame }} shown={{ work, oldId, waits }} />
+              </OpenProposalAround>
             ) : waits === null ? (
               // Another run is another drawing: nothing of the last one stays on the screen.
-              <Shown key={oldId} {...props} />
+              <Shown key={oldId} {...props} isOldRun={oldId !== null} />
             ) : (
               <OldRunWaits {...{ waits, onPlace }} />
             )}
@@ -85,9 +89,13 @@ function Screen(given: ComponentProps<typeof WorkScreen>) {
 }
 
 // What stands under the top line at this place of the work.
-function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
+function Shown({
+  isOldRun,
+  ...props
+}: ComponentProps<typeof DrawingWithPanel> & { readonly isOldRun: boolean }) {
   const { work, place, plainChat, frame } = props;
   const run = shownRun(work, place.runId);
+  const isPage = isWorkflowPage(work, place);
   if (place.page === "compare") return <ComparePage {...props} />;
   if (place.page === "receipt" && run !== null) return <ReceiptPage {...props} run={run} />;
   const isAgain = isAgainPage(place, run);
@@ -101,15 +109,17 @@ function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
       onPlan={() => (isAgain ? undefined : frame.toWorkflow("plan"))}
     >
       <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-        <CopiedAround work={work} onPlace={props.onPlace}>
-          {isAgainPage(place, run) ? (
-            <RunAgainPage {...props} run={run} />
-          ) : isWorkflowPage(work, place) ? (
-            <WorkflowPage {...props} />
-          ) : (
-            <DrawingWithPanel {...props} />
-          )}
-        </CopiedAround>
+        <OpenProposalAround {...{ work, frame, isPage, isOldRun }}>
+          <CopiedAround work={work} onPlace={props.onPlace}>
+            {isAgainPage(place, run) ? (
+              <RunAgainPage {...props} run={run} />
+            ) : isPage ? (
+              <WorkflowPage {...props} />
+            ) : (
+              <DrawingWithPanel {...props} />
+            )}
+          </CopiedAround>
+        </OpenProposalAround>
       </DrawnProjectContext>
     </CommandsInSight>
   );

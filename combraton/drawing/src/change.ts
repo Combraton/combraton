@@ -45,7 +45,7 @@ export const describeChanges = (before: Workflow, after: Workflow): readonly str
   ...describeTextChanges(before, after),
 ];
 
-/** Stands behind the sentence about the last change of a drawing when the goal was changed after it. */
+/** The sentence about the last change of a copy, when that was another goal and no other step. */
 export const goalChanged = "You changed the goal.";
 
 /**

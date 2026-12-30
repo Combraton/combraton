@@ -83,6 +83,19 @@ describe("a change by an agent", () => {
     ]);
   });
 
+  it("has the time at which it was made, where the server kept it, and so has an edit before it", () => {
+    const made = "2026-12-24T10:05:00.000Z";
+    const edited = "2026-12-24T09:00:00.000Z";
+    const by = { changedByHand: true, changedByHandAt: edited };
+    expect(
+      draft({ drawnBy: codex, lastChange: sentence, lastChanged: { at: made }, ...by }),
+    ).toEqual([
+      { at: made, what: "Codex changed it", more: [sentence] },
+      { at: edited, what: "Changed by hand", more: [] },
+      first(null),
+    ]);
+  });
+
   it("is told as going on, with the time at which it began", () => {
     const drawnBy = { ...codex, isDrawing: true };
     expect(draft({ drawnBy })).toEqual([
@@ -159,25 +172,28 @@ describe("a change by hand", () => {
 describe("another goal for a copy", () => {
   const copy = (change: Partial<WorkView>) =>
     draft({ origin: { kind: "person", copyOf: "w" }, drawnBy: null, ...change });
-  const goal = { at: null, what: "You changed the goal", more: [] };
+  const at = "2026-12-28T10:00:00.000Z";
+  const goal = { at, what: "You changed the goal", more: [] };
   const from = { at: null, what: "Copied from other work", more: [] };
+  const lastChange = "You changed the goal.";
 
-  it("is a line of its own", () => {
-    expect(copy({ lastChange: "You changed the goal." })).toEqual([goal, from]);
+  it("is a line of its own, with its time", () => {
+    expect(copy({ lastChange, lastChanged: { at } })).toEqual([goal, from]);
   });
 
-  it("stands over the change before it, which stays as it was", () => {
-    const before = copy({ changedByHand: true, lastChange: sentence });
-    const lastChange = `${sentence} You changed the goal.`;
-    expect(copy({ changedByHand: true, lastChange })).toEqual([goal, ...before]);
-    // An applied proposal of an agent is no change by hand.
-    const applied = { at: null, what: "Changed", more: [sentence] };
-    expect(copy({ lastChange })).toEqual([goal, applied, from]);
-    const stayed = "The drawing is as it was. You stopped Codex before the drawing was there.";
-    expect(copy({ lastChange: `${stayed} You changed the goal.` })).toEqual([
+  it("stands over an edit from before, which keeps its own time", () => {
+    const changedByHandAt = "2026-12-28T09:00:00.000Z";
+    const edit = { changedByHand: true, changedByHandAt };
+    expect(copy({ ...edit, lastChange, lastChanged: { at } })).toEqual([
       goal,
-      ...copy({ lastChange: stayed }),
+      { at: changedByHandAt, what: "Changed by hand", more: [] },
+      from,
     ]);
+  });
+
+  it("is one line where the goal is an answer in the drawing", () => {
+    const answer = { changedByHand: true, changedByHandAt: at };
+    expect(copy({ ...answer, lastChange, lastChanged: { at } })).toEqual([goal, from]);
   });
 });
 

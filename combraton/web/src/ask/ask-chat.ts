@@ -77,6 +77,8 @@ export interface AskChat {
   readonly by: Answerer | null;
   /** Since when the agent answers, or `null` while it does not. */
   readonly answersSince: string | null;
+  /** What it has looked at so far for the answer that is on its way. */
+  readonly looksAt: readonly LookedAt[];
   /** Stops the answer that is on its way. Rejected with the reason when that did not work. */
   readonly stop: () => Promise<void>;
 }

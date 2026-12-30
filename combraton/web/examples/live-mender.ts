@@ -1,14 +1,10 @@
 // oxlint-disable effecttsgo/global-timers, effecttsgo/global-date -- Plain examples with no Effect runtime.
 // The agent of an example that proposes how to mend a drawing. Only the person's press applies it.
-import { checkWorkflow, describeChanges, type Workflow } from "@combraton/drawing";
-import {
-  CallError,
-  type PressOfProposal,
-  type Proposal,
-  type WorkView,
-} from "@combraton/drawing/views";
+import type { Workflow } from "@combraton/drawing";
+import { CallError, type Proposal, type WorkView } from "@combraton/drawing/views";
 
 import type { Answers } from "./lane.ts";
+import { pressFor } from "./proposals.ts";
 
 /** How long the agent takes. A test puts a moment of its own here. */
 export const mender = {
@@ -25,31 +21,6 @@ export const mended = (workflow: Workflow): Workflow => ({
     return step.id === "tests" && step.kind === "check" ? { ...step, command: check } : step;
   }),
 });
-
-// What the press would do, as far as this example goes: it proposes nothing but this one command.
-function pressFor(before: Workflow, version: number): PressOfProposal {
-  const after = mended(before);
-  const tests = before.steps.find(({ id }) => id === "tests");
-  const was = tests?.kind === "check" ? tests.command : null;
-  const [wrong, stillWrong] = [before, after].map(
-    (workflow) => checkWorkflow(workflow, "person").problems,
-  );
-  return {
-    before,
-    after,
-    on: "draft",
-    changes: describeChanges(before, after),
-    commands: [{ stepId: "tests", name: tests?.name ?? "", command: check, before: was }],
-    instructions: [],
-    notice: [],
-    toRun: [],
-    canRepeat: [],
-    mends: (wrong ?? []).filter(({ text }) => !stillWrong?.some((one) => one.text === text)),
-    stillWrong: stillWrong ?? [],
-    left: [],
-    seen: `drawing ${version}`,
-  };
-}
 
 const asOpen = {
   runId: null,
@@ -80,7 +51,7 @@ export function mending(
   const shown = (): Proposal => {
     const { workflow, version } = now();
     if (made === null || workflow === null) throw gone();
-    const can = pressFor(workflow, version);
+    const can = pressFor(workflow, mended(workflow), { seen: `drawing ${version}` });
     const { before, after, changes, commands } = can;
     return { ...asOpen, ...made, before, after, changes, can, commands: commands.length };
   };

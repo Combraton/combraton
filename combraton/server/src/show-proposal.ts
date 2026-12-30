@@ -37,8 +37,12 @@ export const showProposal = Effect.fn("showProposal")(function* ({
   // Until the log of a changed run is read, nobody knows its drawing, nor whether this was applied.
   const unread = yield* untilRead(workId).pipe(Effect.as(null), Effect.catch(asReason));
   const proposal = yield* store.proposal(proposalId);
-  const { before, workflow: after, sent } = proposal;
-  const line = inList({ ...proposal, sentAs: sent?.as ?? null }, yield* store.runsOf(workId));
+  const { before, workflow: after, sent, done } = proposal;
+  const applied = { steps: done?.steps ?? null, made: done?.workflow ?? null };
+  const line = inList(
+    { ...proposal, sentAs: sent?.as ?? null, ...applied },
+    { workflow: (yield* store.work(workId)).workflow, runs: yield* store.runsOf(workId) },
+  );
   const press = Effect.gen(function* () {
     if (unread !== null) return unread;
     if (line.state === "unknown") return { can: null, cannot: nobodyKnows };

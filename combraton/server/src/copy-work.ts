@@ -78,12 +78,6 @@ export const copyWork = Effect.fn("copyWork")(function* (input: CallInput<"copyW
   );
 });
 
-/** The sentence about the last change stays, and this one stands behind it only once. */
-const saidWithGoal = (said: string | null) => {
-  if (said === null) return goalChanged;
-  return said.endsWith(goalChanged) ? said : `${said} ${goalChanged}`;
-};
-
 /** The copy with another goal. Its steps stay, and it refuses what the person did not look at. */
 const withGoal = Effect.fnUntraced(function* (
   work: WorkRecord,
@@ -93,12 +87,19 @@ const withGoal = Effect.fnUntraced(function* (
   const { workflow, goal: next } = yield* readyFor(work, input, "change the goal");
   const { goal, values } = withNewGoal(work, workflow, next);
   if (goal === work.goal && Equal.equals(values, work.values)) return work;
-  const written =
-    goal === work.goal
-      ? writtenAfter(work, { workflow, values, updatedAt })
-      : writtenWithGoal(work, goal, updatedAt);
+  const isAnswer = goal === work.goal;
+  const written = isAnswer
+    ? writtenAfter(work, { workflow, values, updatedAt })
+    : writtenWithGoal(work, goal, updatedAt);
   const changed = { ...work, goal, values, written, updatedAt };
-  return { ...changed, title: titleOf(changed), lastChange: saidWithGoal(work.lastChange) };
+  return {
+    ...changed,
+    title: titleOf(changed),
+    lastChange: goalChanged,
+    lastChanged: { at: updatedAt },
+    // An answer is a part of the drawing. Any other goal is not, so an older edit keeps its time.
+    ...(isAnswer && { changedByHand: true, changedByHandAt: updatedAt }),
+  };
 });
 
 /** Changes the goal of a copy before its first run. */

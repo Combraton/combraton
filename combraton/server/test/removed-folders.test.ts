@@ -143,8 +143,10 @@ describe("the app started again", () => {
     sql`DROP TABLE schedules`,
     sql`DROP TABLE run_limits`,
     sql`DROP TABLE proposals`,
+    sql`ALTER TABLE works DROP COLUMN last_changed_json`,
+    sql`ALTER TABLE works DROP COLUMN changed_by_hand_at`,
     sql`DELETE FROM combraton_server_migrations
         WHERE name IN ('old_folders', 'words_before_runs', 'new_goals', 'chats_about_workflows',
-          'schedules', 'proposals', 'goals_of_proposals')`,
+          'schedules', 'proposals', 'when_changed', 'goals_of_proposals')`,
   ]);
 });
