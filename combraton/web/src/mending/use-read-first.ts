@@ -1,5 +1,5 @@
 // What a proposal would do is read before it is applied, by the same rule as the commands of Run.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import {
   type Command,
@@ -42,7 +42,10 @@ const nothingOf = (name: string) => ({ name, seen: none, clock: { time: 0, looke
 export function useReadFirst(texts: readonly Command[], name: string): ReadFirst {
   const proposedAt = placeIn(name);
   // What lies over a text can stand anywhere on the page.
-  const page = useRef<HTMLElement>(document.body);
+  const page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    page.current = document.body;
+  }, []);
   const [kept, setKept] = useState({ name, seen: none });
   const seen = kept.name === name ? kept.seen : none;
   // Two looks can come before the page is drawn again, and the second goes on from the first.
@@ -62,14 +65,16 @@ export function useReadFirst(texts: readonly Command[], name: string): ReadFirst
     return isCovered || isBeingRead(now);
   });
   const ask = () => {
-    const { now, isTooLow } = look(page.current);
+    const element = page.current;
+    if (element === null) return "unread";
+    const { now, isTooLow } = look(element);
     const [first] = unreadOf(texts, now);
     if (!first) return "read";
-    const place = proposedAt(page.current, first);
+    const place = proposedAt(element, first);
     if (place) {
       // At the top, so that as much as fits of what comes after it is in sight with it.
       place.scrollIntoView({ block: "start", behavior: "instant" });
-      goTo(place, page.current, null, first, now);
+      goTo(place, element, null, first, now);
     }
     return isTooLow ? "tooLow" : "unread";
   };
