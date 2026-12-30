@@ -17,6 +17,7 @@ import { withWords } from "./said.ts";
 import { type Found, NotAnyMore, saveDecided } from "./save-move.ts";
 import { type PersonSaid, type StepEnd, StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
+import { refuseTooLong } from "./too-long.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
@@ -158,10 +159,12 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
 });
 
 const begin = Effect.fn("runStep.begin")(function* (place: Place) {
-  const { rounds, starting } = historyOf(place);
+  const { rounds, starting, begun } = historyOf(place);
   const round = rounds + 1;
   const key = keyOf(place.input.runId, place.step.id, round, false);
   const brief = yield* makeBrief(place, round, key);
+  // The agent of an announced start may be at work already, with the message of then.
+  if (starting === null) yield* refuseTooLong({ ...place, begun }, brief);
   const chatId = starting === null ? yield* chatToGoOnIn(place, key) : starting.chatId;
   const inNew = start(place, { round, brief, again: false, chatId: null });
   const handle = yield* chatId === null
@@ -254,6 +257,7 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
     }
   }
   const briefAgain = yield* briefAfterCrash(place, work, earlier);
+  if (!isAnnounced) yield* refuseTooLong({ input, step, begun: true }, briefAgain);
   const second = yield* start(place, { round, brief: briefAgain, again: true, chatId: null });
   const end = yield* waitForAgent(place, second);
   return { ...about, chatId: second.chatId, end: withEarlierWords(earlier, end) };

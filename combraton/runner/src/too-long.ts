@@ -1,0 +1,65 @@
+// A message that the app would refuse. Nothing of it is cut without a word: the person makes it shorter.
+import type { AgentStep, ReviewStep } from "@combraton/drawing";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@combraton-base/contracts";
+import { expandAssistantCitationsForProvider } from "@combraton-base/shared/assistantCitations";
+import * as Effect from "effect/Effect";
+
+import { RunnerError } from "./errors.ts";
+import { newTexts } from "./new-texts.ts";
+import type { RunInput } from "./runs.ts";
+
+interface Told {
+  readonly input: RunInput;
+  readonly step: AgentStep | ReviewStep;
+  /** Whether the step has begun in this run. Then nobody can change its text there any more. */
+  readonly begun: boolean;
+}
+
+// The app writes the quotes from a chat out before it counts. To count otherwise would let one pass here
+// that it then refuses.
+const lettersOf = (text: string) => expandAssistantCitationsForProvider(text).length;
+
+const written = (letters: number) => letters.toLocaleString("en-US");
+
+const SHORTER_HERE =
+  "Ask for a shorter one in the chat of this workflow, press Apply, and then Continue.";
+const SHORTER_IN_A_COPY =
+  "It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.";
+
+/** What the person can make shorter, and where. `over` is how many letters are too many. */
+function wayOut({ input, step, begun }: Told, over: number): string {
+  const now = newTexts(input, step.id);
+  const text = lettersOf(now.brief === undefined ? step.brief : (now.brief ?? ""));
+  const goal = lettersOf(now.goal === undefined ? input.goal : (now.goal ?? ""));
+  if (text + goal <= over) {
+    return "A shorter text of the step and a shorter goal are not enough for that. End the run and start the work again.";
+  }
+  const longest = "The longest part that you can shorten is";
+  if (!begun && text > over) {
+    const which =
+      text >= goal
+        ? `${longest} its own text, with ${written(text)} letters.`
+        : `Its own text has ${written(text)} letters.`;
+    return `${which} ${SHORTER_HERE}`;
+  }
+  const [name, letters] = text >= goal ? ["its own text", text] : ["the goal", goal];
+  return `${longest} ${name}, with ${written(letters)} letters. ${SHORTER_IN_A_COPY}`;
+}
+
+/** What the person reads when the app would not take this message, or `null` when it does. */
+export function whyTooLong(told: Told, message: string): string | null {
+  const letters = lettersOf(message);
+  const over = letters - PROVIDER_SEND_TURN_MAX_INPUT_CHARS;
+  if (over <= 0) return null;
+  const most = written(PROVIDER_SEND_TURN_MAX_INPUT_CHARS);
+  const what = `“${told.step.name}” did not start. What it would be told has ${written(letters)} letters, and at most ${most} fit.`;
+  return `${what} ${wayOut(told, over)}`;
+}
+
+/** Fails before an agent starts with a message that the app would not take. */
+export function refuseTooLong(told: Told, message: string): Effect.Effect<void, RunnerError> {
+  const why = whyTooLong(told, message);
+  return why === null
+    ? Effect.void
+    : Effect.fail(new RunnerError({ why: "tooLong", message: why }));
+}

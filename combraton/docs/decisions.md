@@ -317,3 +317,8 @@ A check of ten minutes showed nothing until it ended.
 - **Whether the line is there never depends on the room that it takes itself.** Else it would come and go for ever in a window of just that height. So the page is measured as it is without the line and without its button in the bar, and only that decides. The height of the line depends on its width alone and never on its words, because a higher line hides a card and then has other words.
 - **The small picture is only a picture.** The buttons in the line lead to the same places, with the keyboard too, so a screen reader hears nothing of it.
 - **A saved time that cannot be read shows no time.** The page would have said "NaN" there. A sum then says "At least".
+
+## 31 December 2026: a message that is too long
+
+- **The run counts before an agent starts, and never cuts for it.** The app refuses more than 120,000 letters, and said only "The agent could not be started." Now the run waits there and names what the person can shorten. The step has not begun then, so its text can still be changed in that run. The goal cannot, so the sentence leads to a copy.
+- **The runner uses `@combraton-base/contracts`**, a package of this repository. The limit and the way to count stand in the code that refuses the message. A number of our own could be another one after an update.

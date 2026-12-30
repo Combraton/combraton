@@ -149,6 +149,8 @@ export const Trouble = Schema.Literals([
   "restarted",
   "folderMissing",
   "prepareFailed",
+  /** What the agent would be told is longer than the app can send. */
+  "tooLong",
 ]);
 export type Trouble = typeof Trouble.Type;
 

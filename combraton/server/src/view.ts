@@ -38,10 +38,12 @@ export type RunFacts = Pick<
   | "seen"
 >;
 
-// Nothing can be done again when no step was at work, and a lost folder has nothing to go on in.
+// Nothing can be done again when no step was at work, and a lost folder has nothing to go on in. A note
+// would make a message that is too long even longer.
 const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["actions"] => {
   if (why === "folderMissing") return ["end"];
-  return stepId === null ? ["continue", "end"] : ["continue", "redo", "end"];
+  const isOnlyAgain = stepId === null || why === "tooLong";
+  return isOnlyAgain ? ["continue", "end"] : ["continue", "redo", "end"];
 };
 
 const lastEndOf = (events: readonly NumberedRunEvent[], stepId: string) =>

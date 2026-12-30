@@ -95,6 +95,17 @@ describe("a loop that has used its rounds", () => {
   });
 });
 
+it("a step that would be told too much offers no note, and its card is short", () => {
+  const text = "“Mend the login” did not start. What it would be told has 130,000 letters.";
+  const tooLong: RunEvent = { type: "paused", stepId: "build", why: "tooLong", text };
+  const { pause, now, steps } = viewOf([tooLong]);
+  expect([now, pause?.text, pause?.actions]).toEqual([text, text, ["continue", "end"]]);
+  expect(steps.find(({ stepId }) => stepId === "build")).toMatchObject({
+    state: "failed",
+    line: "It did not start. What it would be told is too long.",
+  });
+});
+
 describe("loops", () => {
   const roundsOf = (events: readonly RunEvent[]) => viewOf(events).loops.map(({ round }) => round);
   const twice = [...failedOnce, sentBack("tests", 2), started("build", 2)];

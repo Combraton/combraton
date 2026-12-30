@@ -99,6 +99,7 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "Redo it with a note that says what you want back.",
     ["*Redo with a note", "Continue", "End the run"],
   ],
+  ["too-long", "tooLong", "The longest part that you can shorten", ["*Continue", "End the run"]],
   ["folder-gone", "folderMissing", "End the run and start the work again.", ["*End the run"]],
   [
     "prepare-failed",
