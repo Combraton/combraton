@@ -60,7 +60,10 @@ const drawing = {
   loops: [{ from: "tests", backTo: "build", max: 1 }],
 };
 
-const reads: readonly Move[] = [{ do: "handIn", result: "Read it" }];
+const reads: readonly Move[] = [
+  { do: "say", text: "I read it." },
+  { do: "handIn", result: "Read it" },
+];
 const writes = (part: string): readonly Move[] => [
   { do: "write", file: fileOf(part), text: `Part ${part}\n` },
   { do: "handIn", result: `Wrote part ${part}` },
@@ -74,6 +77,24 @@ async function readCommands(page: Page): Promise<void> {
       if ((await run.getAttribute("data-starts")) !== "true") await run.click();
       await expect(run).toHaveAttribute("data-starts", "true", { timeout: 3000 });
     }).toPass();
+  });
+}
+
+/** Reads the log from its end to its beginning. It draws only what is in sight, and every step has a line. */
+async function readLog(page: Page): Promise<void> {
+  await test.step("read the log", async () => {
+    const log = page.getByRole("region", { name: "Log" });
+    await see(log, "Proved: Run the tests.");
+    await see(log, "Round 2, sent back because this failed");
+    const seen = new Set<string>();
+    await log.hover();
+    await expect(async () => {
+      const lines = (await log.innerText()).split("\n");
+      for (const { name } of steps) if (lines.includes(name)) seen.add(name);
+      await page.mouse.wheel(0, -400);
+      expect(steps.filter(({ name }) => !seen.has(name))).toEqual([]);
+    }).toPass();
+    await expect(log.getByText("I read it.").first()).toBeVisible();
   });
 }
 
@@ -97,6 +118,7 @@ journey(
     await expect(card(page, "Add the bird. Claude Code. Its check passed.")).toBeAttached();
     expect(asked()).toHaveLength(1 + 3 + parts.length + 2);
     await press(page, "All steps");
+    await readLog(page);
     await press(page, "Times");
     const all = page.getByRole("region", { name: "All steps" });
     await expect(all.getByRole("listitem")).toHaveCount(20);
