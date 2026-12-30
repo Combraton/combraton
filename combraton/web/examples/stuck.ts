@@ -152,9 +152,8 @@ function atBuild(
   text: string,
   state: "failed" | "stopped" = "failed",
   actions: Pause["actions"] = ["continue", "redo", "end"],
-  line = text,
 ) {
-  return runAt(text, [step("build", state, { line, chatId: "chat-build" })], {
+  return runAt(text, [step("build", state, { line: text, chatId: "chat-build" })], {
     state: "paused",
     pause: { stepId: "build", why, text, output: null, exitCode: null, actions },
   });
@@ -178,11 +177,8 @@ export const otherTroubles = {
   ),
   "agent-failed": atBuild("agentFailed", "Codex ended with an error."),
   "too-long": atBuild(
-    "tooLong",
+    "agentFailed",
     "“Build the retry queue” did not start. What it would be told has 137,412 letters, and at most 120,000 fit. The longest part that you can shorten is its own text, with 64,208 letters. Ask for a shorter one in the chat of this workflow, press Apply, and then Continue.",
-    "failed",
-    ["continue", "end"],
-    "It did not start. What it would be told is too long.",
   ),
   "no-result": atBuild("noResult", "The agent ended without a result."),
   "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),

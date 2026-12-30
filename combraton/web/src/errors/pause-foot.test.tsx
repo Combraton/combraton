@@ -43,14 +43,10 @@ const buttons = (page: string) =>
 
 // Beside each of these its row says what it does: go on without the proof, and end the run.
 const rows = ["Go on", "End"];
+const goesOn = ["*Continue", "Redo with a note", "End the run"];
 
 const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string[]]> = [
-  [
-    "stopped",
-    "youStopped",
-    "Continue goes on where it stopped.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
+  ["stopped", "youStopped", "Continue goes on where it stopped.", goesOn],
   [
     "stopped-check",
     "youStopped",
@@ -69,37 +65,17 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "Sign in to Codex in the settings, then press Continue.",
     ["*Sign in", "Continue", "Redo with a note", "End the run"],
   ],
-  [
-    "limit-reached",
-    "limitReached",
-    "The limit is reset at",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "crashed",
-    "crashed",
-    "It was started again once by itself and broke off again.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "restarted",
-    "restarted",
-    "Continue goes on where the agent was.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "agent-failed",
-    "agentFailed",
-    "Continue tries again.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
+  ["limit-reached", "limitReached", "The limit is reset at", goesOn],
+  ["crashed", "crashed", "It was started again once by itself and broke off again.", goesOn],
+  ["restarted", "restarted", "Continue goes on where the agent was.", goesOn],
+  ["agent-failed", "agentFailed", "Continue tries again.", goesOn],
   [
     "no-result",
     "noResult",
     "Redo it with a note that says what you want back.",
     ["*Redo with a note", "Continue", "End the run"],
   ],
-  ["too-long", "tooLong", "The longest part that you can shorten", ["*Continue", "End the run"]],
+  ["too-long", "agentFailed", "The longest part that you can shorten", goesOn],
   ["folder-gone", "folderMissing", "End the run and start the work again.", ["*End the run"]],
   [
     "prepare-failed",

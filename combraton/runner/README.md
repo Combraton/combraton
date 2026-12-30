@@ -67,7 +67,7 @@ does it and saves new events. So a move that was cut off can be made again.
   text at least 1,000 letters stay, of a command the last ones, also when it is a little more than 50,000 then. What the person left out
   takes no room, and what they wrote anew is never cut. Our own sentence about a command is not cut and not counted.
 - The app refuses a message of more than 120,000 letters. So the run counts before an agent starts, in the same way as the app
-  (`src/too-long.ts`), and pauses with `tooLong`. The sentence says how long it is and what the person can shorten. Nothing is cut
+  (`src/too-long.ts`), and pauses with `agentFailed`. The sentence says how long it is and what the person can shorten. Nothing is cut
   for that. The step has not begun then, so its text can still be changed in the drawing. A start that was announced before a stop
   of the app is not counted, because its agent may be at work already.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they

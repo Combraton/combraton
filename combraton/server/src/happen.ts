@@ -129,11 +129,9 @@ function sidesOf(progress: Progress, stepId: string): NonNullable<Pause["sides"]
   });
 }
 
-/** What the card says where the sentence of the pause is not the right one, or too long for it. */
-const pauseLines: Readonly<Partial<Record<Pause["why"], string>>> = {
+const stopLines: Readonly<Partial<Record<Pause["why"], string>>> = {
   youStopped: "You stopped it.",
   runEnded: "Stopped.",
-  tooLong: "It did not start. What it would be told is too long.",
 };
 
 function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
@@ -152,15 +150,15 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
   const state = stepId === null ? undefined : progress.steps.get(stepId)?.state;
   if (stepId === null || state === "done") return;
   closeRequests(progress, (request) => request.stepId === stepId);
-  const line = pauseLines[why] ?? text;
   if (why === "restarted" && stepOf(progress, stepId)?.kind === "check") {
     progress.cutOff.add(stepId);
     change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at });
     warn(progress, stepId, text);
   } else if (stoppedHalfway(why)) {
+    const line = stopLines[why] ?? text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
   } else if (state !== "failed") {
-    change(progress, stepId, { state: "failed", line, endedAt: at });
+    change(progress, stepId, { state: "failed", line: text, endedAt: at });
   }
 }
 
