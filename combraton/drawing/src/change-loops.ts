@@ -1,6 +1,6 @@
 // The sentences about what is different in the loops.
-import { type Drawings, type Pair, type Said, say } from "./change-words.ts";
-import { quoted } from "./words.ts";
+import { type Drawings, type Pair, type Said, say, stepCalled } from "./change-words.ts";
+import { capital } from "./words.ts";
 import type { Loop, Step, Workflow } from "./workflow.ts";
 
 /** How often a loop can go back, as every place says it: "at most 2 times". */
@@ -17,7 +17,7 @@ export function sendsBack(step: Step, what: "it" | "the work", { loops }: Workfl
 function sender(step: Step, { steps }: Workflow): string {
   const onlyReview =
     step.kind === "review" && steps.filter(({ kind }) => kind === "review").length < 2;
-  return onlyReview ? "The review" : quoted(step.name);
+  return onlyReview ? "The review" : capital(stepCalled(step));
 }
 
 // The loops of one step, those that lead to the same step in both drawings side by side.
@@ -41,7 +41,7 @@ function changesOf(pair: Pair, drawings: Drawings): readonly Said[] {
   const who = sender(pair[1], after);
   const to = (loop: Loop, { steps }: Workflow) => {
     const step = steps.find(({ id }) => id === loop.backTo);
-    return step ? quoted(step.name) : "a step that does not exist";
+    return step ? stepCalled(step) : "a step that does not exist";
   };
   const several = kept.length + came.length > 1;
   const limits = kept
