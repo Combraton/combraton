@@ -83,6 +83,8 @@ const runs: Readonly<Record<string, readonly RunEvent[]>> = {
   ],
 };
 
+const withNames = { ...workflow, steps: workflow.steps.map((one) => ({ ...one, name: secret })) };
+
 /** The run after each of its events, one after the other. */
 const viewsOf = (events: readonly RunEvent[]): readonly RunView[] =>
   events.map((_event, index) => runView(runRecord(), numbered(events.slice(0, index + 1))));
@@ -97,8 +99,10 @@ describe("a run whose events carry a key", () => {
   it.each(Object.keys(runs))("shows it in no row and no list after %s", (name) => {
     const events = numbered(runs[name]!);
     const run = runRecord({ view: runView(runRecord(), events) });
-    const view = workView(workRecord, [run]);
-    const rows = [view, workRow(workRecord, view), inList([run])];
+    const work = { ...workRecord, title: secret };
+    const view = workView(work, [run]);
+    const named = { ...view, runs: view.runs.map((one) => ({ ...one, workflow: withNames })) };
+    const rows = [view, workRow(work, named), inList([run])];
     expect(JSON.stringify(rows)).not.toContain(key);
   });
 

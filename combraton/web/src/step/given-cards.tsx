@@ -1,5 +1,5 @@
 // Which parts the tab "Given" shows, made from what the server knows about one round of a step.
-import { showSentence, type Workflow } from "@combraton/drawing";
+import { keysHidden, showSentence, type Workflow } from "@combraton/drawing";
 import type { GivenMemory, GivenPart, StepDetails, WorkRow } from "@combraton/drawing/views";
 
 import { KindBadge } from "../memory/kind-badge.tsx";
@@ -125,7 +125,7 @@ export function sortDrafts(
 
 /** What a changed part is called where its own card is not. */
 export function draftName({ part, id, was }: Draft, workflow: Workflow): string {
-  if (part === "memory") return was;
+  if (part === "memory") return keysHidden(was);
   return part === "handOff" ? handOffName(id, workflow) : names[part];
 }
 
