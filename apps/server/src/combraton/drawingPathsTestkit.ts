@@ -134,6 +134,7 @@ export const startWork = Effect.fn("startWork")(function* (
   loops: Workflow["loops"] = [],
   chatId: string | null = null,
   setup: ProjectSetup = { prepareCommand: null, copyFiles: [] },
+  goal = "Make it good",
 ) {
   const workflow: Workflow = {
     format: "combraton.workflow/1",
@@ -146,7 +147,7 @@ export const startWork = Effect.fn("startWork")(function* (
   };
   yield* server.saveProjectSetup({ projectId, setup });
   const from = { kind: "workflow", workflow } as const;
-  const { workId } = yield* server.createWork({ projectId, goal: "Make it good", from, chatId });
+  const { workId } = yield* server.createWork({ projectId, goal, from, chatId });
   const { runId } = yield* server.startRun({ workId, seen: 1 });
   return { workId, runId };
 });
