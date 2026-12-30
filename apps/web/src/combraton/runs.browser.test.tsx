@@ -67,6 +67,18 @@ describe("the list", () => {
     expect(rows()[5]).toMatch(/^Run 1, new path .*Not in your folder$/);
   });
 
+  it("says nothing about who began a run where the server does not know it", async () => {
+    const runs = fiveRuns.map(({ number, paths }): RunInList => ({ number, paths }));
+    const calls = { listRuns: async () => ({ runs }) };
+    await using _screen = await liveExample("runs", () => calls).show(listed);
+    await expect.element(row(5)).toBeVisible();
+    expect(rows()).toHaveLength(5);
+    expect(rows()[2]).toMatch(/failed with exit code 1\. Not in your folder$/);
+    for (const text of rows()) {
+      expect(text).not.toMatch(/started|began|schedule|by you|by a|by hand|not known|unknown/i);
+    }
+  });
+
   it("holds fifty runs, which scroll while the head stays", async () => {
     const [newest, old] = fiveRuns;
     const pathsOf = (number: number) =>
