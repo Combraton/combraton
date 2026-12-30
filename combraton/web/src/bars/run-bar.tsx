@@ -14,7 +14,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
 import { openRequests } from "../work/reading.ts";
-import { Bar, barLine, barTitle } from "./bar.tsx";
+import { Bar, barLine, barLink, barTitle } from "./bar.tsx";
 import { EndedRun } from "./ended-run.tsx";
 import { OtherPath } from "./other-path.tsx";
 import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.ts";
@@ -101,11 +101,7 @@ export function RunWords({
       {links.map(({ stepId, words: name }, index) => (
         <Fragment key={stepId}>
           {index === 0 ? null : index === links.length - 1 ? " and " : ", "}
-          <button
-            type="button"
-            onClick={() => onOpen(stepId)}
-            className="cursor-pointer rounded-sm text-start underline decoration-line-loud underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
-          >
+          <button type="button" onClick={() => onOpen(stepId)} className={barLink}>
             {name}
           </button>
         </Fragment>

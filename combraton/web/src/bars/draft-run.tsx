@@ -13,7 +13,7 @@ import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
 import { Button } from "../parts/button.tsx";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { useLost } from "../parts/lost.ts";
-import { Bar, barLine, barTitle } from "./bar.tsx";
+import { Bar, barLine, barLink, barTitle } from "./bar.tsx";
 import { CommandsToRead, useCommandsToRead } from "./commands-to-read.tsx";
 import { footLook } from "./run-foot.tsx";
 import { countsOf } from "./run-words.ts";
@@ -34,6 +34,24 @@ function useWhyOff(work: WorkView): string | null {
   return `Run is off. ${broken?.text ?? "This drawing cannot run yet."}`;
 }
 
+// Why Run is off, with the way to a new goal that is not saved: the Plan can be closed.
+function WhyOff({ work, off, onGoal }: Pick<Starts, "work" | "onGoal"> & { readonly off: string }) {
+  const { hasNewGoal } = useDrawingEdits(work);
+  return (
+    <p className="text-foreground">
+      {off}
+      {hasNewGoal ? (
+        <>
+          {" "}
+          <button type="button" onClick={onGoal} className={barLink}>
+            Go to the goal
+          </button>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 /** Why the last press started nothing. It is always on the page, so that a screen reader hears it. */
 export const ReadFirst = ({ children }: { readonly children: string | null }) => (
   <p role="status" className="font-semibold text-foreground">
@@ -46,8 +64,8 @@ function Words({
   work,
   workflow,
   off,
-}: {
-  readonly work: WorkView;
+  onGoal,
+}: Pick<Starts, "work" | "onGoal"> & {
   readonly workflow: Workflow;
   readonly off: string | null;
 }) {
@@ -59,7 +77,7 @@ function Words({
       <p className={barTitle}>{countsOf(workflow, work.startedFromChat?.stepId ?? null)}</p>
       <div id="why-not-run" className={barLine}>
         <ReadFirst>{off === null ? asked : null}</ReadFirst>
-        {off !== null ? <p className="text-foreground">{off}</p> : null}
+        {off !== null ? <WhyOff {...{ work, off, onGoal }} /> : null}
         {off === null && asked === null ? (
           <p>
             <span className="sr-only">Not started. Nothing runs until you press Run. </span>
@@ -76,6 +94,8 @@ interface Starts {
   readonly work: WorkView;
   readonly starting: boolean;
   readonly onRun: () => void;
+  /** Leads to the goal in the Plan. */
+  readonly onGoal: () => void;
 }
 
 /** Run and its key. While starting it stays switched on, so that it keeps the keyboard for afterwards. */
@@ -85,7 +105,7 @@ export function RunButton({
   onRun,
   size,
   toldBy,
-}: Omit<Starts, "work"> & {
+}: Pick<Starts, "starting" | "onRun"> & {
   readonly off: string | null;
   readonly size: "big" | "normal";
   /** The id of the words that say why it is off, or why it started nothing. */
@@ -115,7 +135,7 @@ export function RunButton({
 }
 
 /** The line under a panel that lies over a draft, and so over its bar: Run, and what is to be read. */
-export function DraftFoot({ work, ...starts }: Starts) {
+export function DraftFoot({ work, onGoal, ...starts }: Starts) {
   const off = useWhyOff(work);
   const { asked } = useCommandsToRead();
   // Words take a line of their own where the buttons leave them too little. Without any there is none.
@@ -124,7 +144,7 @@ export function DraftFoot({ work, ...starts }: Starts) {
     <section ref={keepKeyboard} tabIndex={-1} aria-label="This drawing" className={footLook}>
       <div id="why-not-run-here" className={`min-w-0 wrap-anywhere ${words}`}>
         <ReadFirst>{off === null ? asked : null}</ReadFirst>
-        {off === null ? null : <p>{off}</p>}
+        {off === null ? null : <WhyOff {...{ work, off, onGoal }} />}
       </div>
       <CommandsToRead />
       <RunButton {...starts} off={off} size="normal" toldBy="why-not-run-here" />
@@ -149,6 +169,7 @@ export function DraftRun({
   isStepOpen,
   tools,
   said,
+  onGoal,
   ...starts
 }: Starts & {
   readonly workflow: Workflow;
@@ -167,7 +188,7 @@ export function DraftRun({
       tools={canChange ? [tools, <Back key="back" {...{ edits, isStepOpen }} />] : null}
       above={canChange ? said : null}
       first={<CommandsToRead />}
-      words={<Words work={work} workflow={workflow} off={off} />}
+      words={<Words {...{ work, workflow, off, onGoal }} />}
     >
       <RunButton {...starts} off={off} size="big" toldBy="why-not-run" />
     </Bar>

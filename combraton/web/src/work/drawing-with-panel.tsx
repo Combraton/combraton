@@ -53,7 +53,12 @@ export function DrawingWithPanel(props: Props) {
       <Both {...{ ...props, start, draft, isOver }} />
       {isOver && plainChat === null ? <RunFoot {...{ work, place, onPlace }} /> : null}
       {isOver && draft && work.state === "draft" ? (
-        <DraftFoot work={work} starting={start.starting} onRun={() => void start.run()} />
+        <DraftFoot
+          work={work}
+          starting={start.starting}
+          onRun={() => void start.run()}
+          onGoal={() => frame.toPart("goal")}
+        />
       ) : null}
     </div>
   );
@@ -168,9 +173,13 @@ function sheetOf({ place, frame }: Pick<Props, "place" | "frame">): Sheet {
 }
 
 // The drawing, or what all its steps did. Of a draft that is nothing yet.
-function Shown(props: Omit<Parameters<typeof Drawing>[0], "level"> & Pick<Props, "frame">) {
+function Shown(
+  props: Omit<Parameters<typeof Drawing>[0], "level" | "onGoal"> & Pick<Props, "frame">,
+) {
   const { work, place, onPlace, above, frame } = props;
   const run = shownRun(work, place.runId);
-  if (place.page !== "steps" || run === null) return <Drawing {...props} level={frame.level} />;
+  if (place.page !== "steps" || run === null) {
+    return <Drawing {...props} level={frame.level} onGoal={() => frame.toPart("goal")} />;
+  }
   return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }

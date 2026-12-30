@@ -1,6 +1,7 @@
 import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { useHasNewGoal } from "../again/typed-goals.ts";
 import { type Calls, useCalls } from "../calls.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
 import { type Drawing, DrawingStore } from "./drawing-store.ts";
@@ -44,6 +45,7 @@ export function useDrawingEdits(work: WorkView) {
     store.didForThem(startedAt, (now) => takeWordsBack(now, { before, after }));
   }, [store, mends, startedAt]);
   const drawing: Drawing | null = edits.mine ?? (workflow ? { workflow, values } : null);
+  const hasNewGoal = useHasNewGoal(work);
   // The number of the drawing that is on the screen.
-  return { ...edits, version: edits.mine ? edits.version : version, drawing, store };
+  return { ...edits, hasNewGoal, version: edits.mine ? edits.version : version, drawing, store };
 }

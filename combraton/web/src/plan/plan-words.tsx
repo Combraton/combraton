@@ -2,7 +2,8 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
-import { CopyGoalField, isCopy, useCopyGoal } from "../again/copy-goal.tsx";
+import { CopyGoalField, useCopyGoal } from "../again/copy-goal.tsx";
+import { isCopy } from "../again/typed-goals.ts";
 import { OldGoal, useGoalTitle } from "../again/copy-in-plan.tsx";
 import { ChangeGoal } from "../bars/change-goal.tsx";
 import { filled, inTurnSentence } from "../drawing/words.ts";

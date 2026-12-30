@@ -8,18 +8,11 @@ import type { DrawingStore, Edits } from "../edit/drawing-store.ts";
 import { whyNotSent } from "../edit/saving-words.ts";
 import { Button } from "../parts/button.tsx";
 import { fieldLook } from "../parts/field.tsx";
-import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
-
-// What the person typed, and the goal that stood there when they began, by the work it is for.
-const typedGoals = new KeptUnsaved<{ readonly goal: string; readonly from: string }>();
-
-/** Whether this work was copied from other work. */
-export const isCopy = ({ origin }: WorkView) =>
-  origin.kind === "person" && origin.copyOf !== undefined;
+import { canChangeGoal, keepTypedGoal, typedGoalOf } from "./typed-goals.ts";
 
 /** Whether the goal is a field now, and the button that makes it one. */
 export interface CopyGoal {
@@ -31,10 +24,10 @@ export interface CopyGoal {
 
 /** The goal of a copy in the Plan. What was typed and not saved is still there after a look elsewhere. */
 export function useCopyGoal(work: WorkView): CopyGoal {
-  const [isAsked, setAsked] = useState(() => typedGoals.has(work.workId));
+  const [isAsked, setAsked] = useState(() => typedGoalOf(work.workId) !== undefined);
   // The keyboard goes back to the button after the field is gone.
   const [wasOpen, setWasOpen] = useState(false);
-  const canChange = isCopy(work) && work.state === "draft" && work.runs.length === 0;
+  const canChange = canChangeGoal(work);
   const isOpen = canChange && isAsked;
   const open = () => {
     setAsked(true);
@@ -61,16 +54,15 @@ function useTypedGoal({ work, edits, onClose }: FieldProps) {
   const { workId, goal: saved } = useSavedWork(work);
   const { version, store } = edits;
   const [{ goal, from }, setTyped] = useState(
-    () => typedGoals.get(workId) ?? { goal: saved, from: saved },
+    () => typedGoalOf(workId) ?? { goal: saved, from: saved },
   );
   const { off, problem, send } = useSend();
   const type = (next: string) => {
     setTyped({ goal: next, from });
-    if (next === from) typedGoals.delete(workId);
-    else typedGoals.set(workId, { goal: next, from }, "The goal in the Plan");
+    keepTypedGoal(workId, next === from && from === saved ? null : { goal: next, from });
   };
   const close = () => {
-    typedGoals.delete(workId);
+    keepTypedGoal(workId, null);
     onClose();
   };
   const change = async () => {
@@ -95,9 +87,10 @@ function useTypedGoal({ work, edits, onClose }: FieldProps) {
 export function CopyGoalField(props: FieldProps) {
   const { goal, type, close, save, off, problem, hasMoved } = useTypedGoal(props);
   const isLost = useLost() !== null;
+  // The new goal itself holds back everything but its own save.
   const held = isLost
     ? "It can be saved when this page is connected again."
-    : whyNotSent(props.edits);
+    : whyNotSent({ ...props.edits, hasNewGoal: false });
   return (
     <div className="flex flex-col gap-1.5">
       <textarea
