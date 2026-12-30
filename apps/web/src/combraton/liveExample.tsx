@@ -46,8 +46,10 @@ function Screen({
     ...fakeHost(() => undefined),
     copyText,
     ...own,
-    openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
-      setPlace({ ...plainDrawing, ...next }),
+    openWork: (workId: string, next?: Partial<WorkPlace>) => {
+      own.openWork?.(workId, next);
+      setPlace({ ...plainDrawing, ...next });
+    },
   }));
   return (
     <HostContext value={host}>

@@ -3,6 +3,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
+import { RunsBeside } from "../again/old-run.tsx";
 import { useCalls } from "../calls.ts";
 import { AtWorkPlace } from "../drawing/large-places.tsx";
 import { pausedWords, pausePlace, questionId } from "../errors/paused-at.ts";
@@ -13,7 +14,8 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
 import { openRequests } from "../work/reading.ts";
-import { Bar, barLine, barTitle } from "./bar.tsx";
+import { Bar, barLine, barLink, barTitle } from "./bar.tsx";
+import { EndedRun } from "./ended-run.tsx";
 import { OtherPath } from "./other-path.tsx";
 import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.ts";
 
@@ -99,11 +101,7 @@ export function RunWords({
       {links.map(({ stepId, words: name }, index) => (
         <Fragment key={stepId}>
           {index === 0 ? null : index === links.length - 1 ? " and " : ", "}
-          <button
-            type="button"
-            onClick={() => onOpen(stepId)}
-            className="cursor-pointer rounded-sm text-start underline decoration-line-loud underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
-          >
+          <button type="button" onClick={() => onOpen(stepId)} className={barLink}>
             {name}
           </button>
         </Fragment>
@@ -139,10 +137,14 @@ export function RunBar(props: RunBarProps) {
       words={
         <>
           {isLost ? <p className={barTitle}>Not connected</p> : null}
-          <p className={isLost ? barLine : barTitle}>
-            {isLost ? "Last seen: " : null}
-            <RunWords line={firstLine(run)} onOpen={onOpen} />
-          </p>
+          {run.state === "ended" ? (
+            <EndedRun run={run} />
+          ) : (
+            <p className={isLost ? barLine : barTitle}>
+              {isLost ? "Last seen: " : null}
+              <RunWords line={firstLine(run)} onOpen={onOpen} />
+            </p>
+          )}
           {pausedFor === null ? null : <p className={barLine}>{pausedFor}</p>}
           {still ? (
             <p className={barLine}>
@@ -169,6 +171,7 @@ function Buttons({ work, run, path, isBeside, onPlace }: RunBarProps) {
     <>
       {/* With a name of its own this bar stands beside that of the other path. */}
       {path === undefined ? <OtherPath work={work} run={run} /> : null}
+      {path === undefined ? <RunsBeside {...{ run, onPlace }} /> : null}
       {path === undefined ? <AtWorkPlace /> : null}
       {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       {work.runs.length > 1 && isLast ? (

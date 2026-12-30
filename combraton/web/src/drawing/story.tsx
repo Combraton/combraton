@@ -28,6 +28,8 @@ interface StoryProps {
   readonly notAdded: CallError | null;
   readonly starting: boolean;
   readonly onRun: () => void;
+  /** Leads to the goal in the Plan. */
+  readonly onGoal: () => void;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   /** What adds to a draft. */
   readonly tools: ReactNode;
@@ -40,13 +42,13 @@ interface StoryProps {
 /** What stands under a drawing: what happens now in plain words, and what can be done about it. */
 export function Story(props: StoryProps) {
   const { work, run, workflow, place, plain, notAdded, starting } = props;
-  const { onRun, onPlace, tools, said, path, level } = props;
+  const { onRun, onGoal, onPlace, tools, said, path, level } = props;
   if (plain) {
     return <ChatBar chat={plain} now={run?.now ?? ""} problem={notAdded} {...{ tools, said }} />;
   }
   const isStepOpen = place.stepId !== null;
   if (run === null) {
-    return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
+    return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, onGoal, tools, said }} />;
   }
   const isBeside = level === "workflow" && isInPanel(work, place, run);
   const shown = { work, run, path, said, isBeside, onPlace };

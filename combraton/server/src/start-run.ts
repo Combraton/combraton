@@ -183,6 +183,19 @@ export const beginRun = Effect.fnUntraced(function* (
   return { runId };
 });
 
+// The goal of a chat can become another one while the number of the drawing stays.
+const refuseOtherGoal = Effect.fnUntraced(function* (
+  goal: string,
+  shown: string | undefined,
+  press: Press,
+) {
+  if (shown === undefined || shown === goal) return;
+  return yield* notNow(
+    "The goal has changed since you looked at it.",
+    `Look at it again, then ${press}.`,
+  );
+});
+
 /** What is said when somebody wants one more run of a work that never ran. */
 export const hasNotRun = () => notNow("This work has not run yet.", "Press Run for its first run.");
 
@@ -191,7 +204,7 @@ export const hasNotRun = () => notNow("This work has not run yet.", "Press Run f
  * click gives the run of the first one. The first run of a work has the number 1.
  */
 const start = Effect.fnUntraced(function* (
-  { workId, seen, number }: CallInput<"runAgain">,
+  { workId, seen, number, goal: shown }: CallInput<"runAgain">,
   isAgain: boolean,
 ) {
   const following = yield* Following;
@@ -217,6 +230,7 @@ const start = Effect.fnUntraced(function* (
     yield* refuseOtherNumber(runs, number, press);
     // Before the answer of the chat: a message that comes in between then finds it at work.
     const goal = yield* goalToRun(work, press);
+    yield* refuseOtherGoal(goal, shown, press);
     return yield* beginRun(work, { ...(yield* fromChat(work, workflow, press)), goal }, press);
   });
   return yield* following.oneByOne(workId)(one);

@@ -2,6 +2,7 @@
 import type { RunView } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
+import { useAllRuns } from "../again/all-runs.ts";
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -75,6 +76,7 @@ export function TakeDialog({
   readonly onClose: () => void;
 }) {
   const { merge } = useCalls();
+  const { refresh } = useAllRuns();
   const asking = useAsking();
   const [clash, setClash] = useState<readonly string[] | null>(null);
   const send = (seen: string) =>
@@ -84,6 +86,8 @@ export function TakeDialog({
       if (answer.result === "clash") setClash(answer.files);
       else {
         onTaken(answer);
+        // The server tells the page of the runs of now, and not of an old one.
+        refresh();
         onClose();
       }
       return "done";

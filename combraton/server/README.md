@@ -286,6 +286,7 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
 - **Before another run, the page can ask what it would be** (`toRunAgain`, `startPlaces`): the goal, the number of the drawing,
   whether the changes of the last run are in the project, which files outside it are still there, how the drawing differs from the one
   of that run, and which later words a step hears again. The start sends the `number` of that run back. If it is another by now, nothing starts.
+  `runAgain` does the same with the goal: that of a chat can become another one while the number of the drawing stays.
 - **A start from a step is a new run, not a second path** (`start-from-step.ts`). It takes the place in the log, the results and the
   saved files the way a second path does (`branch-point.ts`), and names the older run in `begunFrom`. It runs the drawing of now, so it is
   refused when a step that it would keep is another one there. Without files saved at that place it is refused too, and says why.
@@ -295,6 +296,9 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
   mix of two runs that nothing was checked on. The refusal names "Keep as a branch" when that is possible now. What one of them took over knows the notes and the words of the run that did it, up to that place.
 - `copyWork` makes a new draft from the drawing of the work with its blanks and answers, never from the filled one of a run. Its
   commands are read by the person anew.
+- **Until its first run, the person can give a copy another goal** (`changeCopyGoal`). It is written where the old one stood, and the
+  drawing gets the next number with it. So a Run of a window with the old goal is refused, the agent in the chat reads anew, an open
+  proposal is read anew before it is applied, and a schedule pauses. "You changed the goal." is then the last change, with its time.
 
 ## Two paths
 

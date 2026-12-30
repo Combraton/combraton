@@ -31,8 +31,8 @@ export class Store extends Context.Service<
     readonly addWork: (work: Omit<WorkRecord, "version">) => Answer<void>;
     /**
      * Reads, changes and saves in one go, so that two changes at once do not undo each other. When
-     * `change` refuses, nothing is saved. A drawing or an answer that is different gets the next
-     * number, whoever changed it. It gives the work as it is saved.
+     * `change` refuses, nothing is saved. A drawing, an answer or a goal that is different gets the
+     * next number, whoever changed it. It gives the work as it is saved.
      */
     readonly changeWork: (
       workId: string,
@@ -104,10 +104,8 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
     ) {
       const before = yield* work(workId);
       const changed = yield* change(before);
-      const saved = {
-        ...changed,
-        version: before.version + (isSameDrawing(before, changed) ? 0 : 1),
-      };
+      const isSame = isSameDrawing(before, changed) && before.goal === changed.goal;
+      const saved = { ...changed, version: before.version + (isSame ? 0 : 1) };
       const row = yield* writeWork(saved).pipe(Effect.catch(cannotSave));
       yield* sql`UPDATE works SET ${sql.update(row)} WHERE work_id = ${workId}`.pipe(
         Effect.catch(cannotSave),

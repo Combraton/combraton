@@ -32,6 +32,8 @@ export interface Frame {
   readonly toPart: (part: PlanPartName) => void;
   /** Leads to the drawing, with nothing over it. */
   readonly toDrawing: () => void;
+  /** Leads from a question about another run back to the result it came from. */
+  readonly toResult: () => void;
   /** Hides the panel until the person shows it again, also on the next page. */
   readonly hide: () => void;
   readonly show: () => void;
@@ -66,7 +68,13 @@ function levelOf({ page }: WorkPlace, stepId: string | null, isShown: boolean): 
   return isShown && page === "drawing" ? "workflow" : null;
 }
 
-const pagesBehind: readonly WorkPlace["page"][] = ["compare", "receipt", "workflow"];
+const pagesBehind: readonly WorkPlace["page"][] = [
+  "compare",
+  "receipt",
+  "workflow",
+  "again",
+  "from",
+];
 
 type Level = Pick<Frame, "level" | "stepId" | "isAlone" | "hasWorkflow" | "tab"> & {
   /** The workflow has one step, so the whole of it does not come by itself. */
@@ -97,7 +105,7 @@ function useLevel(
   return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null, letGo };
 }
 
-type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "hide" | "show">;
+type Ways = Pick<Frame, "toWorkflow" | "toPart" | "toDrawing" | "toResult" | "hide" | "show">;
 
 // The ways from what is open to the rest, each with a place for the keyboard.
 function useWays(
@@ -106,7 +114,7 @@ function useWays(
   isNarrow: boolean | null,
   box: RefObject<HTMLElement | null>,
 ): Ways {
-  const { runId, whole } = place;
+  const { page, runId, whole } = place;
   const then = useThen(box);
   // Named, it opens also where it would not come by itself.
   const named = tab ?? firstTab(work, shownRun(work, runId))?.name ?? "plan";
@@ -131,11 +139,17 @@ function useWays(
       letGo();
       onPlace({ runId });
     },
+    toResult: () => {
+      // While a step is chosen the same button stands there already, and goes with that page.
+      then(() => !document.querySelector("[data-choosing]") && focusIn("[data-start-again]"));
+      onPlace({ runId, whole: "result" });
+    },
     hide: () => {
       then(toShowButton);
       letGo();
       setHidden(true);
-      if (whole !== undefined) onPlace({ runId });
+      // Whoever chooses a step on the drawing still does without the panel.
+      if (whole !== undefined) onPlace(page === "from" ? { page, runId } : { runId });
     },
     show: () => {
       then(toTab);
@@ -168,6 +182,12 @@ export function useFrame(
     workflow: isNarrow ? ways.toDrawing : null,
   };
   const leave = () => {
+    if (page === "again" || page === "from") {
+      // From a step of the new run back to the question, and from there to the result.
+      if (stepId === null || page === "from") ways.toResult();
+      else onPlace({ page, runId });
+      return;
+    }
     arriveAt({ runId, stepId: null });
     onPlace({ runId });
   };

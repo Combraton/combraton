@@ -4,10 +4,13 @@ import type { BranchedFrom, BranchKind, RunView, WorkView } from "@combraton/dra
 import { GitBranchIcon, RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
+import { useIsOld } from "../again/all-runs.ts";
+import { DoneInOlder, FromOldRun } from "../again/begun-from.tsx";
 import { showNewPath } from "../drawing/new-path.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { PanelRow } from "../step/panel-row.tsx";
+import { sourceOf, takenFrom } from "../work/reading.ts";
 import { NoteForm, wayNames } from "./redo-form.tsx";
 
 const icons: Readonly<Record<BranchKind, ReactNode>> = {
@@ -31,13 +34,16 @@ interface WaysProps {
   /** The work has its second path, which leads to the comparison. */
   readonly isBegun: boolean;
   readonly began: BranchedFrom | null;
+  /** Why this step cannot be done again in this run, or `null` where it can. */
+  readonly noRedo: ReactNode;
   readonly onCompare: () => void;
   readonly onStarted: (runId: string, stepId: string) => void;
 }
 
 // The two ways, one of which opens its form below. The keyboard goes back to the button on cancel.
 // A form stays open when another window starts the new path, with what the person wrote in it.
-function Ways({ run, step, kinds, beside, isBegun, began, onCompare, onStarted }: WaysProps) {
+function Ways(props: WaysProps) {
+  const { run, step, kinds, beside, isBegun, began, noRedo, onCompare, onStarted } = props;
   const [open, setOpen] = useState<BranchKind | null>(null);
   const openers = useRef(new Map<BranchKind, HTMLButtonElement>());
   const ways = kinds.map((kind) => (
@@ -47,6 +53,7 @@ function Ways({ run, step, kinds, beside, isBegun, began, onCompare, onStarted }
       ref={(button) => {
         if (button) openers.current.set(kind, button);
       }}
+      disabled={kind === "redo" && noRedo !== null}
       aria-expanded={open === kind}
       className="aria-expanded:bg-accent"
       onClick={() => setOpen(open === kind ? null : kind)}
@@ -80,7 +87,7 @@ function Ways({ run, step, kinds, beside, isBegun, began, onCompare, onStarted }
   // One row for both, so that the open form is the same one and keeps its words.
   return (
     <PanelRow {...beside} ways={isBegun ? compare : ways}>
-      {form ?? (isBegun ? begun : null)}
+      {form ?? (isBegun ? begun : noRedo)}
     </PanelRow>
   );
 }
@@ -129,8 +136,11 @@ export function SecondPath({
   readonly stepId: string;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
+  const isOld = useIsOld(run.runId);
+  const { begunFrom } = run;
   const step = run.workflow.steps.find((one) => one.id === stepId);
-  const state = run.steps.find((one) => one.stepId === stepId)?.state;
+  const view = run.steps.find((one) => one.stepId === stepId);
+  const state = view?.state;
   if (!step || (state !== "done" && state !== "failed" && state !== "stopped")) {
     return <PanelRow {...beside} />;
   }
@@ -139,11 +149,14 @@ export function SecondPath({
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
   const why = isBegun ? null : whyClosed(run);
   if (why !== null) return <Closed {...{ kinds, beside, why }} />;
+  if (isOld) return <FromOldRun {...{ stepId, onPlace }} runId={run.runId} {...beside} />;
+  const isFromOlder = begunFrom && view && takenFrom(work, run, view) === sourceOf(run);
   return (
     <ProjectContext value={work.projectId}>
       <Ways
         key={`${run.runId} ${stepId}`}
         {...{ run, step, kinds, beside, isBegun }}
+        noRedo={isFromOlder ? <DoneInOlder {...{ stepId, onPlace }} begun={begunFrom} /> : null}
         began={work.runs[1]?.branchedFrom ?? null}
         onCompare={() => onPlace({ page: "compare" })}
         onStarted={showNewPath(onPlace)}

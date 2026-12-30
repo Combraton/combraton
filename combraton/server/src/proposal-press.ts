@@ -7,6 +7,7 @@ import * as Equal from "effect/Equal";
 import * as Digest from "effect/crypto/Digest";
 
 import { notNow } from "./errors.ts";
+import { typedGoalOf } from "./goal.ts";
 import { besidesDrawing } from "./proposal-answers.ts";
 import { askAgain, type Place, placeOf } from "./proposal-place.ts";
 import {
@@ -17,7 +18,7 @@ import {
   problemsIn,
   repeatedBy,
 } from "./proposal-words.ts";
-import type { ProposalRecord } from "./store-proposals.ts";
+import { hasOtherGoal, type ProposalRecord } from "./store-proposals.ts";
 
 type Values = Readonly<Record<string, string>>;
 
@@ -61,7 +62,7 @@ const nameOf = (...parts: readonly unknown[]) =>
 /** All that the person reads before the press, with its name. */
 const shownOf = Effect.fnUntraced(function* (
   { proposalId, runId, agent, why, asked }: ProposalRecord,
-  { on, now: before, begun, values }: Place,
+  { on, now: before, begun, values, work }: Place,
   { workflow: after, left, answers, besides }: Pressed,
 ) {
   const both = { before, after };
@@ -70,7 +71,9 @@ const shownOf = Effect.fnUntraced(function* (
   const changes = [...changesIn(before, after), ...besides];
   const canRepeat = repeatedBy(before, after, begun);
   const steps = after.steps.map(({ id }) => id);
-  const texts = [changes, commands, instructions, canRepeat];
+  // A run keeps its goal, whatever is typed for the next one.
+  const goal = runId === null ? typedGoalOf(work) : null;
+  const texts = [changes, commands, instructions, canRepeat, goal];
   return {
     before,
     after,
@@ -127,6 +130,7 @@ export const pressOf = Effect.fn("pressOf")(function* (proposal: ProposalRecord)
   const can = yield* shownOf(proposal, place, { workflow, left, answers, besides });
   const cannot =
     left.length === 0 ? null : partly(left, partInWords(place.now, workflow, isBack), isBack);
-  const hasMoved = !isBack && !Equal.equals(from, place.now);
+  const hasMoved =
+    !isBack && (!Equal.equals(from, place.now) || hasOtherGoal(proposal, place.work));
   return { can, cannot, hasMoved, number: place.number, values: place.values, answers };
 });

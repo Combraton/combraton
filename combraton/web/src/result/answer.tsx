@@ -41,9 +41,7 @@ function Who({
           <AgentMark agent={agent} named />
         </span>
         <span className="min-w-0 truncate">{shown(name)}</span>
-        {view ? (
-          <span aria-hidden className={`size-1.75 rounded-full ${stepDot(stepLook(view).tone)}`} />
-        ) : null}
+        {view ? <span aria-hidden className={`size-1.75 ${stepDot(stepLook(view).tone)}`} /> : null}
       </button>{" "}
       {at === null ? null : (
         <time dateTime={view?.endedAt ?? undefined} className="text-xs">

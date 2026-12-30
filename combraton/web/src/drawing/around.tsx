@@ -27,6 +27,8 @@ export type DrawingProps = WorkScreenProps & {
   readonly starting: boolean;
   /** Starts the drawing. Problems and the setup question are shown around the drawing. */
   readonly onRun: () => void;
+  /** Leads to the goal in the Plan. */
+  readonly onGoal: () => void;
 };
 
 /** The drawing on screen: that of a run, or the draft. */

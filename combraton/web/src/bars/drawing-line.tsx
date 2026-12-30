@@ -4,6 +4,9 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { BegunLine } from "../again/begun-from.tsx";
+import { begunOf } from "../again/from-step-words.ts";
+import { chatStepOf } from "../again/start-words.ts";
 import { RunLinePlace, ZoomPlace } from "../drawing/large-places.tsx";
 import { PathLine } from "../drawing/path-line.tsx";
 import { useFirstTime } from "../drawing/use-first-time.ts";
@@ -95,21 +98,30 @@ function OfRun({
   frame,
   isBoth,
   isPanelGone,
+  onPlace,
 }: {
   readonly run: RunView;
   readonly work: WorkView;
   readonly frame: Frame;
   readonly isBoth: boolean;
   readonly isPanelGone: boolean;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
   const { workflow } = run;
+  const begun = begunOf(run);
   const summary = filled(workflow.summary, workflow, work.values);
   return (
     <>
       <RunLinePlace />
-      <p data-with-line className="min-w-0 truncate peer-[:not(:empty)]:hidden data-bare:block!">
-        {isBoth ? "Two paths. The first one is kept." : summary}
-      </p>
+      {begun && !isBoth ? (
+        <div data-with-line className="contents peer-[:not(:empty)]:hidden data-bare:contents!">
+          <BegunLine {...{ run, begun, onPlace }} chatStepId={chatStepOf(work)} />
+        </div>
+      ) : (
+        <p data-with-line className="min-w-0 truncate peer-[:not(:empty)]:hidden data-bare:block!">
+          {isBoth ? "Two paths. The first one is kept." : summary}
+        </p>
+      )}
       {/* The way to the whole workflow leads there too, so in a narrow line one of them is enough. */}
       <span
         data-with-line
@@ -122,29 +134,26 @@ function OfRun({
 }
 
 /** The line, with the switch between two paths, and the way to a panel that is not there. */
-export function DrawingLine({
-  work,
-  place,
-  frame,
-  paths,
-}: {
+export function DrawingLine(props: {
   readonly work: WorkView;
   readonly place: WorkPlace;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly frame: Frame;
   readonly paths: PathsOnScreen;
 }) {
+  const { work, place, onPlace, frame, paths } = props;
   const { runs, isBoth, onShow } = paths;
   const run = shownRun(work, place.runId);
   const isPanelGone = frame.isNarrow || frame.level === null;
   const words = run ? (
-    <OfRun {...{ run, work, frame, isBoth, isPanelGone }} />
+    <OfRun {...{ run, work, frame, isBoth, isPanelGone, onPlace }} />
   ) : (
     <OfDraft {...{ work, frame }} />
   );
   const line = (
     <div
       // What a run does is cut, so its line stays one. The ways into the Plan of a draft go on below.
-      className={`flex min-w-0 flex-[1_1_12rem] items-center gap-x-3.5 gap-y-1 ${run ? "" : "flex-wrap"}`}
+      className={`flex min-w-0 flex-[1_1_12rem] items-center gap-x-3.5 gap-y-1 ${run && !begunOf(run) ? "" : "flex-wrap"}`}
     >
       {words}
     </div>

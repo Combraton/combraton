@@ -202,7 +202,10 @@ describe("what was saved before the app kept this", () => {
           sql`ALTER TABLE works DROP COLUMN last_changed_json`,
           sql`ALTER TABLE works DROP COLUMN changed_by_hand_at`,
           sql`ALTER TABLE proposals DROP COLUMN taken_back_json`,
-          sql`DELETE FROM combraton_server_migrations WHERE name = 'when_changed'`,
+          // What came after it has to go too, or it does not run again.
+          sql`ALTER TABLE proposals DROP COLUMN goal`,
+          sql`DELETE FROM combraton_server_migrations
+              WHERE name IN ('when_changed', 'goals_of_proposals')`,
         ]),
       );
       yield* place.whileOpen(

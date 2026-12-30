@@ -7,6 +7,7 @@ import { zoomColumn } from "./view.ts";
 
 const colours: Readonly<Record<Tone, string>> = {
   quiet: "bg-muted-foreground/70",
+  stopped: "bg-muted-foreground/70",
   working: "bg-info",
   needsYou: "bg-warning",
   failed: "bg-error",

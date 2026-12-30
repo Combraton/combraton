@@ -32,16 +32,19 @@ const inside = (value: unknown): unknown => {
 };
 const withKey = <Value,>(value: Value): Value => inside(value) as Value;
 
-const ofWork = (work: WorkView): WorkView => ({
-  ...work,
-  goal: `${work.goal} ${told}`,
-  workflow: withKey(work.workflow),
-  runs: work.runs.map((run) => ({
+const withKeyInRuns = <Told extends Pick<WorkView, "runs">>(of: Told): Told => ({
+  ...of,
+  runs: of.runs.map((run) => ({
     ...run,
-    goal: `${work.goal} ${told}`,
+    goal: `The goal of this run. ${told}`,
     workflow: withKey(run.workflow),
     branchedFrom: withKey(run.branchedFrom),
   })),
+});
+const ofWork = (work: WorkView): WorkView => ({
+  ...withKeyInRuns(work),
+  goal: `${work.goal} ${told}`,
+  workflow: withKey(work.workflow),
 });
 
 const problem: ChatProblem = {
@@ -154,6 +157,11 @@ const pages: readonly (readonly [string, Partial<WorkPlace>])[] = [
   ["two-paths", { page: "drawing" }],
   ["two-paths", { page: "compare" }],
   ["paths-given", { page: "compare" }],
+  ["runs", { whole: "runs" }],
+  ["runs", { runId: "runs-run-3", whole: "plan" }],
+  ["done", { page: "again" }],
+  ["done", { page: "from", stepId: "build" }],
+  ["from-step", { stepId: "plan" }],
 ];
 
 it.each(pages)("a run with a key in all its words shows it nowhere: %s %o", async (name, at) => {
@@ -163,6 +171,12 @@ it.each(pages)("a run with a key in all its words shows it nowhere: %s %o", asyn
       stepDetails: async (input) => withKey(await base.stepDetails(input)),
       receipt: async (input) => withKey(await base.receipt(input)),
       runResult: async (input) => withKey(await base.runResult(input)),
+      showRun: async (input) => withKeyInRuns(await base.showRun(input)),
+      toRunAgain: async (input) => withKey(await base.toRunAgain(input)),
+      startPlaces: async (input) => {
+        const { places, ...told } = withKey(await base.startPlaces(input));
+        return { ...told, places: places.map((one) => ({ ...one, saidLater: [told.goal] })) };
+      },
     }),
     {
       host: {

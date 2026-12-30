@@ -184,6 +184,17 @@ describe("news of the drawing", () => {
     expect(store.read().news).toBe("elsewhere");
   });
 
+  it("says nothing where only the number is new, and has nothing to undo", () => {
+    const store = server().open();
+    const { version } = store.read();
+    store.pressed(true);
+    store.see(first, version + 1);
+    expect(store.read()).toMatchObject({ version: version + 1, news: null, past: [] });
+    // The press is over, so what somebody else does next is news again.
+    store.see(named("Theirs")(first), version + 2);
+    expect(store.read()).toMatchObject({ news: "elsewhere", past: [] });
+  });
+
   it("does not count an agent's new drawing that was asked for as a surprise", () => {
     const there = server();
     const store = there.open();

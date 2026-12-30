@@ -180,6 +180,7 @@ export function ProposedDrawingStage({
               notAdded={null}
               starting={false}
               onRun={() => undefined}
+              onGoal={() => undefined}
               tools={null}
               said={null}
             />

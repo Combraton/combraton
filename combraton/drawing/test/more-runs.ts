@@ -5,6 +5,7 @@ import { runResult } from "./run-result.ts";
 
 type Names =
   | "copyWork"
+  | "changeCopyGoal"
   | "listRuns"
   | "showRun"
   | "toRunAgain"
@@ -39,6 +40,7 @@ export const moreRuns: {
   readonly [Name in Names]: { readonly input: CallInput<Name>; readonly answer: CallAnswer<Name> };
 } = {
   copyWork: { input: { ...work, seen: 3, goal: "Mend the other" }, answer: { workId: "work-2" } },
+  changeCopyGoal: { input: { ...work, seen: 3, goal: "Mend the other" }, answer: {} },
   listRuns: { input: work, answer: { runs: [oldRun] } },
   showRun: { input: run, answer: { runs: [{ ...example.run, begunFrom }] } },
   toRunAgain: { input: work, answer: { ...next, last: oldRun, outside: runResult.files } },

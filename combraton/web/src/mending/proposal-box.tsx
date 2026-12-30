@@ -1,6 +1,7 @@
 // A change that an agent proposed for a drawing. Only the person's press on "Apply" changes anything, and
 // it does exactly what stands here: the server gets the name of what was shown.
 import type { CallError, Proposal, WorkView } from "@combraton/drawing/views";
+import * as Equal from "effect/Equal";
 import {
   type ReactNode,
   type RefObject,
@@ -33,12 +34,15 @@ function OfAgent({ proposal }: { readonly proposal: Proposal }) {
   const { agent, state, can, hasMoved, why, asked } = proposal;
   const by = agentNames[agent];
   const isMoved = state === "open" && hasMoved && can !== null;
+  // The server counts another goal too. Where the drawing is the one that the agent saw, it was that.
+  const what = Equal.equals(proposal.before, can?.before)
+    ? "The drawing or its goal"
+    : "The drawing";
   return (
     <>
       {isMoved ? (
         <p className="border-b px-3.5 py-2.5 text-[0.8125rem] leading-4.5">
-          The drawing has changed since {by} looked at it. What stands here is what Apply would do
-          now.
+          {what} has changed since {by} looked at it. What stands here is what Apply would do now.
         </p>
       ) : null}
       {can ? <Notices notice={can.notice} /> : null}

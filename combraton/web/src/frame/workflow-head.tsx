@@ -1,12 +1,16 @@
 // The head of the whole workflow: its sign, where it is, and one button at the right.
 import type { RunView, WorkView } from "@combraton/drawing/views";
+import { HistoryIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { isOldRun, listedRun, useAllRuns } from "../again/all-runs.ts";
+import { numberedWords } from "../again/run-list-words.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useLost } from "../parts/lost.ts";
 import { stepDot } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
+import { counted } from "../receipt/words.ts";
 import { dotTones, headWords, manySteps, stepsDone } from "./head-words.ts";
 
 /** What the panel and the page of it are called. */
@@ -31,13 +35,17 @@ function Dots({ work, run }: { readonly work: WorkView; readonly run: RunView | 
   // What was at work is not known without a connection: it is neither at work nor done.
   const tones = dotTones(work, run).map((tone) => (isLost && tone === "working" ? null : tone));
   if (tones.length >= manySteps) return run === null ? null : <DoneLine run={run} />;
+  const stopped = tones.filter((tone) => tone === "stopped").length;
   return (
-    <span aria-hidden data-dots className="flex shrink-0 items-center gap-1">
-      {tones.map((tone, at) => (
-        // oxlint-disable-next-line react/no-array-index-key -- the dots are the places of the steps
-        <span key={at} className={`size-2 rounded-full ${stepDot(tone)}`} />
-      ))}
-    </span>
+    <>
+      <span aria-hidden data-dots className="flex shrink-0 items-center gap-1">
+        {tones.map((tone, at) => (
+          // oxlint-disable-next-line react/no-array-index-key -- the dots are the places of the steps
+          <span key={at} className={`size-2 ${stepDot(tone)}`} />
+        ))}
+      </span>
+      {stopped === 0 ? null : <span className="sr-only">{counted(stopped, "step")} stopped</span>}
+    </>
   );
 }
 
@@ -54,8 +62,12 @@ export function WorkflowHead({
 }) {
   const now = useNow(work.state === "drawing" && run === null);
   const lost = useLost();
+  const all = useAllRuns();
   const isOver = run !== null && run.endedAt !== null;
   const words = lost === null || isOver ? headWords(work, run, now) : `Last seen at ${lost}`;
+  // A number says something only where there is more than one.
+  const listed = (all.list?.length ?? 0) > 1 ? listedRun(all.list, run?.runId) : undefined;
+  const isOld = run !== null && isOldRun(all, run.runId);
   return (
     // On a phone with large letters the button stands below the words.
     <header
@@ -64,9 +76,9 @@ export function WorkflowHead({
       <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.75">
         <span
           aria-hidden
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-foreground text-card"
+          className={`inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] ${isOld ? "border border-input" : "bg-foreground text-card"}`}
         >
-          <DrawingIcon className="size-4" />
+          {isOld ? <HistoryIcon className="size-4" /> : <DrawingIcon className="size-4" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2
@@ -76,7 +88,9 @@ export function WorkflowHead({
             {workflowTitle}
           </h2>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] leading-4.5 text-muted-foreground">
-            <p className="min-w-0 wrap-anywhere">{words}</p>
+            <p className="min-w-0 wrap-anywhere">
+              {run && listed ? numberedWords(listed, run, words) : words}
+            </p>
             <Dots work={work} run={run} />
           </div>
         </div>

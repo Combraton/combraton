@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ComponentType } from "react";
 
+import { RunsCount, RunsTab } from "../again/runs-tab.tsx";
 import { AskFoot } from "../ask/ask-box.tsx";
 import { AskTab } from "../ask/ask-tab.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
@@ -68,6 +69,7 @@ const lines: readonly TabLine[] = [
     opensFirst: isHeldUp,
     Body: PlanTab,
   },
+  { name: "runs", label: "Runs", isThere: () => true, Body: RunsTab, Count: RunsCount },
 ];
 
 /** The tab that opens while the person has chosen none. */

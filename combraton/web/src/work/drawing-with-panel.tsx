@@ -26,10 +26,10 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
-import { keepsWords } from "./keeps-words.ts";
 import { shownRun } from "./reading.ts";
 import { useKeyboardBack, useKeyboardOver } from "./use-keyboard-back.ts";
 import { RunPressedContext, type StartRun, useStartRun } from "./use-start-run.ts";
+import { Veil } from "./veil.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 interface Props extends WorkScreenProps {
@@ -58,7 +58,12 @@ export function DrawingWithPanel(props: Props) {
       <Both {...{ ...props, start, draft, isOver }} />
       {isOver && plainChat === null ? <RunFoot {...{ work, place, onPlace }} /> : null}
       {isOver && draft && work.state === "draft" ? (
-        <DraftFoot work={work} starting={start.starting} onRun={() => void start.run()} />
+        <DraftFoot
+          work={work}
+          starting={start.starting}
+          onRun={() => void start.run()}
+          onGoal={() => frame.toPart("goal")}
+        />
       ) : null}
     </div>
   );
@@ -147,21 +152,6 @@ function Main(props: BothProps) {
   );
 }
 
-// Dims the drawing under a panel that lies over it. A press on it closes that panel, but never one
-// with words in it that would be lost. The keyboard has the button in the panel for the same.
-function Veil({ onPress }: { readonly onPress: (() => void) | null }) {
-  return (
-    <div
-      data-veil
-      aria-hidden
-      className="absolute inset-0 z-15 bg-(--veil)"
-      onClick={({ currentTarget: { parentElement } }) => {
-        if (parentElement !== null && !keepsWords(parentElement)) onPress?.();
-      }}
-    />
-  );
-}
-
 function Panel(props: Props & { readonly draft: boolean; readonly level: string }) {
   const { work, place, plainChat, draft, level, frame, paths, onPlace } = props;
   const { stepId } = frame;
@@ -208,9 +198,13 @@ function sheetOf({ place, frame }: Pick<Props, "place" | "frame">): Sheet {
 }
 
 // The drawing, or what all its steps did. Of a draft that is nothing yet.
-function Shown(props: Omit<Parameters<typeof Drawing>[0], "level"> & Pick<Props, "frame">) {
+function Shown(
+  props: Omit<Parameters<typeof Drawing>[0], "level" | "onGoal"> & Pick<Props, "frame">,
+) {
   const { work, place, onPlace, above, frame } = props;
   const run = shownRun(work, place.runId);
-  if (place.page !== "steps" || run === null) return <Drawing {...props} level={frame.level} />;
+  if (place.page !== "steps" || run === null) {
+    return <Drawing {...props} level={frame.level} onGoal={() => frame.toPart("goal")} />;
+  }
   return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }
