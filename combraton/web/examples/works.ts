@@ -19,6 +19,7 @@ import { results } from "./results.ts";
 import { schedules } from "./schedules.ts";
 import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
+import { twenty } from "./twenty.ts";
 import { twoPaths } from "./two-paths.ts";
 
 /** The files of examples, one for each part of the product. */
@@ -41,6 +42,7 @@ export const lanes: readonly Lane[] = [
   checks,
   ask,
   large,
+  twenty,
 ];
 
 const all = lanes.flatMap((lane) => lane.works);

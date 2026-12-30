@@ -164,7 +164,8 @@ const reviewing = runAt("Claude Code reviews.", [
   step("review", "working", { line: "Reading queue.ts" }),
 ]);
 
-const withProposal = (
+/** A work with an open proposal, and all of that one as the server sends it. */
+export const withProposal = (
   name: string,
   proposal: Proposal,
   change: Partial<WorkView> = {},

@@ -86,34 +86,17 @@ function running(workId: string, rows: readonly Row[]) {
   return work(workId, { workflow, title: workflow.name, runs: [run] });
 }
 
-const twenty = [...start.slice(0, 3), ...between, ...start.slice(3), ...after, ...end];
-
-/** Twenty steps with two loops, one inside the other: two steps change files, and tests follow them. */
-function withLoops(): Workflow {
-  const drawing = drawingOf(twenty);
-  const idOf = (name: string) => drawing.steps.find((one) => one.name === name)?.id ?? "";
-  const [connection, refunds] = [idOf("Write the connection"), idOf("Move the refunds")];
-  const tests = idOf("Run the payment tests");
-  return {
-    ...drawing,
-    steps: drawing.steps.map((one) =>
-      one.kind === "agent" && [connection, refunds].includes(one.id)
-        ? { ...one, files: "changes" }
-        : one,
-    ),
-    loops: [
-      { from: tests, backTo: refunds, max: 2 },
-      { from: tests, backTo: connection, max: 1 },
-    ],
-  };
-}
-
-/** Two runs that do not fit on the screen, with twelve and with twenty steps, and a draft with twenty. */
+/** Two runs that do not fit on the screen, with twelve and with twenty steps. */
 export const large: Lane = {
   works: [
     running("large-run", [...start, ...end]),
-    running("large-twenty", twenty),
-    work("twenty-steps", { workflow: withLoops() }),
+    running("large-twenty", [
+      ...start.slice(0, 3),
+      ...between,
+      ...start.slice(3),
+      ...after,
+      ...end,
+    ]),
   ],
   pages: {},
   answers: {},
