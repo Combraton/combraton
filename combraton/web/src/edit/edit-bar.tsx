@@ -25,8 +25,8 @@ export function EditBar({
   const hasNotice = both.length > 0 || failed !== null || news !== null || loopGone !== null;
   const bar =
     work.state === "drawing" ? (
-      // A new drawing begins with its own clock and its own Stop.
-      <DrawingNow key={work.drawnBy?.startedAt} work={work} />
+      // A new drawing begins with its own clock and its own Stop. The first one has them under the ground.
+      work.workflow && <DrawingNow key={work.drawnBy?.startedAt} work={work} />
     ) : work.state === "couldNotDraw" ? (
       <DrawAgain work={work} />
     ) : work.workflow ? (
@@ -46,7 +46,8 @@ export function EditBar({
       <div
         ref={keepKeyboard}
         tabIndex={-1}
-        className="flex flex-col gap-1.5 outline-none empty:hidden"
+        // Below each other they are as high as their words, whatever width they ask for in a row.
+        className="flex flex-col gap-1.5 outline-none *:flex-none empty:hidden"
       >
         {bar}
       </div>

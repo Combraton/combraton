@@ -119,6 +119,8 @@ export function workView(
     oldDraftStays: work.replaces?.stays ?? null,
     sentBack: work.sentBack,
     lastChange: work.lastChange,
+    ...(work.lastChanged && { lastChanged: work.lastChanged }),
+    ...(work.changedByHandAt !== null && { changedByHandAt: work.changedByHandAt }),
     ...(work.workflowChat && { workflowChatId: work.workflowChat.chatId }),
     runs: views,
   };

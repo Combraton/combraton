@@ -1,17 +1,23 @@
 // Who changed the drawing and when, as far as the server tells it. What it does not know is left out,
-// and never guessed. It keeps one sentence for the last change, by whomever, and the agent that drew
-// last with the time at which that began.
-import { agentNames, listed, oneLine, showSentence } from "@combraton/drawing";
+// and never guessed. It keeps one sentence for the last change, by whomever, with its time, the time of
+// the last edit by hand, and the agent that drew last with the time at which that began.
+import { agentNames, capital, listed, oneLine, showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { stepBeingWritten, stepWords } from "../edit/writing.ts";
+import type { DecidedProposal } from "../mending/use-decided.ts";
+import { doneBy, proposedEvents } from "./proposed-events.ts";
 
 /** One thing that happened to the drawing. */
 export interface PlanEvent {
   /** `null` where nobody kept the time. */
   readonly at: string | null;
+  /** The time of what it surely came after, where it has none of its own. */
+  readonly after?: string | null;
   readonly what: string;
   readonly more: readonly string[];
+  /** What stands below that only when somebody asks for it. */
+  readonly details?: { readonly title: string; readonly lines: readonly string[] };
 }
 
 const youAsked = ({ goal }: WorkView) => {
@@ -53,31 +59,55 @@ const hasStayed = (sentence: string) =>
   /^(The drawing is as it was\.|Nothing was written for )/.test(sentence) ||
   / left the drawing as it was\.$/.test(sentence);
 
-// The last change. A change by hand and one by an agent leave the same kind of sentence. A step of a
-// run can have proposed it too, and then the page is told no name.
-function changed(work: WorkView): readonly PlanEvent[] {
-  const { lastChange, changedByHand, drawnBy, runs, workflow } = work;
-  const asksForWords = (workflow?.blanks.length ?? 0) > 0;
-  if (lastChange === null) {
-    const what = asksForWords ? "Answered or changed by hand" : "Changed by hand";
-    return changedByHand ? [{ at: null, what, more: [] }] : [];
-  }
-  const more = [lastChange];
+const byHand = ({ workflow }: WorkView) =>
+  (workflow?.blanks.length ?? 0) > 0 ? "answered or changed by hand" : "changed by hand";
+
+// The last change of which there is a sentence. One by hand and one by an agent leave the same kind. A
+// step of a run can have proposed it too, and then the page is told no name.
+function said(work: WorkView, sentence: string): PlanEvent {
+  const { lastChanged, changedByHand, changedByHandAt, drawnBy, runs } = work;
+  const more = [sentence];
   // While an agent draws, the name and the time are of what it does now.
   const last = drawnBy?.isDrawing ? null : drawnBy;
-  if (hasStayed(lastChange)) {
+  if (hasStayed(sentence)) {
     const what = last
       ? `${agentNames[last.agent]} was asked to change it`
       : "A change was asked for";
-    return [{ at: last?.startedAt ?? null, what, more }];
+    return { at: last?.startedAt ?? null, what, more };
   }
-  if (last && !changedByHand && runs.length === 0) {
-    return [{ at: last.startedAt, what: `${agentNames[last.agent]} changed it`, more }];
+  const at = lastChanged?.at ?? null;
+  // An older app kept no times, so there every edit by hand can be this one.
+  const isByHand = at === null ? changedByHand : at === changedByHandAt;
+  if (last && !isByHand && runs.length === 0) {
+    return { at: at ?? last.startedAt, what: `${agentNames[last.agent]} changed it`, more };
   }
-  if (!changedByHand) return [{ at: null, what: "Changed", more }];
-  if (drawnBy === null && runs.length === 0) return [{ at: null, what: "Changed by hand", more }];
-  const some = `Some of it was ${asksForWords ? "answered or changed" : "changed"} by hand.`;
-  return [{ at: null, what: "Changed", more: [lastChange, some] }];
+  if (!isByHand) return { at, what: "Changed", more };
+  const isSure = at !== null || (drawnBy === null && runs.length === 0);
+  if (isSure) return { at, what: capital(byHand(work)), more };
+  return { at, what: "Changed", more: [sentence, `Some of it was ${byHand(work)}.`] };
+}
+
+// The last edit by hand, where the sentence of the last change does not tell of it.
+function editedByHand(work: WorkView, isSaid: boolean, wasTakenBack: boolean): PlanEvent | null {
+  const { changedByHand, changedByHandAt, lastChanged } = work;
+  const edit = { what: capital(byHand(work)), more: [] };
+  if (changedByHandAt !== undefined) {
+    return changedByHandAt === lastChanged?.at ? null : { ...edit, at: changedByHandAt };
+  }
+  // Taking a proposal back counts as a change by the person too, and has its own line.
+  return changedByHand && !isSaid && !wasTakenBack ? { ...edit, at: null } : null;
+}
+
+// What changed the drawing besides the proposals of its chat. These have their own lines, and where
+// nobody kept whether the last sentence is of one of them, it is left out.
+function changed(work: WorkView, proposals: readonly DecidedProposal[]): readonly PlanEvent[] {
+  const { lastChange, lastChanged } = work;
+  const { hasChanged, wasTakenBack } = doneBy(proposals);
+  const isOfProposal = lastChanged ? lastChanged.proposalId !== undefined : hasChanged;
+  const isTold = lastChange !== null && (!isOfProposal || hasStayed(lastChange));
+  const sentence = isTold ? said(work, lastChange) : null;
+  const edit = editedByHand(work, isTold && lastChanged === undefined, wasTakenBack);
+  return [edit, sentence].filter((one) => one !== null);
 }
 
 // An agent that is asked for another drawing works on it now.
@@ -101,10 +131,20 @@ function began(run: RunView): PlanEvent {
   };
 }
 
-/** What happened to the drawing, the newest first. */
-export function planEvents(work: WorkView): readonly PlanEvent[] {
+const timeOf = ({ at, after }: PlanEvent) => Date.parse(at ?? after ?? "");
+const hasPlace = (event: PlanEvent) => !Number.isNaN(timeOf(event));
+
+/** What happened to the drawing, the newest first. `proposals` are the decided ones, the newest first. */
+export function planEvents(
+  work: WorkView,
+  proposals: readonly DecidedProposal[] = [],
+): readonly PlanEvent[] {
   const only = notDrawn(work);
   if (only !== null) return [only];
   const runs = work.runs.map(began).toReversed();
-  return [...goesOn(work), ...runs, ...changed(work), drawn(work)];
+  const all = [...changed(work, proposals), ...proposedEvents(proposals), ...runs];
+  const timed = all.filter(hasPlace).toSorted((one, other) => timeOf(other) - timeOf(one));
+  // What has no time stands below, right above the first drawing.
+  const others = all.filter((event) => !hasPlace(event));
+  return [...goesOn(work), ...timed, ...others, drawn(work)];
 }

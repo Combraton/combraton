@@ -1,6 +1,7 @@
 import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, useRef } from "react";
 
+import { useAppliedSigns } from "../mending/applied-signs.ts";
 import { WholeName } from "../parts/whole-name.tsx";
 import { Cards } from "./card-list.tsx";
 import type { CardModel } from "./cards.ts";
@@ -33,6 +34,17 @@ function cardToShow({ both, openKey }: BothCanvasProps, { cards }: PathsLayout) 
   return cards.get(openKey ?? asks?.key ?? "") ?? null;
 }
 
+// What was changed on each path, by the keys of its cards.
+function useSigns({ cards }: BothPaths) {
+  const signsOf = useAppliedSigns();
+  return new Map(
+    cards.flatMap(({ key, run, card }) => {
+      const sign = signsOf(run).get(card.step.id);
+      return sign ? [[key, sign] as const] : [];
+    }),
+  );
+}
+
 /** Two paths of one piece of work on one ground: what they share on top, and each path below it. */
 export function BothCanvas(props: BothCanvasProps) {
   const { both, goal, covered, openKey, onOpen, answers } = props;
@@ -61,6 +73,7 @@ export function BothCanvas(props: BothCanvasProps) {
     return one ? then(one) : null;
   };
   const cards = keyedCards(both);
+  const signs = useSigns(both);
   return (
     <Ground {...{ ground, root, layout, text, seen, covered, cards }}>
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
@@ -73,6 +86,7 @@ export function BothCanvas(props: BothCanvasProps) {
         layout={layout}
         roving={roving}
         whoseOf={whoseOf}
+        signs={signs}
         openId={openKey}
         onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
         answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}

@@ -9,6 +9,7 @@ export {
 } from "./blanks.ts";
 export { type Carry, carryOver, type LeftStep } from "./carry-over.ts";
 export * from "./change.ts";
+export { changedSteps, loopsFrom, type StepChange } from "./changed-steps.ts";
 export { timesAtMost } from "./change-loops.ts";
 export { describeLostGuards } from "./change-waits.ts";
 export * from "./chat-card.ts";

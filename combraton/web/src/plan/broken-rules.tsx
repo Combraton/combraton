@@ -58,7 +58,7 @@ function BrokenRule({
         <p className="wrap-anywhere">
           Where: <b className="font-semibold">{step ? name : "the whole drawing"}</b>
         </p>
-        {isWhole ? <ProposeMending {...{ work, problem }} isInPlan /> : null}
+        {isWhole ? <ProposeMending {...{ work, problem }} /> : null}
         {isWhole || fixProblem(workflow, problem) ? null : <p>It is mended in its own card.</p>}
       </NoteBox>
     </li>

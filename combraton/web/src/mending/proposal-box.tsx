@@ -1,147 +1,187 @@
-// A change that an agent proposed for a drawing that has not run. Only the person's press on "Apply"
-// changes anything, and it does exactly what stands here: the server gets the name of what was shown.
-import type { OpenProposal, Proposal, WorkView } from "@combraton/drawing/views";
-import { LightbulbIcon } from "lucide-react";
-import { use, useCallback, useState } from "react";
+// A change that an agent proposed for a drawing. Only the person's press on "Apply" changes anything, and
+// it does exactly what stands here: the server gets the name of what was shown.
+import type { CallError, Proposal, WorkView } from "@combraton/drawing/views";
+import {
+  type ReactNode,
+  type RefObject,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
-import type { Command } from "../bars/read-commands.ts";
-import { useCalls } from "../calls.ts";
-import { whyNotSent } from "../edit/saving-words.ts";
-import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
-import { NoteBox } from "../parts/note-box.tsx";
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { useAnswer } from "../use-answer.ts";
-import { type Sending, useSend } from "../use-send.ts";
-import { RunPressedContext } from "../work/use-start-run.ts";
-import { WhatItDoes, WhyProposed } from "./proposal-words.tsx";
-import { useReadFirst } from "./use-read-first.ts";
+import { Hindrance, isRefusal, isUntouched } from "./hindrance.tsx";
+import { OpenProposalContext, type OpenProposalNow } from "./open-proposal.tsx";
+import { DiscardButton, PressButton } from "./proposal-press.tsx";
+import { Notices, WhatItDoes, WhyProposed } from "./proposal-words.tsx";
+import { type ProposalNow, useProposal } from "./use-proposal.ts";
 
-interface ShownProps {
-  readonly work: WorkView;
-  readonly proposal: Proposal;
-  readonly sending: Sending;
-  /** Reads the proposal again: after a refused press it may do something else. */
-  readonly onAgain: () => void;
-}
-
-const none: readonly Command[] = [];
-
-// "Apply". The commands in it are read first, by the same rule as before Run.
-function Apply({ work, proposal, sending, onAgain }: ShownProps) {
-  const { applyProposal } = useCalls();
-  const { giveUp } = use(RunPressedContext);
-  const edits = useDrawingEdits(work);
-  const { proposalId, can, cannot } = proposal;
-  const askFirst = useReadFirst(
-    can?.commands.map(({ stepId, command }) => ({ stepId, text: command })) ?? none,
+const Failure = ({ problem }: { readonly problem: CallError | null }) =>
+  problem === null ? null : (
+    <div className="border-b p-2.5">
+      <ProblemNote problem={problem} />
+    </div>
   );
-  const [isAsked, setAsked] = useState(false);
-  if (can === null) return null;
-  const unsent = whyNotSent(edits);
-  const apply = async () => {
-    // What the server sends next is the person's own doing, so Undo takes it back.
-    edits.store.pressed(true);
-    try {
-      await applyProposal({ proposalId, seen: can.seen });
-    } catch (error) {
-      edits.store.pressed(false);
-      onAgain();
-      throw error;
-    }
-  };
-  const press = () => {
-    giveUp();
-    const isRead = askFirst();
-    setAsked(!isRead);
-    if (isRead) void sending.send(apply);
-  };
-  const said = isAsked ? "Read the commands first. Then press Apply again." : null;
+
+// What an agent wrote beside its change, and whether the drawing is another one since.
+function OfAgent({ proposal }: { readonly proposal: Proposal }) {
+  const { agent, state, can, hasMoved, why, asked } = proposal;
+  const by = agentNames[agent];
+  const isMoved = state === "open" && hasMoved && can !== null;
   return (
     <>
-      <Button
-        size="small"
-        look="main"
-        disabled={sending.off || unsent !== null}
-        onClick={({ detail }) => detail < 2 && press()}
-      >
-        {cannot === null ? "Apply" : "Apply this part"}
-      </Button>
-      <span role="status" className="order-last text-soft">
-        {unsent ?? said ?? "It starts nothing, and Undo takes it back."}
-      </span>
+      {isMoved ? (
+        <p className="border-b px-3.5 py-2.5 text-[0.8125rem] leading-4.5">
+          The drawing has changed since {by} looked at it. What stands here is what Apply would do
+          now.
+        </p>
+      ) : null}
+      {can ? <Notices notice={can.notice} /> : null}
+      <WhyProposed agent={by} why={why} asked={asked} />
     </>
   );
 }
 
-function Shown(props: ShownProps) {
-  const { proposal, sending } = props;
-  const { dismissProposal } = useCalls();
-  const { proposalId, agent, state, decidedAt, why, asked, can, cannot } = proposal;
-  const isOpen = state === "open";
-  return (
-    <div className="flex flex-col gap-3 pt-1">
-      <WhyProposed agent={agentNames[agent]} why={why} asked={asked} />
-      {state === "unknown" ? <p>Nobody knows whether this was done. Look at the log.</p> : null}
-      {isOpen && cannot ? (
-        <p className="wrap-anywhere">
-          {cannot.message} {cannot.nextAction}
-        </p>
-      ) : null}
-      {isOpen && can ? <WhatItDoes can={can} /> : null}
-      <div className="flex flex-wrap items-center gap-2">
-        {isOpen ? <Apply {...props} /> : null}
-        {isOpen || decidedAt === null ? (
-          <Button
-            size="small"
-            disabled={sending.off}
-            onClick={() => void sending.send(() => dismissProposal({ proposalId }))}
-          >
-            Discard
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
+const titles = { apply: "A proposed change.", takeBack: "What Take it back would do." } as const;
+
+interface FrameProps {
+  readonly box?: RefObject<HTMLElement | null>;
+  readonly now: ProposalNow;
+  readonly work: WorkView;
+  /** Stands beside the title. */
+  readonly beside?: ReactNode;
+  /** The buttons beside the one that does it. */
+  readonly children?: ReactNode;
 }
 
-function OpenOne({ work, open }: { readonly work: WorkView; readonly open: OpenProposal }) {
-  const { showProposal } = useCalls();
-  const sending = useSend();
-  const [looks, setLooks] = useState(0);
-  const { proposalId, agent } = open;
-  const ask = useCallback(() => showProposal({ proposalId }), [showProposal, proposalId]);
-  const { value, problem } = useAnswer(ask, `${work.version} ${looks}`);
+// All that a press would do, with the button for it at its end.
+function Box({ box, now, work, beside, children }: FrameProps) {
+  const { way, value, problem, pressing, discarding } = now;
+  const can = value?.can ?? null;
   return (
     <section
-      aria-label="A proposed change"
+      ref={box}
+      aria-label={way === "apply" ? "A proposed change" : "Take it back"}
       data-part="proposal"
-      className="flex flex-col gap-2 border-b py-3.25 text-[0.8125rem]"
+      // What is read here counts for this press alone, also beside the box of another one.
+      data-press={can?.seen}
+      className="@container/proposal flex flex-col overflow-hidden rounded-xl border border-input bg-card shadow-xs"
     >
-      <NoteBox
-        look="working"
-        sign={<LightbulbIcon />}
-        title={`${agentNames[agent]} proposes a change. Nothing is changed yet.`}
-      >
-        {value === null && problem === null ? <p>Reading it…</p> : null}
-        {value === null ? null : (
-          <Shown
-            work={work}
-            proposal={value}
-            sending={sending}
-            onAgain={() => setLooks((before) => before + 1)}
-          />
-        )}
-      </NoteBox>
-      {problem ? <ProblemNote problem={problem} /> : null}
-      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5">
+        <h3 className="text-sm leading-5 font-semibold">
+          {titles[way]}
+          {isUntouched(now) ? " Nothing has changed yet." : null}
+        </h3>
+        {beside}
+      </div>
+      <Failure problem={problem} />
+      <Failure problem={isRefusal(pressing) ? null : pressing.problem} />
+      <Failure problem={discarding.problem} />
+      {value === null && problem === null ? (
+        <p className="px-3.5 py-2.5 text-[0.8125rem]">Reading it…</p>
+      ) : null}
+      {value === null ? null : (
+        <>
+          <Hindrance proposal={value} now={now} />
+          {way === "apply" ? <OfAgent proposal={value} /> : null}
+          {way === "takeBack" && can ? <Notices notice={can.notice} /> : null}
+          {can ? (
+            <WhatItDoes
+              {...{ can, work, way }}
+              runId={value.runId}
+              by={way === "apply" ? agentNames[value.agent] : null}
+            />
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.75">
+            {can ? <PressButton {...{ now, can, work }} /> : null}
+            {children}
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
-/** The open proposal of a draft, with the two buttons that decide it. Nothing without one. */
-export function ProposalBox({ work }: { readonly work: WorkView }) {
-  const { proposal: open } = work;
-  return open ? <OpenOne key={open.proposalId} work={work} open={open} /> : null;
+// Leads to the row that a press on the drawing asked for.
+function useWanted(
+  box: RefObject<HTMLElement | null>,
+  { wanted, onLed }: OpenProposalNow,
+  isThere: boolean,
+) {
+  const lead = useEffectEvent((stepId: string) => {
+    const row = box.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(stepId)}"]`);
+    row?.scrollIntoView({ block: "start", behavior: "instant" });
+    row?.focus({ preventScroll: true });
+    onLed();
+  });
+  useEffect(() => {
+    if (wanted !== null && isThere) lead(wanted);
+  }, [wanted, isThere]);
+}
+
+interface BoxProps {
+  readonly work: WorkView;
+  /** Leads the person to the box in which they can say what they want instead. */
+  readonly onSay: () => void;
+  /** Called with the box once all of it stands there. */
+  readonly onShown?: (box: HTMLElement) => void;
+}
+
+function OpenBox({ work, open, onSay, onShown }: BoxProps & { readonly open: OpenProposalNow }) {
+  const { now, toDrawing, onBox } = open;
+  const { value } = now;
+  const box = useRef<HTMLElement>(null);
+  const isThere = value !== null;
+  const says = useEffectEvent(onBox);
+  useLayoutEffect(() => {
+    says(true);
+    return () => says(false);
+  }, []);
+  useLayoutEffect(() => {
+    if (isThere && box.current) onShown?.(box.current);
+  }, [isThere, onShown]);
+  useWanted(box, open, isThere);
+  return (
+    <Box
+      {...{ box, now, work }}
+      beside={
+        toDrawing === null ? null : (
+          <Button size="small" onClick={toDrawing}>
+            <DrawingIcon />
+            See it on the drawing
+          </Button>
+        )
+      }
+    >
+      {value !== null && (value.state === "open" || value.decidedAt === null) ? (
+        <DiscardButton now={now} />
+      ) : null}
+      <Button look="quiet" onClick={onSay}>
+        Say it differently
+      </Button>
+    </Box>
+  );
+}
+
+/** The open proposal of a work, with the buttons that decide it. Nothing without one. */
+export function ProposalBox(props: BoxProps) {
+  const open = use(OpenProposalContext);
+  const { proposal } = props.work;
+  return open && proposal ? <OpenBox key={proposal.proposalId} {...props} open={open} /> : null;
+}
+
+/** What it would do to take a proposal back that was applied, and the button that does it. */
+export function TakeBackBox({
+  work,
+  proposalId,
+}: {
+  readonly work: WorkView;
+  readonly proposalId: string;
+}) {
+  return <Box now={useProposal(work, proposalId, "takeBack")} work={work} />;
 }

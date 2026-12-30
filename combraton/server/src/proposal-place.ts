@@ -83,7 +83,7 @@ const placeOfRun = Effect.fnUntraced(function* (runId: string) {
     // What `drawAnew` in `take-in.ts` makes of the work when the change stands in the log.
     workWith: (workflow) => {
       const event = { type: "planChanged", workflow, words: "", proposedBy: "person" } as const;
-      return followRun(work, open.run, event, work.updatedAt);
+      return followRun(work, open.run, event, { at: work.updatedAt });
     },
   };
   const refuse = Effect.fnUntraced(function* (next: WorkRecord, workflow: Workflow) {

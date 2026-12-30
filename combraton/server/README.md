@@ -48,6 +48,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
   not remembered. Its agent reads only its own work, and each answer says what it left out.
 - **A question that comes twice is written once.** The page gives it an id and sends the same one again when it lost the answer.
+  The server then says that it had it (`wasThere`), so the page does not wait for an answer that is there already.
   The id of the message is made from the chat and that id (`messageIdsOf`), so the chat itself knows it, also after a restart.
   In the chat of another work, or in a new one after the old one was deleted, the same id counts for nothing.
 - **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal
@@ -70,6 +71,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   longer covers, is told before all other changes and has its own mark in `notice` (`waits`, `loop`).
 - **"Take it back" is one more change.** It puts back what is still as the proposal left it, and leaves what was changed since. It
   is refused for a step that has begun, after the end of a run, where it would start the run again, and for a drawing that has run since.
+- **The line of an "Apply" is never written over.** Taking it back is saved beside it (`takenBack`): when, what went back, and what
+  stayed with the reason of then. `asMade` says which of its steps are still in the drawing of now as "Apply" made them.
+- **A work says when its last change was made**, and by which proposal (`lastChanged`), and when somebody last edited it by hand
+  (`changedByHandAt`). They are missing for what an older app saved. A page then says less, and never guesses from the sentence.
 - **A stop of the app during the press is known afterwards.** What is sent is saved before (`sent_json`), and the event in the
   log closes the proposal (`closeProposal`). Without that event it is still open, and what was sent is forgotten, as after a press
   that was refused (`nothingElseWasDone`). While the log cannot be read it is `unknown`. Then it can only be discarded, if it was

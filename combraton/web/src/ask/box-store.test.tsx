@@ -86,6 +86,12 @@ describe("the box of a workflow's chat", () => {
     expect(boxOf("example").words).toBe("Is it true that\nWhat could this workflow miss?");
   });
 
+  it("begins a question once, however often its button is pressed", () => {
+    addToBox("begins", "About the result: ");
+    addToBox("begins", "About the result: ");
+    expect(boxOf("begins").words).toBe("About the result: ");
+  });
+
   it("belongs to one piece of work", () => {
     writeInBox("one", "Only for one");
     expect(boxOf("other").words).toBe("");

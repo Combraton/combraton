@@ -43,7 +43,6 @@ export function FirstPage({
   readonly work: WorkView;
   readonly run: RunView | null;
 }) {
-  const isBeingDrawn = run === null && work.state === "drawing";
   const hasCards = shownWorkflow(work, run)?.steps.some(({ kind }) => kind === "agent") ?? false;
   const questions = questionsFor(work, run);
   return (
@@ -51,9 +50,8 @@ export function FirstPage({
       <div className="flex flex-col gap-1.25">
         <h3 className="text-base font-bold">{askAbout(work, run)}</h3>
         <p className="leading-5.25 text-soft">
-          {isBeingDrawn
-            ? "You can ask already. The agent that answers sees the drawing once it is done."
-            : "This chat can read the goal, the drawing and every step. It can propose a change to the drawing. Nothing changes before you press Apply."}
+          This chat can read the goal, the drawing and every step. It can propose a change to the
+          drawing. Nothing changes before you press Apply.
         </p>
       </div>
       {questions.length > 0 ? (

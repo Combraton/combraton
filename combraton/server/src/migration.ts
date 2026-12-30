@@ -217,6 +217,14 @@ const schedules = Effect.gen(function* () {
   `;
 });
 
+const whenChanged = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // For everything from before they stay NULL: nobody kept it.
+  yield* sql`ALTER TABLE works ADD COLUMN last_changed_json TEXT`;
+  yield* sql`ALTER TABLE works ADD COLUMN changed_by_hand_at TEXT`;
+  yield* sql`ALTER TABLE proposals ADD COLUMN taken_back_json TEXT`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -232,4 +240,5 @@ export const migrations = {
   "0011_chats_about_workflows": chatsAboutWorkflows,
   "0012_schedules": schedules,
   "0013_proposals": proposedChanges,
+  "0014_when_changed": whenChanged,
 };

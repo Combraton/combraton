@@ -7,7 +7,7 @@ import type { AskChat } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
 
 import { agentIn } from "./agents";
-import { askLinesOf, type ChatRecord } from "./askLines";
+import { askLinesOf, type ChatRecord, looksIn } from "./askLines";
 
 /** What the app knows of such a chat, and what can be done with it. */
 export interface KnownChat extends Pick<AskChat, "earlier" | "stop"> {
@@ -31,11 +31,14 @@ function answererOf(
   return { agent, model: model ?? null, effort: effort ?? null };
 }
 
+const noAnswer = { answersSince: null, looksAt: [] };
+
 // While its last work is only being put away, the agent has said all.
-function answersSince(record: ChatRecord): string | null {
+function answerNow(record: ChatRecord): Pick<AskChat, "answersSince" | "looksAt"> {
   const run = resolveActiveThreadRun(record);
-  if (run === null || run.status === "waiting") return null;
-  return DateTime.formatIso(run.startedAt ?? run.requestedAt);
+  if (run === null || run.status === "waiting") return noAnswer;
+  const answersSince = DateTime.formatIso(run.startedAt ?? run.requestedAt);
+  return { answersSince, looksAt: looksIn(record, run.id) };
 }
 
 /** The chat as our pages draw it, or `null` when it was deleted. */
@@ -44,7 +47,7 @@ export function askChatOf(chat: KnownChat): AskChat | null {
   if (status === "deleted") return null;
   const hasFailed = chat.hasFailed && status !== "live";
   if (record === null) {
-    const nothing = { lines: [], earlier: null, by: null, answersSince: null };
+    const nothing = { lines: [], earlier: null, by: null, ...noAnswer };
     return { isLoaded: false, isUpToDate: false, hasFailed, ...nothing, stop };
   }
   return {
@@ -55,7 +58,7 @@ export function askChatOf(chat: KnownChat): AskChat | null {
     lines: askLinesOf(record, chatId, (id) => agentIn(providers, id)),
     earlier,
     by: answererOf(providers, record.thread.modelSelection),
-    answersSince: answersSince(record),
+    ...answerNow(record),
     stop,
   };
 }

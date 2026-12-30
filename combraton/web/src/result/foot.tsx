@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { AskAbout } from "../ask/ask-about.tsx";
 import { folderSentence, notInFolder } from "../drawing/run-end-words.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useRunFiles } from "../files/run-files.ts";
@@ -50,8 +51,9 @@ function Foot({
         ) : hasOnlyAnswer && result.answer ? (
           <CopyAnswer answer={result.answer} isMain />
         ) : null}
-        {/* THE PLACE FOR "ASK ABOUT IT". It gets `run`, and whether the chat of the workflow can be asked
-            now. It stands after Merge or Copy, as on the board, and shows nothing without a chat. */}
+        <AskAbout work={work} runId={run.runId} words="About the result: ">
+          Ask about it
+        </AskAbout>
         {/* THE PLACE FOR "START AGAIN". It gets `run`, and whether this run can be run again now. It
             stands here for a run that finished and for one that was ended, before the receipt. */}
         {run.state === "ended" && run.mergedAt === null ? (

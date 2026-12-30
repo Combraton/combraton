@@ -101,9 +101,11 @@ export const createWork = Effect.fn("createWork")(function* (
           ),
     sentBack: 0,
     lastChange: null,
+    lastChanged: null,
     // What the person wrote in that chat before is for this work too, and nobody has a list of it.
     written: chatId === null ? writtenAtStart(asked, now) : null,
     changedByHand: false,
+    changedByHandAt: null,
     replaces: input.replaces ?? null,
     workflowChat: null,
     archived: false,
@@ -116,12 +118,19 @@ export const createWork = Effect.fn("createWork")(function* (
   return { workId };
 });
 
+/** The proposal that a press applies or takes back, and who had this drawing: the agent or the person. */
+interface OfProposal {
+  readonly proposalId: string;
+  readonly by: PlanEvent["proposedBy"];
+}
+
 /** The work after an edit, unless the edit was made on a drawing that is not there any more. */
 const edited = Effect.fnUntraced(function* (
   work: WorkRecord,
   basedOn: number,
   changed: Pick<WorkRecord, "updatedAt" | "lastChange" | "values"> & {
     readonly workflow: Workflow;
+    readonly proposal: OfProposal | null;
   },
 ) {
   const isWriting = isWritingStep(work);
@@ -132,16 +141,22 @@ const edited = Effect.fnUntraced(function* (
       "Look at it again, then make your change once more.",
     );
   }
-  const { workflow, values, updatedAt, lastChange } = changed;
+  const { workflow, values, updatedAt, lastChange, proposal } = changed;
+  const isOther = !isSameDrawing(work, { workflow, values });
   const next: WorkRecord = {
     ...work,
     workflow,
     values,
     title: titleOf({ ...work, workflow, values }),
     drawingState: isWriting ? "drawing" : "draft",
-    changedByHand: work.changedByHand || !isSameDrawing(work, { workflow, values }),
+    changedByHand: work.changedByHand || isOther,
+    changedByHandAt: isOther && proposal === null ? updatedAt : work.changedByHandAt,
     startedFromStep: cardOfChat(work, workflow),
     lastChange: lastChange ?? work.lastChange,
+    lastChanged:
+      lastChange === null
+        ? work.lastChanged
+        : { at: updatedAt, ...(proposal && { proposalId: proposal.proposalId }) },
     written: writtenAfter(work, { workflow, values, updatedAt }),
     updatedAt,
   };
@@ -160,7 +175,7 @@ const proposedTo = ({ changedByHand }: WorkRecord) => ({ changedByHand, written:
  */
 export const saveEdit = Effect.fn("saveEdit")(function* (
   input: CallInput<"changeWorkflow">,
-  by: PlanEvent["proposedBy"] = "person",
+  proposal: OfProposal | null = null,
 ) {
   const { workId, basedOn } = input;
   const values = cleanAnswers(input.values);
@@ -176,8 +191,10 @@ export const saveEdit = Effect.fn("saveEdit")(function* (
   const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
   const updatedAt = DateTime.formatIso(yield* DateTime.now);
   const { version } = yield* store.changeWork(workId, (work) =>
-    edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence }).pipe(
-      Effect.map((next) => (by === "person" ? next : { ...next, ...proposedTo(work) })),
+    edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence, proposal }).pipe(
+      Effect.map((next) =>
+        (proposal?.by ?? "person") === "person" ? next : { ...next, ...proposedTo(work) },
+      ),
     ),
   );
   return { problems, canRun, change: sentence === null ? null : { sentence }, version };
