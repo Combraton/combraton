@@ -36,6 +36,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/result/`: the tab "Result" of a run that is over: the last answer of an agent, the files, and what nobody checked. **It says only what the app knows.** What an agent said is shown as said by it, and `open-points.ts` gives every open point its source.
   - `foot.tsx` stands below the tab and does not scroll with it (`Foot` of its line in `whole-tabs.ts`). Merging is there, because what nobody checked has to stand beside it. The bar under the drawing only leads there.
   - The words of an agent are drawn by `AgentText` of the app, in which nothing loads, links or starts.
+- `src/again/`: "Start again" at the foot of the Result: the ways to another run and to a copy. **No way starts anything by itself:** each leads to a question first. `start-words.ts` makes its sentences, which hold for this work and this run: "The same drawing" stands there only when it is the same.
 - `src/plan/`: the tab "Plan": what is missing, the goal, the name, the commands, the rules, the template, and who changed the drawing (`history.ts`). Something else on the page leads to one of its parts by name (`goToPart`). A command stands there on one line that is cut, and counts as read only once it was opened and every line of it was in clear sight.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `looks.ts` with which word and in which look, also after a check of its work, `words.ts` makes the sentences, `places.ts` lays the measured cards out in the rows of `rowsOf`, and `canvas.tsx` puts them on a ground that scrolls. No canvas library.
   - A draft is also changed right there: `tools.tsx` adds steps, `port.tsx` and `arrow-hands.tsx` draw and remove arrows, and `use-hands.ts` joins the pointer and the keys (`edit-keys.ts`). `use-give-up.ts` hears Escape while an arrow is drawn. Every change goes through `edit/use-canvas-edits.ts` to `DrawingStore`, which writes nothing once the drawing is no draft.
@@ -95,3 +96,5 @@ Take a picture of one example. Its name is the one on the left of the page, and 
 ```sh
 node combraton/web/examples/picture.ts question question.png --dark --width 1440 --page needsYou --step window
 ```
+
+`--whole` opens a tab of the whole workflow, and `--press` presses a button by its name before the picture is taken. It can be given more than once.

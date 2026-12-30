@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite-plus";
 
 const usage =
-  "node combraton/web/examples/picture.ts <example> <file.png> [--dark] [--width 1440] [--page compare] [--step build]";
+  "node combraton/web/examples/picture.ts <example> <file.png> [--dark] [--width 1440] [--page compare] [--step build] [--whole result] [--press “Start again”]";
 
 async function picture() {
   const { values, positionals } = NodeUtil.parseArgs({
@@ -17,13 +17,16 @@ async function picture() {
       width: { type: "string", default: "1440" },
       page: { type: "string" },
       step: { type: "string" },
+      whole: { type: "string" },
+      press: { type: "string", multiple: true, default: [] },
     },
   });
   const [example, file] = positionals;
   if (example === undefined || file === undefined) throw new Error(usage);
   const query = new URLSearchParams({ example });
-  if (values.page !== undefined) query.set("page", values.page);
-  if (values.step !== undefined) query.set("step", values.step);
+  for (const name of ["page", "step", "whole"] as const) {
+    if (values[name] !== undefined) query.set(name, values[name]);
+  }
   if (values.dark) query.set("dark", "");
 
   await using server = Object.assign(
@@ -42,6 +45,7 @@ async function picture() {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
   await page.goto(`${address}?${query}`, { waitUntil: "networkidle" });
+  for (const name of values.press) await page.getByRole("button", { name }).first().click();
   await page.screenshot({ path: file });
   if (problems.length > 0) throw new Error(`The page has errors: ${problems.join(" ")}`);
   console.log(`Saved ${file}`);

@@ -188,6 +188,22 @@ const examples: Readonly<Record<string, Example>> = {
     }),
     files: few.slice(0, 1),
   },
+  // The tests failed as often as they may, and the person ended the run there.
+  "result-failed": {
+    result: {
+      answer: answer("Messages wait in a queue now. One message can still go out twice."),
+      open: ["“Notification tests” failed."],
+    },
+    run: runAt(
+      "You ended this run.",
+      [
+        step("build", "done", { changedFiles: 3 }),
+        step("review", "done"),
+        step("tests", "failed", { line: "2 of 38 tests failed." }),
+      ],
+      { state: "ended", endedAt: minute(31) },
+    ),
+  },
   // From before agents were asked for what they did not check, and for files outside. The last words
   // of a step were always kept, so an old run has its answer.
   "result-old": {
