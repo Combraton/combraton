@@ -4,6 +4,7 @@ import { listed } from "@combraton/drawing";
 import type { ScheduleTimes } from "@combraton/drawing/views";
 
 import { counted } from "../receipt/words.ts";
+import { momentOf } from "../step/times.ts";
 import { isMondayToFriday } from "./when.ts";
 
 /**
@@ -63,16 +64,22 @@ function wallOf(at: number, timeZone: string) {
 
 const nearDays: Readonly<Record<number, string>> = { [-1]: "yesterday", 0: "today", 1: "tomorrow" };
 
+const notKnown = "a time that is not known";
+
 // "tomorrow", by the calendar of this zone. A day that is a week away or more has its date.
 function dayWords(at: string, now: number, zone: string): string {
-  const { dayNumber, weekday, date } = wallOf(Date.parse(at), zone);
+  const moment = momentOf(at);
+  if (moment === null) return notKnown;
+  const { dayNumber, weekday, date } = wallOf(moment, zone);
   const away = dayNumber - wallOf(now, zone).dayNumber;
   return nearDays[away] ?? (Math.abs(away) < 7 ? `${weekday}` : `${weekday}, ${date}`);
 }
 
-/** "tomorrow, 09:00". */
-export const momentWords = (at: string, now: number, zone: string): string =>
-  `${dayWords(at, now, zone)}, ${wallOf(Date.parse(at), zone).clock}`;
+/** "tomorrow, 09:00", or that it is not known where it cannot be read. */
+export function momentWords(at: string, now: number, zone: string): string {
+  const moment = momentOf(at);
+  return moment === null ? notKnown : `${dayWords(at, now, zone)}, ${wallOf(moment, zone).clock}`;
+}
 
 const season = 91 * 86_400_000;
 
@@ -108,7 +115,8 @@ export const shortNext = (times: ScheduleTimes, at: string, now: number, zone: s
 
 /** Why the next start is not at the time that was set, on a day on which the clock is put forward. */
 export function jumpNote(times: ScheduleTimes, nextAt: string, zone: string): string | null {
-  if (times.kind === "hours" || wallOf(Date.parse(nextAt), zone).clock === times.at) return null;
+  const next = momentOf(nextAt);
+  if (times.kind === "hours" || next === null || wallOf(next, zone).clock === times.at) return null;
   return `On that day the clock jumps over ${times.at}.`;
 }
 

@@ -57,6 +57,8 @@ describe("the list of old folders", () => {
     ]);
     const work = workWith("one", "merged", "changes");
     expect(factsOf(work)).toBe("Ended Dec 3, 2026, 2.4 MB");
+    // A time that cannot be read is left out, and does not take the whole list away.
+    expect(factsOf({ ...work, endedAt: "soon" })).toBe("Ended, 2.4 MB");
     const unknown = { folders: work.folders.map((one) => ({ ...one, bytes: null })) };
     expect(bytesOf([work, unknown])).toBeNull();
   });
