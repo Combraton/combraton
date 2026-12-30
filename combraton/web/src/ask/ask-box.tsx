@@ -12,7 +12,7 @@ import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepsOfNow } from "../work/reading.ts";
-import { NotReadNote, UnsureNote, useArrivals } from "./after-loss.tsx";
+import { firstAnswerer, NotReadNote, UnsureNote, useArrivals } from "./after-loss.tsx";
 import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
 import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
@@ -142,7 +142,8 @@ function Foot({
   const send = () => {
     if (isOff) return;
     const after = newestOfPerson(chat?.lines ?? []);
-    void sendBox(askWorkflow, workId, { first: chat === null ? who : null, after });
+    const first = chat === null ? who : null;
+    void sendBox(askWorkflow, workId, { first, after, agent: who?.agent ?? null });
   };
   return (
     <div className="flex flex-col gap-2.5 px-4 pt-2.5 pb-4" {...savedAsTyped}>
@@ -157,6 +158,10 @@ function Foot({
       <WaitsNotice {...{ work, run, onPlace }} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {tried?.isUnsure ? <UnsureNote isOld={isOld} /> : isNotRead ? <NotReadNote /> : null}
+      {/* It comes when another agent is chosen, so it is read out then. */}
+      <p role="status" className="text-[0.8125rem] text-soft empty:hidden">
+        {firstAnswerer({ tried, words }, who?.agent ?? null)}
+      </p>
       <Box {...{ work, who, isOff }} onSend={send} />
     </div>
   );

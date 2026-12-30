@@ -151,7 +151,7 @@ describe("words whose answer was lost with the connection", () => {
     expect(boxOf(workId)).toMatchObject({ words: "Why? ", problem: null, sent: null });
     // The older "Why?" does not tell that this one arrived.
     compareWithChat(workId, askChat([before]));
-    const tried = { questionId, text: "Why?", after: "before", isUnsure: true };
+    const tried = { questionId, text: "Why?", after: "before", isUnsure: true, agents: [] };
     expect(boxOf(workId).tried).toEqual(tried);
     return askChat([before, asked(questionId, "Why?")]);
   }

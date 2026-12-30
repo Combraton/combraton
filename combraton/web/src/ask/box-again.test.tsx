@@ -5,6 +5,7 @@ import { askChat } from "../../examples/ask.ts";
 import type { Calls } from "../calls.ts";
 import { connectionLost, outcomeUnknown } from "../problems.ts";
 import type { AskLine } from "./ask-chat.ts";
+import { firstAnswerer } from "./after-loss.tsx";
 import { compareWithChat, sendBox, writeInBox } from "./box-store.ts";
 import { asked, begins, boxOf } from "./box-testkit.tsx";
 
@@ -19,7 +20,12 @@ function keeping(...after: readonly Error[]) {
     return why === undefined ? Promise.resolve({ chatId: "chat" }) : Promise.reject(why);
   };
   const send = (workId: string) => sendBox(askWorkflow, workId, begins);
-  return { lines, send, compare: (workId: string) => compareWithChat(workId, askChat(lines)) };
+  return {
+    lines,
+    askWorkflow,
+    send,
+    compare: (workId: string) => compareWithChat(workId, askChat(lines)),
+  };
 }
 
 const broke = new Error("It broke behind the writing.");
@@ -41,6 +47,24 @@ describe("the same words, with a server that knows each question by its id", () 
     expect(lines).toHaveLength(2);
     compare(workId);
     expect(boxOf(workId)).toMatchObject({ words: "", sent: null });
+  });
+
+  it("say who answers when they arrived before and another agent is chosen now", async () => {
+    const { askWorkflow } = keeping(outcomeUnknown(), outcomeUnknown());
+    const says = (now: "claude" | "codex" | "minimax") => firstAnswerer(boxOf("other-agent"), now);
+    writeInBox("other-agent", "Go on");
+    expect(says("codex")).toBeNull();
+    await sendBox(askWorkflow, "other-agent", { ...begins, agent: "claude" });
+    expect(says("claude")).toBeNull();
+    expect(says("codex")).toBe("If they arrived before, Claude Code answers them, not Codex.");
+    // Nobody knows which of the two calls came first.
+    await sendBox(askWorkflow, "other-agent", { ...begins, agent: "codex" });
+    expect(says("codex")).toBe(
+      "If they arrived before, the agent that you had chosen then answers them.",
+    );
+    // Other words are a new question, and the agent of now answers that.
+    writeInBox("other-agent", "Go on, please");
+    expect(says("minimax")).toBeNull();
   });
 
   it("are a new question when the person emptied the box", async () => {

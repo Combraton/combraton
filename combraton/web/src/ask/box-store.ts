@@ -32,9 +32,12 @@ interface Rest {
   readonly sent: WentOut | null;
   /**
    * The last words that did not surely arrive: after a lost connection (`isUnsure`), or after a failure
-   * that can also have come behind the writing. They keep their id when they go again.
+   * that can also have come behind the writing. They keep their id when they go again, so the server has
+   * them from the first try that arrived. `agents` are those who should answer, one for each try.
    */
-  readonly tried: (WentOut & { readonly isUnsure: boolean }) | null;
+  readonly tried:
+    | (WentOut & { readonly isUnsure: boolean; readonly agents: readonly AgentId[] })
+    | null;
   readonly isSending: boolean;
   /** Why the last words could not be sent. They still stand in the box. */
   readonly problem: CallError | null;
@@ -98,13 +101,21 @@ export const chooseAnswerer = (workId: string, chosen: Chosen): void =>
 
 /**
  * Sends what stands in the box. `first` is who answers when there is no chat yet, and `after` the key of
- * the person's newest line there. When it fails, the words stay in the box, and the same words go again
- * with the same id, so that the server writes them only once.
+ * the person's newest line there. `agent` is who answers in either case. When it fails, the words stay in
+ * the box, and the same words go again with the same id, so that the server writes them only once.
  */
 export async function sendBox(
   askWorkflow: Calls["askWorkflow"],
   workId: string,
-  { first, after }: { readonly first: Chosen | null; readonly after: string | null },
+  {
+    first,
+    after,
+    agent = null,
+  }: {
+    readonly first: Chosen | null;
+    readonly after: string | null;
+    readonly agent?: AgentId | null;
+  },
 ): Promise<void> {
   const text = (words.get(workId) ?? "").trim();
   const { chosen, tried, isSending } = restOf(workId);
@@ -115,7 +126,9 @@ export async function sendBox(
     model: who.model,
     ...(who.effort === null ? {} : { effort: who.effort }),
   };
-  const questionId = tried?.text === text ? tried.questionId : newQuestionId();
+  const before = tried?.text === text ? tried : null;
+  const questionId = before?.questionId ?? newQuestionId();
+  const agents = [...(before?.agents ?? []), ...(agent === null ? [] : [agent])];
   const out: WentOut = { questionId, text, after };
   change(workId, { isSending: true, problem: null, tried: null });
   try {
@@ -129,7 +142,7 @@ export async function sendBox(
     const isUnsure = problem.message === outcomeUnknown().message;
     change(workId, {
       isSending: false,
-      tried: { ...out, isUnsure },
+      tried: { ...out, isUnsure, agents },
       problem: isUnsure ? null : problem,
     });
   }
