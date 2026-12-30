@@ -138,7 +138,7 @@ function Uses({ agree, of }: { readonly agree: AgreedTo; readonly of: Difference
             <CommandBox>{filesText(agree)}</CommandBox>
             {copyFiles.some(mayHoldSecrets) ? (
               <p className="text-[0.8125rem] text-warning-foreground">
-                Some may hold passwords or keys.
+                {copyFiles.length === 1 ? "It" : "Some"} may hold passwords or keys.
               </p>
             ) : null}
           </ToRead>
