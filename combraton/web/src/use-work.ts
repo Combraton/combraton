@@ -19,5 +19,5 @@ export function useWork(
       ),
     [watchWork, workId],
   );
-  return { ...useSyncExternalStore(store.subscribe, store.read), again: store.again };
+  return { ...useSyncExternalStore(store.subscribe, store.read, store.read), again: store.again };
 }
