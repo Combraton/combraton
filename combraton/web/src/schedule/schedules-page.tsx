@@ -7,7 +7,7 @@ import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { PageColumn, PageGround, PageTop } from "../parts/page.tsx";
-import { StateWord } from "../parts/state-word.tsx";
+import { StateWord, workLook } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { ProjectFrame } from "../project/project-frame.tsx";
 import { lineOf } from "./last-times.ts";
@@ -63,8 +63,17 @@ function When({ one: { schedule, connected }, now }: Omit<LineProps, "onOpen">) 
   );
 }
 
-function Last({ one: { schedule }, now }: Omit<LineProps, "onOpen">) {
+function Last({ one: { schedule, needs }, now }: Omit<LineProps, "onOpen">) {
   const [last] = schedule.lastTimes;
+  // A time that was skipped because of this run stands only in its tab.
+  if (needs !== null) {
+    return (
+      <div className="flex min-w-0 flex-col items-start">
+        <StateWord {...workLook("needsYou")} />
+        <p className={`${small} wrap-anywhere`}>{needs}</p>
+      </div>
+    );
+  }
   if (last === undefined) return <p className={small}>No time was due yet.</p>;
   const { look, when, text } = lineOf(last, undefined, { now, zone: schedule.zone });
   const startedNothing = last.state !== "started" && last.state !== "stoppedAtLimit";

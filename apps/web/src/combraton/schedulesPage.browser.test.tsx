@@ -82,6 +82,20 @@ describe("the page of all schedules", () => {
       .toBeVisible();
   });
 
+  it("says that a run needs the person, and not that a time was skipped because of it", async () => {
+    const schedules = exampleSchedules("schedules");
+    await using screen = await open({ schedules });
+    const waits = row("Find out why orders arrive twice");
+    const { needs } = schedules.find(({ key }) => key === "schedule-waits")!;
+    expect(needs).toMatch(/^Waiting for your answer: /);
+    await expect.element(waits.getByText("Needs you")).toBeVisible();
+    await expect.element(waits.getByText(needs!)).toBeVisible();
+    expect(waits.getByText("Skipped").elements()).toHaveLength(0);
+    await screen.news(schedules.map((one) => ({ ...one, needs: null })));
+    await expect.element(waits.getByText("Skipped")).toBeVisible();
+    expect(waits.getByText("Needs you").elements()).toHaveLength(0);
+  });
+
   it("pauses on the server of the row, and says so only when the news say it", async () => {
     const { sent, schedules } = withServers();
     await using screen = await open({ schedules });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { scheduleOn } from "../../examples/schedules.ts";
 import { rowOf, works } from "../../examples/works.ts";
-import { inOrder, restLine } from "./schedule-rows.ts";
+import { inOrder, needsOf, restLine } from "./schedule-rows.ts";
 
 // A Tuesday, 21:30 in India.
 const now = Date.parse("2026-12-29T16:00:00Z");
@@ -96,6 +96,23 @@ describe("what the sidebar says of a work with a schedule", () => {
 
   it("never names a time that is over, as an old row of a computer that is off would", () => {
     expect(restLine(row({}), Date.parse(nextAt) + 1000)).toBeNull();
+  });
+});
+
+describe("what the page says of a run that needs the person", () => {
+  const words = "“Tests” failed. Decide how to go on.";
+  const paused = { state: "paused", pausedRunIds: ["run-1"], now: words } as const;
+
+  it("is what the run says, while it asks or paused by itself", () => {
+    expect(needsOf(row({ state: "needsYou", requests: 1, now: words }))).toBe(words);
+    expect(needsOf(row(paused))).toBe(words);
+  });
+
+  it("is nothing while it works, after its end, or when the person stopped it", () => {
+    for (const state of ["running", "done", "ended", "draft"] as const) {
+      expect(needsOf(row({ state, now: words }))).toBeNull();
+    }
+    expect(needsOf(row({ ...paused, pausedRunIds: [] }))).toBeNull();
   });
 });
 

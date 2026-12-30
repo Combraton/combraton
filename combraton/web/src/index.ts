@@ -27,7 +27,7 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export type { Editors, NoEditors } from "./editors.ts";
-export type { OneSchedule } from "./schedule/schedule-rows.ts";
+export { needsOf, type OneSchedule } from "./schedule/schedule-rows.ts";
 export type { RunsIn } from "./schedule/schedule-words.ts";
 export type { LineCommentsProps } from "./line-comments.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
