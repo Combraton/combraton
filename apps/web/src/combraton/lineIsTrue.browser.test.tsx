@@ -74,3 +74,18 @@ describe("the line over a drawing that nobody has moved", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+it("stands in one row with the switch of two paths and the zoom buttons, beside the panel", async () => {
+  const place = { paths: "both", whole: "plan" } as const;
+  for (const width of [1090, 1140, 1200]) {
+    await using _screen = await liveExample("paths-both-work").show(place, width, 700);
+    await expect.element(line).toBeVisible();
+    await aMoment();
+    const middles = [
+      page.getByRole("group", { name: "Which path this drawing shows" }),
+      page.getByRole("button", { name: "Read the goal" }),
+      page.getByRole("group", { name: "Zoom" }),
+    ].map((one) => (boxOf(one.element()).top + boxOf(one.element()).bottom) / 2);
+    expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThan(2);
+  }
+});
