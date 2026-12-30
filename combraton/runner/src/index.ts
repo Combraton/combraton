@@ -7,9 +7,10 @@ export { type CheckAtWork, ChecksAtWork, type Printed } from "./checks-at-work.t
 export { layerDrawingRuns } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
-export { givenParts, notesLeftOut } from "./given.ts";
+export { givenParts } from "./given.ts";
 export { readHistory, saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
+export { notesLeftOut } from "./new-texts.ts";
 export { CommandEnvironment, MOST_OUTPUT } from "./run-check.ts";
 export { type OneByOne, oneByOne } from "./one-by-one.ts";
 export { asOneLine, NOT_ONE_LINE, notKnown } from "./one-line.ts";
