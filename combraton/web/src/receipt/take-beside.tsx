@@ -38,6 +38,7 @@ export function TakeBeside({
         <NotChecked
           runId={run.runId}
           points={openPoints(run, result)}
+          problem={problem}
           canMerge
           isUnderPage
           path={paths > 1 ? thePath[run.path] : null}

@@ -1,12 +1,5 @@
 // What a receipt says beyond its own fields: what the run's steps add to it, and its plain text.
-import {
-  agentNames,
-  commandLimit,
-  keysHidden,
-  oneLine,
-  receiptText,
-  type ResultText,
-} from "@combraton/drawing";
+import { agentNames, keysHidden, oneLine, receiptText, type ResultText } from "@combraton/drawing";
 import type { NoteView, Receipt, RunResult, RunView } from "@combraton/drawing/views";
 
 import { type OpenPoint, openPoints } from "../result/open-points.ts";
@@ -103,17 +96,13 @@ const answerNotes = (receipt: Receipt, run: RunView): readonly NoteView[] =>
     files: [],
   }));
 
-/** All that was not proved, each with who says so. A passed command is never all there is to know. */
-export function openAll(
-  { runId, notProved, proved }: Receipt,
+/** All that was not proved, each with who says so. */
+export const openAll = (
+  { runId, notProved }: Receipt,
   run: RunView,
   result: RunResult | null,
-): readonly OpenPoint[] {
-  const files = result?.files ?? [];
-  const points = openPoints(run, { runId, answer: null, open: notProved, files });
-  const limit = { words: commandLimit, source: "This is true for every check." };
-  return proved.length > 0 ? [...points, limit] : points;
-}
+): readonly OpenPoint[] =>
+  openPoints(run, { runId, answer: null, open: notProved, files: result?.files ?? [] });
 
 // What came out, in the words of the agent, and the files outside that agents told of.
 function resultText(run: RunView, result: RunResult | "unread"): ResultText {

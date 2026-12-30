@@ -97,10 +97,15 @@ function resultPart({ lines, words, outside = [] }: ResultText, files: readonly 
   ].join("\n");
 }
 
-const openLines = (receipt: Receipt, open: More["open"]): readonly string[] => {
-  if (open) return open.map(({ words, source }) => `${oneLine(words)} (${oneLine(source)})`);
-  return [...receipt.notProved.map(oneLine), ...(receipt.proved.length > 0 ? [commandLimit] : [])];
-};
+// What a command proves is no thing that is open, so it stands under the list and not in it.
+function openPart({ notProved, proved }: Receipt, open: More["open"]): string {
+  const lines =
+    open?.map(({ words, source }) => `${oneLine(words)} (${oneLine(source)})`) ??
+    notProved.map(oneLine);
+  if (proved.length === 0) return part("Not proved", lines, "No command checked this work.");
+  const listed = part("Not proved", lines, commandLimit);
+  return lines.length === 0 ? listed : `${listed}\n${commandLimit}`;
+}
 
 /** A receipt as plain text, to copy into a message or a pull request, in the order of its page. */
 export function receiptText(
@@ -125,7 +130,7 @@ export function receiptText(
   const filesDone = result !== null || done.length === 0 ? [] : files;
   return [
     ...(result === null ? [] : [resultPart(result, files)]),
-    part("Not proved", openLines(receipt, open), "No command checked this work."),
+    openPart(receipt, open),
     part("Proved", proved, "Nothing. No command checked the result."),
     `Asked\n${indented(receipt.asked)}`,
     part("Done", [...done, ...filesDone], "Nothing."),

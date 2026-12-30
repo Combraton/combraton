@@ -1,10 +1,15 @@
 // What nobody checked, line by line. It stands wherever a run can be merged.
-import { useSyncExternalStore } from "react";
+import type { CallError } from "@combraton/drawing/views";
+import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 
 import { useOpen } from "../files/kept-open.ts";
 import { Button } from "../parts/button.tsx";
 import { useKeptResult } from "./kept-result.ts";
 import type { OpenPoint } from "./open-points.ts";
+import { useIsCut, useSight } from "./sight.ts";
+
+/** Said of a list that was asked for again and did not come. */
+export const oldList = "This list may be old.";
 
 // On a low window the first line has to do, so that the result itself keeps some room.
 const low = "(max-height: 43rem)";
@@ -15,38 +20,78 @@ const hearLow = (listener: () => void) => {
 };
 const isLowNow = () => matchMedia(low).matches;
 
-/** One line of what is open, with who says so under it. */
-export function Point({ words, source }: OpenPoint) {
+function Line({ children }: { readonly children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[0.75rem_1fr] text-[0.8125rem] leading-4.75">
+    <li className="grid shrink-0 grid-cols-[0.75rem_1fr] text-[0.8125rem] leading-4.75">
       <span aria-hidden className="mt-1.75 size-1 bg-warning-foreground" />
-      <span className="min-w-0 wrap-anywhere">
-        {words} <span className="block text-muted-foreground">{source}</span>
-      </span>
+      <div className="min-w-0 wrap-anywhere">{children}</div>
     </li>
   );
 }
 
-// A long list scrolls by itself, so that the buttons under it stay in sight.
+/** One line of what is open, with who says so under it. */
+export function Point({ words, source }: OpenPoint) {
+  return (
+    <Line>
+      {words} <span className="block text-muted-foreground">{source}</span>
+    </Line>
+  );
+}
+
+// At most three lines of it, so that one long note does not push the others out of sight.
+function ShortPoint({ words, source }: OpenPoint) {
+  const text = useRef<HTMLSpanElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  const isCut = useIsCut(text, isOpen);
+  return (
+    <Line>
+      <span ref={text} className={isOpen ? "block" : "line-clamp-3"}>
+        {words}
+      </span>{" "}
+      <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+        <span className="min-w-0">{source}</span>
+        {isCut ? (
+          <Button size="small" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+            {isOpen ? "Show less" : "Read all"}
+          </Button>
+        ) : null}
+      </span>
+    </Line>
+  );
+}
+
+// A long list scrolls by itself, so that the buttons under it stay in sight. `left` are the lines that
+// are not in it. What stands under it keeps its place while it scrolls, or its end would move.
 function Points({
   points,
-  canScroll,
+  left,
 }: {
   readonly points: readonly OpenPoint[];
-  readonly canScroll: boolean;
+  readonly left: number;
 }) {
+  const box = useRef<HTMLUListElement>(null);
+  const { canScroll, below } = useSight(box, points.length);
+  const more = left + below;
   return (
-    <ul
-      aria-label="Not checked"
-      tabIndex={canScroll ? 0 : undefined}
-      className="flex min-h-9 flex-col gap-1 overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {points.map((point, at) => (
-        // An agent can write the same line twice.
-        // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
-        <Point key={at} {...point} />
-      ))}
-    </ul>
+    <>
+      <ul
+        ref={box}
+        aria-label="Not checked"
+        tabIndex={canScroll ? 0 : undefined}
+        className="flex min-h-10 flex-col gap-1 overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {points.map((point, at) => (
+          // An agent can write the same line twice.
+          // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
+          <ShortPoint key={at} {...point} />
+        ))}
+      </ul>
+      {left > 0 || canScroll ? (
+        <p className="min-h-5 shrink-0 ps-3 text-[0.8125rem]">
+          {more > 0 ? `And ${more} more.` : null}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -57,7 +102,7 @@ function Top({
 }: {
   readonly title: string;
   readonly isOpen: boolean;
-  /** `null` when every line is in sight. */
+  /** `null` when no line was left out. */
   readonly onTurn: (() => void) | null;
 }) {
   return (
@@ -74,53 +119,69 @@ function Top({
   );
 }
 
-/** The first lines, and the rest on a click. `canMerge` says that the person can merge beside it. */
-export function NotChecked({
-  runId,
-  points,
-  canMerge,
-  isUnderPage = false,
-  path = null,
-}: {
+function OldList({ onAgain }: { readonly onAgain: () => void }) {
+  return (
+    <p role="status" className="flex shrink-0 flex-wrap items-center gap-x-2 text-[0.8125rem]">
+      <span className="text-warning-foreground">{oldList}</span>
+      <Button size="small" onClick={onAgain}>
+        Try again
+      </Button>
+    </p>
+  );
+}
+
+// "the new path" stands behind it where the work has two, side by side.
+function titleOf(count: number, canMerge: boolean, path: string | null): string {
+  const where = path === null ? "" : ` on ${path}`;
+  if (count > 1) return `${count} things were not checked${where}`;
+  return canMerge && path === null ? "Not checked, before you merge" : `Not checked${where}`;
+}
+
+interface NotCheckedProps {
   readonly runId: string;
   readonly points: readonly OpenPoint[];
+  /** Why the page could not ask for them again. */
+  readonly problem: CallError | null;
   readonly canMerge: boolean;
   /** In the row at the lower edge of a page, which has less room than the foot of the Result. */
   readonly isUnderPage?: boolean;
   /** "the new path", where the work has two. */
   readonly path?: string | null;
-}) {
-  const { open } = useKeptResult(runId);
+}
+
+// Under a page the row must stay low, or it would no longer stay at the lower edge.
+// That of two paths has one more line under its buttons.
+const lowRow = (path: string | null) =>
+  `${path === null ? "max-h-48" : "max-h-40"} [@media(max-height:43rem)]:max-h-36`;
+
+/** The first lines, and the rest on a click. `canMerge` says that the person can merge beside it. */
+export function NotChecked(props: NotCheckedProps) {
+  const { runId, points, problem, canMerge, isUnderPage = false, path = null } = props;
+  const { open, result } = useKeptResult(runId);
   const isOpen = useOpen(open).has("notChecked");
   const usual = isUnderPage ? 2 : 3;
   const first = useSyncExternalStore(hearLow, isLowNow, () => false) ? 1 : usual;
-  const isLong = points.length > first;
   const seen = isOpen ? points : points.slice(0, first);
-  const more = points.length - seen.length;
-  // Two paths stand side by side, with room for one line each.
-  const where = path === null ? "" : ` on ${path}`;
-  const title = canMerge && path === null ? "Not checked, before you merge" : `Not checked${where}`;
   return (
     <section
       data-result="notChecked"
       tabIndex={-1}
       aria-label="Not checked"
-      // Under a page the row must stay low, or it would no longer stay at the lower edge.
-      className={`flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${isOpen && isUnderPage ? "max-h-40" : ""}`}
+      className={`flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${isUnderPage ? lowRow(path) : ""}`}
     >
       <Top
-        title={more > 0 ? `${points.length} things were not checked${where}` : title}
+        title={titleOf(points.length, canMerge, path)}
         isOpen={isOpen}
-        onTurn={isLong ? () => open.turn("notChecked") : null}
+        onTurn={points.length > first ? () => open.turn("notChecked") : null}
       />
+      {problem ? <OldList onAgain={result.again} /> : null}
       {points.length === 0 ? (
         <p className="text-[0.8125rem] text-muted-foreground">
           Nothing is written down here. That does not mean that everything was checked.
         </p>
       ) : (
-        <Points points={seen} canScroll={isOpen && isLong} />
+        <Points points={seen} left={points.length - seen.length} />
       )}
-      {more > 0 ? <p className="shrink-0 ps-3 text-[0.8125rem]">And {more} more.</p> : null}
     </section>
   );
 }

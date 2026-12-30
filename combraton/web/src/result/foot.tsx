@@ -22,7 +22,7 @@ function Foot({
   readonly run: RunView;
   readonly onReceipt: () => void;
 }) {
-  const { value: result } = useResult(run);
+  const { value: result, problem } = useResult(run);
   const files = useRunFiles(run).value?.files.map(({ path }) => path);
   const [merged, setMerged] = useState<Merged | null>(null);
   // Nothing is offered here before the page knows what nobody checked.
@@ -34,15 +34,16 @@ function Foot({
   return (
     <section
       aria-label="After the run"
-      // Never more than half of the window: then the lines scroll, and the buttons stay in sight.
-      className={`flex max-h-[50dvh] shrink-0 flex-col gap-2.5 border-t bg-card px-4.5 pt-2.75 pb-3.5 ${breakButtons}`}
+      // Never more than half of the window: then the lines scroll, and the buttons stay in sight. Where
+      // the whole panel scrolls, as with very large letters on a phone, it takes the room it needs.
+      className={`flex max-h-[50dvh] shrink-0 [@container_panel_(max-height:24rem)]:max-h-none flex-col gap-2.5 border-t bg-card px-4.5 pt-2.75 pb-3.5 ${breakButtons}`}
     >
       {merged ? (
         <div className="min-h-16 overflow-auto">
           <MergedNote path={run.path} paths={paths} result={merged} takeFocus />
         </div>
       ) : null}
-      <NotChecked runId={run.runId} points={openPoints(run, result)} canMerge={canMerge} />
+      <NotChecked runId={run.runId} points={openPoints(run, result)} {...{ problem, canMerge }} />
       <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
         {canMerge ? (
           <TakePath key={run.runId} run={run} paths={paths} onTaken={setMerged} />

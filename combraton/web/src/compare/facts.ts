@@ -18,8 +18,11 @@ export interface Path {
   readonly open: readonly OpenPoint[];
   /** The one of them that counts files. The other path can have as many, and other ones. */
   readonly outside: OpenPoint | null;
-  /** Whether its result is here, on its way, or did not come. Without it `open` lacks something. */
-  readonly result: "read" | "reading" | "lost";
+  /**
+   * Whether its result is here, on its way, or did not come. Without it `open` lacks something. It is
+   * "old" when the page asked again and got no answer.
+   */
+  readonly result: "read" | "reading" | "old" | "lost";
 }
 
 /** A path as it is shown. Everything in it is made safe here, so that nothing in its words hides. */
@@ -33,7 +36,7 @@ export function pathOf(
     receipt: shownReceipt(receipt),
     open: openAll(receipt, run, value),
     outside: value && outsidePoint(run, value),
-    result: value ? "read" : problem ? "lost" : "reading",
+    result: problem ? (value ? "old" : "lost") : value ? "read" : "reading",
   };
 }
 

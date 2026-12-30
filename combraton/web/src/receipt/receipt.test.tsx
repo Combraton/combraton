@@ -57,7 +57,8 @@ describe("the receipt", () => {
     const open = html.slice(html.indexOf(">Not proved<"), html.indexOf(">Proved<"));
     expect(open).toContain("“Lint” did not run.");
     expect(open).toContain("The app saw this in the run.");
-    expect(open).toContain("This is true for every check.");
+    // What is true of every command stands under the list.
+    expect(open).toMatch(/<\/ul><p[^>]*>A command proves only what it looks at\.<\/p>/);
   });
 
   it("shows no key, on the page and in the text", () => {

@@ -7,7 +7,7 @@ import { Button } from "../parts/button.tsx";
 import { CommandText } from "../parts/command-text.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import { branchWords, costWords, counted, isOver, pathNames, thePath } from "../receipt/words.ts";
-import { Point } from "../result/not-checked.tsx";
+import { oldList, Point } from "../result/not-checked.tsx";
 import type { OpenPoint } from "../result/open-points.ts";
 import {
   type CheckCell,
@@ -118,12 +118,18 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   );
 }
 
+const readWords = {
+  reading: "Reading the rest…",
+  old: oldList,
+  lost: "The result of this path could not be read, so this may not be all.",
+};
+
 // What only this path has to own up to comes first. What both have is said to be on both.
 function NotProved({ path, other }: { readonly path: Path; readonly other: Path }) {
-  const { open, outside, result } = path;
+  const { open, outside, result, receipt } = path;
+  const isProved = receipt.proved.length > 0;
   const isOnBoth = ({ words, source }: OpenPoint) =>
     words !== outside?.words &&
-    words !== commandLimit &&
     other.open.some((one) => one.words === words && one.source === source);
   const both = open
     .filter(isOnBoth)
@@ -131,7 +137,7 @@ function NotProved({ path, other }: { readonly path: Path; readonly other: Path 
   const items = [...open.filter((item) => !isOnBoth(item)), ...both];
   return (
     <div className="flex flex-col gap-1.5">
-      {open.length === 0 ? (
+      {open.length === 0 && !isProved ? (
         <p className="text-muted-foreground">No command checked this work.</p>
       ) : null}
       <ul className="flex flex-col gap-1.5 empty:hidden">
@@ -141,11 +147,10 @@ function NotProved({ path, other }: { readonly path: Path; readonly other: Path 
           <Point key={at} {...item} />
         ))}
       </ul>
+      {isProved ? <p className="text-[0.8125rem] text-muted-foreground">{commandLimit}</p> : null}
       {result === "read" ? null : (
         <p role="status" className="text-[0.8125rem] text-muted-foreground">
-          {result === "reading"
-            ? "Reading the rest…"
-            : "The result of this path could not be read, so this may not be all."}
+          {readWords[result]}
         </p>
       )}
     </div>

@@ -53,7 +53,7 @@ describe("the result in the text to copy", () => {
         "Not proved",
         "- “Lint” did not run. (The app saw this in the run.)",
         "- 2 files outside the project. (Codex told us about them. The app only looked whether they are there.)",
-        "- A command proves only what it looks at. (This is true for every check.)",
+        "A command proves only what it looks at.",
         "",
         "Proved",
       ].join("\n"),

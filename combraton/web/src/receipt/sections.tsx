@@ -2,6 +2,7 @@
 import {
   asSentence,
   byItself,
+  commandLimit,
   droppedLine,
   howOften,
   inFolder,
@@ -163,9 +164,10 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
 function NotProved({ told, as }: Told) {
   const { value } = useResult(as);
   const items = openAll(told, as, value);
+  const isProved = told.proved.length > 0;
   return (
     <Section title="Not proved" tone="text-warning-foreground">
-      {items.length === 0 ? <p>No command checked this work.</p> : null}
+      {items.length === 0 && !isProved ? <p>No command checked this work.</p> : null}
       <ul className="flex flex-col gap-2 empty:hidden">
         {items.map((item, at) => (
           // An agent can write the same line twice.
@@ -173,6 +175,8 @@ function NotProved({ told, as }: Told) {
           <Point key={at} {...item} />
         ))}
       </ul>
+      {/* True for every command, so it is no thing that is open here, and the list does not count it. */}
+      {isProved ? <p className="text-xs text-muted-foreground">{commandLimit}</p> : null}
     </Section>
   );
 }

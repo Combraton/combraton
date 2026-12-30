@@ -91,6 +91,13 @@ const noted = [
   `Not checked in “Review the change”: ${providerNote}.`,
 ];
 
+// About 1,800 letters, which an agent can write into one line.
+const longNote = Array.from(
+  { length: 12 },
+  (_, at) =>
+    `I did not try the queue with the messages of shop ${at + 1}, because its provider does not answer from here, and I cannot say whether a key is written there before each send.`,
+).join(" ");
+
 const over = { state: "done", endedAt: minute(31) } as const;
 const passed = "Finished. “Notification tests” passed.";
 const finished = runAt(passed, [notes.build, notes.review, tests], over);
@@ -155,6 +162,14 @@ const examples: Readonly<Record<string, Example>> = {
         ...Array.from({ length: 7 }, (_, at) => `Nothing checked what “Part ${at + 1}” changed.`),
       ],
     },
+  },
+  "result-long-note": {
+    result: { answer: answer(short), files: outside },
+    run: runAt(
+      passed,
+      [step("build", "done", { notChecked: [longNote], changedFiles: 3 }), notes.review, tests],
+      over,
+    ),
   },
   "result-ended": {
     result: {

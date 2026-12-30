@@ -65,7 +65,7 @@ describe("a run without the last words of an agent", () => {
 describe("what nobody checked", () => {
   it("stands with its source beside the merge, in sight without scrolling", async () => {
     await using _screen = await liveExample("result").show();
-    await expect.element(foot.getByText("Not checked, before you merge")).toBeVisible();
+    await expect.element(foot.getByText("3 things were not checked")).toBeVisible();
     expect(points.elements().map((one) => one.textContent)).toEqual([
       "“I did not try what happens with 10,000 messages” Codex wrote this in “Build the retry queue”.",
       "“I could not see the settings of the message provider” Claude Code wrote this in “Review the change”.",
