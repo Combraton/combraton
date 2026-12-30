@@ -150,7 +150,8 @@ function LastTimes({
       <ul className="flex flex-col">
         {lastTimes.map((time) => {
           const live = pathToShow(work.runs, time.run?.runId ?? null);
-          const runId = live?.runId ?? null;
+          // One that is not on the page opens as an old run, as from the list "Runs".
+          const runId = live?.runId ?? time.run?.runId ?? null;
           const line = lineOf(time, live, { now, zone });
           return (
             <Line key={time.dueAt} line={line}>

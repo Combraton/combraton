@@ -86,11 +86,12 @@ export function originWords(
   return skipped === 0 ? started : `${started} It ${times} since then, ${why}`;
 }
 
-/** `live` is its run as the page follows it. An older run is not on the page, so nothing leads there. */
+/** `live` is its run as the page follows it. Of an older run the page knows only what the server says here. */
 export function lineOf(time: DueTime, live: RunView | undefined, clock: Clock): TimeLine {
   const isOwn = isStart(time);
   const asks = live !== undefined && live.requests.length > 0;
-  const isOver = live !== undefined && live.endedAt !== null;
+  const state = live?.state ?? time.run?.state;
+  const isOver = state === "done" || state === "ended";
   return {
     when: capital(momentWords(time.dueAt, clock.now, clock.zone)),
     look: timeLook(time, live),

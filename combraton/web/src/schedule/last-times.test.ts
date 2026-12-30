@@ -87,8 +87,8 @@ describe("a time that started a run", () => {
     expect(line({ run: run("done") }, { ...done, steps }).text).toBe(text);
     const merged = { ...done, mergedAt: today };
     expect(line({ run: run("done") }, merged).text).toBe(`${text} In your folder.`);
-    // An older run is not on this page, so nothing is said of it and nothing leads there.
-    expect(line({ run: run("done") })).toMatchObject({ text, leadsTo: null });
+    // An older run is not on this page, so nothing is said of its files. It opens like one in the list.
+    expect(line({ run: run("done") })).toMatchObject({ text, leadsTo: "result" });
   });
 
   it("knows of a run at work as much as the page does, also when that is newer", () => {
