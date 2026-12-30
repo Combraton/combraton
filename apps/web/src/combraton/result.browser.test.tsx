@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { asking, box } from "./askExample";
 import { aMoment, liveExample } from "./liveExample";
 
 const workflow = page.getByRole("complementary", { name: "The whole workflow" });
@@ -118,6 +119,18 @@ describe("what nobody checked", () => {
     await expect.element(workflow.getByText("3 files changed")).not.toBeInTheDocument();
     expect(foot.elements()).toHaveLength(0);
   });
+});
+
+it("leads to the chat, where the question is begun and not sent", async () => {
+  const live = asking("result");
+  await using _screen = await live.show();
+  await foot.getByRole("button", { name: "Ask about it" }).click();
+  await expect.element(tab("Chat")).toHaveAttribute("aria-selected", "true");
+  await expect.element(box).toHaveValue("About the result: ");
+  await expect.element(box).toHaveFocus();
+  await userEvent.keyboard("why 6 hours?");
+  await expect.element(box).toHaveValue("About the result: why 6 hours?");
+  expect(live.asked).toEqual([]);
 });
 
 describe("the merge", () => {

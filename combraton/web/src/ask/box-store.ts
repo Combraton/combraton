@@ -80,7 +80,8 @@ export function writeInBox(workId: string, next: string): void {
 /** Puts words that the person did not type into the box, on a line behind those that stand there. */
 export function addToBox(workId: string, more: string): void {
   const now = words.get(workId)?.trimEnd() ?? "";
-  if (now === more || now.endsWith(`\n${more}`)) return;
+  const same = more.trimEnd();
+  if (now === same || now.endsWith(`\n${same}`)) return;
   writeInBox(workId, now === "" ? more : `${now}\n${more}`);
 }
 
