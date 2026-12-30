@@ -1,5 +1,6 @@
 // A page that nobody touches comes to rest. The line over a large drawing takes room itself, so it once
 // came and went on every frame: with it all cards were in sight, and without it one of them was not.
+import type { WorkPlace } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -17,8 +18,8 @@ const isClock = ({ target }: MutationRecord) =>
   target instanceof Text && /\d+ ?(h|min|s)\b/.test(target.data);
 
 /** The example in a window whose size a test changes. */
-async function openExample(name: string) {
-  const screen = await liveExample(name).show();
+async function openExample(name: string, place?: Partial<WorkPlace>) {
+  const screen = await liveExample(name).show(place);
   const main = document.querySelector("main")!;
   const box = main.closest<HTMLElement>(".text-foreground[style]")!;
   let changes = 0;
@@ -90,5 +91,51 @@ describe("a window that slowly becomes lower and higher again", () => {
       await screen.restsAt([width, height]);
     }
     expect(screen.comings).toEqual([false, true, false]);
+  });
+});
+
+describe("the names of who is at work, in the line of a run", () => {
+  const boxOf = (element: Element) => element.getBoundingClientRect();
+
+  /** What stands wrong in the line at this size, and how many names it has. */
+  function lookAt(width: number) {
+    const bar = line.query()?.closest(".border-b");
+    const buttons = [...(bar?.querySelectorAll("button") ?? [])];
+    const onEachOther = buttons.flatMap((one, at) => {
+      const { left, right, top, bottom } = boxOf(one);
+      return buttons
+        .slice(at + 1)
+        .filter((other) => {
+          const box = boxOf(other);
+          return box.left < right && left < box.right && box.top < bottom && top < box.bottom;
+        })
+        .map((other) => `${width}: ${one.textContent} on ${other.textContent}`);
+    });
+    const names = buttons.filter(
+      (one) => one.classList.contains("truncate") && boxOf(one).width > 0,
+    );
+    const cut = names
+      .filter((one) => boxOf(one).width < Math.min(72, one.scrollWidth))
+      .map((one) => `${width}: ${one.textContent} has ${boxOf(one).width}`);
+    return { wrong: [...onEachOther, ...cut], names: names.length };
+  }
+
+  it.each([
+    ["paths-both-work", "both"],
+    ["paths-both-work", undefined],
+    ["running", undefined],
+    ["large-run", undefined],
+  ] as const)("lie on nothing, and are never cut to a few letters: %s, %s", async (name, paths) => {
+    await using screen = await openExample(name, paths && { paths });
+    const wrong: string[] = [];
+    const named: number[] = [];
+    for (const width of [...range(760, 940, 20), 1200, 1300, 1400, 1600]) {
+      await screen.restsAt([width, 620]);
+      const now = lookAt(width);
+      wrong.push(...now.wrong);
+      if (now.names > 0) named.push(width);
+    }
+    expect(wrong).toEqual([]);
+    expect(named).toContain(1600);
   });
 });

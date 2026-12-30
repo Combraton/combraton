@@ -48,8 +48,12 @@ function AtWork({
 }) {
   if (working.length === 0) return null;
   const more = working.length - mostNames;
+  // Without room for whole names they are away, and the bar under the drawing says who is at work.
+  const away = working.length > 1 ? "@max-2xl/large:hidden" : "@max-lg/large:hidden";
   return (
-    <p className="flex min-w-0 flex-[1_1_0] items-baseline gap-x-1.5 whitespace-nowrap text-muted-foreground @max-3xl/line:hidden">
+    <p
+      className={`flex min-w-0 flex-[1_1_0] items-baseline gap-x-1.5 whitespace-nowrap text-muted-foreground ${away}`}
+    >
       At work:
       {working.slice(0, mostNames).map(({ step: { id, name } }, at, { length }) => (
         <Fragment key={id}>
@@ -80,7 +84,7 @@ function ToHidden({
 }) {
   const there = ways.filter(([way]) => hidden[way].length > 0);
   // In a narrow line the arrow says it. Three or four of them need more room for their words.
-  const quiet = there.length > 2 ? "@max-2xl/large:sr-only" : "@max-md/large:sr-only";
+  const quiet = there.length > 2 ? "@max-5xl/large:sr-only" : "@max-md/large:sr-only";
   return (
     <div className="ms-auto flex min-h-7 shrink-0 gap-2 @max-[25rem]/large:gap-1 @max-[25rem]/large:*:gap-1 @max-[25rem]/large:*:px-1.5 @max-xs/large:ms-0">
       {there.map(([way, words, icon]) => (
