@@ -71,9 +71,15 @@ describe("Run it now", () => {
     expect(sent).toEqual([]);
   });
 
-  it.each(["running", "needsYou", "paused"] as const satisfies readonly WorkState[])(
+  const runs = whole.getByRole("tab", { name: /^Runs/, selected: true });
+  const needsYou = page.getByRole("complementary", { name: "Needs you" });
+  it.each([
+    ["running", runs],
+    ["needsYou", needsYou],
+    ["paused", runs],
+  ] as const satisfies readonly (readonly [WorkState, unknown])[])(
     "leads to the open run while there is one: %s",
-    async (state) => {
+    async (state, there) => {
       using _time = tuesday();
       const { example, sent } = open("schedule-on");
       example.changeWork((work) => ({
@@ -86,7 +92,7 @@ describe("Run it now", () => {
       await expect.element(toRun).toBeVisible();
       expect(now.elements()).toHaveLength(0);
       await toRun.click();
-      await expect.element(card).not.toBeInTheDocument();
+      await expect.element(there).toBeVisible();
       expect(question.elements()).toHaveLength(0);
       expect(sent).toEqual([]);
     },

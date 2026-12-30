@@ -114,6 +114,22 @@ describe("the page of all schedules", () => {
     expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-you", { page: "schedule" });
   });
 
+  it("leads from “Run it now” to the question, or to the run that is open", async () => {
+    await using screen = await open();
+    await row(links)
+      .getByRole("button", { name: /^Run it now:/ })
+      .click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { page: "again" });
+    await page.getByRole("button", { name: /^Go to the open run:/ }).click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-waits", { page: "needsYou" });
+    const never = exampleSchedules("schedules").map((one) => ({ ...one, state: "draft" }) as const);
+    await screen.news(never);
+    await row(links)
+      .getByRole("button", { name: /^Run it now:/ })
+      .click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { whole: "plan" });
+  });
+
   it("has no two buttons with one name, because a list of buttons shows no rows", async () => {
     await using _ = await open();
     await expect

@@ -13,9 +13,11 @@ const isOneOf = (states: readonly WorkState[], state: WorkState) => states.inclu
 export const hasOpenRun = (state: WorkState): boolean =>
   isOneOf(["running", "needsYou", "paused"], state);
 
-// To the open run, to the question before another run, or to the commands beside the Run of a draft.
+// To what waits in the open run, or to that run on top of the list beside its drawing. Else to the
+// question before another run, or to the commands beside the Run of a draft.
 function placeFor(state: WorkState): Partial<WorkPlace> {
-  if (hasOpenRun(state)) return {};
+  if (state === "needsYou") return { page: "needsYou" };
+  if (hasOpenRun(state)) return { whole: "runs" };
   return isOneOf(["done", "ended"], state) ? { page: "again" } : { whole: "plan" };
 }
 
