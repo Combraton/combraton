@@ -2,7 +2,7 @@
 // yes to commands which later run without the person.
 import type { WorkView } from "@combraton/drawing/views";
 import { ClockIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { SheetLine } from "../frame/step-sheet.tsx";
 import { useHost } from "../host.ts";
@@ -24,11 +24,6 @@ export const scheduleTitle = ({ schedule }: WorkView) =>
   schedule === undefined ? "Make a schedule" : "Change the schedule";
 
 function Head({ work }: { readonly work: WorkView }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  // The button that led here is gone, and the keyboard goes on from the title.
-  useLayoutEffect(() => {
-    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
-  }, []);
   return (
     <header className="flex shrink-0 items-center gap-2.75 border-b px-4.5 py-3.25">
       <span
@@ -39,7 +34,6 @@ function Head({ work }: { readonly work: WorkView }) {
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2
-          ref={title}
           tabIndex={-1}
           className="rounded-sm text-[1.0625rem] leading-5.5 font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >

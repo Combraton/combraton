@@ -42,6 +42,20 @@ describe("the way there", () => {
     await expect.element(make).toBeVisible();
   });
 
+  it("shows a ring around its title only to somebody who came with the keyboard", async () => {
+    using _time = tuesday();
+    const hasRing = () => title.element().matches(":focus-visible");
+    await using _screen = await scheduleExample({ name: "schedule-draft" }).show({ whole: "plan" });
+    await make.click();
+    await expect.element(title).toHaveFocus();
+    expect(hasRing()).toBe(false);
+    await panel.getByRole("button", { name: "Cancel" }).click();
+    (make.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(title).toHaveFocus();
+    expect(hasRing()).toBe(true);
+  });
+
   it("covers the drawing of a phone, without a second button that says yes to commands", async () => {
     using _time = tuesday();
     const example = scheduleExample({ name: "schedule-draft" });

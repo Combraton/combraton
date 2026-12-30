@@ -73,6 +73,11 @@ interface BothProps extends Props {
 // not reach over the line at the bottom.
 const mainLook = "flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-hidden";
 
+// The panel to which the keyboard goes. What opened the page of the schedule is gone, so that one takes
+// it also beside the drawing.
+const takesKeyboard = ({ level, stepId }: Frame, isOver: boolean): string | null =>
+  isOver || level === "schedule" ? (stepId ?? level) : null;
+
 function Both(props: BothProps) {
   const { work, place, plainChat, paths, frame, note, start, draft, isOver } = props;
   const { level, stepId } = frame;
@@ -80,7 +85,7 @@ function Both(props: BothProps) {
   // A step leaves the keyboard to the drawing, and so does the whole panel when its room goes.
   useKeyboardBack(level === "needsYou" ? level : stepId);
   useKeyboardBack(level === null ? null : "panel");
-  useKeyboardOver(box, isOver ? (stepId ?? level) : null);
+  useKeyboardOver(box, takesKeyboard(frame, isOver));
   useArrival(work.runs, paths.width > 0);
   return (
     <div ref={box} className="@container/work relative flex min-h-0 flex-1">
