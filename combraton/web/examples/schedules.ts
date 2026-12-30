@@ -89,18 +89,18 @@ const waits: RunView = {
   requests: asksQuestion.requests.map((one) => ({ ...one, requestId: "request-schedule" })),
 };
 
-/** One line of each kind. The newest is the run that waits now. */
+/** One line of each kind. Run 9 waits since two days, so the time of yesterday was skipped. */
 const manyTimes: readonly DueTime[] = [
-  time(1, { run: runOf("schedule-waits", 9, "needsYou") }),
-  time(2, {
+  time(1, {
+    state: "skipped",
+    text: "Run 9 still waited for your answer, so no other one started.",
+    run: runOf("schedule-waits", 9, "needsYou"),
+  }),
+  time(2, { run: runOf("schedule-waits", 9, "needsYou") }),
+  time(3, {
     state: "stoppedAtLimit",
     text: "It started in time. After 60 minutes of work it was ended.",
     run: runOf("older", 8, "ended"),
-  }),
-  time(3, {
-    state: "skipped",
-    text: "Run 7 still waited for your answer, so no other one started.",
-    run: runOf("oldest", 7, "done"),
   }),
   time(4, {
     state: "refused",

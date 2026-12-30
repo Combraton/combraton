@@ -92,8 +92,11 @@ describe("Pause", () => {
     press(/^Pausing/);
     expect(example.asked).toEqual(["pause"]);
     example.last()?.yes();
-    await Promise.resolve();
-    await expect.element(card.getByText(/^The pause is on its way/)).toBeVisible();
+    // The call was answered, but the work does not say yet that it is paused.
+    await drawn();
+    expect(card.getByText(/^The pause is on its way/).elements()).toHaveLength(1);
+    expect(pause.element().textContent).toBe("Pausing…");
+    expect(card.getByText(/paused/i).elements()).toHaveLength(0);
     example.isKnown(pausedBy("you", "You paused it."));
     await expect.element(card.getByText("Paused", { exact: true })).toBeVisible();
     await expect.element(card.getByText(/^You paused it\. Nothing starts by itself/)).toBeVisible();
@@ -241,9 +244,9 @@ describe("the last times", () => {
     const lines = whole.getByRole("listitem");
     await expect.element(lines.first()).toBeVisible();
     const words = [
+      "Skipped",
       "Needs you",
       "Stopped at its limit",
-      "Skipped",
       "Did not start",
       "Missed 3 times",
     ];
