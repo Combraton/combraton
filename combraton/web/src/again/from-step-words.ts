@@ -39,9 +39,15 @@ interface FromStep {
   readonly source: string;
 }
 
-function takenLine({ work, workflow, place, source }: FromStep): string {
-  const { kept, again } = place;
-  const count = kept.filter((id) => id !== chatStepOf(work)).length;
+/** Where a run began in an older one. A new path of such a run began from its first path. */
+export const begunOf = ({ path, begunFrom }: RunView) => (path === "first" ? begunFrom : undefined);
+
+/** " unless “A” sends the work back to “B”", for steps that do not run again, or nothing. */
+export function unlessWords(
+  workflow: Workflow,
+  again: readonly string[],
+  kept: readonly string[],
+): string {
   const can = stepsThatCanRun(workflow, again);
   const loops = workflow.loops.filter(({ from, backTo }) => can.has(from) && kept.includes(backTo));
   const back = [...new Set(loops.map(({ backTo }) => backTo))].map((to) => {
@@ -50,8 +56,14 @@ function takenLine({ work, workflow, place, source }: FromStep): string {
     );
     return `${senders.join(" or ")} sends the work back to “${stepName(workflow, to)}”`;
   });
+  return back.length === 0 ? "" : ` unless ${back.join(", or ")}`;
+}
+
+function takenLine({ work, workflow, place, source }: FromStep): string {
+  const { kept, again } = place;
+  const count = kept.filter((id) => id !== chatStepOf(work)).length;
   const [is, does] = count === 1 ? ["is", "does"] : ["are", "do"];
-  const unless = back.length === 0 ? "" : ` unless ${back.join(", or ")}`;
+  const unless = unlessWords(workflow, again, kept);
   return `${counted(count, "step")} ${is} taken over from ${source}, and ${does} not run again${unless}`;
 }
 

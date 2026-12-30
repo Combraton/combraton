@@ -3,6 +3,7 @@ import { agentNames, keysHidden } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, use } from "react";
 
+import { startedWords, TakenOver } from "../again/started-from.tsx";
 import { useHost } from "../host.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
@@ -76,12 +77,19 @@ export interface RunLine {
   readonly key: string;
   readonly at: string;
   readonly said: string;
+  /** What belongs to it, under the line. */
+  readonly below?: ReactNode;
 }
 
 /** When the run on screen began, and how it ended. */
 export function runLinesOf(run: RunView | null): readonly RunLine[] {
   if (run === null) return [];
-  const begun = { key: "run-begun", at: run.startedAt, said: "The run began." };
+  const begun = {
+    key: "run-begun",
+    at: run.startedAt,
+    said: startedWords(run) ?? "The run began.",
+    below: <TakenOver run={run} />,
+  };
   if (run.endedAt === null || !isOver(run)) return [begun];
   // The last step can also have failed, and then nothing was left out.
   const isCut = run.steps.some(({ state }) => state === "waiting");
@@ -119,12 +127,15 @@ function OneLine({
 }) {
   if (!("who" in line)) {
     return (
-      <p className={small}>
-        <time dateTime={line.at} className="me-1.75">
-          {timeOf(line.at, now)}
-        </time>
-        {line.said}
-      </p>
+      <>
+        <p className={small}>
+          <time dateTime={line.at} className="me-1.75">
+            {timeOf(line.at, now)}
+          </time>
+          {line.said}
+        </p>
+        {line.below}
+      </>
     );
   }
   if (line.who === "agent") return <Answer {...{ line, isFirst, now }} />;

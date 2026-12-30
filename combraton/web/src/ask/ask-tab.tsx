@@ -4,6 +4,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { StartedFrom } from "../again/started-from.tsx";
 import { Turning } from "../bars/turning.tsx";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
@@ -139,7 +140,12 @@ function Inside({
   // A chat that was deleted is empty again, and its last words are not on their way any more.
   if (isEmptyChat(chat) && (sent === null || sent.after !== null)) {
     // Nobody answers in the archive, and the foot says so.
-    return isArchived ? null : <FirstPage work={work} run={run} />;
+    return (
+      <>
+        <StartedFrom run={run} />
+        {isArchived ? null : <FirstPage work={work} run={run} />}
+      </>
+    );
   }
   return <Lines chat={chat ?? notBegun} work={work} run={run} />;
 }

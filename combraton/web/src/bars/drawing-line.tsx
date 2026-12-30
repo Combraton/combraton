@@ -5,6 +5,7 @@ import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { BegunLine } from "../again/begun-from.tsx";
+import { begunOf } from "../again/from-step-words.ts";
 import { chatStepOf } from "../again/start-words.ts";
 import { RunLinePlace, ZoomPlace } from "../drawing/large-places.tsx";
 import { PathLine } from "../drawing/path-line.tsx";
@@ -88,9 +89,6 @@ function OfDraft({ work, frame }: { readonly work: WorkView; readonly frame: Fra
     </>
   );
 }
-
-// A new path of such a run began from its first path.
-const begunOf = ({ path, begunFrom }: RunView) => (path === "first" ? begunFrom : undefined);
 
 // A run: what it does, cut where the line ends, and the way to all of it. While a part of the drawing
 // is out of sight, the line says which one instead. So nothing more lies over the drawing.

@@ -3,12 +3,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { asking, box, chat, said } from "./askExample";
 import { liveExample } from "./liveExample";
 import { oldLine, saysOld, workflow } from "./runsExample";
 
 const card = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\.`) });
-const textOf = (selector: string) =>
-  (document.querySelector(selector)?.textContent ?? "").replace(/\s+/g, " ");
+const textIn = (element: Element | null) => (element?.textContent ?? "").replace(/\s+/g, " ");
+const textOf = (selector: string) => textIn(document.querySelector(selector));
 
 describe("a run from a step", () => {
   it("says over its drawing where it began, and leads to the older run", async () => {
@@ -46,6 +47,93 @@ describe("a run from a step", () => {
       .element(page.getByText("Taken over from run 4. It did not run here."))
       .toBeVisible();
     expect(document.body.textContent).not.toMatch(/first path/);
+  });
+});
+
+describe("its chat", () => {
+  const taken = chat.getByRole("region", { name: "Taken over from run 4" });
+  const line = said(/You started from step 5, “Build the retry queue”\.$/);
+  const rows = () => [...taken.element().querySelectorAll("li")].map(textIn);
+
+  it("begins with the step it was started from, and what each step handed on", async () => {
+    await using _screen = await liveExample("from-step").show();
+    await expect.element(line).toBeVisible();
+    expect(textIn(line.element())).toMatch(/^24 Dec, \d\d:\d\dYou started from step 5/);
+    // The state of each one stands on its small button, for those who do not see the dot.
+    expect(rows()).toEqual([
+      // The letter is the sign of the agent.
+      "CRead how sending worksTaken over from run 4 now where messages are sent",
+      "XLook at sending errorsTaken over from run 4 now what failed before",
+      "CPlan the retry rulesTaken over from run 4 now retry rules",
+      "How long to tryTaken over from run 4 now You chose 6 hours.",
+    ]);
+    await expect
+      .element(
+        taken.getByText("These steps do not run again. Their time does not count for this run."),
+      )
+      .toBeVisible();
+    // The examples stay below it until somebody asks something.
+    await expect.element(said("Ask about all seven steps at once")).toBeVisible();
+    await taken.getByRole("button", { name: /^Plan the retry rules/ }).click();
+    await expect
+      .element(page.getByRole("complementary", { name: "Plan the retry rules" }))
+      .toBeVisible();
+  });
+
+  it("keeps both, once, after the first words", async () => {
+    await using _screen = await asking("from-step").show();
+    await box.fill("Will the plan be written again?");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(said("Ask about all seven steps at once")).not.toBeInTheDocument();
+    await expect.element(line).toBeVisible();
+    await expect.element(taken).toBeVisible();
+    expect(said("The run began.").elements()).toHaveLength(0);
+  });
+
+  it("says what can send the work back, and that changed files are part of this run", async () => {
+    const live = liveExample("from-step");
+    live.change((run) => ({
+      ...run,
+      begunFrom: { runId: "from-step-run-4", number: 4, stepId: "review" },
+      steps: run.steps.map((one) =>
+        one.stepId === "build" ? { ...one, state: "done", reused: true, endedAt: null } : one,
+      ),
+    }));
+    await using _screen = await live.show();
+    await expect
+      .element(
+        taken.getByText(
+          "These steps do not run again unless “Review the change” or “Notification tests” sends the work back to “Build the retry queue”. Their time does not count for this run, and the files they changed are part of it.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("leaves out a step that ran here since, and speaks of the past after the end", async () => {
+    const live = liveExample("from-step");
+    live.change((run) => ({
+      ...run,
+      state: "done",
+      endedAt: "2026-12-24T11:00:00.000Z",
+      steps: run.steps.map((one) => ({
+        ...one,
+        state: "done",
+        reused: one.stepId === "read",
+      })),
+    }));
+    await using _screen = await live.show({ whole: "chat" });
+    await expect
+      .element(
+        taken.getByText("This step did not run again. Its time does not count for this run."),
+      )
+      .toBeVisible();
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("is as before in a run from the first step", async () => {
+    await using _screen = await asking("ask-new").show();
+    await expect.element(said("Ask about all seven steps at once")).toBeVisible();
+    expect(chat.getByText(/You started from/).elements()).toHaveLength(0);
   });
 });
 
