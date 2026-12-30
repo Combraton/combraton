@@ -1,4 +1,5 @@
 // Who is at work in a run now, read from its events.
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
@@ -33,16 +34,22 @@ export interface Shared {
   readonly decisions: OneByOne;
   /** Here a yes by the app itself goes on its way, so that nothing waits for it. */
   readonly background: Scope.Scope;
+  /** When this start of the app began. What is older happened before the app was closed. */
+  readonly openedAt: DateTime.Utc;
 }
 
 /** Nothing is at work and nothing is decided yet. */
-export const makeShared = Effect.map(Effect.scope, (background): Shared => ({
-  stops: new Map(),
-  agents: new Map(),
-  answers: oneByOne(),
-  decisions: oneByOne(),
-  background,
-}));
+export const makeShared = Effect.gen(function* () {
+  const shared: Shared = {
+    stops: new Map(),
+    agents: new Map(),
+    answers: oneByOne(),
+    decisions: oneByOne(),
+    background: yield* Effect.scope,
+    openedAt: yield* DateTime.now,
+  };
+  return shared;
+});
 
 /** Names a step of a run in `Stops`. */
 export const placeOf = (runId: string, stepId: string) => `${runId}/${stepId}`;

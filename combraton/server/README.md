@@ -214,9 +214,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
   result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
 - **How long an agent worked never goes down.** `noteWorked` adds up `worked` of a step from the events, over all its rounds
-  and tries. While a step waits for the person, or was stopped, its time stands still. Of an agent that was lost while the
-  app was closed, only the time up to the last event before that counts, and `atLeast` says so from then on. A run that
-  ended before the app did this has only the times of the last round. In both cases the page says "At least".
+  and tries. While a step waits for the person, or was stopped, its time stands still. When the app was closed while agents worked,
+  the runner says from when until when (`appClosed`), and none of them counts in between. `atLeast` says so from then on. Only
+  in runs from before that field the longest silence before a lost agent is taken for it. A run that ended before the app did
+  this has only the times of the last round. In all these cases the page says "At least".
 - **No view of a run holds a key** (`keys-in-view.ts`). `viewWithoutKeys` hides them where a run becomes a view, so the cards,
   the lists, the messages and the receipt never have one. The saved events and what the next agent gets stay as they are. So
   do the command of a permission question and the commands of a drawing, because the person must see what runs.

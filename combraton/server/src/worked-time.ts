@@ -1,5 +1,5 @@
 // How long the agents of a run worked, added up while its events are read.
-import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
+import type { AppClosed, NumberedRunEvent, RunEvent } from "@combraton/runner";
 
 import { change, type Progress } from "./progress.ts";
 
@@ -9,9 +9,10 @@ const passed = (from: string, to: string): number => {
   return milliseconds > 0 ? milliseconds : 0;
 };
 
-/** The step whose agent turns out to be gone. Nobody knows how long it worked before that. */
+/** The step whose agent turns out to be gone. */
 function lostAgent(event: RunEvent): string | null {
   if (event.type === "agentRestarted") return event.stepId;
+  if (event.type === "stepStarting") return event.again ? event.stepId : null;
   return event.type === "stepEnded" && event.end.why === "restarted" ? event.stepId : null;
 }
 
@@ -19,7 +20,7 @@ function lostAgent(event: RunEvent): string | null {
 function addUp(
   progress: Progress,
   stepId: string,
-  { until, goesOn, isLost }: { until: string; goesOn: string | null; isLost: boolean },
+  { until, goesOn, isLess }: { until: string; goesOn: string | null; isLess: boolean },
 ) {
   const { milliseconds, since, atLeast } = progress.steps.get(stepId)?.worked ?? {
     milliseconds: 0,
@@ -30,13 +31,22 @@ function addUp(
     worked: {
       milliseconds: milliseconds + (since === null ? 0 : passed(since, until)),
       since: goesOn,
-      ...((isLost || atLeast) && { atLeast: true }),
+      ...((isLess || atLeast) && { atLeast: true }),
     },
   });
 }
 
-// Two agents can be lost together, one event after the other. The app was away in the longest silence
-// before such an event, so the second one is not counted up to the end of the first.
+// Nobody knows how long after `from` the app was closed, so no agent that was at work then counts from
+// there until it was open again. The next event that tells of the same time finds nothing left to do.
+function leaveOut(progress: Progress, { from, until }: AppClosed) {
+  for (const [stepId, { worked }] of progress.steps) {
+    if (!worked?.since || Date.parse(worked.since) > Date.parse(from)) continue;
+    addUp(progress, stepId, { until: from, goesOn: until, isLess: true });
+  }
+}
+
+// Only for runs from before the runner said when the app was closed. Two agents can be lost together,
+// one event after the other. The app was away in the longest silence before such an event.
 function noteSilence({ steps, silences, lastAt }: Progress, at: string) {
   if (lastAt === null) return;
   const silence = { from: lastAt, milliseconds: passed(lastAt, at) };
@@ -47,14 +57,28 @@ function noteSilence({ steps, silences, lastAt }: Progress, at: string) {
   }
 }
 
+/** Until when an agent worked that is gone at this event, and whether it may have worked longer. */
+function endOfLost(progress: Progress, stepId: string, { at, event }: NumberedRunEvent) {
+  const closed = "appClosed" in event ? event.appClosed : undefined;
+  // The app was open and saw it.
+  if (closed === null) return { until: at, isLess: false };
+  if (closed === undefined)
+    return { until: progress.silences.get(stepId)?.from ?? at, isLess: true };
+  // It was not there any more when the app was open again.
+  return { until: progress.steps.get(stepId)?.worked?.since ?? at, isLess: true };
+}
+
 /**
  * Has to be told of each event after it was taken in: adds up how long each agent worked, over all its
- * rounds. While a step waits for the person its time stands still, as that of a schedule does. Of an
- * agent that was lost, as when the app was closed, it counts up to the last event before that.
+ * rounds. While a step waits for the person its time stands still, as that of a schedule does. When
+ * the app was closed meanwhile, it counts up to the last event before that, and on from its next start.
  */
-export function noteWorked(progress: Progress, { at, event }: NumberedRunEvent): void {
+export function noteWorked(progress: Progress, numbered: NumberedRunEvent): void {
+  const { at, event } = numbered;
   const lost = lostAgent(event);
-  if (lost !== null) noteSilence(progress, at);
+  const closed = "appClosed" in event ? event.appClosed : undefined;
+  if (closed) leaveOut(progress, closed);
+  if (lost !== null && closed === undefined) noteSilence(progress, at);
   progress.lastAt = at;
   for (const { id, kind } of progress.workflow.steps) {
     const step = progress.steps.get(id);
@@ -63,8 +87,8 @@ export function noteWorked(progress: Progress, { at, event }: NumberedRunEvent):
     const isAtWork = step.state === "working";
     const isLost = id === lost && isCounting;
     if (!isLost && isAtWork === isCounting) continue;
-    const until = isLost ? (progress.silences.get(id)?.from ?? at) : at;
-    addUp(progress, id, { until, goesOn: isAtWork ? at : null, isLost });
+    const end = isLost ? endOfLost(progress, id, numbered) : { until: at, isLess: false };
+    addUp(progress, id, { ...end, goesOn: isAtWork ? at : null });
   }
 }
 
@@ -72,6 +96,6 @@ export function noteWorked(progress: Progress, { at, event }: NumberedRunEvent):
 export function stopCounting(progress: Progress): void {
   for (const [stepId, { worked }] of progress.steps) {
     if (!worked?.since) continue;
-    addUp(progress, stepId, { until: progress.lastAt ?? worked.since, goesOn: null, isLost: true });
+    addUp(progress, stepId, { until: progress.lastAt ?? worked.since, goesOn: null, isLess: true });
   }
 }

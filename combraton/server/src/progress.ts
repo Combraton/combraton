@@ -54,7 +54,10 @@ export interface Progress {
   readonly approved: Map<string, string>;
   /** When the last event happened, for the time of an agent that was lost after it. */
   lastAt: string | null;
-  /** The longest silence before an agent was lost, for each step whose agent worked through it. */
+  /**
+   * The longest silence before an agent was lost, for each step whose agent worked through it. Only
+   * for runs from before the runner said when the app was closed.
+   */
   readonly silences: Map<string, { readonly from: string; readonly milliseconds: number }>;
   endedAt: string | null;
 }
