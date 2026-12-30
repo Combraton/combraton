@@ -3,7 +3,7 @@ import { expect, type Page, test } from "playwright/test";
 
 import type { Move } from "../agents/play.ts";
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, runFirst, see } from "../on-screen.ts";
+import { card, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
 import { approve, buildOwl, buildWrongBird, drawThis } from "../plays.ts";
 import { PROOF } from "../project.ts";
 
@@ -96,5 +96,9 @@ journey(
     await see(page, "Finished. Not in your folder yet.");
     await expect(card(page, "Add the bird. Claude Code. Its check passed.")).toBeAttached();
     expect(asked()).toHaveLength(1 + 3 + parts.length + 2);
+    await press(page, "All steps");
+    await press(page, "Times");
+    const all = page.getByRole("region", { name: "All steps" });
+    await expect(all.getByRole("listitem")).toHaveCount(20);
   },
 );

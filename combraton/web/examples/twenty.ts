@@ -139,7 +139,13 @@ const other: Workflow = {
 const change = pressFor(workflow, other);
 const proposal = withProposal(
   "twenty-proposed",
-  proposalWith(change, { before: workflow, after: other, changes: change.changes }),
+  proposalWith(change, {
+    before: workflow,
+    after: other,
+    changes: change.changes,
+    asked: "One review is enough, and somebody should write down the rules.",
+    why: "The card tests run the refunds too, because both share the connection.",
+  }),
   { workflow, goal },
 );
 

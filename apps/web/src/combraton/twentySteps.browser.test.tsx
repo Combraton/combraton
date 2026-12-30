@@ -39,16 +39,19 @@ describe("the drawing", () => {
 
   it("can be moved card by card, and Tidy puts them back", async () => {
     await using _screen = await showDrawing("twenty-steps");
-    const left = () => boxOf(opener("move_the_receipts")).left;
+    // Beside the card above it, because the ground may move too.
+    const away = () =>
+      Math.round(boxOf(opener("move_the_receipts")).left - boxOf(opener("move_the_refunds")).left);
     await button("Fit").click();
     await expect.poll(hidden).toEqual([]);
-    const before = left();
+    expect(away()).toBe(0);
     opener("move_the_receipts").focus();
     await userEvent.keyboard("{Alt>}{ArrowRight}{ArrowRight}{/Alt}");
-    await expect.poll(left).toBeGreaterThan(before);
+    await expect.poll(away).toBeGreaterThan(10);
     expect(keptSteps()).toEqual(["move_the_receipts"]);
     await button("Tidy").click();
-    await expect.poll(() => Math.abs(left() - before)).toBeLessThan(1);
+    await expect.poll(away).toBe(0);
+    expect(steps()).toHaveLength(20);
   });
 
   it("shows a proposed change on its cards", async () => {
@@ -89,6 +92,7 @@ describe("Run", () => {
 describe("after its run", () => {
   it("has every step in “All steps”", async () => {
     await using _screen = await liveExample("twenty-done").show({ page: "steps" });
+    await button("Times").click();
     const lines = page.getByRole("region", { name: "All steps" }).getByRole("listitem");
     await expect.poll(() => lines.elements().length).toBe(20);
   });
@@ -130,7 +134,8 @@ it("a copy leads through its eleven steps for agents, one by one", async () => {
   await expect.poll(marked).toBe(11);
   await plan.getByRole("button", { name: "Read them one by one" }).click();
   for (let left = 10; left >= 0; left -= 1) {
-    await expect.poll(marked).toBe(left);
+    // A step counts as read after a second.
+    await expect.poll(marked, { timeout: 5000 }).toBe(left);
     if (left > 0) await button("Next step").click();
   }
   await aMoment();
