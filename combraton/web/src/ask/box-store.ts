@@ -122,6 +122,8 @@ export async function sendBox(
     takeOut(workId, text);
     change(workId, { isSending: false, sent: out });
   } catch (error) {
+    // Whoever emptied the box meanwhile is done with these words.
+    if ((words.get(workId) ?? "").trim() === "") return change(workId, { isSending: false });
     const problem = asCallError(error);
     const isUnsure = problem.message === outcomeUnknown().message;
     change(workId, {

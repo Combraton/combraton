@@ -54,6 +54,17 @@ describe("the same words, with a server that knows each question by its id", () 
     expect(lines).toHaveLength(2);
   });
 
+  it("are not kept as tried when the box was emptied while the call still ran", async () => {
+    let fail: (why: Error) => void = () => undefined;
+    const waits = () => new Promise<never>((_resolve, reject) => (fail = reject));
+    writeInBox("emptied-early", "Go on");
+    const sending = sendBox(waits, "emptied-early", begins);
+    writeInBox("emptied-early", "");
+    fail(broke);
+    await sending;
+    expect(boxOf("emptied-early")).toMatchObject({ isSending: false, tried: null, problem: null });
+  });
+
   it("are not on their way when they go again and stood there already", async () => {
     const { lines, send, compare } = keeping(broke);
     writeInBox("there-already", "Go on");
