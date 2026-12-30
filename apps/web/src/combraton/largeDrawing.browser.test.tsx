@@ -67,6 +67,17 @@ describe("the line over a run that does not fit", () => {
     await expect.element(line.getByRole("button", { name: `${below} below` })).toBeVisible();
   });
 
+  it("counts the cards where both paths are in sight, and the steps of one path alone", async () => {
+    {
+      await using _screen = await liveExample("paths-both-work").show({ paths: "both" }, 860, 620);
+      await expect.element(line).toBeVisible();
+      await expect.poll(said).toMatch(/^You see \d of 10 cards$/);
+    }
+    await using _screen = await liveExample("paths-both-work").show({ paths: "one" }, 860, 620);
+    await expect.element(line).toBeVisible();
+    await expect.poll(said).toMatch(/^You see .* of 7( steps)?$/);
+  });
+
   it("stands in the place of the goal, and covers nothing more of the drawing", async () => {
     await using _screen = await liveExample("large-run").show();
     await expect.element(line).toBeVisible();

@@ -47,27 +47,55 @@ function withoutWriting(work: WorkRecord): WorkRecord {
   return { ...work, byAgent };
 }
 
-// The fields in which the words of the agent wait beside those of the person, and the step they are in.
-function waitingIn({ byAgent, workflow }: WorkRecord) {
+// The step into which an agent wrote, as it is now, and what the agent wrote there.
+function writtenIn({ byAgent, workflow }: WorkRecord) {
   const { before, after, isIn } = byAgent?.mends ?? {};
   const now = workflow?.steps.find(({ id }) => id === before?.id);
-  if (!now || !before || !after || isIn !== false) return null;
-  return { now, fields: wordsNotIn(now, { before, after }) };
+  if (!byAgent || !now || !before || !after) return null;
+  return { now, written: { before, after }, isIn, agent: agentNames[byAgent.agent] };
 }
 
 /** The work after the person keeps what stands in the step `at` this time. */
 export function withDecision(work: WorkRecord, at: string): WorkRecord {
-  const waiting = waitingIn(work);
+  const waiting = writtenIn(work);
   const next = withoutWriting(work);
-  if (waiting === null || waiting.fields.length === 0) return next;
-  const { now, fields } = waiting;
-  const lastChange = `You kept your own words for ${fieldsInSentence(fields, stepWords(now))}.`;
+  if (waiting?.isIn !== false) return next;
+  const { now, written, agent } = waiting;
+  if (wordsNotIn(now, written).length === 0) return next;
+  // Where the words from before stand again, nobody wrote, and nothing of theirs is kept.
+  const own = wordsTwice(now, written);
+  const lastChange =
+    own.length === 0
+      ? `You did not take the words of ${agent} in one step.`
+      : `You kept your own words for ${fieldsInSentence(own, stepWords(now))}.`;
   return { ...next, lastChange, lastChanged: { at }, changedByHandAt: at };
+}
+
+// Whose words stand in all the fields that the agent wrote: its own, those from before, or a mix.
+function wordsOf(work: WorkRecord): "agent" | "before" | "mix" | null {
+  const place = writtenIn(work);
+  if (place === null) return null;
+  const { now, written } = place;
+  if (wordsNotIn(now, written).length === 0) return "agent";
+  const turned = { before: written.after, after: written.before };
+  return wordsNotIn(now, turned).length === 0 ? "before" : "mix";
+}
+
+/**
+ * What an edit by hand did with the words of an agent, for an edit that has no sentence of its own, such
+ * as another name. Without it the draft would go on to say what the agent wrote, or ask whose words stay.
+ */
+export function wordsDecided(before: WorkRecord, after: WorkRecord): string | null {
+  const [was, is] = [wordsOf(before), wordsOf(after)];
+  if (was === null || was === is) return null;
+  if (is === "before") return "You went back to the words from before in one step.";
+  if (is !== "agent") return null;
+  return `You took the words of ${writtenIn(after)?.agent} in one step.`;
 }
 
 /** The work after an edit. When the person took all the words that waited, there is nothing to decide. */
 export const withWordsTaken = (work: WorkRecord): WorkRecord =>
-  waitingIn(work)?.fields.length === 0 ? withoutWriting(work) : work;
+  writtenIn(work)?.isIn === false && wordsOf(work) === "agent" ? withoutWriting(work) : work;
 
 // The person has all of their own words then, and hears at the step why there are no others.
 function withNothingWritten(

@@ -31,6 +31,8 @@ interface GroundProps {
   readonly covered: Covered;
   /** What is said of the cards where the drawing is larger than its place. */
   readonly cards: readonly LargeCard[];
+  /** What is counted there: cards, where two paths stand side by side. */
+  readonly counts?: "step" | "card";
   /** The keys that move a card, and Escape while an arrow is drawn. */
   readonly onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   /** The empty ground was clicked. */

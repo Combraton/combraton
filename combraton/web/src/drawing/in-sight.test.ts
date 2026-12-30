@@ -62,6 +62,14 @@ describe("what is in sight", () => {
     expect(seenWords([1, 2, 4], 20)).toBe("3 of 20 steps");
     expect(seenWords([1, 2, 3], 3)).toBe("all 3 steps");
   });
+
+  it("counts cards where two paths stand side by side, for no step has one number there", () => {
+    const says = (seen: readonly number[]) => seenWords(seen, 10, "card");
+    expect(says([1, 2, 3, 4])).toBe("4 of 10 cards");
+    expect(says([4])).toBe("1 of 10 cards");
+    expect(says([])).toBe("none of the 10 cards");
+    expect(seenWords([1, 2, 3], 3, "card")).toBe("all 3 cards");
+  });
 });
 
 describe("the cards to show together", () => {
