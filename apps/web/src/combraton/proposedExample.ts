@@ -2,7 +2,7 @@
 // person decided.
 import type { Proposal } from "@combraton/drawing/views";
 import type { Calls } from "@combraton/web";
-import { proposed } from "@combraton/web/examples/proposals.ts";
+import { decided, proposed } from "@combraton/web/examples/proposals.ts";
 import { expect } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -21,17 +21,20 @@ export const inChat = [{ whole: "chat" }, 1152, 1900] as const;
 export const apply = () => button(/^Apply/);
 
 /** Presses it at once. A browser counts the clicks of a double click, and `detail` is that number. */
-export const click = (detail = 1) =>
-  apply()
-    .element()
-    .dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+export const click = (detail = 1, on = apply()) =>
+  on.element().dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
 
 /** Waits for the box with its button. */
 export const shown = () => expect.element(apply()).toBeVisible();
 
+const all = [
+  ...proposed,
+  ...decided.map(({ work, proposals }) => ({ work, proposal: proposals[0]! })),
+];
+
 /** The proposal of an example as the server sends it. */
 export const proposalOf = (name: string): Proposal =>
-  proposed.find(({ work }) => work.workId === name)!.proposal;
+  all.find(({ work }) => work.workId === name)!.proposal;
 
 /** An example with a proposal that the test can change, and the decisions that reached the server. */
 export function deciding(name: string, calls: Partial<Calls> = {}) {
@@ -48,6 +51,7 @@ export function deciding(name: string, calls: Partial<Calls> = {}) {
       return now;
     },
     applyProposal: keep("apply"),
+    takeBackProposal: keep("takeBack"),
     dismissProposal: keep("discard"),
     ...calls,
   }));

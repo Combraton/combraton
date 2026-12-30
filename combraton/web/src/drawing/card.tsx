@@ -2,6 +2,7 @@ import { showCommand } from "@combraton/drawing";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { ChangeSign, type StepChange } from "../mending/change-sign.tsx";
 import { answering } from "../needs-you/answer-key.ts";
 import { CommandText } from "../parts/command-text.tsx";
 import { useLost } from "../parts/lost.ts";
@@ -165,8 +166,18 @@ const marks: Readonly<Record<CardMark, string>> = {
   aimed: "border-primary border-solid ring-3 ring-primary/25",
 };
 
+// What a proposal would do with it. Nothing of that has happened, so what is new has no whole edge.
+const signed: Readonly<Record<StepChange, string>> = {
+  New: "border-dashed border-foreground",
+  Changed: "border-foreground",
+  Removed: "border-dashed border-line-loud *:opacity-60 [&_[data-name]]:line-through",
+};
+
+type Edge = Pick<CardProps, "card" | "draft" | "open" | "mark" | "sign">;
+
 // Dashed while it is only a plan. A card that is open has the colour of the app.
-function edgeOf({ card, draft, open, mark }: Pick<CardProps, "card" | "draft" | "open" | "mark">) {
+function edgeOf({ card, draft, open, mark, sign }: Edge) {
+  if (sign) return signed[sign];
   if (mark) return `${draft ? "border-dashed" : ""} ${marks[mark]}`;
   if (open) return "border-primary ring-3 ring-primary/8";
   if (card.loud) return loud[card.loud];
@@ -184,6 +195,8 @@ interface CardProps {
   readonly place: Box;
   /** On a drawing of two paths: whose card it is. */
   readonly whose?: Whose | undefined;
+  /** On the drawing of a proposal: what it would do with this step. */
+  readonly sign?: StepChange | undefined;
   /** What a screen reader says for it. */
   readonly label: string;
   /** Nothing of the drawing has run. */
@@ -218,7 +231,7 @@ function shapeOf({ card, whose }: CardProps): string {
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, whose, open, port, children } = props;
+  const { card, place, whose, sign, open, port, children } = props;
   const small = isSmall(card, whose);
   const width = whose ? place.right - place.left : `${cardWidth / 16}rem`;
   return (
@@ -239,6 +252,7 @@ export function Card(props: CardProps) {
         <span className="flex items-start gap-2">
           <StepMark agent={card.agent} kind={card.step.kind} />
           <span
+            data-name
             className={`min-w-0 pt-px leading-5 font-bold tracking-[-0.01em] wrap-anywhere ${small ? "text-[0.8125rem]" : "text-sm"}`}
           >
             {card.step.name}
@@ -251,6 +265,15 @@ export function Card(props: CardProps) {
         <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>
       ) : null}
       {port}
+      {sign ? (
+        // On the edge of the card, with the ground of the card behind it. Its button says it aloud.
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-2.5 right-3 flex rounded-full bg-card opacity-100!"
+        >
+          <ChangeSign what={sign} />
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { PressOfProposal, RunView, WorkView } from "@combraton/drawing/view
 
 import type { Command } from "../bars/read-commands.ts";
 import { counted } from "../receipt/words.ts";
+import type { Way } from "./use-proposal.ts";
 
 /** A few lines with a word in front of them. */
 export interface Fact {
@@ -67,7 +68,7 @@ const nameIn = ({ after }: PressOfProposal, id: string) =>
   quoted(keysHidden(after.steps.find((step) => step.id === id)?.name ?? id));
 
 // What the press begins, and what it does not. A paused run stays paused.
-function afterApply(can: PressOfProposal, run: RunView | null): readonly string[] {
+function afterPress(can: PressOfProposal, run: RunView | null): readonly string[] {
   const { on, toRun } = can;
   const count = toRun.length;
   const come =
@@ -103,7 +104,7 @@ function runsAgain(can: PressOfProposal): readonly string[] {
 export function factsOf(
   can: PressOfProposal,
   work: WorkView,
-  runId: string | null,
+  { runId, way }: { readonly runId: string | null; readonly way: Way },
 ): readonly Fact[] {
   const run = work.runs.find((one) => one.runId === runId) ?? null;
   const mustFix = can.stillWrong.filter(({ level }) => level === "mustFix");
@@ -113,7 +114,7 @@ export function factsOf(
     { label: "Mends", lines: can.mends.map(({ text }) => text) },
     { label: "Still broken", lines: mustFix.map(({ text }) => text) },
     { label: "Runs again", lines: runsAgain(can) },
-    { label: "After Apply", lines: afterApply(can, run) },
+    { label: way === "apply" ? "After Apply" : "After that", lines: afterPress(can, run) },
   ];
   return all
     .filter(({ lines }) => lines.length > 0)

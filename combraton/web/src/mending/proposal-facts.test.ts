@@ -14,7 +14,7 @@ const linesOf = (
   more: Partial<PressOfProposal>,
   of: WorkView = work("facts"),
   runId: string | null = null,
-) => factsOf(same(more), of, runId).find((one) => one.label === label)?.lines;
+) => factsOf(same(more), of, { runId, way: "apply" }).find((one) => one.label === label)?.lines;
 
 const withRun = (state: "running" | "paused") =>
   work("facts", { runs: [runAt("", [], { state })] });

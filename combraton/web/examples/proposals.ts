@@ -11,6 +11,7 @@ import type {
   InstructionToRead,
   PressOfProposal,
   Proposal,
+  RunView,
   WorkView,
 } from "@combraton/drawing/views";
 
@@ -192,4 +193,38 @@ export const proposed = [
   withProposal("ask-proposal-part", proposalWith(part, { cannot: why }), { runs: [reviewing] }),
   withProposal("ask-proposal-none", proposalWith(null, { cannot: over }), { runs: [reviewing] }),
   withProposal("ask-proposal-draft", proposalWith({ ...whole, on: "draft", toRun: [] })),
+];
+
+/** What "Take it back" does while the first two steps still work. */
+const wayBack = pressFor(withoutReview, pickupWorkflow, {
+  on: "run",
+  toRun: ["plan", "window", "build", "review", "tests"],
+  seen: "the way back",
+});
+
+const changedRun = runAt(
+  "Claude Code and Codex are reading.",
+  [...readers.steps, step("twice", "waiting", { line: "Waits for Claude Code" })],
+  { workflow: withoutReview, loops: [], plan: 2 },
+);
+
+const decidedWork = (name: string, proposals: readonly Proposal[], run: RunView) => ({
+  work: work(name, { workflowChatId: name, runs: [run] }),
+  proposals: proposals.map((one) => ({ ...one, runId: `${name}-${run.runId}` })),
+});
+
+const applied = proposalWith(wayBack, { state: "applied", decidedAt: minute(10) });
+const unread = { can: null, cannot: null, state: "unknown" } as const;
+
+/** The works whose proposals are decided, each with all of them, the newest first. */
+export const decided = [
+  decidedWork(
+    "ask-applied",
+    [
+      applied,
+      proposalWith(null, { proposalId: "proposal-0", state: "dismissed", decidedAt: minute(7) }),
+    ],
+    changedRun,
+  ),
+  decidedWork("ask-unknown", [proposalWith(null, unread)], readers),
 ];

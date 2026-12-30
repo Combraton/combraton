@@ -21,7 +21,8 @@ function stepWithoutKeys(step: Step): Step {
   return { ...step, name, brief: keysHidden(step.brief), gives: keysHidden(step.gives) };
 }
 
-const drawingWithoutKeys = (workflow: Workflow): Workflow => ({
+/** A drawing as a page shows it. The command of a check stays whole. */
+export const drawingWithoutKeys = (workflow: Workflow): Workflow => ({
   ...workflow,
   name: keysHidden(workflow.name),
   summary: keysHidden(workflow.summary),

@@ -4,7 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 
 import type { AskChat, AskLine } from "../src/index.ts";
 import type { Lane } from "./lane.ts";
-import { proposed } from "./proposals.ts";
+import { decided, proposed } from "./proposals.ts";
 import { asksQuestion } from "./questions.ts";
 import { done, minute, runAt, step, work } from "./story.ts";
 
@@ -113,7 +113,9 @@ export const askChats: Readonly<Record<string, AskChat>> = {
   ]),
   "ask-long": askChat(long),
   "ask-archived": askChat(twice),
-  ...Object.fromEntries(proposed.map((one) => [one.work.workId, askChat(proposing)])),
+  ...Object.fromEntries(
+    [...proposed, ...decided].map((one) => [one.work.workId, askChat(proposing)]),
+  ),
 };
 
 const withChat = (name: string, change: Partial<WorkView>) =>
@@ -130,13 +132,20 @@ export const ask: Lane = {
     withChat("ask-failed", {}),
     withChat("ask-long", { runs: [readers] }),
     withChat("ask-archived", { runs: [done] }),
-    ...proposed.map((one) => one.work),
+    ...[...proposed, ...decided].map((one) => one.work),
   ],
   pages: {},
-  answers: Object.fromEntries(
-    proposed.map(({ work: { workId }, proposal }) => [
+  answers: Object.fromEntries([
+    ...proposed.map(({ work: { workId }, proposal }) => [
       workId,
       { showProposal: () => Promise.resolve(proposal) },
     ]),
-  ),
+    ...decided.map(({ work: { workId }, proposals }) => [
+      workId,
+      {
+        listProposals: () => Promise.resolve({ proposals }),
+        showProposal: () => Promise.resolve(proposals[0]),
+      },
+    ]),
+  ]),
 };

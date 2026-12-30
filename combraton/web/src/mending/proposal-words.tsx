@@ -10,10 +10,11 @@ import type {
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { badgeLook } from "../memory/kind-badge.tsx";
 import { CommandBox } from "../parts/command-box.tsx";
+import { ChangeSign } from "./change-sign.tsx";
 import { type Fact, factsOf, inAll, placeIds } from "./proposal-facts.ts";
 import { type StepRow, stepRowsOf } from "./proposal-rows.ts";
+import type { Way } from "./use-proposal.ts";
 
 // In a narrow box the sign stands above its words, so that they have the whole width.
 const beside =
@@ -67,10 +68,11 @@ const Instruction = ({
   text,
   before,
   by,
-}: InstructionToRead & { readonly by: string }) => (
+}: InstructionToRead & { readonly by: string | null }) => (
   <>
     <span className={small}>
-      {what === "brief" ? "What it is told" : "What it has to hand on"}, as {by} wrote it:
+      {what === "brief" ? "What it is told" : "What it has to hand on"}
+      {by === null ? ", not in our words:" : `, as ${by} wrote it:`}
     </span>
     {text.trim() === "" ? (
       <span className={small}>Nothing.</span>
@@ -85,17 +87,22 @@ const Instruction = ({
   </>
 );
 
-const rowLooks: Readonly<Record<StepRow["what"], string>> = {
-  New: "border-foreground bg-foreground text-card",
-  Changed: "border-foreground bg-card text-foreground",
-  Removed: "border-line-loud bg-secondary text-soft",
-};
-
-function Row({ what, name, says, asks, children }: StepRow & { readonly children: ReactNode }) {
+function Row({
+  stepId,
+  what,
+  name,
+  says,
+  asks,
+  children,
+}: StepRow & { readonly children: ReactNode }) {
   return (
-    <li className={`${beside} border-b py-2.5`}>
+    <li
+      data-row={stepId}
+      tabIndex={-1}
+      className={`${beside} scroll-mt-2 border-b py-2.5 outline-none focus:ring-2 focus:ring-ring focus:ring-inset`}
+    >
       <span>
-        <span className={`${badgeLook} ${rowLooks[what]}`}>{what}</span>
+        <ChangeSign what={what} />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <h4 className="text-sm leading-5 font-semibold wrap-anywhere">{name}</h4>
@@ -193,12 +200,14 @@ export function WhatItDoes({
   work,
   runId,
   by,
+  way,
 }: {
   readonly can: PressOfProposal;
   readonly work: WorkView;
   readonly runId: string | null;
-  /** The agent that wrote what stands here in other words than ours. */
-  readonly by: string;
+  /** The agent that wrote what stands here in other words than ours. `null` where it may be anybody. */
+  readonly by: string | null;
+  readonly way: Way;
 }) {
   const rows = stepRowsOf(can, work.values);
   const all = inAll(can);
@@ -220,7 +229,7 @@ export function WhatItDoes({
       )}
       <dl className="flex flex-col gap-1.5 border-b py-2.5">
         {all.length === 0 ? null : <FactRow label="In all" lines={all} idOf={placeIds.change} />}
-        {factsOf(can, work, runId).map((fact) => (
+        {factsOf(can, work, { runId, way }).map((fact) => (
           <FactRow key={fact.label} {...fact} />
         ))}
       </dl>
