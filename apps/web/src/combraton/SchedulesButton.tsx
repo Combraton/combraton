@@ -39,7 +39,7 @@ export function SchedulesButton() {
 export function ToSchedules() {
   const gt = useGT();
   return (
-    <p className="px-1 text-sm">
+    <p className="px-4 text-sm">
       <Link to="/schedules" className="underline underline-offset-3">
         {gt`Workflows that start at a set time are under Schedules`}
       </Link>
