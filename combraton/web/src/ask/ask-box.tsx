@@ -8,10 +8,11 @@ import { useCalls } from "../calls.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepsOfNow } from "../work/reading.ts";
-import { UnsureNote, useArrivals } from "./after-loss.tsx";
+import { NotReadNote, UnsureNote, useArrivals } from "./after-loss.tsx";
 import { type AskChat, newestOfPerson } from "./ask-chat.ts";
 import { NotReadyNotice, WaitsNotice } from "./ask-notices.tsx";
 import { chooseAnswerer, type Chosen, sendBox, useBox, writeInBox } from "./box-store.ts";
@@ -127,9 +128,12 @@ function Foot({
   const { workId } = work;
   const { agents } = useHost();
   const { askWorkflow } = useCalls();
-  const { words, chosen, unsure, isSending, problem } = useBox(workId);
+  const { words, chosen, tried, isSending, problem } = useBox(workId);
   // Also true before the chat is read, when nobody knows whether these words begin it.
   const isOld = useArrivals(workId, chat);
+  const isLost = useLost() !== null;
+  // The page says itself that it lost its connection.
+  const isNotRead = chat?.hasFailed === true && !isLost;
   const who = whoAnswers(work, agents, chosen, chat?.by ?? null);
   const ready = answerersOf(agents);
   // An empty list also means that the app has not looked for them yet.
@@ -152,7 +156,7 @@ function Foot({
       )}
       <WaitsNotice {...{ work, run, onPlace }} />
       {problem ? <ProblemNote problem={problem} /> : null}
-      {unsure ? <UnsureNote isOld={isOld} /> : null}
+      {tried?.isUnsure ? <UnsureNote isOld={isOld} /> : isNotRead ? <NotReadNote /> : null}
       <Box {...{ work, who, isOff }} onSend={send} />
     </div>
   );

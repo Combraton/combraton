@@ -30,8 +30,10 @@ const fieldOf = (input: unknown, name: string): unknown =>
 
 // Claude Code gives the whole path. Of one outside of its copy all is said, because it belongs elsewhere.
 function pathInCopy(path: string, copy: string | null): string {
-  const isInside = copy !== null && path.startsWith(copy) && /^[\\/]/.test(path.slice(copy.length));
-  return isInside ? path.slice(copy.length + 1) : path;
+  if (copy === null || !path.startsWith(copy)) return path;
+  const [start, ...names] = path.slice(copy.length).split(/[\\/]/);
+  // With ".." in it, the path can lead out of the copy again.
+  return start === "" && !names.includes("..") ? path.slice(copy.length + 1) : path;
 }
 
 function placeOf(input: unknown, file: unknown): LookedAt | null {

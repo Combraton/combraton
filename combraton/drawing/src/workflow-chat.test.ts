@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 import { calls } from "./views/index.ts";
 import {
   beganChat,
+  isMessageOf,
   isWorkflowChat,
   messageIdsOf,
   withDrawingCame,
@@ -21,6 +22,14 @@ describe("a question to the whole workflow", () => {
     for (const wrong of ["", "first", `${questionId}:x`, "workflow-chat:1"]) {
       expect(takes({ ...question, questionId: wrong }), wrong).toBe(false);
     }
+  });
+});
+
+describe("the message with a question", () => {
+  it("is known by the id of the question, whether it began the chat or came later", () => {
+    const { first, later } = messageIdsOf("workflow-chat:1", "a");
+    expect([first, later].map((id) => isMessageOf(id, "a"))).toEqual([true, true]);
+    expect([first, later].map((id) => isMessageOf(id, "b"))).toEqual([false, false]);
   });
 });
 

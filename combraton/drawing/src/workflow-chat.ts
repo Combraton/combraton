@@ -19,6 +19,10 @@ export const messageIdsOf = (chatId: string, questionId: string) => ({
   later: `workflow-question:${chatId}:${questionId}`,
 });
 
+/** Whether the message with this id is the question with that one, in whatever chat it stands. */
+export const isMessageOf = (messageId: string, questionId: string): boolean =>
+  messageId.endsWith(`:${questionId}`);
+
 /** Whether this message began the chat. One from before questions had ids has that of the chat itself. */
 export const beganChat = (chatId: string, messageId: string): boolean =>
   messageId === chatId || messageId.startsWith(`${chatId}:`);

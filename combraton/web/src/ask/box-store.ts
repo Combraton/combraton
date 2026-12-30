@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { Calls } from "../calls.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { asCallError, outcomeUnknown } from "../problems.ts";
-import { type AskLine, newestOfPerson } from "./ask-chat.ts";
+import { type AskChat, isEmptyChat, isInChat } from "./ask-chat.ts";
 import { newQuestionId } from "./question-id.ts";
 
 /** Who shall answer from the next words on. `null` is the usual model, and the usual effort. */
@@ -17,8 +17,9 @@ export interface Chosen {
   readonly effort: string | null;
 }
 
-/** Words that the person sent, while the chat does not show them yet. */
-export interface JustSent {
+/** Words that went out. The chat shows them with this id once they are there. */
+interface WentOut {
+  readonly questionId: string;
   readonly text: string;
   /** The key of the person's newest line in the chat before them, or `null` when there was none. */
   readonly after: string | null;
@@ -27,11 +28,13 @@ export interface JustSent {
 interface Rest {
   /** `null` as long as the person has chosen nothing here. */
   readonly chosen: Chosen | null;
-  readonly sent: JustSent | null;
-  /** Words of which nobody knows whether they arrived: the connection was lost before the answer. */
-  readonly unsure: JustSent | null;
-  /** The last words that went out and did not surely arrive, with the id that they keep. */
-  readonly tried: { readonly questionId: string; readonly text: string } | null;
+  /** The server has taken them, and the chat does not show them yet. */
+  readonly sent: WentOut | null;
+  /**
+   * The last words that did not surely arrive: after a lost connection (`isUnsure`), or after a failure
+   * that can also have come behind the writing. They keep their id when they go again.
+   */
+  readonly tried: (WentOut & { readonly isUnsure: boolean }) | null;
   readonly isSending: boolean;
   /** Why the last words could not be sent. They still stand in the box. */
   readonly problem: CallError | null;
@@ -40,7 +43,6 @@ interface Rest {
 const empty: Rest = {
   chosen: null,
   sent: null,
-  unsure: null,
   tried: null,
   isSending: false,
   problem: null,
@@ -63,11 +65,16 @@ function change(workId: string, next: Partial<Rest>) {
   tell();
 }
 
-/** Puts words into the box of this work in place of those that stand there. */
+/**
+ * Puts words into the box of this work in place of those that stand there. Whoever empties it is done with
+ * the words that did not arrive: the same ones are a new question then.
+ */
 export function writeInBox(workId: string, next: string): void {
   if (next === "") words.delete(workId);
   else words.set(workId, next, "in the chat of the whole workflow");
-  tell();
+  if (next.trim() === "" && restOf(workId).tried !== null) {
+    change(workId, { tried: null, problem: null });
+  } else tell();
 }
 
 /** Puts words that the person did not type into the box, on a line behind those that stand there. */
@@ -107,44 +114,37 @@ export async function sendBox(
     model: who.model,
     ...(who.effort === null ? {} : { effort: who.effort }),
   };
-  const { questionId } = tried?.text === text ? tried : { questionId: newQuestionId() };
-  change(workId, {
-    isSending: true,
-    problem: null,
-    unsure: null,
-    tried: { questionId, text },
-  });
+  const questionId = tried?.text === text ? tried.questionId : newQuestionId();
+  const out: WentOut = { questionId, text, after };
+  change(workId, { isSending: true, problem: null, tried: null });
   try {
     await askWorkflow({ workId, words: text, by, questionId });
     takeOut(workId, text);
-    change(workId, { isSending: false, sent: { text, after }, tried: null });
+    change(workId, { isSending: false, sent: out });
   } catch (error) {
     const problem = asCallError(error);
     const isUnsure = problem.message === outcomeUnknown().message;
     change(workId, {
       isSending: false,
-      ...(isUnsure ? { unsure: { text, after } } : { problem }),
+      tried: { ...out, isUnsure },
+      problem: isUnsure ? null : problem,
     });
   }
 }
 
 /**
- * Compares what was sent with the chat as it is now. `isOld` is whether it can lack something new. Words
- * that arrived although their answer was lost go out of the box.
+ * Compares what went out with the chat as it is now. Words that arrived although their call failed go out
+ * of the box. Those of a chat that was deleted are not on their way any more.
  */
-export function compareWithChat(
-  workId: string,
-  { lines, isOld }: { readonly lines: readonly AskLine[]; readonly isOld: boolean },
-): void {
-  const { sent, unsure } = restOf(workId);
-  if (sent !== null && !isOld && newestOfPerson(lines) !== sent.after) {
+export function compareWithChat(workId: string, chat: AskChat | null): void {
+  const { sent, tried } = restOf(workId);
+  const isThere = ({ questionId }: WentOut) => isInChat(chat?.lines ?? [], questionId);
+  if (sent !== null && (isThere(sent) || (sent.after !== null && isEmptyChat(chat)))) {
     change(workId, { sent: null });
   }
-  if (unsure === null) return;
-  const newer = lines.slice(lines.findIndex(({ key }) => key === unsure.after) + 1);
-  if (newer.some((line) => line.who === "person" && line.text.trim() === unsure.text)) {
-    takeOut(workId, unsure.text);
-    change(workId, { unsure: null, tried: null });
+  if (tried !== null && isThere(tried)) {
+    takeOut(workId, tried.text);
+    change(workId, { tried: null, problem: null });
   }
 }
 

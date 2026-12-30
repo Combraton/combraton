@@ -13,6 +13,8 @@ import { askLinesOf, type ChatRecord } from "./askLines";
 export interface KnownChat extends Pick<AskChat, "earlier" | "stop"> {
   readonly chatId: string;
   readonly status: EnvironmentThreadStatus;
+  /** Whether the app could not read the chat the last time. */
+  readonly hasFailed: boolean;
   /** `null` until the app has read it. */
   readonly record: ChatRecord | null;
   readonly providers: readonly ServerProvider[];
@@ -40,14 +42,16 @@ function answersSince(record: ChatRecord): string | null {
 export function askChatOf(chat: KnownChat): AskChat | null {
   const { chatId, status, record, providers, earlier, stop } = chat;
   if (status === "deleted") return null;
+  const hasFailed = chat.hasFailed && status !== "live";
   if (record === null) {
     const nothing = { lines: [], earlier: null, by: null, answersSince: null };
-    return { isLoaded: false, isUpToDate: false, ...nothing, stop };
+    return { isLoaded: false, isUpToDate: false, hasFailed, ...nothing, stop };
   }
   return {
     isLoaded: true,
     // After a lost connection it is "live" only when the server has sent all that came meanwhile.
     isUpToDate: status === "live",
+    hasFailed,
     lines: askLinesOf(record, chatId, (id) => agentIn(providers, id)),
     earlier,
     by: answererOf(providers, record.thread.modelSelection),

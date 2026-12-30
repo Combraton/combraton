@@ -1,6 +1,7 @@
 // What the page knows of the chat about a whole workflow. The app reads it from its own chat and hands it
 // over, so that the page draws it itself: with the names of the steps, and with nothing in it that acts.
 import type { AgentId } from "@combraton/drawing";
+import { isMessageOf } from "@combraton/drawing/workflow-chat";
 import type { ComponentType, ReactNode } from "react";
 
 import type { FoundName } from "./names.ts";
@@ -14,7 +15,10 @@ export type LookedAt =
   /** A file or a folder, the record does not say which. `null` is the top folder of the project. */
   | { readonly what: "place"; readonly path: string | null };
 
-/** One line of the chat. `key` stays the same while its text grows. */
+/**
+ * One line of the chat. `key` stays the same while its text grows. That of the person's words is the id of
+ * their message, which has the id of the question in it.
+ */
 export type AskLine = { readonly key: string; readonly at: string } & (
   | {
       /** Only the person's own words, never what the app told the agent with them. */
@@ -42,6 +46,14 @@ export type AskLine = { readonly key: string; readonly at: string } & (
 export const newestOfPerson = (lines: readonly AskLine[]): string | null =>
   lines.findLast(({ who }) => who === "person")?.key ?? null;
 
+/** Whether the question with this id stands among these lines. */
+export const isInChat = (lines: readonly AskLine[], questionId: string): boolean =>
+  lines.some(({ who, key }) => who === "person" && isMessageOf(key, questionId));
+
+/** Whether there is no chat, or one without a line. While it is still read, nobody knows. */
+export const isEmptyChat = (chat: AskChat | null): boolean =>
+  chat === null || (chat.isLoaded && chat.lines.length === 0 && chat.earlier === null);
+
 /** Who answers here now, with what they really work with. */
 export interface Answerer {
   readonly agent: AgentId;
@@ -55,6 +67,8 @@ export interface AskChat {
   readonly isLoaded: boolean;
   /** `false` while the server can have newer lines, such as after a lost connection. */
   readonly isUpToDate: boolean;
+  /** The app could not read it the last time, although it has its connection. It tries again by itself. */
+  readonly hasFailed: boolean;
   /** The oldest one first. */
   readonly lines: readonly AskLine[];
   /** `null` when every line is here. */

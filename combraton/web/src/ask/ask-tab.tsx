@@ -12,7 +12,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import { useSend } from "../use-send.ts";
-import { type AskChat, newestOfPerson } from "./ask-chat.ts";
+import { type AskChat, isEmptyChat, isInChat } from "./ask-chat.ts";
 import { AskLines, PersonWords, runLinesOf } from "./ask-lines.tsx";
 import { StillWaits } from "./ask-notices.tsx";
 import { type AtTheEnd, atTheEnd } from "./at-the-end.ts";
@@ -71,8 +71,7 @@ function Lines({
   const [end] = useState(atTheEnd);
   const { lines, more, isLoading } = useOlder(chat, end);
   const { sent } = useBox(work.workId);
-  // By the newest line and not by how many there are: older ones can come in above meanwhile.
-  const isOnItsWay = sent !== null && newestOfPerson(chat.lines) === sent.after;
+  const isOnItsWay = sent !== null && !isInChat(chat.lines, sent.questionId);
   // The person's own words lead to the end again, wherever they had scrolled to.
   useEffect(() => {
     if (sent !== null) end.toEnd();
@@ -115,6 +114,7 @@ function Lines({
 const notBegun: AskChat = {
   isLoaded: true,
   isUpToDate: true,
+  hasFailed: false,
   lines: [],
   earlier: null,
   by: null,
@@ -136,9 +136,8 @@ function Inside({
       </p>
     );
   }
-  const isEmpty = chat === null || (chat.lines.length === 0 && chat.earlier === null);
   // A chat that was deleted is empty again, and its last words are not on their way any more.
-  if (isEmpty && (sent === null || sent.after !== null)) {
+  if (isEmptyChat(chat) && (sent === null || sent.after !== null)) {
     // Nobody answers in the archive, and the foot says so.
     return isArchived ? null : <FirstPage work={work} run={run} />;
   }

@@ -1,40 +1,11 @@
 // What is in the box of a workflow's chat: no words are lost, and none are sent twice.
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+import { askChat } from "../../examples/ask.ts";
 import type { Calls } from "../calls.ts";
 import { outcomeUnknown } from "../problems.ts";
-import type { AskLine } from "./ask-chat.ts";
-import {
-  addToBox,
-  chooseAnswerer,
-  compareWithChat,
-  sendBox,
-  useBox,
-  writeInBox,
-} from "./box-store.ts";
-
-type Box = ReturnType<typeof useBox>;
-
-const at = "2026-12-24T10:12:00.000Z";
-const person = (key: string, text: string): AskLine => ({
-  key,
-  at,
-  who: "person",
-  text,
-  isWaiting: false,
-});
-
-/** What the box of this work has now. */
-function boxOf(workId: string): Box {
-  const seen: Box[] = [];
-  const Look = () => {
-    seen.push(useBox(workId));
-    return null;
-  };
-  renderToStaticMarkup(<Look />);
-  return seen[0]!;
-}
+import { addToBox, chooseAnswerer, compareWithChat, sendBox, writeInBox } from "./box-store.ts";
+import { asked, begins, boxOf, person } from "./box-testkit.tsx";
 
 /** A server that answers only when the test lets it. */
 function slowServer() {
@@ -51,8 +22,6 @@ function slowServer() {
   };
   return { sent, askWorkflow, takes, refuses };
 }
-
-const begins = { first: null, after: null };
 
 describe("the box of a workflow's chat", () => {
   it("is empty again when the server has the words, and sends them once", async () => {
@@ -138,14 +107,27 @@ describe("the box of a workflow's chat", () => {
   });
 
   it("knows no words on their way any more once the chat has them", async () => {
-    const { askWorkflow, takes } = slowServer();
+    const { sent, askWorkflow, takes } = slowServer();
     takes();
     writeInBox("there", "Why?");
     await sendBox(askWorkflow, "there", begins);
-    compareWithChat("there", { lines: [], isOld: false });
-    expect(boxOf("there").sent).toEqual({ text: "Why?", after: null });
-    compareWithChat("there", { lines: [person("one", "Why?")], isOld: false });
+    const { questionId = "" } = sent[0] ?? {};
+    // Another window asked the same meanwhile.
+    compareWithChat("there", askChat([person("one", "Why?")]));
+    expect(boxOf("there").sent).toEqual({ questionId, text: "Why?", after: null });
+    compareWithChat("there", askChat([asked(questionId, "Why?")]));
     expect(boxOf("there").sent).toBeNull();
+  });
+
+  it("knows no words on their way any more once their chat was deleted", async () => {
+    const { askWorkflow, takes } = slowServer();
+    takes();
+    writeInBox("deleted", "Why?");
+    await sendBox(askWorkflow, "deleted", { first: null, after: "before" });
+    compareWithChat("deleted", { ...askChat([]), isLoaded: false });
+    expect(boxOf("deleted").sent).not.toBeNull();
+    compareWithChat("deleted", null);
+    expect(boxOf("deleted").sent).toBeNull();
   });
 });
 
@@ -154,41 +136,44 @@ describe("words whose answer was lost with the connection", () => {
 
   /** Sends "Why?" behind another "Why?", and the connection goes before the answer. */
   async function loses(workId: string) {
-    const { askWorkflow, refuses } = slowServer();
+    const { sent, askWorkflow, refuses } = slowServer();
     writeInBox(workId, "Why? ");
     const sending = sendBox(askWorkflow, workId, { first: null, after: "before" });
     refuses(outcomeUnknown());
     await sending;
+    const { questionId = "" } = sent[0] ?? {};
     expect(boxOf(workId)).toMatchObject({ words: "Why? ", problem: null, sent: null });
     // The older "Why?" does not tell that this one arrived.
-    compareWithChat(workId, { lines: [before], isOld: true });
-    expect(boxOf(workId).unsure).toEqual({ text: "Why?", after: "before" });
+    compareWithChat(workId, askChat([before]));
+    const tried = { questionId, text: "Why?", after: "before", isUnsure: true };
+    expect(boxOf(workId).tried).toEqual(tried);
+    return askChat([before, asked(questionId, "Why?")]);
   }
 
   it("go out of the box when they arrived", async () => {
-    await loses("arrived");
-    compareWithChat("arrived", { lines: [before, person("new", "Why?")], isOld: false });
-    expect(boxOf("arrived")).toMatchObject({ words: "", unsure: null });
+    compareWithChat("arrived", await loses("arrived"));
+    expect(boxOf("arrived")).toMatchObject({ words: "", tried: null });
   });
 
   it("go alone when the person typed on meanwhile", async () => {
-    await loses("typed-on");
+    const chat = await loses("typed-on");
     writeInBox("typed-on", "Why? And who says so?");
-    compareWithChat("typed-on", { lines: [before, person("new", "Why?")], isOld: false });
-    expect(boxOf("typed-on")).toMatchObject({ words: "And who says so?", unsure: null });
+    compareWithChat("typed-on", chat);
+    expect(boxOf("typed-on")).toMatchObject({ words: "And who says so?", tried: null });
 
-    await loses("changed");
+    const other = await loses("changed");
     writeInBox("changed", "Why?? Nobody knows.");
-    compareWithChat("changed", { lines: [before, person("new", "Why?")], isOld: false });
-    expect(boxOf("changed")).toMatchObject({ words: "Why?? Nobody knows.", unsure: null });
+    compareWithChat("changed", other);
+    expect(boxOf("changed")).toMatchObject({ words: "Why?? Nobody knows.", tried: null });
   });
 
   it("stay while the chat does not have them, and go when they come late", async () => {
-    await loses("late");
-    compareWithChat("late", { lines: [before], isOld: false });
-    expect(boxOf("late")).toMatchObject({ words: "Why? ", unsure: { text: "Why?" } });
-    compareWithChat("late", { lines: [before, person("new", "Why?")], isOld: false });
-    expect(boxOf("late")).toMatchObject({ words: "", unsure: null });
+    const chat = await loses("late");
+    // The same words from another window are another question.
+    compareWithChat("late", askChat([before, person("workflow-question:1:other", "Why?")]));
+    expect(boxOf("late")).toMatchObject({ words: "Why? ", tried: { isUnsure: true } });
+    compareWithChat("late", chat);
+    expect(boxOf("late")).toMatchObject({ words: "", tried: null });
   });
 });
 
@@ -225,9 +210,5 @@ describe("the id of the words that are sent", () => {
     const once = await idOf("another", "Why?");
     const twice = await idOf("another", "Why?");
     expect(new Set([lost, other, once, twice]).size).toBe(4);
-
-    const seen = await idOf("seen", "Why?", outcomeUnknown());
-    compareWithChat("seen", { lines: [person("new", "Why?")], isOld: false });
-    expect(await idOf("seen", "Why?")).not.toBe(seen);
   });
 });

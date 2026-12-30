@@ -10,7 +10,12 @@ import type { Host } from "@combraton/web";
 import { AsyncResult } from "effect/reactivity";
 import type { ComponentProps } from "react";
 
-import { useThreadHistory, useThreadProjection, useThreadStatus } from "../state/entities";
+import {
+  useThreadError,
+  useThreadHistory,
+  useThreadProjection,
+  useThreadStatus,
+} from "../state/entities";
 import { useEnvironmentProviders } from "../state/environments";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -28,6 +33,7 @@ function OneChat({
 }: Pick<Props, "children"> & { readonly threadRef: ScopedThreadRef }) {
   const { environmentId, threadId } = threadRef;
   const status = useThreadStatus(threadRef);
+  const hasFailed = useThreadError(threadRef) !== null;
   const record = useThreadProjection(threadRef)?.projection ?? null;
   const history = useThreadHistory(threadRef);
   const providers = useEnvironmentProviders().get(environmentId) ?? noProviders;
@@ -42,7 +48,8 @@ function OneChat({
   };
   const more = historyControlsOf(history, threadId, (input) => load({ environmentId, input }));
   const earlier = more ? { isLoading: more.loading, load: () => void more.onLoadEarlier() } : null;
-  return children(askChatOf({ chatId: threadId, status, record, providers, earlier, stop }));
+  const known = { chatId: threadId, status, hasFailed, record, providers, earlier, stop };
+  return children(askChatOf(known));
 }
 
 /** Hands the chat about a workflow to what draws it, kept up to date. */

@@ -119,6 +119,7 @@ describe("an answer in a workflow's chat", () => {
     const lines = linesOf([
       tool("a", "Read", { file_path: "/copies/1/src/login.ts" }),
       tool("b", "Read", { file_path: "/copies/10/other.ts" }),
+      tool("h", "Read", { file_path: "/copies/1/../../secret.ts" }),
       tool("c", "combraton.workflow_file", { file: "./src/" }),
       tool("d", "mcp__combraton__workflow_file", { part: 2 }),
       tool("e", "workflow_file", { arguments: { file: "README.md" } }),
@@ -132,6 +133,7 @@ describe("an answer in a workflow's chat", () => {
         lookedAt: [
           { what: "file", path: "src/login.ts" },
           { what: "file", path: "/copies/10/other.ts" },
+          { what: "file", path: "/copies/1/../../secret.ts" },
           { what: "place", path: "src" },
           { what: "place", path: null },
           { what: "place", path: "README.md" },

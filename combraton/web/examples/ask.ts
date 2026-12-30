@@ -76,6 +76,7 @@ const long = Array.from({ length: 150 }, (_, at) => [
 export const askChat = (lines: readonly AskLine[], more: Partial<AskChat> = {}): AskChat => ({
   isLoaded: true,
   isUpToDate: true,
+  hasFailed: false,
   lines,
   earlier: null,
   by,
