@@ -180,13 +180,13 @@ export function MakeSchedule({
           {...unsavedMark(isChanged)}
           className="flex flex-1 flex-col gap-4.25 bg-background px-4.5 py-4"
         >
-          {state.isChangedElsewhere ? (
+          {state.isChangedMeanwhile ? (
             <p
               role="status"
               className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-[0.8125rem]"
             >
-              This workflow’s schedule was changed in another window. What stands here takes its
-              place when you switch it on.
+              This workflow’s schedule was changed since you opened this page. What stands here
+              takes its place when you switch it on.
             </p>
           ) : null}
           <WhenFields {...{ when, change }} zone={shown ? zoneWords(shown.zone, now) : ""} />

@@ -1,6 +1,7 @@
 // To switch a schedule on is a yes to commands that later run without the person. So all of it stands on
 // the page, it counts only once it was read, and exactly what was read goes to the server.
 import { CallError } from "@combraton/drawing/views";
+import { connectionLost } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -256,6 +257,21 @@ describe("what changed since the last yes", () => {
     await pressSwitch();
     await expect.element(readFirst).toBeVisible();
   });
+});
+
+it("does not blame another window when the answer to the own press was lost", async () => {
+  using _time = tuesday();
+  const example = scheduleExample();
+  await using _screen = await open(example);
+  aSecond();
+  example.refuse(connectionLost());
+  await pressSwitch();
+  await expect.element(switchOn).toBeEnabled();
+  // The server had saved it all the same.
+  example.isKnown();
+  const words =
+    "This workflow’s schedule was changed since you opened this page. What stands here takes its place when you switch it on.";
+  await expect.element(panel.getByText(words, { exact: true })).toBeVisible();
 });
 
 it("a press that is on its way is not sent twice, and the page stays until the work has it", async () => {

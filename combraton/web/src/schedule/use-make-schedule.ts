@@ -38,8 +38,8 @@ export interface MakeScheduleState extends ToAgree, Fields {
   readonly asked: string | null;
   /** Why the server did not switch it on. */
   readonly refused: CallError | null;
-  /** A schedule of this work was made or changed somewhere else since the page was opened. */
-  readonly isChangedElsewhere: boolean;
+  /** A schedule was saved since the page was opened: in another window, or by a press whose answer was lost. */
+  readonly isChangedMeanwhile: boolean;
   readonly press: () => void;
 }
 
@@ -91,7 +91,7 @@ function useSwitchOn(work: WorkView, onDone: () => void) {
     isLost,
     isSwitching,
     refused: sending.problem,
-    isChangedElsewhere: agreedAt(work) !== opened && !isSwitching,
+    isChangedMeanwhile: agreedAt(work) !== opened && !isSwitching,
     switchOn: (input: CallInput<"saveSchedule">) => {
       setPressed(agreedAt(work));
       return sending.send(() => saveSchedule(input));
