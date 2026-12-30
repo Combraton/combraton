@@ -1,6 +1,6 @@
 # Click tests
 
-They open the built app in a browser and walk through it like a person: twenty-three journeys, each with its own
+They open the built app in a browser and walk through it like a person: twenty-four journeys, each with its own
 project, home folder and server. In place of Claude Code and Codex two small programs of ours answer, so
 no account, model or money is needed.
 
@@ -33,4 +33,5 @@ record of every click (`node_modules/.bin/playwright show-trace <trace.zip>`). G
 - `agents/claude.ts`, `agents/codex.ts`: the two programs. They speak what the real ones speak. What they
   do comes from `play.json` in the project (`agents/play.ts`): a list of moves for each step by its name.
 - `agents/chats.ts`: the chats they have saved. Like the real ones, they refuse a number they do not know.
-- `agents/mcp.ts`: hands in the end of a step with the app's own tool, as a real agent does.
+- `agents/mcp.ts`: uses the app's own tools, as a real agent does: to hand in the end of a step, or to propose a
+  change in the chat about a workflow.
