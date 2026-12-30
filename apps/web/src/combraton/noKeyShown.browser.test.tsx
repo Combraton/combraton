@@ -2,7 +2,7 @@
 // because agents work from it or the person edits it, carries one here in every field of words.
 import { keysHidden, type Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
-import type { ChatProblem, WorkPlace } from "@combraton/web";
+import type { AskChat, ChatProblem, WorkPlace } from "@combraton/web";
 import { expect, it } from "vite-plus/test";
 
 import { aMoment, liveExample } from "./liveExample";
@@ -50,6 +50,22 @@ const problem: ChatProblem = {
   exitCode: null,
   output: told,
   resetsAt: null,
+};
+
+const line = { at: "2026-12-24T10:06:00.000Z", text: told };
+const chat: AskChat = {
+  isLoaded: true,
+  isUpToDate: true,
+  hasFailed: false,
+  lines: [
+    { ...line, key: "asked", who: "person", isWaiting: false },
+    { ...line, key: "said", who: "agent", agent: "claude", answers: "asked", lookedAt: [] },
+    { ...line, key: "failed", who: "problem" },
+  ],
+  earlier: null,
+  by: null,
+  answersSince: null,
+  stop: async () => undefined,
 };
 
 /** Each text and each attribute of the page that holds the key. */
@@ -147,7 +163,12 @@ it.each(pages)("a run with a key in all its words shows it nowhere: %s %o", asyn
       receipt: async (input) => withKey(await base.receipt(input)),
       runResult: async (input) => withKey(await base.runResult(input)),
     }),
-    { host: { ChatProblems: ({ children }) => children([problem], true) } },
+    {
+      host: {
+        ChatProblems: ({ children }) => children([problem], true),
+        WorkflowChat: ({ children }) => children(chat),
+      },
+    },
   );
   live.changeWork(ofWork);
   await using screen = await live.show(at);

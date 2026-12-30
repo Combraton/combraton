@@ -85,9 +85,14 @@ describe("a command on a card", () => {
       const isBeside = text.right <= over.left || over.right <= text.left;
       return !isBeside && text.top < over.bottom && over.top < text.bottom;
     };
-    const [text, over] = [ends(line)[0], zoom.getBoundingClientRect()];
-    line.closest(".overflow-auto")!.scrollBy(text.right - over.right, text.top - over.top - 20);
-    await expect.poll(isUnder).toBe(true);
+    // The drawing takes its first place a moment after it is there, and that undoes a scroll before it.
+    const putUnder = () => {
+      if (isUnder()) return true;
+      const [text, over] = [ends(line)[0], zoom.getBoundingClientRect()];
+      line.closest(".overflow-auto")!.scrollBy(text.right - over.right, text.top - over.top - 20);
+      return false;
+    };
+    await expect.poll(putUnder).toBe(true);
     vi.advanceTimersByTime(1000);
     await expect.element(toRead).toBeVisible();
     await toRead.click();

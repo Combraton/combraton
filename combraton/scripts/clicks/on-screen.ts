@@ -22,6 +22,10 @@ export const see = (page: Page | Locator, text: string | RegExp): Promise<void> 
 export const press = (page: Page | Locator, name: string): Promise<void> =>
   page.getByRole("button", { name, exact: true }).click();
 
+/** Goes to the Plan of the whole workflow. A draft that can run opens on its chat. */
+export const openPlan = (page: Page): Promise<void> =>
+  page.getByRole("tab", { name: "Plan", exact: true }).click();
+
 /** Opens the list of chats at the side. In this window it folds beside a drawing and its panel. */
 export async function openChats(page: Page): Promise<void> {
   const toggle = page.getByRole("button", { name: "Toggle main sidebar" });

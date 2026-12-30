@@ -72,6 +72,15 @@ function useProviders(environmentId: EnvironmentId | null): readonly ServerProvi
 export const useReadyAgents = (environmentId: EnvironmentId | null): readonly ReadyAgent[] =>
   readyAgentsIn(useProviders(environmentId));
 
+/** The agents of a server for our screens: those that can work, and who has to be signed in first. */
+export function useAgents(environmentId: EnvironmentId): Pick<Host, "agents" | "isSignedOut"> {
+  const providers = useProviders(environmentId);
+  return {
+    agents: readyAgentsIn(providers),
+    isSignedOut: (agent) => setUpAgentOf(agent, providers)?.auth.status === "unauthenticated",
+  };
+}
+
 /** The agent behind one of the person's set-up agents on a server. */
 export const useAgentOf = (environmentId: EnvironmentId, instanceId: string): AgentId | null =>
   agentIn(useProviders(environmentId), instanceId);

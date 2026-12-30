@@ -11,7 +11,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
@@ -192,6 +192,7 @@ describe("starting and changing a drawing", () => {
       .element(screen.getByText(/Your last change is not saved yet/).first())
       .toBeVisible();
     await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
+    await openPlan();
     await screen.getByRole("textbox", { name: "What should be different?" }).fill("Shorter");
     await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     const leaving = new Event("beforeunload", { cancelable: true });

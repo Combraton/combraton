@@ -23,7 +23,7 @@ import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { driverOfAgent, useReadyAgents, useUsual, useVersions } from "./agents";
+import { driverOfAgent, useAgents, useUsual, useVersions } from "./agents";
 import { ProjectChatsOf, useIsProjectGone, useProjectFolder } from "./allProjects";
 import { callsFor } from "./calls";
 import { useEditors } from "./editors";
@@ -36,6 +36,7 @@ import { useProjectName } from "./projectName";
 import { useProjectWays } from "./projectWays";
 import { useKeys } from "./useKeys";
 import { searchOf } from "./workAddress";
+import { WorkflowChat } from "./WorkflowChat";
 
 // The diff brings a lot of code, and most of our screens show none.
 const PatchView = lazy(() => import("./Patch"));
@@ -43,10 +44,11 @@ const PatchView = lazy(() => import("./Patch"));
 const AgentTextView = lazy(() => import("./AgentText"));
 
 // The words themselves stand there until they are drawn, so that nothing is empty meanwhile.
-function AgentText({ text }: { readonly text: string }) {
+function AgentText(props: ComponentProps<Host["AgentText"]>) {
+  const words = <p className="text-sm whitespace-pre-wrap wrap-anywhere">{props.text}</p>;
   return (
-    <Suspense fallback={<p className="text-sm whitespace-pre-wrap wrap-anywhere">{text}</p>}>
-      <AgentTextView text={text} />
+    <Suspense fallback={words}>
+      <AgentTextView {...props} />
     </Suspense>
   );
 }
@@ -64,6 +66,15 @@ function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "env
     props.children([], true)
   ) : (
     <ChatProblems environmentId={environmentId} {...props} />
+  );
+}
+
+function ServerWorkflowChat(props: ComponentProps<Host["WorkflowChat"]>) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children(null)
+  ) : (
+    <WorkflowChat environmentId={environmentId} {...props} />
   );
 }
 
@@ -95,6 +106,17 @@ function ServerRunLines(props: LogProps) {
   );
 }
 
+const serverChats: Pick<
+  Host,
+  "StepChat" | "ChatTurnOf" | "ChatProblems" | "RunLines" | "WorkflowChat"
+> = {
+  StepChat: ServerStepChat,
+  ChatTurnOf: ServerChatTurnOf,
+  ChatProblems: ServerChatProblems,
+  RunLines: ServerRunLines,
+  WorkflowChat: ServerWorkflowChat,
+};
+
 const LineCommentsView = lazy(() => import("./LineComments"));
 
 function ServerLineComments(props: LineCommentsProps) {
@@ -116,7 +138,8 @@ function Patch({ patch }: { readonly patch: string }) {
   );
 }
 
-function AgentPicture({ agent }: { readonly agent: AgentId }) {
+/** The small picture of an agent. It has no name, so that has to stand beside it. */
+export function AgentPicture({ agent }: { readonly agent: AgentId }) {
   if (agent === "minimax") return <MiniMaxMark aria-hidden className="size-4" />;
   const driverKind = driverOfAgent[agent];
   if (driverKind === undefined) return null;
@@ -137,7 +160,7 @@ export function useOpenWork(environmentId: EnvironmentId): Host["openWork"] {
 
 function useAppHost(environmentId: EnvironmentId): Host {
   const navigate = useNavigate();
-  const agents = useReadyAgents(environmentId);
+  const agents = useAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const projectWays = useProjectWays(environmentId);
   const versions = useVersions(environmentId);
@@ -151,7 +174,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     ...keys,
-    agents,
+    ...agents,
     ...usual,
     projectName,
     projectFolder,
@@ -175,10 +198,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     },
     PageHeader,
     AgentPicture,
-    StepChat: ServerStepChat,
-    ChatTurnOf: ServerChatTurnOf,
-    ChatProblems: ServerChatProblems,
-    RunLines: ServerRunLines,
+    ...serverChats,
     versions,
     AgentText,
     Patch,

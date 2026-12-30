@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./keys": "./src/keys.ts",
-    "./views": "./src/views/index.ts"
+    "./views": "./src/views/index.ts",
+    "./workflow-chat": "./src/workflow-chat.ts"
   },
   "scripts": {
     "test": "vp test run --config ../../vite.config.ts --dir ."

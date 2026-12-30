@@ -42,8 +42,16 @@ export interface MarkdownExtensions {
   readonly userMessage?: boolean;
   /** Spaces typed at the start of a line show, as the composer showed them (keepLeadingWhitespace). */
   readonly leadingWhitespace?: boolean;
-  /** A saved file's Markdown, which must not load URLs or act: links, images and HTML are text. */
+  /**
+   * Markdown of a saved file or of an agent on our own page, which must not load URLs, act or look
+   * like the app: only what INERT_ELEMENTS names is drawn, and the rest is text.
+   */
   readonly inert?: boolean;
+  /** With `inert`: the names in a text that the page itself makes a reference of, left to right. */
+  readonly names?: (
+    text: string,
+    isBold: boolean,
+  ) => readonly { readonly at: number; readonly length: number; readonly name: string }[];
   /**
    * The whole message flattened to one line of text and math, or `fallback` when empty.
    * `html: "text"` shows raw HTML as its source instead of dropping it.
@@ -81,7 +89,8 @@ export interface WordsHastOptions {
   readonly extensions: MarkdownExtensions;
 }
 
-const CODEX_DIRECTIVES = ["codex-file-citation", "codex-followup", "artifact-template"];
+/** Every directive that the reader knows. */
+export const CODEX_DIRECTIVES = ["codex-file-citation", "codex-followup", "artifact-template"];
 
 const RAW_HEADING = /<h[12][\s/>]/i;
 const HEADING = /^h[1-6]$/;
@@ -735,7 +744,8 @@ function codexDirective(node: Element, walk: Walk, inLink: boolean): ElementCont
     if (!attributes.prompt?.trim() || !node.children.map(textOf).join("").trim()) return asText();
     return { type: "element", tagName: "span", properties: {}, children: node.children };
   }
-  const template = resolveCodexArtifactTemplate(attributes);
+  // Its card has no text in it that could stand for it in inert Markdown.
+  const template = walk.options.extensions.inert ? null : resolveCodexArtifactTemplate(attributes);
   if (!template) return asText();
   return {
     type: "element",
@@ -1493,33 +1503,109 @@ function flattenPreview(tree: Root, preview: NonNullable<MarkdownExtensions["pre
   };
 }
 
-/** Links become their text, images their alt text, inline code plain text, Mermaid plain code. */
-function makeInert(node: Root | Element) {
-  const children = node.children as ElementContent[];
-  for (let index = 0; index < children.length; index++) {
-    const child = children[index]!;
-    if (child.type !== "element") continue;
-    if (child.tagName === "a") {
-      children.splice(index, 1, ...child.children);
-      index--;
-      continue;
+/** The address of a name that `names` found. Only an element made here counts, never a written link. */
+const OWN_NAME = "combraton-context://v1/step/name";
+
+/** Puts a link around each name in the text outside code, and gives back these links. */
+function linkNames(
+  node: Root | Element,
+  find: NonNullable<MarkdownExtensions["names"]>,
+  links = new Set<Element>(),
+): ReadonlySet<Element> {
+  const isBold = node.type === "element" && node.tagName === "strong" && node.children.length === 1;
+  node.children = (node.children as ElementContent[]).flatMap((child): ElementContent[] => {
+    if (child.type === "element" && child.tagName !== "code" && child.tagName !== "pre") {
+      linkNames(child, find, links);
     }
-    if (child.tagName === "img") {
-      children[index] = { type: "text", value: String(child.properties.alt ?? "") };
-      continue;
+    if (child.type !== "text") return [child];
+    const parts: ElementContent[] = [];
+    let end = 0;
+    for (const { at, length, name } of find(child.value, isBold)) {
+      if (at > end) parts.push({ type: "text", value: child.value.slice(end, at) });
+      const label: Text = { type: "text", value: name };
+      const link: Element = {
+        type: "element",
+        tagName: "a",
+        properties: { href: OWN_NAME },
+        children: [label],
+      };
+      links.add(link);
+      parts.push(link);
+      end = at + length;
     }
-    if (child.tagName === "code" && child.properties.dataInlineCode !== undefined) {
-      children[index] = { type: "text", value: textOf(child) };
-      continue;
+    if (end === 0) return [child];
+    if (end < child.value.length) parts.push({ type: "text", value: child.value.slice(end) });
+    return parts;
+  });
+  return links;
+}
+
+/**
+ * All that stays an element in inert Markdown, with the properties that it keeps. Everything else
+ * is only its text, so a component that the reader learns later draws nothing here either.
+ */
+const INERT_ELEMENTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
+  ...["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "hr", "br"].map(bare),
+  ...["ul", "table", "thead", "tbody", "tr", "strong", "em", "del", "sup", "pre"].map(bare),
+  ["ol", ["start"]],
+  ["li", ["value"]],
+  ["th", ["align"]],
+  ["td", ["align"]],
+  ["code", ["className", "dataCodeMeta"]],
+]);
+
+function bare(tagName: string): [string, string[]] {
+  return [tagName, []];
+}
+
+/** Text of which nothing is drawn as a chip: a `model:` that stands alone names no model. */
+const inertText = (value: string): Text[] =>
+  value.split(/(?<=model:)/u).map((part) => ({ type: "text", value: part }));
+
+/** What stands in inert Markdown for an element that draws something without text of its own. */
+function inertTextOf(node: Element): string | null {
+  if (node.tagName === "img") return String(node.properties.alt ?? "");
+  if (node.tagName === "input") return node.properties.checked ? "☑" : "☐";
+  if (node.properties.dataInlineCode !== undefined) return textOf(node);
+  return null;
+}
+
+/**
+ * Leaves only INERT_ELEMENTS, formulas, which the reader draws itself, and the links in `own`.
+ * Links become their text, a callout a quote that begins with its kind, Mermaid plain code.
+ */
+function makeInert(node: Root | Element, own?: ReadonlySet<Element>) {
+  node.children = (node.children as ElementContent[]).flatMap((child): ElementContent[] => {
+    if (child.type === "text") return inertText(child.value);
+    if (child.type !== "element") return [];
+    if (own?.has(child) || child.properties.dataMarkdownMath !== undefined) return [child];
+    const text = inertTextOf(child);
+    if (text !== null) return inertText(text);
+    const kept = INERT_ELEMENTS.get(child.tagName);
+    const { properties } = child;
+    if (child.tagName === "code") {
+      if (String(properties.className ?? "").includes("language-mermaid")) {
+        properties.className = ["language-text"];
+      }
+      child.children = [{ type: "text", value: textOf(child) }];
+    } else makeInert(child, own);
+    if (!kept) return child.children;
+    child.properties = Object.fromEntries(
+      Object.entries(properties).filter(([name]) => kept.includes(name)),
+    );
+    const { dataAlert } = properties;
+    if (typeof dataAlert === "string") {
+      const kind: Text = { type: "text", value: dataAlert[0]!.toUpperCase() + dataAlert.slice(1) };
+      const bold: Element = {
+        type: "element",
+        tagName: "strong",
+        properties: {},
+        children: [kind],
+      };
+      child.children.unshift({ type: "element", tagName: "p", properties: {}, children: [bold] });
     }
-    if (
-      child.tagName === "code" &&
-      String(child.properties.className ?? "").includes("language-mermaid")
-    ) {
-      child.properties.className = ["language-text"];
-    }
-    makeInert(child);
-  }
+    return [child];
+  });
 }
 
 function isFootnotesSection(node: Root["children"][number]): boolean {
@@ -1637,7 +1723,7 @@ export function wordsHast(text: string, options: WordsHastOptions): Root {
   }
   if (walk.math.size > 0) restoreMath(hast, walk.math);
   if (extensions.footnotes) applyFootnoteMode(hast, extensions.footnotes);
-  if (extensions.inert) makeInert(hast);
+  if (extensions.inert) makeInert(hast, extensions.names && linkNames(hast, extensions.names));
   if (extensions.preview) return flattenPreview(hast, extensions.preview);
   addHeadingIds(hast);
   addTextDirection(hast as never);

@@ -165,6 +165,9 @@ export function rememberPanel(as: "hidden" | "shown") {
   return { [Symbol.dispose]: () => localStorage.removeItem(key) };
 }
 
+/** Goes to the Plan, as a person does: a draft that can run opens on its chat. */
+export const openPlan = () => page.getByRole("tab", { name: "Plan", exact: true }).click();
+
 /** What lies on the whole workflow: the panel of a step, or the list of what waits. */
 export const sheet = page.getByRole("complementary", { name: /^(?!The whole workflow$)/ });
 

@@ -60,8 +60,8 @@ the project first. A chat with an agent that no drawing knows cannot either.
 
 ## The panel beside the drawing
 
-Beside a drawing stands **The whole workflow**: its name, where it is, and the tab **Plan** with everything about
-the drawing. A click on a card opens that step in the same place. **Back to the whole workflow** or Escape leads
+Beside a drawing stands **The whole workflow**: its name, where it is, the tab **Chat** to ask about all of it, and
+the tab **Plan** with everything about the drawing. A drawing that cannot run yet opens on the Plan. A click on a card opens that step in the same place. **Back to the whole workflow** or Escape leads
 back. The button at the top right hides the panel, and **Show the whole workflow** brings it back. The app remembers
 this in your browser. In a small window the panel lies over the drawing, and **Show the drawing** closes it.
 
@@ -170,8 +170,25 @@ stands over the zoom buttons, with a frame around what you see. **Fit** shows al
 which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line
 about a step that changed files opens its **Changes**. The other lines open its chat.
 
-**Chat** at the top shows the whole workflow as a page, with a list of the chats of its steps. The full chat of a
-step says whose it is, and leads back to the drawing and to the whole workflow.
+The full chat of a step says whose it is, and leads back to the drawing and to the whole workflow.
+
+## Ask about the whole workflow
+
+**Chat** at the top, and the first tab beside a drawing, is one chat about all steps. Ask why something was done, what a
+step found, or what is still open. You can ask before a run, during it and after its end. In the archive you can only
+read the chat.
+
+- The box says **To the whole workflow**. The box of a step names its agent and its step, **and nobody else**.
+- **It answers and changes nothing.** It cannot answer a question that waits for you, allow something, merge or push. What
+  waits stands above the box as a line that leads to its place.
+- The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a
+  step in an answer leads to its card.
+- In the box, beside the button that sends, stands who answers. Another agent or model answers from your next question
+  on, and Gemini cannot yet.
+- **The chats of its steps** lists the chat of every agent. What you write there goes to that agent alone.
+- The box takes no pictures or files yet.
+- When the connection was lost while you sent something, the chat shows whether it arrived. If it is not there, press
+  Send again: what still stands in the box arrives only once. Words that you type into an empty box are a new question.
 
 When the page loses its connection to the app, it says since when. What you see is from then, and the run may have
 gone on. The page tries again by itself.

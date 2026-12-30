@@ -43,6 +43,7 @@ const layerSomebodyAsks = Layer.merge(
     idOf: workflowChatId,
     begin: () => Effect.void,
     write: () => Effect.void,
+    has: () => Effect.succeed(false),
     entriesOf: () =>
       Effect.succeed([
         { at: "2026-12-29T10:00:00.000Z", who: "person", text: "Count the lines too." },
