@@ -50,9 +50,11 @@ export function CheckBody({
   // The command can end a moment before the step does.
   const news = `${view.round} ${view.state} ${following.atWork === null}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
-  // Until the answer for a new round is here, the last one tells of the round before.
-  const isOld = isWorking && answered.value?.round !== view.round;
-  const command = isOld ? null : (answered.value?.command ?? null);
+  // Until the answer for a new round is here, the last one tells of the round before, also when the new
+  // one is over already. A step that ran on the first path has no round here.
+  const isOld = !view.reused && (answered.value?.round ?? 0) < (round ?? view.round);
+  const details = isOld ? null : answered.value;
+  const command = details?.command ?? null;
   const isLive = isWorking && (command === null || following.atWork !== null);
   const key = `${runId} ${round ?? view.round}`;
   const holding = useHolding(key);
@@ -73,11 +75,7 @@ export function CheckBody({
         <EndedOutput key={key} command={command} takeFocus={holding.hadKeyboard} />
       ) : (
         <div className="px-4 py-2 text-sm text-muted-foreground">
-          {answered.value === null ? (
-            <Waiting answered={answered} />
-          ) : (
-            "It did not run in this round."
-          )}
+          {details === null ? <Waiting answered={answered} /> : "It did not run in this round."}
         </div>
       )}
     </div>

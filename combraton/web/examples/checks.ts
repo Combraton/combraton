@@ -56,6 +56,7 @@ const manyDetails = async (
   input: Parameters<typeof followAnswers.stepDetails>[0],
 ): Promise<StepDetails> => ({
   ...(await followAnswers.stepDetails(input)),
+  round: input.round ?? failed.steps.find(({ stepId }) => stepId === input.stepId)?.round ?? 1,
   command: {
     command: "npm test -- notify",
     exitCode: 1,
