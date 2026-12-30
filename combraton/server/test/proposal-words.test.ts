@@ -1,10 +1,11 @@
 // What the person reads before they press must be all of it: also what an agent is told, what the goal is,
 // and which of their answers goes away.
 import type { Workflow } from "@combraton/drawing";
-import { describe, expect } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import type { Handlers } from "../src/index.ts";
+import { commandsToRead, instructionsToRead } from "../src/proposal-words.ts";
 import { ended, started, workflow } from "./examples.ts";
 import { again, onServer } from "./more-runs.ts";
 import {
@@ -189,6 +190,28 @@ describe("what an agent is told", () => {
       expect(late.message).toContain("has changed since you looked at it");
     }),
   );
+});
+
+it("asks to read commands and instructions only of steps that are there after the press", () => {
+  const [other, ...rest] = workflow.steps.toReversed();
+  const news = [
+    { kind: "check", id: "new", name: "Style", after: [], command: "npm run lint" },
+    { ...workflow.steps[0]!, id: "again" },
+  ] as const;
+  const drawings: readonly Workflow[] = [
+    { ...workflow, steps: [], loops: [] },
+    { ...workflow, steps: rest, loops: [] },
+    { ...workflow, steps: [...news, other!], loops: [] },
+    workflow,
+  ];
+  for (const before of drawings) {
+    for (const after of drawings) {
+      const both = { before, after };
+      const texts = [...commandsToRead(both, {}), ...instructionsToRead(both, {})];
+      const ids = after.steps.map(({ id }) => id);
+      expect(texts.filter(({ stepId }) => !ids.includes(stepId))).toEqual([]);
+    }
+  }
 });
 
 describe("a command that waited for the person", () => {

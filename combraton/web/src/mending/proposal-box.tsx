@@ -234,7 +234,7 @@ function OpenOne({ work, open, onSay, onShown }: BoxProps & { readonly open: Ope
       ref={box}
       aria-label="A proposed change"
       data-part="proposal"
-      className="flex flex-col overflow-hidden rounded-xl border border-input bg-card shadow-xs"
+      className="@container/proposal flex flex-col overflow-hidden rounded-xl border border-input bg-card shadow-xs"
     >
       <h3 className="border-b px-3.5 py-2.5 text-sm leading-5 font-semibold">
         A proposed change.{isUntouched ? " Nothing has changed yet." : null}

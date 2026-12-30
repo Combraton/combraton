@@ -25,8 +25,9 @@ describe("a proposal that cannot be done as it is", () => {
     await using _screen = await live.show(...inChat);
     const isPart = proposal.getByText("Only a part of this can still be done.");
     await expect.element(isPart).toBeVisible();
-    await expect.element(proposal.getByText("Left out", { exact: true })).toBeVisible();
-    expect(proposal.element().textContent).not.toContain("Removed");
+    const all = proposal.element().textContent;
+    expect(all.split("“Review the change” has begun already, so it stays.")).toHaveLength(2);
+    expect(all).not.toContain("Removed");
     aSecond();
     await expect.element(button("Apply these two")).toBeEnabled();
     click();

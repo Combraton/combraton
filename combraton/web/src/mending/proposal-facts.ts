@@ -19,21 +19,38 @@ export const placeIds = {
   instruction: (stepId: string, what: "brief" | "gives") => `${what} ${stepId}`,
 };
 
-/** All that the person has to see before "Apply" works, in the order in which it stands there. */
-export const toReadIn = (can: PressOfProposal): readonly Command[] =>
-  [
-    ...can.notice.map(({ text }, at) => ({ stepId: placeIds.notice(at), text })),
-    ...can.after.steps.flatMap(({ id }) => [
-      ...can.commands
-        .filter(({ stepId }) => stepId === id)
-        .map(({ command }) => ({ stepId: placeIds.command(id), text: command })),
-      ...can.instructions
-        .filter(({ stepId }) => stepId === id)
-        .map(({ what, text }) => ({ stepId: placeIds.instruction(id, what), text })),
-    ]),
-    ...can.changes.map((text, at) => ({ stepId: placeIds.change(at), text })),
-    // Where a text was taken away there is nothing to read, and the box says "Nothing."
-  ].filter(({ text }) => text.trim() !== "");
+/** All that changes, without what stands word for word among the notices above it. */
+export const inAll = ({ changes, notice }: Pick<PressOfProposal, "changes" | "notice">) =>
+  changes.filter((change) => !notice.some(({ text }) => text === change));
+
+/**
+ * All that the person has to see before "Apply" works, in the order in which it stands there. Nothing
+ * that the server sends is left out: a text without a place on the page keeps "Apply" from working.
+ */
+export function toReadIn(can: PressOfProposal): readonly Command[] {
+  const order = can.after.steps.map(({ id }) => id);
+  const ofSteps = [
+    ...can.commands.map(({ stepId, command }) => ({
+      of: stepId,
+      stepId: placeIds.command(stepId),
+      text: command,
+    })),
+    ...can.instructions.map(({ stepId, what, text }) => ({
+      of: stepId,
+      stepId: placeIds.instruction(stepId, what),
+      text,
+    })),
+  ].toSorted((one, other) => order.indexOf(one.of) - order.indexOf(other.of));
+  return (
+    [
+      ...can.notice.map(({ text }, at) => ({ stepId: placeIds.notice(at), text })),
+      ...ofSteps.map(({ stepId, text }) => ({ stepId, text })),
+      ...inAll(can).map((text, at) => ({ stepId: placeIds.change(at), text })),
+    ]
+      // Where a text was taken away there is nothing to read, and the box says "Nothing."
+      .filter(({ text }) => text.trim() !== "")
+  );
+}
 
 function adds({ before, after, commands, instructions }: PressOfProposal): readonly string[] {
   const isNew = ({ id }: { readonly id: string }) => !before.steps.some((step) => step.id === id);
@@ -93,7 +110,6 @@ export function factsOf(
   const all: readonly Fact[] = [
     { label: "For", lines: run && work.runs.length > 1 ? [capital(thePath[run.path])] : [] },
     { label: "Adds", lines: adds(can) },
-    { label: "Left out", lines: can.left.map(({ why }) => why) },
     { label: "Mends", lines: can.mends.map(({ text }) => text) },
     { label: "Still broken", lines: mustFix.map(({ text }) => text) },
     { label: "Runs again", lines: runsAgain(can) },

@@ -12,10 +12,12 @@ import type { ReactNode } from "react";
 
 import { badgeLook } from "../memory/kind-badge.tsx";
 import { CommandBox } from "../parts/command-box.tsx";
-import { type Fact, factsOf, placeIds } from "./proposal-facts.ts";
+import { type Fact, factsOf, inAll, placeIds } from "./proposal-facts.ts";
 import { type StepRow, stepRowsOf } from "./proposal-rows.ts";
 
-const beside = "grid grid-cols-[4.875rem_minmax(0,1fr)] gap-x-2.5 px-3.5";
+// In a narrow box the sign stands above its words, so that they have the whole width.
+const beside =
+  "grid gap-x-2.5 gap-y-1 px-3.5 @min-[26.25rem]/proposal:grid-cols-[4.875rem_minmax(0,1fr)]";
 const small = "text-[0.8125rem] leading-4.5 text-muted-foreground";
 
 // A sentence that has to be seen. The keyboard can be led to it.
@@ -199,6 +201,7 @@ export function WhatItDoes({
   readonly by: string;
 }) {
   const rows = stepRowsOf(can, work.values);
+  const all = inAll(can);
   return (
     <>
       {rows.length === 0 ? null : (
@@ -216,7 +219,7 @@ export function WhatItDoes({
         </ul>
       )}
       <dl className="flex flex-col gap-1.5 border-b py-2.5">
-        <FactRow label="In all" lines={can.changes} idOf={placeIds.change} />
+        {all.length === 0 ? null : <FactRow label="In all" lines={all} idOf={placeIds.change} />}
         {factsOf(can, work, runId).map((fact) => (
           <FactRow key={fact.label} {...fact} />
         ))}

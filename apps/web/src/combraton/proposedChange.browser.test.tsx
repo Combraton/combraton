@@ -46,8 +46,20 @@ describe("the box of a proposed change", () => {
     ]) {
       expect(all).toContain(text);
     }
-    // What less is looked at comes before the words of the agent.
+    // What less is looked at comes before the words of the agent, and not once more below.
     expect(all.indexOf("no longer waits")).toBeLessThan(all.indexOf("Claude Code writes:"));
+    expect(all.split("no longer waits")).toHaveLength(2);
+  });
+
+  it("gives its words the whole width on a phone", async () => {
+    await using _screen = await deciding("ask-proposal").show(place, 390);
+    await shown();
+    const row = proposal.getByRole("listitem").first().element();
+    const [sign, words] = [row.children[0]!, row.children[1]!].map((one) =>
+      one.getBoundingClientRect(),
+    );
+    expect(words!.top).toBeGreaterThanOrEqual(sign!.bottom);
+    expect(words!.left).toBe(sign!.left);
   });
 
   it("is applied by the press, with the name of what was shown, and only once", async () => {

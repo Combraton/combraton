@@ -65,18 +65,24 @@ it("asks to read every notice, command, instruction and change, each once and by
   const [whole] = proposed;
   const can = whole!.proposal.can!;
   const all = toReadIn(can);
-  expect(all.map(({ text }) => text).toSorted()).toEqual(
-    [
-      ...can.notice.map(({ text }) => text),
-      ...can.commands.map(({ command }) => command),
-      ...can.instructions.map(({ text }) => text),
-      ...can.changes,
-    ].toSorted(),
-  );
+  const every = [
+    ...can.notice.map(({ text }) => text),
+    ...can.commands.map(({ command }) => command),
+    ...can.instructions.map(({ text }) => text),
+    ...can.changes,
+  ];
+  // One change stands among the notices too, and is shown and read there alone.
+  expect(every).toHaveLength(all.length + 1);
+  expect(all.map(({ text }) => text).toSorted()).toEqual([...new Set(every)].toSorted());
   expect(new Set(all.map(({ stepId }) => stepId)).size).toBe(all.length);
   // Nobody can read an empty text, and then nobody could ever apply it.
   const none = { stepId: "read", name: "", what: "brief", text: "", before: "Read." } as const;
   expect(toReadIn(same({ instructions: [none] })).map(({ stepId }) => stepId)).toEqual(
     same({}).changes.map((_, at) => `change ${at}`),
   );
+});
+
+it("still asks for a command of a step that is not drawn, so that it never goes unseen", () => {
+  const commands = [{ stepId: "gone", name: "", command: "rm notes", before: null }];
+  expect(toReadIn(same({ commands }))).toContainEqual({ stepId: "command gone", text: "rm notes" });
 });
