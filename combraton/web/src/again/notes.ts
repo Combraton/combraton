@@ -4,8 +4,8 @@ import type { ChangesNow, PathInList, RunAgain } from "@combraton/drawing/views"
 
 import { capital, counted, thePath } from "../receipt/words.ts";
 
-// One thing to know, in bold words and what follows from them.
-interface LastRunNote {
+/** One thing to know before a new run, in bold words and what follows from them. */
+export interface Note {
   readonly title: string;
   readonly text?: string;
   /** Files outside of the project, each with its path. */
@@ -19,7 +19,7 @@ function changesNote(
   name: string,
   pathName: (path: PathInList) => string,
   paths: readonly PathInList[],
-): readonly LastRunNote[] {
+): readonly Note[] {
   const most = order.find((one) => paths.some(({ changes }) => changes === one));
   const path = paths.find(({ changes }) => changes === most);
   if (path === undefined) return [];
@@ -55,7 +55,7 @@ function changesNote(
   ];
 }
 
-function outsideNote(name: string, outside: RunAgain["outside"]): readonly LastRunNote[] {
+function outsideNote(name: string, outside: RunAgain["outside"]): readonly Note[] {
   if (outside === null) {
     return [{ title: `Nobody can tell now whether ${name} left files outside your project.` }];
   }
@@ -78,7 +78,7 @@ export function lastRunNotes({ last, outside, drawingChanged = [] }: RunAgain) {
   const name = `run ${last.number}`;
   const pathName = ({ path }: PathInList) =>
     paths.length > 1 ? `${thePath[path]} of ${name}` : name;
-  const changed = drawingChanged.flatMap(({ runId, what }): readonly LastRunNote[] => {
+  const changed = drawingChanged.flatMap(({ runId, what }): readonly Note[] => {
     const path = paths.find((one) => one.runId === runId);
     if (path === undefined) return [];
     return [{ title: `The drawing is not the same as in ${pathName(path)}.`, text: what }];

@@ -81,6 +81,8 @@ export interface OfDraft {
   readonly isDraft: boolean;
   /** The person is asked whether it is to run again. Run then starts what the server has. */
   readonly isAgain?: boolean;
+  /** The steps that can run. Left out where all of them do. */
+  readonly steps?: ReadonlySet<string> | undefined;
   /** Opens the Plan, where every command can be read whole. */
   readonly onPlan: () => void;
 }
@@ -133,7 +135,7 @@ export function sightsOf(element: Element, commands: readonly Command[], find = 
 type Places = readonly [page: RefObject<HTMLElement | null>, showCard: RefObject<ShowCard | null>];
 
 // What was read of the draft so far. `look` counts what is in sight at this moment too.
-function useSeen({ work, isDraft, isAgain = false }: OfDraft, [page, showCard]: Places) {
+function useSeen({ work, isDraft, isAgain = false, steps }: OfDraft, [page, showCard]: Places) {
   const calls = useCalls();
   const edits = useDrawingEdits(work);
   const isSaved = isAgain || (whyNotSent(edits) === null && edits.version === work.version);
@@ -146,7 +148,7 @@ function useSeen({ work, isDraft, isAgain = false }: OfDraft, [page, showCard]: 
   // What the person asked for, and what is not on the page yet.
   const wanted = useRef<Command | null>(null);
   const drawn = isAgain ? work : isDraft && work.state === "draft" ? edits.drawing : null;
-  const commands = drawn?.workflow ? commandsOf(drawn.workflow, drawn.values) : none;
+  const commands = drawn?.workflow ? commandsOf(drawn.workflow, drawn.values, steps) : none;
   const unread = unreadOf(commands, seen);
   const look = (element: Element) => {
     const { current: asked } = wanted;
@@ -174,8 +176,8 @@ function useSeen({ work, isDraft, isAgain = false }: OfDraft, [page, showCard]: 
     const { now, isCovered } = look(element);
     return isCovered || isBeingRead(now);
   });
-  const steps = new Set<string>(named === "" ? [] : JSON.parse(named));
-  const count = unread.filter(({ stepId }) => steps.has(stepId)).length;
+  const outside = new Set<string>(named === "" ? [] : JSON.parse(named));
+  const count = unread.filter(({ stepId }) => outside.has(stepId)).length;
   const want = (command: Command) => {
     wanted.current = command;
   };

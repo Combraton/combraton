@@ -1,53 +1,29 @@
-// "Run it again": the drawing as the new run will begin, and the question beside it or over it.
+// "Run it again": the question before another run of the whole drawing.
 import type { RunAgain, RunView, WorkView } from "@combraton/drawing/views";
-import { useRef, useState } from "react";
+import { useCallback } from "react";
 
+import { countsOf } from "../bars/run-words.ts";
+import { useCalls } from "../calls.ts";
 import { SheetContext } from "../frame/step-sheet.tsx";
 import type { Frame } from "../frame/use-frame.ts";
 import type { WorkPlace } from "../host.ts";
-import { KeysRestContext } from "../keys/page-keys.tsx";
-import { Button } from "../parts/button.tsx";
-import { SetupQuestion } from "../setup/setup-question.tsx";
+import { capital } from "../receipt/words.ts";
 import { StepPanel } from "../step/step-panel.tsx";
-import { useKeyboardOver } from "../work/use-keyboard-back.ts";
-import { Veil } from "../work/veil.tsx";
+import { useAnswer } from "../use-answer.ts";
+import { shownWorkflow, stepName } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
-import { DrawingToBegin } from "./drawing-to-begin.tsx";
-import { RunAgainPanel, runAgainTitle } from "./run-again-panel.tsx";
-import { type RunAgainQuestion, useRunAgain } from "./use-run-again.ts";
+import { lastRunNotes } from "./notes.ts";
+import { QuestionPage } from "./question-page.tsx";
+import type { Asked } from "./question-panel.tsx";
+import { chatStepOf } from "./start-words.ts";
+import { newsOfWork, toldNow, useQuestion } from "./use-question.ts";
+
+const title = "Run it again";
 
 interface PageProps extends Pick<WorkScreenProps, "work" | "place" | "onPlace"> {
   /** The run that the person came from. It is over. */
   readonly run: RunView;
   readonly frame: Frame;
-}
-
-// What stands over the drawing. While another run works it does not say that nothing has started.
-function Line({
-  question: { told, isStarting, other },
-  onQuestion,
-}: {
-  readonly question: RunAgainQuestion;
-  /** Leads back to the question, where that is out of sight. */
-  readonly onQuestion: (() => void) | null;
-}) {
-  const which = told === null ? "the new run" : `run ${told.number}`;
-  const [title, text] = other
-    ? ["Another run has begun.", "This one was not started."]
-    : [`This is how ${which} will begin.`, isStarting ? "Starting…" : "Nothing has started yet."];
-  return (
-    <>
-      <p className="min-w-0 flex-[1_1_12rem]">
-        <strong className="me-2 font-semibold text-foreground">{title}</strong>
-        <span className="inline-block">{text}</span>
-      </p>
-      {onQuestion ? (
-        <Button size="small" onClick={onQuestion}>
-          Back to the question
-        </Button>
-      ) : null}
-    </>
-  );
 }
 
 // What a step of the drawing will be told. It has not run, so nothing of an older run stands there.
@@ -56,7 +32,7 @@ function StepToCome({ work, place, onPlace, frame }: Omit<PageProps, "run">) {
   const onBack = () => frame.leave?.();
   if (stepId === null) return null;
   return (
-    <SheetContext value={{ label: `Back to “${runAgainTitle}”`, onBack, onDrawing: null }}>
+    <SheetContext value={{ label: `Back to “${title}”`, onBack, onDrawing: null }}>
       <StepPanel
         key={stepId}
         work={{ ...work, runs: [] }}
@@ -78,55 +54,65 @@ function lastRunOf({ runs }: WorkView, from: RunView, told: RunAgain | null): Ru
   return runs.findLast(({ runId }) => paths.includes(runId)) ?? runs.at(-1) ?? from;
 }
 
-/** The page of the question. It starts nothing by itself, and Escape leads back to the result. */
+function whatHappens(work: WorkView, run: RunView, lastRun: string): readonly string[] {
+  const count = work.workflow?.steps.length ?? 0;
+  const chat = chatStepOf(work);
+  const steps =
+    count === 1
+      ? "Its one step runs"
+      : chat === null
+        ? `All ${count} steps run, from the first one`
+        : `${count - 1} of ${count} steps run. “${stepName(run.workflow, chat)}” is your chat, and is taken over`;
+  return [
+    steps,
+    "It works in its own new copy of your folder",
+    `${capital(lastRun)} and its result stay in the list`,
+  ];
+}
+
+function askedAbout(work: WorkView, from: RunView, told: RunAgain | null): Asked {
+  const run = lastRunOf(work, from, told);
+  const source = told === null ? "the last run" : `run ${told.last.number}`;
+  return {
+    title,
+    about: "A new run",
+    run,
+    source,
+    happens: whatHappens(work, run, source),
+    notes: told && lastRunNotes(told),
+    goal: told?.goal ?? work.goal,
+    isOtherGoal: run.goal !== undefined,
+  };
+}
+
+/** The page of the question. */
 export function RunAgainPage({ work, run, place, onPlace, frame }: PageProps) {
-  const box = useRef<HTMLDivElement>(null);
   const { runId, stepId } = place;
+  const { workId } = work;
+  const { toRunAgain, runAgain } = useCalls();
+  const ask = useCallback(() => toRunAgain({ workId }), [toRunAgain, workId]);
+  const answered = useAnswer(ask, newsOfWork(work));
+  const told = toldNow(answered, work);
   const toNewest = () => onPlace({ runId: null });
-  const question = useRunAgain(work, toNewest);
-  const { told, start, other } = question;
-  // On a narrow page only one of the two is in sight.
-  const [isDrawing, setDrawing] = useState(false);
-  const isPanel = !frame.isNarrow || !isDrawing || stepId !== null;
-  const isOver = frame.isNarrow && isPanel;
-  useKeyboardOver(box, isPanel ? (stepId ?? "again") : null);
-  const showDrawing = () => setDrawing(true);
-  const number = told === null ? "The new run" : `Run ${told.number}`;
+  const question = useQuestion(work, {
+    number: told?.number ?? null,
+    problem: answered.problem,
+    begin: (now) => runAgain({ workId, ...now }),
+    onBegan: toNewest,
+  });
+  const workflow = shownWorkflow(work, null);
   return (
-    <div ref={box} className="@container/work relative flex min-h-0 flex-1">
-      <main inert={isOver} className="flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-hidden">
-        <KeysRestContext value={isOver}>
-          <DrawingToBegin
-            work={work}
-            openId={stepId}
-            onOpen={(next) => onPlace({ page: "again", runId, stepId: next })}
-            line={
-              <Line question={question} onQuestion={isPanel ? null : () => setDrawing(false)} />
-            }
-            title={other ? "Another run has begun" : `${number}, not started`}
-          />
-        </KeysRestContext>
-      </main>
-      {isOver ? <Veil onPress={stepId === null ? showDrawing : frame.leave} /> : null}
-      {stepId !== null ? (
-        <StepToCome {...{ work, place, onPlace, frame }} />
-      ) : isPanel ? (
-        <RunAgainPanel
-          {...{ work, question }}
-          run={lastRunOf(work, run, told)}
-          onBack={frame.toResult}
-          onDrawing={frame.isNarrow ? showDrawing : null}
-          onOther={toNewest}
-        />
-      ) : null}
-      {start.setupNeeded ? (
-        <SetupQuestion
-          projectId={work.projectId}
-          onDone={() => void start.run()}
-          onClose={start.giveUp}
-        />
-      ) : null}
-    </div>
+    <QuestionPage
+      {...{ work, frame, question }}
+      asked={askedAbout(work, run, told)}
+      barLine={workflow === null ? "" : countsOf(workflow, chatStepOf(work))}
+      cards={{
+        openId: stepId,
+        onOpen: (next) => onPlace({ page: "again", runId, stepId: next }),
+      }}
+      step={stepId === null ? null : <StepToCome {...{ work, place, onPlace, frame }} />}
+      onOther={toNewest}
+    />
   );
 }
 

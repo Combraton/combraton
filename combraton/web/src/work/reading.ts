@@ -61,13 +61,20 @@ export function stepsOfNow({ steps, requests }: Pick<RunView, "steps" | "request
 export const isWorkflowPage = (work: WorkView, { page }: WorkPlace): boolean =>
   page === "workflow" || (page === "steps" && work.runs.length === 0);
 
+/** Where the result of a step can come from when it did not run in this run. */
+export type TakenFrom = "your chat" | "the first path" | `run ${number}`;
+
+/** Where all results of a run come from that it did not make itself, but for the chat's own one. */
+export const sourceOf = ({ path, begunFrom }: Pick<RunView, "path" | "begunFrom">): TakenFrom =>
+  path === "first" && begunFrom ? `run ${begunFrom.number}` : "the first path";
+
 /** Where the result of a step came from when it did not run in this run, or else `null`. */
 export function takenFrom(
   work: Pick<WorkView, "startedFromChat">,
-  run: Pick<RunView, "path">,
+  run: Pick<RunView, "path" | "begunFrom">,
   view: Pick<StepView, "stepId" | "reused">,
-): "your chat" | "the first path" | null {
+): TakenFrom | null {
   if (!view.reused) return null;
   const isChat = run.path === "first" && work.startedFromChat?.stepId === view.stepId;
-  return isChat ? "your chat" : "the first path";
+  return isChat ? "your chat" : sourceOf(run);
 }

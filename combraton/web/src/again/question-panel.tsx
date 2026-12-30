@@ -1,5 +1,5 @@
-// The question before another run: what will happen, what the new run knows of the last one, which
-// commands it starts, and its goal. Nothing starts before Run.
+// The question before a new run: what will happen, what is to know before it, which commands it starts,
+// and its goal. Nothing starts before Run.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,25 +13,42 @@ import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { capital } from "../receipt/words.ts";
-import { stepName } from "../work/reading.ts";
 import { panelPlace } from "../work/side-panel.tsx";
 import { CommandsOfNow } from "./commands.tsx";
-import { lastRunNotes } from "./last-run-notes.ts";
-import { chatStepOf } from "./start-words.ts";
-import type { RunAgainQuestion } from "./use-run-again.ts";
+import type { Note } from "./notes.ts";
+import type { Question } from "./use-question.ts";
 
-/** What the panel is called. */
-export const runAgainTitle = "Run it again";
+/** What the question says. */
+export interface Asked {
+  /** What the panel is called, such as "Run it again". */
+  readonly title: string;
+  /** Which run begins, such as "A new run". */
+  readonly about: string;
+  /** The run that this one comes after or goes on from, and its name, such as "run 4". */
+  readonly run: RunView;
+  readonly source: string;
+  /** Empty while nobody knows which steps would run. */
+  readonly happens: readonly string[];
+  /** What to know before. `null` until the server has answered. */
+  readonly notes: readonly Note[] | null;
+  /** The steps that can run. Left out where all of them do. */
+  readonly steps?: ReadonlySet<string> | undefined;
+  readonly goal: string;
+  /** The run it comes from had another goal. */
+  readonly isOtherGoal: boolean;
+}
 
 interface PanelProps {
   readonly work: WorkView;
-  readonly run: RunView;
-  readonly question: RunAgainQuestion;
+  readonly asked: Asked;
+  readonly question: Question;
   readonly onBack: () => void;
   /** Leads to the drawing where the panel lies over it, or `null` beside it. */
   readonly onDrawing: (() => void) | null;
   /** Leads to the run that began meanwhile. */
   readonly onOther: () => void;
+  /** What stands behind Run and Cancel. */
+  readonly more?: ReactNode;
 }
 
 const Part = ({ title, children }: { readonly title: string; readonly children: ReactNode }) => (
@@ -40,22 +57,6 @@ const Part = ({ title, children }: { readonly title: string; readonly children: 
     {children}
   </section>
 );
-
-function whatHappens(work: WorkView, run: RunView, lastRun: string): readonly string[] {
-  const count = work.workflow?.steps.length ?? 0;
-  const chat = chatStepOf(work);
-  const steps =
-    count === 1
-      ? "Its one step runs"
-      : chat === null
-        ? `All ${count} steps run, from the first one`
-        : `${count - 1} of ${count} steps run. “${stepName(run.workflow, chat)}” is your chat, and is taken over`;
-  return [
-    steps,
-    "It works in its own new copy of your folder",
-    `${capital(lastRun)} and its result stay in the list`,
-  ];
-}
 
 const Happens = ({ lines }: { readonly lines: readonly string[] }) => (
   <Part title="What happens">
@@ -70,16 +71,21 @@ const Happens = ({ lines }: { readonly lines: readonly string[] }) => (
   </Part>
 );
 
-function LastRun({ told, problem }: Pick<RunAgainQuestion, "told" | "problem">) {
+function Notes({
+  asked: { notes, source },
+  problem,
+}: {
+  readonly asked: Asked;
+  readonly problem: Question["problem"];
+}) {
   if (problem) return <ProblemNote problem={problem} />;
-  if (told === null) {
+  if (notes === null) {
     return (
       <p role="status" className="text-[0.8125rem] text-muted-foreground">
-        Looking at the last run…
+        Looking at {source}…
       </p>
     );
   }
-  const notes = lastRunNotes(told);
   if (notes.length === 0) return null;
   return (
     <ul className="flex flex-col divide-y rounded-xl border text-[0.8125rem] text-soft">
@@ -112,13 +118,13 @@ const OtherRun = ({ onOther, onBack }: Pick<PanelProps, "onOther" | "onBack">) =
   </>
 );
 
-function Foot({ question, onBack, onOther }: PanelProps) {
-  const { told, start, isStarting, other } = question;
+function Foot({ question, onBack, onOther, more }: PanelProps) {
+  const { number, start, isStarting, other } = question;
   const { asked } = useCommandsToRead();
   const isLost = useLost() !== null;
   const off = isLost
     ? "Run is off until this page is connected again."
-    : told === null && !isStarting
+    : number === null && !isStarting
       ? "Run is off until it is known what the new run would be."
       : null;
   return (
@@ -149,6 +155,7 @@ function Foot({ question, onBack, onOther }: PanelProps) {
           <Button className="min-h-10.5" onClick={onBack}>
             Cancel
           </Button>
+          {more}
           <CommandsToRead />
         </>
       )}
@@ -156,8 +163,9 @@ function Foot({ question, onBack, onOther }: PanelProps) {
   );
 }
 
-function Head({ isStarting, other }: Pick<RunAgainQuestion, "isStarting" | "other">) {
-  const now = isStarting ? "The new run is starting" : "A new run, nothing has started yet";
+function Head({ asked, question }: Pick<PanelProps, "asked" | "question">) {
+  const { isStarting, other } = question;
+  const now = isStarting ? "The new run is starting" : `${asked.about}, nothing has started yet`;
   return (
     <header className="flex shrink-0 items-center gap-2.75 border-b px-4.5 py-3.25">
       <span
@@ -171,9 +179,9 @@ function Head({ isStarting, other }: Pick<RunAgainQuestion, "isStarting" | "othe
           tabIndex={-1}
           className="rounded-sm text-[1.0625rem] leading-5.5 font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {runAgainTitle}
+          {asked.title}
         </h2>
-        <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
+        <p className="text-[0.8125rem] leading-4.5 wrap-anywhere text-muted-foreground">
           {other ? "Nothing was started from here" : now}
         </p>
       </div>
@@ -182,33 +190,33 @@ function Head({ isStarting, other }: Pick<RunAgainQuestion, "isStarting" | "othe
 }
 
 /** The panel beside the drawing, or over it on a narrow page. */
-export function RunAgainPanel(props: PanelProps) {
-  const { work, run, question, onBack, onDrawing } = props;
-  const { told, problem, other } = question;
+export function QuestionPanel(props: PanelProps) {
+  const { work, asked, question, onBack, onDrawing } = props;
+  const { title, run, source, happens, steps, goal, isOtherGoal } = asked;
   const { PanelRoom } = useHost();
-  const lastRun = told === null ? "the last run" : `run ${told.last.number}`;
+  const isKnown = happens.length > 0;
   return (
-    <aside aria-label={runAgainTitle} className={`${panelPlace} bg-card`}>
+    <aside aria-label={title} className={`${panelPlace} bg-card`}>
       <PanelRoom isNarrow={false} />
       <SheetLine label="Back to the result" onBack={onBack} onDrawing={onDrawing} />
       <div className="flex min-h-0 flex-1 flex-col overflow-auto border-t">
-        <Head {...question} />
+        <Head {...{ asked, question }} />
         <div className="flex flex-1 flex-col gap-4 bg-background px-4.5 py-4">
-          <Happens lines={whatHappens(work, run, lastRun)} />
+          {isKnown ? <Happens lines={happens} /> : null}
           {/* The line below says already why nothing can start beside another run. */}
-          {other ? null : <LastRun {...{ told, problem }} />}
-          <Part title="Commands on your computer">
-            <CommandsOfNow {...{ work, run, lastRun }} />
-          </Part>
+          {question.other ? null : <Notes {...{ asked }} problem={question.problem} />}
+          {isKnown ? (
+            <Part title="Commands on your computer">
+              <CommandsOfNow {...{ work, run, steps }} lastRun={source} />
+            </Part>
+          ) : null}
           <Part title="Goal">
-            <p className="text-[0.84375rem] wrap-anywhere whitespace-pre-wrap text-soft">
-              {told?.goal ?? work.goal}
-            </p>
-            {run.goal === undefined ? null : (
+            <p className="text-[0.84375rem] wrap-anywhere whitespace-pre-wrap text-soft">{goal}</p>
+            {isOtherGoal ? (
               <p className="text-[0.8125rem] text-muted-foreground">
-                {capital(lastRun)} had another goal.
+                {capital(source)} had another goal.
               </p>
-            )}
+            ) : null}
           </Part>
         </div>
       </div>

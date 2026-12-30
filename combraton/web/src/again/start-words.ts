@@ -47,7 +47,7 @@ export const fromStepWords =
   "A new run. The steps before it keep their results and do not run again.";
 
 /** "step 3", "steps 1 to 5" or "steps 1, 2 and 4", by the numbers that the page gives the steps. */
-function stepsWords({ workflow }: RunView, stepIds: readonly string[]): string {
+export function stepsWords({ workflow }: RunView, stepIds: readonly string[]): string {
   const order = stepOrder(workflow);
   const numbers = stepIds.map((id) => order.indexOf(id) + 1).toSorted((one, other) => one - other);
   const [first, last] = [numbers[0], numbers.at(-1)];

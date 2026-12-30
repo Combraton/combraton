@@ -69,3 +69,9 @@ export const isOldRun = ({ list, now }: AllRuns, runId: string): boolean =>
   now !== null &&
   now.runs.every((run) => run.runId !== runId) &&
   listedRun(list, runId) !== undefined;
+
+/** The same, for a screen that asks nothing else. A new path can only leave a run that is not old. */
+export function useIsOld(runId: string | undefined): boolean {
+  const all = useAllRuns();
+  return runId !== undefined && isOldRun(all, runId);
+}

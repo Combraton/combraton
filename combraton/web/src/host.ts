@@ -31,11 +31,20 @@ export type WholeTab = (typeof wholeTabs)[number];
 
 /**
  * What a work's page shows. `stepId` is the step in the side panel, and `runId` the path it is of.
- * "workflow" is the whole workflow on a page of its own, without the drawing, and "again" the question
- * before another run.
+ * "workflow" is the whole workflow on a page of its own, without the drawing, "again" the question
+ * before another run, and "from" the one from which step of `runId` it is to start: `stepId`, once
+ * that is chosen.
  */
 export interface WorkPlace {
-  readonly page: "drawing" | "workflow" | "steps" | "needsYou" | "compare" | "receipt" | "again";
+  readonly page:
+    | "drawing"
+    | "workflow"
+    | "steps"
+    | "needsYou"
+    | "compare"
+    | "receipt"
+    | "again"
+    | "from";
   /** `null` means the newest run. */
   readonly runId: string | null;
   readonly stepId: string | null;

@@ -59,13 +59,14 @@ const keyOf = ({ stepId, text }: Command) => JSON.stringify([stepId, text]);
 const isSeen = ({ start, end }: SeenLine) => start === "read" && end === "read";
 const isInSight = ({ start, end }: SeenLine) => start !== null && end !== null;
 
-/** Every command that Run starts, in the order of the drawing. */
+/** Every command that Run can start, in the order of the drawing. `steps` are those that can run. */
 export const commandsOf = (
   workflow: Workflow,
   values: Readonly<Record<string, string>>,
+  steps?: ReadonlySet<string>,
 ): readonly Command[] =>
   workflow.steps.flatMap((step) =>
-    step.kind === "check" && step.command.trim() !== ""
+    step.kind === "check" && step.command.trim() !== "" && steps?.has(step.id) !== false
       ? [{ stepId: step.id, text: filled(step.command, workflow, values) }]
       : [],
   );

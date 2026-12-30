@@ -5,6 +5,7 @@ import { changedFiles } from "./changed-files.ts";
 import { checks } from "./checks.ts";
 import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
+import { fromStep } from "./from-step.ts";
 import { given } from "./given.ts";
 import type { Lane } from "./lane.ts";
 import { large } from "./large.ts";
@@ -31,6 +32,7 @@ export const lanes: readonly Lane[] = [
   changedFiles,
   results,
   olderRuns,
+  fromStep,
   checks,
   large,
 ];

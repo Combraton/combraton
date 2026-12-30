@@ -22,7 +22,7 @@ export function CommandText({
       <span
         // oxlint-disable-next-line react/no-array-index-key -- the words of one command never move
         key={at}
-        className={`${part.length > lineHas ? "break-all" : "inline-block max-w-full"} ${bold?.has(at / 2) ? "font-bold" : ""}`}
+        className={`${bold?.has(at / 2) ? "font-bold " : ""}${part.length > lineHas ? "break-all" : "inline-block max-w-full"}`}
       >
         {part}
       </span>

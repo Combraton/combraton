@@ -4,6 +4,7 @@ import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawin
 import { GitBranchIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
+import { useIsOld } from "../again/all-runs.ts";
 import { ChangesDialog } from "../compare/changes-dialog.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -152,7 +153,8 @@ export function Given({ work, run, view, step, details, isLatest, onPlace }: Giv
   const [isAsking, setAsking] = useState(false);
   const keyboard = useKeyboardKept<HTMLDivElement>();
   const { brief, parts = [], round } = details;
-  const canBranch = runToBranch(work)?.runId === run.runId;
+  const isOld = useIsOld(run.runId);
+  const canBranch = runToBranch(work)?.runId === run.runId && !isOld;
   const canChange = isLatest && parts.length > 0 && !view.reused && canBranch;
   if (brief === null) return <p className={quiet}>It has not been told anything yet.</p>;
   const { given, gone } = sortDrafts(details, kept.drafts);

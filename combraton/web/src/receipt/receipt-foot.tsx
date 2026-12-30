@@ -1,6 +1,7 @@
 // What can be done with the receipt that was just read. It stays at the lower edge of the page.
 import type { Receipt, RunView } from "@combraton/drawing/views";
 
+import { useIsOld } from "../again/all-runs.ts";
 import { BranchButton, canBranch } from "../compare/branch-button.tsx";
 import { showNewPath } from "../drawing/new-path.tsx";
 import { PageButtons } from "../parts/page.tsx";
@@ -28,7 +29,8 @@ export function ReceiptFoot(props: FootProps) {
   const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
   const canTake = !isMerged && (paths > 1 || receipt?.files.length !== 0);
   const canPublish = receipt !== null && receipt.files.length > 0 && !run.folderRemoved;
-  const canStart = paths === 1 && !isMerged && canBranch(run);
+  const isOld = useIsOld(run.runId);
+  const canStart = paths === 1 && !isMerged && canBranch(run) && !isOld;
   if (!canTake && !canPublish && !canStart && paths === 1) return null;
   const others = (
     <>

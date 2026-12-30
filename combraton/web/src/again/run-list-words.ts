@@ -4,9 +4,10 @@ import type { PathInList, RunInList, RunView } from "@combraton/drawing/views";
 
 import { stepOrder } from "../drawing/places.ts";
 import { type StateLook, workLook } from "../parts/state-word.tsx";
-import { pathNames } from "../receipt/words.ts";
+import { pathNames, thePath } from "../receipt/words.ts";
 import { dayWords } from "../sidebar/time-words.ts";
 import { momentOf } from "../step/times.ts";
+import { listedRun } from "./all-runs.ts";
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -17,6 +18,16 @@ export const whenWords = (at: string, now: number): string =>
 /** "Run 4", and which path of it where it has two. */
 export const runName = ({ number, paths }: RunInList, { path }: Pick<PathInList, "path">) =>
   paths.length === 1 ? `Run ${number}` : `Run ${number}, ${pathNames[path].toLowerCase()}`;
+
+/** What a sentence calls a run: "run 4" or "the new path of run 4". Without the list it has no number. */
+export function sourceName(
+  list: readonly RunInList[] | null,
+  { runId, path }: Pick<RunView, "runId" | "path">,
+): string {
+  const run = listedRun(list, runId);
+  if (run === undefined) return "the old run";
+  return run.paths.length === 1 ? `run ${run.number}` : `${thePath[path]} of run ${run.number}`;
+}
 
 /** How a run stands. One that is over without a good end failed at a step, or was stopped. */
 export function runLook(

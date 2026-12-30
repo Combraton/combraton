@@ -10,6 +10,7 @@ import {
 import { type ReactNode, useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
+import type { WorkPlace } from "../host.ts";
 import { newsOf } from "../receipt/words.ts";
 import { type Answered, useAnswer } from "../use-answer.ts";
 import type { StartAgainProps } from "./start-again.tsx";
@@ -86,30 +87,41 @@ function FromFailed({
   work,
   run,
   place,
-}: Pick<StartAgainProps, "work" | "run"> & { readonly place: CanStart }) {
+  onPress,
+}: Pick<StartAgainProps, "work" | "run"> & {
+  readonly place: CanStart;
+  readonly onPress: () => void;
+}) {
   const { title, taken, notTaken } = takenWords(run, place);
   const failsAgain = failsAgainWords(work, run, place.stepId);
   return (
-    <Way Icon={GitBranchIcon} title={title} onPress={null} isFirst>
+    <Way Icon={GitBranchIcon} {...{ title, onPress }} isFirst>
       <span>{fromStepWords}</span>
       <span className="flex flex-col gap-0.5 py-0.5">
         <Fact name="Taken over">{taken}</Fact>
         <Fact name="Not taken">{notTaken}</Fact>
       </span>
       {failsAgain === null ? null : <span>{failsAgain}</span>}
-      <NotYet />
     </Way>
   );
 }
 
-function FromStep({ run, value, problem }: Answered<StartPlaces> & { readonly run: RunView }) {
+function FromStep({
+  run,
+  value,
+  problem,
+  onPress,
+}: Answered<StartPlaces> & { readonly run: RunView; readonly onPress: () => void }) {
   const why = value ? whyNoPlace(run, value.places) : null;
   // What the server says of all steps at once, such as a drawing that cannot run.
   const refused = value === null && problem ? `${problem.message} ${problem.nextAction}` : null;
   return (
-    <Way Icon={GitBranchIcon} title="Start from a step" onPress={null}>
+    <Way
+      Icon={GitBranchIcon}
+      title="Start from a step"
+      onPress={why === null && refused === null ? onPress : null}
+    >
       <span>{why ?? refused ?? fromStepWords}</span>
-      {why === null && refused === null ? <NotYet /> : null}
     </Way>
   );
 }
@@ -128,24 +140,29 @@ export function Ways({
   const failed = value?.places.find(
     (one): one is CanStart => one.canStart && one.stepId === value.recommended,
   );
+  const goTo = (place: Partial<WorkPlace>) => {
+    close();
+    onPlace({ runId, ...place });
+  };
   // The step that failed stands first. Coming later, it would push the others away under the pointer.
   if (run.state === "ended" && value === null && problem === null) {
     return <p className="border-t px-4 py-3 text-[0.84375rem]">Looking at this run…</p>;
   }
   return (
     <ul className="flex min-h-0 flex-col overflow-auto">
-      {failed ? <FromFailed {...{ work, run }} place={failed} /> : null}
-      <Way
-        Icon={RefreshCwIcon}
-        title="Run it again"
-        onPress={() => {
-          close();
-          onPlace({ page: "again", runId });
-        }}
-      >
+      {failed ? (
+        <FromFailed
+          {...{ work, run }}
+          place={failed}
+          onPress={() => goTo({ page: "from", stepId: failed.stepId })}
+        />
+      ) : null}
+      <Way Icon={RefreshCwIcon} title="Run it again" onPress={() => goTo({ page: "again" })}>
         <span>{runAgainWords(work, run)}</span>
       </Way>
-      {failed ? null : <FromStep {...{ run, value, problem }} />}
+      {failed ? null : (
+        <FromStep {...{ run, value, problem }} onPress={() => goTo({ page: "from" })} />
+      )}
       <Way Icon={CopyIcon} title="Copy with a new goal" onPress={null}>
         <span>{copyWords(work, run)}</span>
         <NotYet />

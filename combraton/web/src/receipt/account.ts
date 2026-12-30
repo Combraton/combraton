@@ -1,9 +1,17 @@
 // What a receipt says beyond its own fields: what the run's steps add to it, and its plain text.
-import { agentNames, keysHidden, oneLine, receiptText, type ResultText } from "@combraton/drawing";
+import {
+  agentNames,
+  isChatCard,
+  keysHidden,
+  oneLine,
+  receiptText,
+  type ResultText,
+} from "@combraton/drawing";
 import type { NoteView, Receipt, RunResult, RunView } from "@combraton/drawing/views";
 
 import { type OpenPoint, openPoints } from "../result/open-points.ts";
 import { endedNow, endedWords, toldAbout, wholeAnswer } from "../result/result-words.ts";
+import { sourceOf, type TakenFrom } from "../work/reading.ts";
 import { doneBy } from "./done-by.ts";
 import { branchWords, isOver, pathNames } from "./words.ts";
 
@@ -13,7 +21,7 @@ export interface DoneLine {
   readonly line: string;
   /** The agent, with the model and the effort that it got. `null` when it is not sure. */
   readonly by: string | null;
-  readonly takenFrom: "your chat" | "the first path" | null;
+  readonly takenFrom: TakenFrom | null;
 }
 
 const isQuestion = (run: RunView, name: string) =>
@@ -28,15 +36,17 @@ const reusedNames = (run: RunView): ReadonlySet<string> => {
 /** What the agents did. The person's own answers stand under the decisions. */
 export function doneLines(receipt: Receipt, run: RunView): readonly DoneLine[] {
   const reused = reusedNames(run);
-  // A first path takes nothing over but the chat that the work started in.
-  const from = run.path === "first" ? "your chat" : "the first path";
+  // A first path takes over the chat that the work started in, and else only what an older run did.
+  const isChat = (name: string) =>
+    run.path === "first" &&
+    (!run.begunFrom || run.workflow.steps.some((step) => step.name === name && isChatCard(step)));
   return receipt.done
     .filter(({ name }) => !isQuestion(run, name))
     .map(({ name, line }) => ({
       name,
       line,
       by: doneBy(run, name),
-      takenFrom: reused.has(name) ? from : null,
+      takenFrom: reused.has(name) ? (isChat(name) ? "your chat" : sourceOf(run)) : null,
     }));
 }
 
@@ -58,13 +68,8 @@ export function answersGiven(receipt: Receipt, run: RunView) {
 }
 
 /** What stands beside a line that was taken over, on the screen and in the copied text. */
-export const takenWords = {
-  "your chat": { shown: "From your chat.", copied: "from your chat" },
-  "the first path": {
-    shown: "Taken over from the first path.",
-    copied: "taken over from the first path",
-  },
-} as const;
+export const takenWords = (from: TakenFrom): string =>
+  from === "your chat" ? "from your chat" : `taken over from ${from}`;
 
 /** The first words of a receipt that is read somewhere else: which path, and how the run stands. */
 function headline(run: RunView, paths: number): string {
@@ -141,7 +146,7 @@ export function textToCopy(
   const top = oneLine(headline(run, paths));
   const branch = run.branchedFrom ? [oneLine(branchWords(run.branchedFrom, run.workflow))] : [];
   const done = doneLines(receipt, run).map(({ name, line, by, takenFrom }) => {
-    const more = [by, takenFrom && takenWords[takenFrom].copied].filter((word) => word !== null);
+    const more = [by, takenFrom && takenWords(takenFrom)].filter((word) => word !== null);
     return { name, line: more.length === 0 ? line : `${line} (${more.join(", ")})` };
   });
   const decisions = [...answerNotes(receipt, run), ...decidedNotes(receipt.decisions, decided)];

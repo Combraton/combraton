@@ -1,6 +1,7 @@
 import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import { AllRunsContext, useListOfRuns } from "../again/all-runs.ts";
+import { FromStepPage, isFromPage } from "../again/from-step-page.tsx";
 import { OldRunLine, OldRunWaits } from "../again/old-run.tsx";
 import { isAgainPage, RunAgainPage } from "../again/run-again-page.tsx";
 import { useShownWork } from "../again/use-shown-work.ts";
@@ -57,7 +58,9 @@ export function WorkScreen(
             {isBehind ? props.note : null}
             <ArchivedNote workId={work.workId} />
             <PageProblem {...{ work, problem, onRetry }} />
-            {waits === null ? (
+            {isFromPage(place, given.work) && given.plainChat === null ? (
+              <FromStepPage {...{ place, onPlace, frame }} shown={{ work, oldId, waits }} />
+            ) : waits === null ? (
               // Another run is another drawing: nothing of the last one stays on the screen.
               <Shown key={oldId} {...props} />
             ) : (

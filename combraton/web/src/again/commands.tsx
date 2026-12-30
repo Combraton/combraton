@@ -179,16 +179,24 @@ function Groups({ commands, lastRun }: GroupProps) {
   );
 }
 
-/** All commands of the drawing as it will run. `run` is the last run, to compare them with. */
+/**
+ * The commands of the drawing as it will run, or only those of `steps`. `run` is the run before, to
+ * compare them with.
+ */
 export function CommandsOfNow({
   work,
   run,
+  steps,
   lastRun,
-}: Pick<GroupProps, "lastRun"> & { readonly work: WorkView; readonly run: RunView }) {
+}: Pick<GroupProps, "lastRun"> & {
+  readonly work: WorkView;
+  readonly run: RunView;
+  readonly steps: ReadonlySet<string> | undefined;
+}) {
   const { workflow, values } = work;
   if (workflow === null) return null;
   const old = new Map(commandsOf(run.workflow, {}).map(({ stepId, text }) => [stepId, text]));
-  const commands = commandsOf(workflow, values).map((command) => ({
+  const commands = commandsOf(workflow, values, steps).map((command) => ({
     ...command,
     name: filled(stepName(workflow, command.stepId), workflow, values),
     old: old.get(command.stepId) ?? null,

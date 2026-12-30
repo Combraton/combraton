@@ -41,7 +41,11 @@ export const stepLook = (
   from: string | null = null,
 ): StateLook => {
   if (state === "done" && reused) {
-    return { word: from === null ? "Taken over" : `From ${from}`, tone: "quiet" };
+    // "From run 4" could be read as when it ran.
+    const isOlderRun = from?.startsWith("run ") === true;
+    const word =
+      from === null ? "Taken over" : `${isOlderRun ? "Taken over from" : "From"} ${from}`;
+    return { word, tone: "quiet" };
   }
   return state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
 };
