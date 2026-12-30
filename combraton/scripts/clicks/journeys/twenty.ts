@@ -85,6 +85,9 @@ async function readLog(page: Page): Promise<void> {
   await test.step("read the log", async () => {
     const log = page.getByRole("region", { name: "Log" });
     await see(log, "Proved: Run the tests.");
+    // It opens at its end, also below a high box.
+    await expect(log.getByRole("button", { name: "See the receipt" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Scroll to end" })).toHaveCount(0);
     await see(log, "Round 2, sent back because this failed");
     const seen = new Set<string>();
     await log.hover();
