@@ -77,7 +77,7 @@ function Last({ one: { schedule }, now }: Omit<LineProps, "onOpen">) {
 }
 
 function Line({ one, now, onOpen }: LineProps) {
-  const { key, workId, calls, connected, schedule } = one;
+  const { key, workId, title, calls, connected, schedule } = one;
   const { paused, agreedAt } = schedule;
   const isItsOwn = paused !== null && paused.why !== "you";
   const onRead = () => onOpen(key, { page: "schedule" });
@@ -94,9 +94,11 @@ function Line({ one, now, onOpen }: LineProps) {
           <When {...{ one, now }} />
           <Last {...{ one, now }} />
           {connected ? null : <p className={small}>Not connected</p>}
-          {connected && paused === null ? <PauseButton key={agreedAt} workId={workId} /> : null}
+          {connected && paused === null ? (
+            <PauseButton key={agreedAt} {...{ workId, title }} />
+          ) : null}
           {connected && paused?.why === "you" ? (
-            <PausedButton {...{ paused, workId, onRead }} />
+            <PausedButton {...{ paused, workId, title, onRead }} />
           ) : null}
         </div>
         {isItsOwn ? (
@@ -107,7 +109,7 @@ function Line({ one, now, onOpen }: LineProps) {
             <div className="min-w-0 flex-[1_1_16rem]">
               <PausedWords paused={paused} />
             </div>
-            {connected ? <PausedButton {...{ paused, workId, onRead }} /> : null}
+            {connected ? <PausedButton {...{ paused, workId, title, onRead }} /> : null}
           </div>
         ) : null}
       </li>

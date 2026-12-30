@@ -7,6 +7,7 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAllWork } from "../use-all-work.ts";
 import { useSend } from "../use-send.ts";
+import { nameIn } from "./pause-button.tsx";
 
 type Paused = NonNullable<ScheduleView["paused"]>;
 
@@ -27,17 +28,25 @@ const words: Readonly<Record<WhyPaused, string>> = {
   cannotStart: "See what it needs",
 };
 
-function Unarchive({ workId }: { readonly workId: string }) {
+interface OfWork {
+  readonly workId: string;
+  /** Of the work, in a list of several. */
+  readonly title?: string | undefined;
+}
+
+function Unarchive({ workId, title }: OfWork) {
   const { archiveWork } = useCalls();
   const { off, problem, send } = useSend();
+  const says = "Unarchive this work";
   return (
     <>
       <Button
         look="main"
+        aria-label={nameIn(says, title)}
         disabled={off}
         onClick={() => void send(() => archiveWork({ workId, archived: false }))}
       >
-        Unarchive this work
+        {says}
       </Button>
       {problem ? (
         <div className="order-last col-span-full w-full">
@@ -52,20 +61,21 @@ function Unarchive({ workId }: { readonly workId: string }) {
 export function PausedButton({
   paused: { why },
   workId,
+  title,
   onRead,
-}: {
+}: OfWork & {
   readonly paused: Paused;
-  readonly workId: string;
   /** Leads to the page on which the schedule is switched on. */
   readonly onRead: () => void;
 }) {
   // Only the row in the list says whether a work is archived.
   const rows = useAllWork().state;
   if (rows.some((row) => row.workId === workId && row.archived)) {
-    return <Unarchive workId={workId} />;
+    return <Unarchive {...{ workId, title }} />;
   }
   return (
     <Button
+      aria-label={nameIn(words[why], title)}
       look={why === "you" ? "normal" : "main"}
       // It comes in the place of "Pause", under the second click of a double click.
       onClick={({ detail }) => (detail > 1 ? undefined : onRead())}

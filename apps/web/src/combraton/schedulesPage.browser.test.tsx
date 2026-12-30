@@ -85,7 +85,9 @@ describe("the page of all schedules", () => {
   it("pauses on the server of the row, and says so only when the news say it", async () => {
     const { sent, schedules } = withServers();
     await using screen = await open({ schedules });
-    await row(links).getByRole("button", { name: "Pause" }).click();
+    await row(links)
+      .getByRole("button", { name: /^Pause:/ })
+      .click();
     await expect.poll(() => sent).toEqual(["schedule-on was sent schedule-on"]);
     await aMoment();
     expect(row(links).getByText("Pausing…").elements()).toHaveLength(1);
@@ -106,10 +108,21 @@ describe("the page of all schedules", () => {
     await using screen = await open();
     await page.getByRole("button", { name: links }).click();
     expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { whole: "schedule" });
-    await page.getByRole("button", { name: "Read it and switch it on" }).click();
+    await page.getByRole("button", { name: /^Read it and switch it on:/ }).click();
     expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-paused", { page: "schedule" });
-    await page.getByRole("button", { name: "Switch it on again" }).click();
+    await page.getByRole("button", { name: /^Switch it on again:/ }).click();
     expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-you", { page: "schedule" });
+  });
+
+  it("has no two buttons with one name, because a list of buttons shows no rows", async () => {
+    await using _ = await open();
+    await expect
+      .element(page.getByRole("button", { name: `Pause: ${links}`, exact: true }))
+      .toHaveTextContent("Pause");
+    const buttons = page.getByRole("list", { name: "All schedules" }).getByRole("button");
+    const names = buttons.elements().map((one) => one.ariaLabel ?? one.textContent);
+    expect(names.length).toBeGreaterThan(4);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("names no next time and has no Pause for a computer that is not connected", async () => {

@@ -8,22 +8,35 @@ import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 
+/** The name of a button in a list, where several say the same: what it says, and of which work. */
+export const nameIn = (says: string, title: string | undefined): string | undefined =>
+  title === undefined ? undefined : `${says}: ${title}`;
+
 /** Stands there while the schedule is on. The news of the work that it is paused take it away. */
-export function PauseButton({ workId }: { readonly workId: string }) {
+export function PauseButton({
+  workId,
+  title,
+}: {
+  readonly workId: string;
+  /** Of its work, in a list of several. */
+  readonly title?: string;
+}) {
   const { pauseSchedule } = useCalls();
   const { off, problem, send } = useSend();
   const isLost = useLost() !== null;
   const isOnItsWay = off && !isLost;
+  const says = isOnItsWay ? "Pausing…" : "Pause";
   return (
     <>
       <Button
+        aria-label={nameIn(says, title)}
         disabled={isLost}
         aria-disabled={isOnItsWay}
         onClick={() => (off ? undefined : void send(() => pauseSchedule({ workId })))}
         className="aria-disabled:cursor-default aria-disabled:opacity-64"
       >
         <PauseIcon aria-hidden />
-        {isOnItsWay ? "Pausing…" : "Pause"}
+        {says}
       </Button>
       {/* A line of its own at the end, in a row of buttons and in a grid. */}
       <div role="status" className="order-last col-span-full w-full text-[0.8125rem] empty:hidden">
