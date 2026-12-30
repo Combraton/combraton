@@ -51,6 +51,7 @@ function Look({
       state={run.state}
       files={value.files}
       notProved={openPoints(run, { ...result, open: value.notProved })}
+      onReadAgain={noResult ? kept.again : null}
       paths={paths}
       lost={notice === "lost"}
       changed={notice === "notSeen" || hasMoved}
