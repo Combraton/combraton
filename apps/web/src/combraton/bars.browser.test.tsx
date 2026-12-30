@@ -172,7 +172,9 @@ describe("the bar under a drawing", () => {
     const proof = page.getByText("The notification tests passed.", { exact: true });
     await expect.element(proof).toBeVisible();
     await button("Merge into your folder").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Merge into your folder" }).click();
+    // Its files outside the project are open, so the button of the question counts them.
+    const merge = { name: "Merge with 1 thing not proved" };
+    await page.getByRole("dialog").getByRole("button", merge).click();
     await expect.element(page.getByText(/merged into your folder/).first()).toBeVisible();
     await expect.element(button("Merge into your folder")).not.toBeInTheDocument();
     await expect.element(proof).toBeVisible();

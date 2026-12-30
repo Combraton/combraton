@@ -49,7 +49,8 @@ describe("the description of a pull request", () => {
 ### Not proved
 
 - The author ended this run.
-- A command proves only what it looks at.
+
+A command proves only what it looks at.
 
 ### Decisions
 

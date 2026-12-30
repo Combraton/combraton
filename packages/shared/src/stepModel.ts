@@ -123,6 +123,20 @@ const isUltracode = ({ models }: ServerProvider, { model, options }: ModelSelect
 };
 
 /**
+ * The effort that goes to the agent with a choice, if any does. Claude Code always gets one of a model
+ * whose levels the app knows: the marked one, when nobody chose one that the model has. Codex and
+ * Gemini get none then, so nobody can say which one they take.
+ */
+function sentEffort(provider: ServerProvider, choice: ModelSelection): string | undefined {
+  const effort = effortIn(provider, choice);
+  if (effort !== undefined && isSent(provider, choice.model, effort)) return effort;
+  const listed = provider.models.find(({ slug }) => slug === choice.model);
+  if (provider.driver !== "claudeAgent" || listed === undefined || listed.isCustom)
+    return undefined;
+  return usualEffortOf(provider, choice.model) ?? undefined;
+}
+
+/**
  * What an agent really gets of a choice: the model, and the effort, "fast" and Ultracode only when sent.
  * The page names nothing else. No model is named while Antigravity chooses it itself.
  */
@@ -136,18 +150,18 @@ export function worksWithOf(
   readonly ultracode?: true;
 } {
   const { model } = choice;
-  const effort = effortIn(provider, choice);
+  const effort = sentEffort(provider, choice);
   return {
     ...(model === ANTIGRAVITY_DEFAULT_MODEL ? {} : { model }),
-    ...(effort !== undefined && isSent(provider, model, effort) ? { effort } : {}),
+    ...(effort === undefined ? {} : { effort }),
     ...(isFast(provider, choice) ? { fast: true } : {}),
     ...(isUltracode(provider, choice) ? { ultracode: true } : {}),
   };
 }
 
 /**
- * How hard a model thinks when nobody says it, or `null` when nobody knows. For Claude and Codex the app
- * then sends the level that is marked in their list, and Gemini tells the one that it has set.
+ * How hard a model thinks when nobody says it, or `null` when nobody knows. It is the level that is
+ * marked in the list of its provider. For Claude the app sends it, and Gemini tells the one it has set.
  */
 export function usualEffortOf(provider: ServerProvider, model: string): string | null {
   const option = optionOf(provider.models.find(({ slug }) => slug === model));

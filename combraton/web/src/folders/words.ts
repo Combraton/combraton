@@ -37,7 +37,10 @@ export function folderWords(work: Work): string {
       : "",
     countOf(work, "rest") > 0 ? "A part of its folder is left from an earlier try." : "",
   ].filter((sentence) => sentence !== "");
-  return sentences.length > 0 ? sentences.join(" ") : "It changed no files.";
+  // As `noFileChanged` says it, but the list is about the work of all projects, so "this" names none.
+  return sentences.length > 0
+    ? sentences.join(" ")
+    : "No file was changed in its project's folder.";
 }
 
 const units = [

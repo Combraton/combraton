@@ -4,6 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { StepChats } from "../ask/step-chats.tsx";
 import { RunFoot } from "../bars/run-foot.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { PausedHere } from "../errors/pause-foot.tsx";
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
@@ -45,7 +46,12 @@ export function WorkflowPage({
       <WorkflowTabs
         {...{ work, run, place }}
         isPage
-        first={<StepChats work={work} runId={runId} />}
+        first={
+          <>
+            <PausedHere run={run} stepId={null} projectId={work.projectId} />
+            <StepChats work={work} runId={runId} />
+          </>
+        }
         onPlace={onPlace}
         tab={frame.tab}
         onTab={(whole) => onPlace({ page: "workflow", runId, whole })}

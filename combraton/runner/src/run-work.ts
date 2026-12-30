@@ -8,6 +8,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { appClosedSaid } from "./app-closed.ts";
 import {
   agentAtWork,
   agentsLeftAtWork,
@@ -26,7 +27,7 @@ import { readHistory } from "./history.ts";
 import { type Move, nextMove, onlyReads } from "./next-move.ts";
 import type { CommandEnvironment } from "./run-check.ts";
 import type { Next } from "./run-drawing.ts";
-import type { NumberedRunEvent } from "./run-events.ts";
+import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import { checkFolder, filesBefore, undoChanges } from "./run-files.ts";
 import { RunLog } from "./run-log.ts";
 import { doAsk, doCheck } from "./run-own-step.ts";
@@ -68,6 +69,16 @@ const isAgentStep = (step: Step): step is AgentStep | ReviewStep =>
 
 type AgentEnd = Effect.Success<ReturnType<typeof workOn>>;
 
+const saveEnd = Effect.fnUntraced(function* (
+  runId: string,
+  ended: Extract<RunEvent, { readonly type: "stepEnded" }>,
+  { openedAt }: Shared,
+) {
+  const events = yield* (yield* RunLog).read(runId);
+  const isGone = ended.end.why === "restarted";
+  yield* save(runId, { ...ended, ...appClosedSaid(events, ended.stepId, { openedAt, isGone }) });
+});
+
 /** Lets the agents of these steps work side by side, and ends when the last of them has. */
 const doWork = Effect.fn("RunWork.work")(function* (
   found: Found,
@@ -107,10 +118,10 @@ const doWork = Effect.fn("RunWork.work")(function* (
       .savePoint({ chatId })
       .pipe(Effect.catch((error) => Effect.as(Effect.logWarning(error), null)));
     yield* leave;
-    yield* save(runId, { type: "stepEnded", ...how, savePoint });
+    yield* saveEnd(runId, { type: "stepEnded", ...how, savePoint }, shared);
   });
   const pauseAt = (step: Step) => (error: RunnerError) =>
-    Effect.andThen(leave, saveFailed(found, pauseFor(step.id, error)));
+    Effect.andThen(leave, saveFailed(found, pauseFor(step.id, error), shared.openedAt));
   yield* Effect.forEach(
     steps,
     (step) =>
@@ -159,11 +170,13 @@ const doMove = Effect.fnUntraced(function* (found: Found, next: Move, shared: Sh
       const step = yield* stepOf(found, next.stepId, "check");
       return yield* stoppable(shared.stops, placeOf(runId, step.id), (stopped) =>
         doCheck(found, step, stopped),
-      ).pipe(Effect.catch((error) => saveFailed(found, pauseFor(step.id, error))));
+      ).pipe(Effect.catch((error) => saveFailed(found, pauseFor(step.id, error), shared.openedAt)));
     }
     case "work":
       return yield* doWork(found, next.stepIds, shared).pipe(
-        Effect.catch((error) => saveFailed(found, pauseFor(next.stepIds[0], error))),
+        Effect.catch((error) =>
+          saveFailed(found, pauseFor(next.stepIds[0], error), shared.openedAt),
+        ),
       );
   }
 });

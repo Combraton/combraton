@@ -103,17 +103,15 @@ export function descriptionFrom(told: Told): string {
   const proved = receipt.proved.map(
     ({ name, command, line }) => `${named({ name, line })} ${asCode(oneLine(hider(command)))}`,
   );
-  const limit = receipt.proved.length === 0 ? [] : [commandLimit];
+  const open = notProved.map((one) => words(byAuthor(one)));
+  const isProved = receipt.proved.length > 0;
   const own = run.path === "second" ? " Only the steps of the second try are counted." : "";
   return [
     `### Asked\n\n${asked.join("\n")}`,
     part("Done", [...done.map(named), `${counted(files, "file")} changed.`], ""),
     part("Proved", proved, "Nothing. No command checked the result."),
-    part(
-      "Not proved",
-      [...notProved.map((one) => words(byAuthor(one))), ...limit],
-      "No command checked this work.",
-    ),
+    part("Not proved", open, isProved ? commandLimit : "No command checked this work."),
+    ...(isProved && open.length > 0 ? [commandLimit] : []),
     part("Decisions", answers.map(named), "None."),
     `### Cost and time\n\n${costLine(receipt)} ${timeLine(receipt.milliseconds)}${own}`,
   ].join("\n\n");

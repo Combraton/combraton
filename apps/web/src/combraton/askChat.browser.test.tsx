@@ -179,7 +179,8 @@ describe("the box", () => {
 
   it("is not there in the archive, and a sentence says why", async () => {
     const live = liveExample("ask-archived");
-    await using _screen = await live.show();
+    // Its run is over, so without this it opens on the result.
+    await using _screen = await live.show({ whole: "chat" });
     const why = page.getByText(/This work is in the archive/);
     await expect.element(why).toBeVisible();
     expect(box.elements()).toHaveLength(0);

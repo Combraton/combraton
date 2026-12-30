@@ -7,20 +7,20 @@ const { receipt } = example;
 
 describe("receiptText", () => {
   it("tells the whole receipt in plain text", () => {
-    expect(receiptText(receipt)).toBe(`Asked
+    expect(receiptText(receipt)).toBe(`Not proved
+- Nobody tried it in a browser.
+A command proves only what it looks at.
+
+Proved
+- Run the tests: 12 passed (npm test)
+
+Asked
   The login fails on Sundays.
 
 Done
 - Mend the bug: Mended the date
 - Changed files:
   src/login.ts
-
-Proved
-- Run the tests: 12 passed (npm test)
-
-Not proved
-- Nobody tried it in a browser.
-- A command proves only what it looks at.
 
 Decisions
 None.
@@ -30,6 +30,12 @@ Notes from the agents
 
 Cost and time
 $0.40, without Gemini, which did not report it. It took 1 minute.`);
+  });
+
+  it("says what a command proves also when nothing else is open", () => {
+    expect(receiptText({ ...receipt, notProved: [] })).toMatch(
+      /^Not proved\nA command proves only what it looks at\.\n\nProved\n/,
+    );
   });
 
   it("says it when nothing is proved, decided or known", () => {

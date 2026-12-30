@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { keysHidden } from "./secrets.ts";
+import { keyShapesHidden, keysHidden } from "./secrets.ts";
 
 // Put together here, so that no file of ours holds anything that looks like a real key.
 const address = (...parts: string[]) => parts.join("@");
@@ -71,6 +71,26 @@ const goes: readonly (readonly [string, string, string])[] = [
   ["an API key", `Use ${["sk", "ant", long].join("-")} here`, "Use [hidden] here"],
   ["a long run", `It is ${long}.`, "It is [hidden]."],
 ];
+
+describe("what is hidden in a question, which the person has to understand", () => {
+  it.each(["Which token: short or long lived?", "Password: ask again", "API_KEY=none"])(
+    "is not what stands behind a word: %s",
+    (text) => {
+      expect(keyShapesHidden(text)).toBe(text);
+    },
+  );
+
+  it.each([
+    [`Use ${["sk", "ant", long].join("-")}?`, "Use [hidden]?"],
+    [`Token: ${long}`, "Token: [hidden]"],
+    [
+      `Is postgres://shop:${address(value, "db.example")}/shop right?`,
+      `Is postgres://shop:${address("[hidden]", "db.example")}/shop right?`,
+    ],
+  ])("is what looks like a key itself: %s", (text, left) => {
+    expect(keyShapesHidden(text)).toBe(left);
+  });
+});
 
 describe("what is hidden in a goal", () => {
   it.each(stays)("is not this: %s", (text) => {

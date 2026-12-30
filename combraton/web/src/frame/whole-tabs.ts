@@ -8,6 +8,9 @@ import { problemsBeforeRun } from "../edit/checks.ts";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
+import { isOver } from "../receipt/words.ts";
+import { ResultFoot } from "../result/foot.tsx";
+import { ResultTab } from "../result/result-tab.tsx";
 
 /** What every tab gets. The frame around it scrolls. */
 export interface WholeTabProps {
@@ -43,6 +46,13 @@ function isHeldUp({ work, run }: Pick<WholeTabProps, "work" | "run">): boolean {
 }
 
 const lines: readonly TabLine[] = [
+  {
+    name: "result",
+    label: "Result",
+    isThere: ({ run }) => run !== null && (isOver(run) || run.mergedAt !== null),
+    Body: ResultTab,
+    Foot: ResultFoot,
+  },
   { name: "chat", label: "Chat", isThere: () => true, Body: AskTab, Foot: AskFoot },
   {
     name: "changes",

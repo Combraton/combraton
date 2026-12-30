@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
 import { withoutAWord } from "./view.ts";
+import { pathThatCounts } from "./work-view.ts";
 
 // The page shows three lines of a goal, and a project can have hundreds of them.
 const mostOfAGoal = 400;
@@ -120,14 +121,13 @@ const givenTo = Effect.fnUntraced(function* ({ workId, projectId, runs }: WorkVi
 
 const small = Effect.fnUntraced(function* (view: WorkView) {
   const { runs, workflow } = view;
-  const merged = runs.find(({ mergedAt }) => mergedAt !== null);
-  const counts = merged ?? runs.at(-1);
+  const counts = pathThatCounts(runs);
   const work: ProjectWork = {
     workId: view.workId,
     goal: beginningOf(view.goal),
     workflow: runs.length > 0 || workflow === null ? null : smallDrawing(workflow),
     runs: runs.map(smallRun),
-    merged: merged !== undefined,
+    merged: runs.some(({ mergedAt }) => mergedAt !== null),
     changesFiles: ((counts?.workflow ?? workflow)?.steps ?? []).some(changesFiles),
     checks: checksIn(counts?.workflow ?? workflow ?? { steps: [] }),
     proved: counts ? provedIn(counts) : [],

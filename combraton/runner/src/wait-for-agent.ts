@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { emptyEnd } from "./answer.ts";
+import { appClosedSaid } from "./app-closed.ts";
 import { placeOf, type Shared } from "./at-work.ts";
 import type { RunnerError } from "./errors.ts";
 import { readHistory } from "./history.ts";
@@ -52,7 +53,8 @@ const saveRequest = ({ input, step, shared }: Place, handle: StepHandle) => {
     // After a restart the runner names the open ones again.
     const events = yield* log.read(runId);
     const known = readHistory(input, events).openRequests.get(requestId);
-    const about = { requestId, stepId: step.id, chatId: handle.chatId };
+    const closedThen = appClosedSaid(events, step.id, shared);
+    const about = { requestId, stepId: step.id, chatId: handle.chatId, ...closedThen };
     if (request.kind === "gone") {
       if (known === undefined) return;
       return yield* log.append(runId, [closed(requestId, known, request.answer)]);

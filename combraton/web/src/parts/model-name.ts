@@ -23,6 +23,14 @@ export function useModelName(): (agent: AgentId, model: string) => string {
   };
 }
 
+/** The name of a model where its agent stands beside it: "Opus 5.5", as "Claude" is said already. */
+export const besideAgent = (agent: AgentId, name: string): string =>
+  agent === "claude" ? name.replace(/^Claude (?=\S)/, "") : name;
+
+/** An agent and its model in one breath: "Claude Code, Opus 5.5". */
+export const agentWith = (agent: AgentId, name: string): string =>
+  `${agentNames[agent]}, ${besideAgent(agent, name)}`;
+
 /** Gives the model and the effort that a step of a project would get now: "Opus 5.6, High". */
 export function useUsedBy(projectId: string): (step: Step) => string | null {
   const { worksWith, usualEffort } = useHost();
@@ -33,7 +41,7 @@ export function useUsedBy(projectId: string): (step: Step) => string | null {
     const { model, fast, ultracode } = gets;
     const effort = gets.effort ?? usualEffort(projectId, step.agent, model)?.effort;
     return [
-      nameOf(step.agent, model),
+      besideAgent(step.agent, nameOf(step.agent, model)),
       ...(effort ? [effortName(effort)] : []),
       ...(fast ? ["fast"] : []),
       ...(ultracode ? ["Ultracode"] : []),
@@ -53,8 +61,7 @@ export const workerName = (
   nameOf: (agent: AgentId, model: string) => string = (_agent, id) => modelName(id),
 ): string =>
   [
-    agentNames[agent],
-    model ? nameOf(agent, model) : null,
+    model ? agentWith(agent, nameOf(agent, model)) : agentNames[agent],
     effort ? `effort ${effortName(effort)}` : null,
     fast ? "fast" : null,
     ultracode ? "Ultracode" : null,

@@ -1,10 +1,16 @@
 // Everything on the receipt and the comparison that an agent, a program or a file has worded.
-// It goes through here before it is shown, so that no sign in it hides or turns letters.
-import { linesOf, showCommand, showSentence } from "@combraton/drawing";
+// It goes through here before it is shown, so that no sign in it hides or turns letters, and no key
+// is shown.
+import { keysHidden, linesOf, showCommand, showSentence as plainly } from "@combraton/drawing";
 import type { PathSummary, Receipt, RunView } from "@combraton/drawing/views";
 
-/** A text of several lines as the screens show it. It keeps its lines. */
-export const shownLines = (text: string) => linesOf(text).map(showSentence).join("\n");
+const showSentence = (text: string) => plainly(keysHidden(text));
+
+/**
+ * A text of several lines as the screens show it. It keeps its lines. Keys are hidden first, in the
+ * whole text: a line of a long key looks like nothing when it stands alone.
+ */
+export const shownLines = (text: string) => linesOf(keysHidden(text)).map(plainly).join("\n");
 
 /** A line of what was done as the screens show it. */
 export const shownLine = <Line extends { readonly name: string; readonly line: string }>(
@@ -18,7 +24,7 @@ export const shownReceipt = (receipt: Receipt): Receipt => ({
   done: receipt.done.map(shownLine),
   proved: receipt.proved.map(({ name, command, line }) => ({
     name: showSentence(name),
-    command: showCommand(command),
+    command: showCommand(keysHidden(command)),
     line: showSentence(line),
   })),
   notProved: receipt.notProved.map(showSentence),
@@ -26,7 +32,7 @@ export const shownReceipt = (receipt: Receipt): Receipt => ({
     allowedByItself: receipt.allowedByItself.map((one) => ({
       ...one,
       name: showSentence(one.name),
-      command: showCommand(one.command),
+      command: showCommand(keysHidden(one.command)),
     })),
   }),
   decisions: receipt.decisions.map((note) => ({ ...note, text: shownLines(note.text) })),

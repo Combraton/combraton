@@ -216,6 +216,14 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What an agent did not check stands first in that list**, in its own words. The line of a review that approved is made by
   `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
   result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
+- **How long an agent worked never goes down.** `noteWorked` adds up `worked` of a step from the events, over all its rounds
+  and tries. While a step waits for the person, or was stopped, its time stands still. When the app was closed while agents worked,
+  the runner says from when until when (`appClosed`), and none of them counts in between. `atLeast` says so from then on. Only
+  in runs from before that field the longest silence before a lost agent is taken for it. A run that ended before the app did
+  this has only the times of the last round. In all these cases the page says "At least".
+- **No view of a run holds a key** (`keys-in-view.ts`). `viewWithoutKeys` hides them where a run becomes a view, so the cards,
+  the lists, the messages and the receipt never have one. The saved events and what the next agent gets stay as they are. So
+  do the command of a permission question and the commands of a drawing, because the person must see what runs.
 - **The result of a run is for the page alone** (`run-result.ts`): the whole last answer of the agent that `resultOf` picks (the last one along the arrows), the
   files outside that agents told of, and what is open. It is worked out from the saved events with each call, so old runs have one
   too. A branch, a pull request and Telegram are written from the receipt and the view of a run, and neither holds that answer.

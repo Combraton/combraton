@@ -31,6 +31,7 @@ export const couldNotPrepare = runAt(
       why: "prepareFailed",
       text: "npm install failed, so no step has started.",
       output: [
+        ...Array.from({ length: 40 }, (_, at) => `npm warn deprecated old-package-${at + 1}@1.0.0`),
         "npm error code ERESOLVE",
         "npm error ERESOLVE could not resolve",
         "npm error While resolving: fernpost@2.4.0",
@@ -97,23 +98,24 @@ const stoppedCheck = runAt(
 
 /** The review and the agent disagree, and neither gives in. */
 const disagree = runAt(
-  "“Review” still wants changes after going back 2 times.",
+  "“Review the change” still wants changes after going back 2 times.",
   [
     step("build", "done", { round: 3, line: "Failed messages are kept for 6 hours." }),
     step("review", "failed", { round: 3, line: "Not approved: 6 hours are too short." }),
   ],
   {
     state: "paused",
+    loops: loops(1, 3),
     pause: {
       stepId: "review",
       why: "loopLimit",
-      text: "“Review” still wants changes after going back 2 times.",
+      text: "“Review the change” still wants changes after going back 2 times.",
       output: null,
       exitCode: null,
       sides: [
-        { title: "“Review” asks for this", text: "Keep failed messages for 30 days." },
+        { title: "“Review the change” asks for this", text: "Keep failed messages for 30 days." },
         {
-          title: "“Build” said last",
+          title: "“Build the retry queue” said last",
           text: "I did not change it. You chose 6 hours.",
         },
       ],

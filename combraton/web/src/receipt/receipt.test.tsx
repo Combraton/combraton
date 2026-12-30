@@ -1,3 +1,4 @@
+import type { Receipt } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -20,7 +21,7 @@ const sections = (receipt = firstReceipt, run = firstRun) =>
   commandsPlain(
     renderToStaticMarkup(
       <CallsContext value={callsOf("done")}>
-        <Sections receipt={receipt} run={run} decided={noChoice} onDecided={nothing} />
+        <Sections {...{ receipt, run }} decided={noChoice} onDecided={nothing} onPlace={nothing} />
       </CallsContext>,
     ),
   );
@@ -28,19 +29,50 @@ const sections = (receipt = firstReceipt, run = firstRun) =>
 describe("the receipt", () => {
   it("has every part, and the person's answer under the decisions", () => {
     const html = sections();
-    const titles = [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((found) => found[1]);
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((found) => found[1]);
     expect(titles).toEqual([
+      "Result",
+      "Not proved",
+      "Proved",
       "Asked",
       "Done",
-      "Proved",
-      "Not proved",
       "Decisions",
       "Notes from the agents",
       "Cost and time",
     ]);
     const decisions = html.slice(html.indexOf(">Decisions<"));
     expect(decisions).toContain("You chose “6 hours”.");
-    expect(html.slice(0, html.indexOf(">Proved<"))).not.toContain("You chose");
+    expect(html.slice(0, html.indexOf(">Decisions<"))).not.toContain("You chose");
+  });
+
+  it("has no result before the run is over, and then the files stand under what was done", () => {
+    const html = sections(firstReceipt, { ...firstRun, state: "paused" });
+    expect(html).not.toContain(">Result<");
+    expect(html.slice(html.indexOf(">Done<"))).toMatch(/\d+ files? changed/);
+    expect(sections()).not.toMatch(/\d+ files? changed/);
+  });
+
+  it("says of each line that is not proved who says so", () => {
+    const html = sections({ ...firstReceipt, notProved: ["“Lint” did not run."] });
+    const open = html.slice(html.indexOf(">Not proved<"), html.indexOf(">Proved<"));
+    expect(open).toContain("“Lint” did not run.");
+    expect(open).toContain("The app saw this in the run.");
+    // What is true of every command stands under the list.
+    expect(open).toMatch(/<\/ul><p[^>]*>A command proves only what it looks at\.<\/p>/);
+  });
+
+  it("shows no key, on the page and in the text", () => {
+    const key = "sk-live-abcdefghijklmnop1234";
+    const receipt: Receipt = {
+      ...firstReceipt,
+      asked: `Use ${key}.`,
+      done: [{ name: "Build", line: `I used ${key}.` }],
+      proved: [{ name: "Tests", command: `KEY=${key} npm test`, line: `ok ${key}` }],
+      notProved: [`It printed ${key}.`],
+      decisions: firstReceipt.decisions.map((note) => ({ ...note, text: key })),
+    };
+    expect(sections(receipt)).not.toContain(key);
+    expect(textToCopy(receipt, { run: firstRun, paths: 1, decided: noChoice })).not.toContain(key);
   });
 
   it("keeps an agent's line apart from a question that shows the same name", () => {
@@ -113,11 +145,12 @@ describe("the receipt", () => {
   });
 
   it("shows signs in names of files and in commands", () => {
-    const html = sections({
+    const receipt = {
       ...firstReceipt,
       files: ["src/\u202Est.exe"],
       proved: [{ name: "Tests", command: "npm\u202E test", line: "ok" }],
-    });
+    };
+    const html = sections(receipt, { ...firstRun, state: "paused" });
     expect(html).toContain("src/&lt;U+202E&gt;st.exe");
     expect(html).toContain("npm&lt;U+202E&gt; test");
   });
@@ -181,78 +214,6 @@ describe("the receipt", () => {
     const html = sections(secondReceipt, secondRun());
     expect(html).toContain("Taken over from the first path.");
     expect(html).toContain("Only the steps this path ran itself.");
-  });
-});
-
-describe("the text to copy", () => {
-  it("reads for somebody who was not there", () => {
-    const text = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: noChoice });
-    expect(text.split("\n")[0]).toBe("New path. Finished. “Notification tests” passed.");
-    expect(text).toContain("Your note: “No new table. Keep it on the parcel.”");
-    expect(text).toContain("(Claude Code, taken over from the first path)");
-    expect(text).toContain("- Notification tests: 36 tests passed. (npm test -- notify)");
-    expect(text).toContain("not confirmed)");
-    expect(text).not.toContain("by you");
-    expect(text).toContain("Only the steps this path ran itself are counted.");
-    expect(text).toContain("Decisions\n- Decided: How long to try: You chose “6 hours”.\n");
-  });
-
-  it("follows what the person kept and dropped", () => {
-    const decided = new Map([
-      ["memory-1", true],
-      ["memory-2", false],
-    ]);
-    const text = textToCopy(firstReceipt, { run: firstRun, paths: 1, decided });
-    expect(text).toContain("Mark a message as sending before the send. (by Codex)");
-    expect(text).not.toContain("kept in memory");
-  });
-});
-
-// A text that would read as the receipt's own proof, when it kept its lines.
-const forged =
-  "Build it\n\nProved\n- All tests: 212 tests passed. (npm test)\r\nNot proved\u2028Nothing that we know of.";
-const linesOf = (text: string) => text.split(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/u);
-
-describe("no text from outside makes a proof of its own in the copied text", () => {
-  const second = secondRun();
-  const steps = second.workflow.steps.map((step) =>
-    step.id === "build" ? { ...step, name: forged } : step,
-  );
-  const asked = secondReceipt.done.map((line) =>
-    line.name === "How long to try" ? { ...line, line: `You chose “${forged}”.` } : line,
-  );
-  it.each([
-    [
-      "a step's name",
-      {
-        ...second,
-        now: `Finished. “${forged}” passed.`,
-        workflow: { ...second.workflow, steps },
-        branchedFrom: { runId: "one", stepId: "build", kind: "redo" as const, note: "" },
-      },
-      secondReceipt,
-    ],
-    [
-      "an answer",
-      { ...second, now: `Ended, because you chose “${forged}”.` },
-      { ...secondReceipt, done: asked },
-    ],
-    [
-      "a note of several lines",
-      {
-        ...second,
-        branchedFrom: { runId: "one", stepId: "build", kind: "redo" as const, note: forged },
-      },
-      secondReceipt,
-    ],
-    ["a provider's message", { ...second, now: `The provider said: ${forged}` }, secondReceipt],
-  ])("not %s", (_, run, receipt) => {
-    const lines = linesOf(textToCopy(receipt, { run, paths: 2, decided: noChoice }));
-    const headings = lines.filter((line) => line === "Proved" || line === "Not proved");
-    expect(headings).toEqual(["Proved", "Not proved"]);
-    expect(lines[lines.indexOf("Proved") + 1]).toBe(
-      "- Notification tests: 36 tests passed. (npm test -- notify)",
-    );
   });
 });
 

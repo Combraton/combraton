@@ -1,4 +1,5 @@
 // One part of what a step was given: its words, and what the person does to them.
+import { keysHidden } from "@combraton/drawing";
 import type { GivenPart } from "@combraton/drawing/views";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 
@@ -84,20 +85,25 @@ function Buttons({ card, isOpen, field, onOpen, onChange }: ButtonsProps) {
   );
 }
 
-/** Shows the part. With `onChange` the person can change it, and nothing of that is sent yet. */
+/**
+ * Shows the part. With `onChange` the person can change it, and nothing of that is sent yet. Only the
+ * field to change it has a key that is in it, because its words go to the agent.
+ */
 export function GivenCard({
-  card,
+  card: given,
   onChange,
 }: {
   readonly card: Given;
   readonly onChange: ((draft: Draft) => void) | null;
 }) {
+  const card = { ...given, name: keysHidden(given.name) };
   const { name, head, draft, may, change, children } = card;
   const [isOpen, setOpen] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const { text = draft.was } = draft;
   // Agents and programs worded it, so no sign in it may hide or turn letters.
-  const shown = (words: string) => (draft.part === "handOff" ? shownLines(words) : words);
+  const shown = (words: string) =>
+    draft.part === "handOff" ? shownLines(words) : keysHidden(words);
   const isGone = change === "leftOut" || (isLeftOut(draft) && !isOpen);
   return (
     <li className="flex flex-col gap-1 rounded-[10px] border bg-card px-2.5 py-2">

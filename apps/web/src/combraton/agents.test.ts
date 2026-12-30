@@ -135,7 +135,7 @@ describe("how hard an agent thinks", () => {
     expect(usual("claude-old", "high")).toEqual({ model: "claude-old", effort: null });
   });
 
-  it("is named without a level that is not sent, and with fast when their default is", () => {
+  it("is named with the level that is sent in its place, and with fast when their default is", () => {
     const options = [
       { id: "effort", value: "max" },
       { id: "fastMode", value: true },
@@ -151,9 +151,13 @@ describe("how hard an agent thinks", () => {
     const ask = [[{ ...claude, models }], DEFAULT_SERVER_SETTINGS, project] as const;
     expect(worksWithIn(...ask, { agent: "claude" })).toEqual({
       model: "claude-opus-5-6",
+      effort: "medium",
       fast: true,
     });
+    // The list of models names no level: the list of levels beside it does, and it is the same one.
     expect(usualModelIn(...ask, "claude")).toBe("Claude Opus 5.6, fast");
+    const usualEffort = usualEffortIn(...ask, "claude", null);
+    expect(usualEffort).toEqual({ model: "claude-opus-5-6", effort: "medium" });
   });
 
   it("is named with Ultracode when their default has it", () => {

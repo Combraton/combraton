@@ -4,11 +4,18 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type StartStep, StepRunner } from "@combraton/runner";
 import { onWindows } from "@combraton/runner/testing";
 import {
+  DEFAULT_SERVER_SETTINGS,
   type ModelSelection,
+  ProjectId,
   ProviderInstanceId,
   type ServerProvider,
 } from "@combraton-base/contracts";
-import { effortsOf, usualEffortOf } from "@combraton-base/shared/stepModel";
+import {
+  effortsOf,
+  modelOfStep,
+  usualEffortOf,
+  worksWithOf,
+} from "@combraton-base/shared/stepModel";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -129,6 +136,26 @@ describe.skipIf(onWindows)("the command line of Claude Code", () => {
       const selection = yield* openedWith(agent, how);
       expect(selection.model).toBe(how.model);
       expect(yield* commandLine(selection)).toBe(expected);
+      // The page names the same, also when nobody chose it.
+      const { worksWith } = yield* startedWith(agent, how);
+      expect(worksWith?.effort ? `--effort=${worksWith.effort}` : "no effort").toBe(expected);
+    }),
+  );
+
+  // The person's default can be from a model that had more levels.
+  it.live("has the usual level in the place of a saved one that the model does not have", () =>
+    Effect.gen(function* () {
+      const { claude } = providers;
+      const model = "claude-opus-4-5";
+      expect(effortsOf(claude.models.find(({ slug }) => slug === model)!)).toHaveLength(3);
+      const options = [{ id: "effort", value: "max" }];
+      const defaultModelSelection = { instanceId: claude.instanceId, model, options };
+      const id = ProjectId.make("project-1");
+      const project = { defaultModelSelection };
+      const selection = modelOfStep(claude, DEFAULT_SERVER_SETTINGS, id, project, {})!;
+      expect(selection.options).toEqual(options);
+      expect(yield* commandLine(selection)).toBe("--effort=high");
+      expect(worksWithOf(claude, selection)).toEqual({ model, effort: "high" });
     }),
   );
 });
@@ -157,7 +184,9 @@ describe("the message that starts a turn of Codex", () => {
 describe("what a started step says that it works with", () => {
   it.live.each<[Agent, Pick<StartStep, "model" | "effort">, object]>([
     ["claude", { effort: "high" }, { model: "claude-opus-5-6", effort: "high" }],
-    ["claude", {}, { model: "claude-opus-5-6" }],
+    ["claude", {}, { model: "claude-opus-5-6", effort: "medium" }],
+    // Codex is told no level then, so nobody can say which one it takes.
+    ["codex", { model: "gpt-6-luna" }, { model: "gpt-6-luna" }],
     ["codex", { model: "gpt-6-luna", effort: "max" }, { model: "gpt-6-luna" }],
     ["codex", { model: "gpt-6-luna", effort: "low" }, { model: "gpt-6-luna", effort: "low" }],
     ["gemini", { model: "gemini-4-neon", effort: "high" }, { model: "gemini-4-neon" }],

@@ -1,4 +1,5 @@
 export * from "./answer.ts";
+export type { AppClosed } from "./app-closed.ts";
 export { agentsLeftAtWork, keyOf } from "./at-work.ts";
 export { START_POINT } from "./brief.ts";
 export { planEventFor } from "./change-plan.ts";

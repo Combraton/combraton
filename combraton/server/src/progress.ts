@@ -52,6 +52,13 @@ export interface Progress {
   readonly cutOff: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
+  /** When the last event happened, for the time of an agent that was lost after it. */
+  lastAt: string | null;
+  /**
+   * The longest silence before an agent was lost, for each step whose agent worked through it. Only
+   * for runs from before the runner said when the app was closed.
+   */
+  readonly silences: Map<string, { readonly from: string; readonly milliseconds: number }>;
   endedAt: string | null;
 }
 
@@ -91,6 +98,8 @@ export const newProgress = (workflow: Workflow): Progress => ({
   letThrough: new Set(),
   cutOff: new Set(),
   approved: new Map(),
+  lastAt: null,
+  silences: new Map(),
   endedAt: null,
 });
 

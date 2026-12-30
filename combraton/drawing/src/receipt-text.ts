@@ -68,16 +68,50 @@ export const toldNotChecked = "told by the agent, not checked";
 /** Stands under "Not proved" when a command passed, so that the list is never read as all there is. */
 export const commandLimit = "A command proves only what it looks at.";
 
-/**
- * A receipt as plain text, to copy into a message or a pull request. `onlyOwnSteps` is for a second
- * path, whose time and cost do not count what it took over from the first.
- */
+/** What came out of a run, for its receipt as text. */
+export interface ResultText {
+  /** Who said it, and what the person has to know before they read it. */
+  readonly lines: readonly string[];
+  /** The last answer of an agent, with its own lines. */
+  readonly words: string | null;
+  /** Files outside of the project, which are only told. */
+  readonly outside?: readonly string[];
+}
+
+interface More {
+  /** For a second path, whose time and cost do not count what it took over from the first. */
+  readonly onlyOwnSteps?: boolean;
+  /** Stands first, with the changed files. Without it they stand under "Done". */
+  readonly result?: ResultText | null;
+  /** All that is open, with who says so, in place of the bare sentences of the receipt. */
+  readonly open?: readonly { readonly words: string; readonly source: string }[];
+}
+
+function resultPart({ lines, words, outside = [] }: ResultText, files: readonly string[]) {
+  const told = [`Files outside the project, ${toldNotChecked}:`, ...outside.map(oneLine)];
+  return [
+    "Result",
+    ...lines.map(oneLine),
+    ...(words === null ? [] : [indented(words)]),
+    ...[...files, ...(outside.length === 0 ? [] : [told.join("\n  ")])].map((line) => `- ${line}`),
+  ].join("\n");
+}
+
+// What a command proves is no thing that is open, so it stands under the list and not in it.
+function openPart({ notProved, proved }: Receipt, open: More["open"]): string {
+  const lines =
+    open?.map(({ words, source }) => `${oneLine(words)} (${oneLine(source)})`) ??
+    notProved.map(oneLine);
+  if (proved.length === 0) return part("Not proved", lines, "No command checked this work.");
+  const listed = part("Not proved", lines, commandLimit);
+  return lines.length === 0 ? listed : `${listed}\n${commandLimit}`;
+}
+
+/** A receipt as plain text, to copy into a message or a pull request, in the order of its page. */
 export function receiptText(
   receipt: Receipt,
-  { onlyOwnSteps = false }: { readonly onlyOwnSteps?: boolean } = {},
+  { onlyOwnSteps = false, result = null, open }: More = {},
 ): string {
-  const limit = receipt.proved.length > 0 ? [commandLimit] : [];
-  const unproved = [...receipt.notProved.map(oneLine), ...limit];
   const done = receipt.done.map(({ name, line }) =>
     line === "" ? oneLine(name) : `${oneLine(name)}: ${oneLine(line)}`,
   );
@@ -93,11 +127,13 @@ export function receiptText(
   const fromAgents = receipt.decisions.filter(({ by }) => by !== "person");
   const dropped = droppedLine(receipt) ?? [];
   const counted = onlyOwnSteps ? " Only the steps this path ran itself are counted." : "";
+  const filesDone = result !== null || done.length === 0 ? [] : files;
   return [
-    `Asked\n${indented(receipt.asked)}`,
-    part("Done", [...done, ...(done.length === 0 ? [] : files)], "Nothing."),
+    ...(result === null ? [] : [resultPart(result, files)]),
+    openPart(receipt, open),
     part("Proved", proved, "Nothing. No command checked the result."),
-    part("Not proved", unproved, "No command checked this work."),
+    `Asked\n${indented(receipt.asked)}`,
+    part("Done", [...done, ...filesDone], "Nothing."),
     part("Decisions", own.map(noteLine), "None."),
     ...(allowed.length === 0 ? [] : [part("Permissions", allowed, "")]),
     part(

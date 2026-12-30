@@ -31,13 +31,20 @@ export function WarnBox({
  * Every item in words and none cut off. An empty list means that a command passed, and that is not
  * all there is to know.
  */
-export function NotProvedBox({ items }: { readonly items: readonly string[] }) {
+export function NotProvedBox({
+  items,
+}: {
+  /** `source` is who says it, where the page knows that. */
+  readonly items: readonly { readonly words: string; readonly source?: string }[];
+}) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{commandLimit}</p>;
   return (
     <WarnBox title="Not proved">
       <ul aria-label="Not proved" className="mt-1 list-disc pl-5">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
+        {items.map(({ words, source }) => (
+          <li key={`${words} ${source}`}>
+            {words} {source ? <span className="block text-muted-foreground">{source}</span> : null}
+          </li>
         ))}
       </ul>
     </WarnBox>

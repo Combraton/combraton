@@ -3,12 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { commandsPlain } from "../../examples/command-html.ts";
-import {
-  firstReceipt,
-  secondReceipt,
-  storyFiles,
-  storyPaths,
-} from "../../examples/compare-data.ts";
+import { storyFiles, storyPaths } from "../../examples/compare-data.ts";
 import { compare } from "../../examples/compare.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { step } from "../../examples/story.ts";
@@ -16,7 +11,7 @@ import { HostContext } from "../host.ts";
 import { shownSummary } from "../receipt/shown.ts";
 import { TakePath } from "../receipt/take-path.tsx";
 import { ComparisonTable } from "./comparison-table.tsx";
-import { checkRows, fileGroups, leftOut, type Paths } from "./facts.ts";
+import { checkRows, fileGroups, leftOut, type Paths, pathOf } from "./facts.ts";
 import { sentence } from "./sentence.ts";
 
 /** The two paths of an example, as the screen reads them. */
@@ -28,17 +23,16 @@ function example(name: string) {
   return { first, second, answers: { receipt: answers.receipt, compare: answers.compare } };
 }
 
+// The two paths before the result of either has come.
 async function read(name: string) {
   const { first, second, answers } = example(name);
-  const comparison = await answers.compare({ workId: name });
-  const receipts = await Promise.all(
-    [first, second].map(({ runId }) => answers.receipt({ runId })),
-  );
-  const paths: Paths = [
-    { run: first, summary: comparison.paths[0], receipt: receipts[0] ?? firstReceipt },
-    { run: second, summary: comparison.paths[1], receipt: receipts[1] ?? secondReceipt },
-  ];
-  return { paths, files: comparison.files };
+  const { paths: summaries, files } = await answers.compare({ workId: name });
+  const pathFor = async (run: typeof first, summary: (typeof summaries)[number]) => {
+    const receipt = await answers.receipt({ runId: run.runId });
+    return pathOf({ run, summary, receipt }, { value: null, problem: null });
+  };
+  const paths: Paths = [await pathFor(first, summaries[0]), await pathFor(second, summaries[1])];
+  return { paths, files };
 }
 
 const page = async (name: string) => {

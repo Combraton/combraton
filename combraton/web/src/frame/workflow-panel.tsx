@@ -3,6 +3,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { PanelRightIcon } from "lucide-react";
 
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { PausedHere } from "../errors/pause-foot.tsx";
 import { useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { shownRun, withEdits } from "../work/reading.ts";
@@ -52,6 +53,7 @@ export function WorkflowPanel({
         </WorkflowHead>
         <WorkflowTabs
           {...{ work, run, place, onPlace }}
+          first={<PausedHere run={run} stepId={null} projectId={work.projectId} />}
           tab={frame.tab}
           onTab={(whole) => onPlace({ runId: place.runId, whole })}
         />

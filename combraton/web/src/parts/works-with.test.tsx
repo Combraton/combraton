@@ -67,6 +67,18 @@ describe("who does a step", () => {
     );
   });
 
+  it("stands on the cards of a draft without a second Claude under the first", () => {
+    const place = { ...plainDrawing, stepId: null };
+    const draft = { work: work("edit"), place, onPlace: () => undefined, problem: null };
+    // The list of the real agent has the whole name, "Claude" with it.
+    const models = [{ model: "claude-opus-5-6", name: "Claude Opus 5.6" }];
+    const html = show(<WorkScreen {...draft} plainChat={null} />, {
+      agents: [{ agent: "claude", models }],
+    });
+    expect(html).toContain(">Opus 5.6, Medium<");
+    expect(html).not.toContain("Claude Opus 5.6, Medium");
+  });
+
   it("is after the start what the agent got, and only the agent when nobody kept that", () => {
     const got = { model: "claude-opus-5-5", effort: "low" };
     expect(page("done", { worksWith: got })).toContain("Claude Code, Opus 5.5, effort Low");
@@ -90,7 +102,7 @@ describe("who does a step", () => {
     const steps = run.steps.map((one) =>
       one.stepId === "read" ? { ...one, worksWith: { model: "claude-opus-5-6", fast: true } } : one,
     );
-    expect(doneBy({ ...run, workflow, steps }, name)).toBe("Claude Code, Claude Opus 5.6, fast");
+    expect(doneBy({ ...run, workflow, steps }, name)).toBe("Claude Code, Opus 5.6, fast");
   });
 });
 
@@ -126,8 +138,8 @@ describe("two models with the same name", () => {
       { agents },
     );
     const chosen = /<option[^>]*selected=""[^>]*>([^<]*)</.exec(html)?.[1];
-    expect(chosen).toBe("Claude Code, Claude Opus 4.6 (claude-opus-4-6[1m])");
-    expect(html).toContain(">Claude Code, Claude Opus 4.6 (claude-opus-4-6)<");
-    expect(html).toContain(">Claude Code, Claude Opus 5.6<");
+    expect(chosen).toBe("Claude Code, Opus 4.6 (claude-opus-4-6[1m])");
+    expect(html).toContain(">Claude Code, Opus 4.6 (claude-opus-4-6)<");
+    expect(html).toContain(">Claude Code, Opus 5.6<");
   });
 });

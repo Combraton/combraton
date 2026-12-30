@@ -36,7 +36,8 @@ describe("what a draft holds", () => {
     });
     expect(countsOf(only(["agent"]), null)).toBe("4 agents, no check");
     expect(countsOf(only(["review"]), null)).toBe("1 agent, no check");
-    expect(countsOf(only(["check"]), null)).toBe("no agent, 1 check");
+    // It stands there like a title.
+    expect(countsOf(only(["check"]), null)).toBe("No agent, 1 check");
     const two = { ...workflow, steps: workflow.steps.map((one) => ({ ...one })) };
     const question = two.steps.find(({ kind }) => kind === "question");
     if (!question) throw new Error("The draft asks nothing.");
@@ -114,8 +115,11 @@ describe("the first line of the bar during a run", () => {
     });
   });
 
-  it("names the step at which the run is paused, because the strip says why", () => {
-    expect(firstLine(runOf("failed"))).toEqual({ words: "Paused at", links: [tests] });
+  it("names the step at which the run is paused, and of a check that it failed", () => {
+    expect(firstLine(runOf("failed"))).toEqual({
+      words: "Paused.",
+      links: [{ ...tests, words: `${tests.words} failed.` }],
+    });
     const other = {
       ...runOf("stopped"),
       steps: [step("build", "stopped"), step("read", "working")],
@@ -204,6 +208,31 @@ describe("time and cost", () => {
     expect(spentWords(withSteps([again, errors]), now)).toBe(
       "At least 40s of agent time, at least $0.50",
     );
+  });
+
+  it("counts every round and try that the server added up, so that the time never goes down", () => {
+    const worked = (milliseconds: number, since: string | null = null) => ({
+      worked: { milliseconds, since },
+    });
+    const says = (change: Partial<StepView>) =>
+      spentWords(withSteps([{ ...ended("read", 0, 40, { cost: null }), ...change }]), now);
+    expect(says(worked(20_000))).toBe("20s of agent time");
+    // It works again, and its own clock began anew.
+    const again = { state: "working", startedAt: at(80), endedAt: null, round: 2 } as const;
+    expect(says({ ...again, ...worked(20_000, at(80)) })).toBe("40s of agent time");
+    const waits = { state: "waiting", startedAt: null, endedAt: null, round: 0 } as const;
+    expect(says({ ...waits, ...worked(20_000) })).toBe("20s of agent time");
+    // Nobody can read since when it works now.
+    expect(says({ ...again, ...worked(20_000, "nothing") })).toBe("At least 20s of agent time");
+  });
+
+  it("says at least when the app was closed while an agent worked", () => {
+    const worked = { milliseconds: 20_000, since: null, atLeast: true };
+    const lost = ended("read", 0, 40, { cost: null, worked });
+    expect(spentWords(withSteps([lost]), now)).toBe("At least 20s of agent time");
+    // It stays so after the agent works again.
+    const again = { ...lost, worked: { ...worked, since: at(80) } };
+    expect(spentWords(withSteps([again]), now)).toBe("At least 40s of agent time");
   });
 
   it("counts nothing that was taken over, and says nothing before an agent began", () => {

@@ -44,7 +44,7 @@ Give `authorPrompt` only the agents that are ready. `changePrompt` asks for anot
 **A template from a drawing that ran:** `proposeBlanks` finds what is fixed in it and could be a blank, such as a version,
 a file or a command. The person picks, and `withBlanks` puts the picked ones in.
 
-**A receipt:** `receiptText` is the whole receipt as plain text, to copy. What is not proved comes from the server.
+**A receipt:** `receiptText` is the whole receipt as plain text, to copy, in the order of its page. What is not proved comes from the server. The page gives it the result, and who says each open line.
 `costLine` and `timeLine` are its sentences for cost and time.
 
 **Text from agents and files:** `showSigns` writes out signs that hide or move letters, such as in a file name.

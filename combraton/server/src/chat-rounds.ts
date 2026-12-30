@@ -1,5 +1,6 @@
 // Which messages in the chat of a step begin a round because the work was sent back, and why. Only the
 // events of our runs say so: a person can write the same words in the chat.
+import { keysHidden } from "@combraton/drawing";
 import type { ChatRound } from "@combraton/drawing/views";
 import { keyOf, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -43,7 +44,9 @@ function reasonOf(
   if (!step) return [];
   const { kind, name } = step;
   if (personSays !== undefined || kind === "question") return [{ by: "you", name, why: "" }];
-  if (kind === "review") return [{ by: "review", name, why: note.trim().split("\n", 1)[0] ?? "" }];
+  if (kind === "review") {
+    return [{ by: "review", name, why: keysHidden(note.trim()).split("\n", 1)[0] ?? "" }];
+  }
   const check = before.findLast((event) => event.type === "checkEnded" && event.stepId === from);
   return check?.type === "checkEnded" ? [{ by: "check", name, why: check.command }] : [];
 }

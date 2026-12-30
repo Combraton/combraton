@@ -113,11 +113,12 @@ export function Asks({
   const from = takenFrom(work, run, view);
   if (requests.length === 0 && from === null && view.warning === null) return null;
   return (
-    // A long command makes it scroll: what is allowed here can be read to its end first.
+    // A long command makes it scroll: what is allowed here can be read to its end first. A remark alone
+    // is as high as its text, up to a limit that leaves room for the rest.
     <div
       tabIndex={-1}
       {...answering("card")}
-      className="flex min-h-0 flex-col gap-3 overflow-auto px-4 pt-1.75 pb-3 outline-none"
+      className={`flex flex-col gap-3 overflow-auto px-4 pt-1.75 pb-3 outline-none ${requests.length === 0 ? "max-h-32 shrink-0" : "min-h-0"}`}
     >
       <Remarks warning={view.warning} takenFrom={from} />
       {requests.map((request) => (

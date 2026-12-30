@@ -168,7 +168,7 @@ describe("the page of the whole workflow", () => {
 
   it("has no such line for a draft, nor after the end", async () => {
     for (const name of ["draft", "done"]) {
-      await using _screen = await liveExample(name).show({ page: "workflow" });
+      await using _screen = await liveExample(name).show({ page: "workflow", whole: "chat" });
       await expect
         .element(page.getByRole("textbox", { name: "To the whole workflow" }))
         .toBeVisible();

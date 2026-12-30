@@ -186,7 +186,8 @@ above, can change at any time: it is read anew with each move.
 - `src/step-memory.ts`: `StepMemory`, the two texts that memory adds to a brief: what the person confirmed, and what
   only agents said.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
-- `src/run-events.ts`: everything that can happen in a run.
+- `src/run-events.ts`: everything that can happen in a run. `src/app-closed.ts`: when the app was closed while an agent worked,
+  which the events by which that agent is heard of again say in `appClosed`.
 - `src/drawing-runs.ts`: the orders of the person. `src/change-plan.ts`: the one that changes the drawing or goes on after the end. `planEventFor` there says without doing it whether a change would be taken.
 - `src/run-engine.ts`: `RunEngine`, and how a part of a run starts in it.
 - `src/plan.ts`: what has begun, and the run with another drawing.

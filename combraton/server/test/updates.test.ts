@@ -1,3 +1,4 @@
+import { notAllChecked } from "@combraton/drawing";
 import {
   applyWorkListUpdate,
   applyWorkUpdate,
@@ -17,6 +18,7 @@ import { runView } from "../src/view.ts";
 import { workRow, workView } from "../src/work-view.ts";
 import {
   checked,
+  ended,
   numbered,
   reviewed,
   runRecord,
@@ -100,6 +102,27 @@ describe("what goes over the socket", () => {
     expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
     // The end of the run follows at once, and that is told.
     expect(paused("runEnded")).toEqual([]);
+  });
+
+  it("speaks of the path that counts when both are done: the merged one, else the newest", () => {
+    const finished = { type: "finished" } as const;
+    const runs = (["first", "second"] as const).map((path) => {
+      const run = runRecord({ runId: path, path });
+      // Only the first path has something that nobody checked.
+      const notChecked = path === "first" ? ["The login by mail"] : [];
+      const events = [started("build"), ended("build", { notChecked }), finished];
+      return runView(run, numbered(events));
+    });
+    const nowOf = (mergedRunId: string | null) => {
+      const merged = runs.map((run) => ({
+        ...run,
+        mergedAt: run.runId === mergedRunId ? "2026-12-24T11:00:00.000Z" : null,
+      }));
+      return workRow(work, { ...after([]), state: "done", runs: merged }).now;
+    };
+    expect(nowOf(null)).not.toContain(notAllChecked);
+    expect(nowOf("first")).toContain(notAllChecked);
+    expect(nowOf("second")).not.toContain(notAllChecked);
   });
 
   it("never closes the chat in which the work began, as it is the person's own", () => {

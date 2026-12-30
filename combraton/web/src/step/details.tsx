@@ -1,4 +1,4 @@
-import { isInLfs, showSigns } from "@combraton/drawing";
+import { isInLfs, noFileChanged, showSigns } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 import { useMemo } from "react";
 
@@ -109,7 +109,8 @@ export function Changes({
   if (files.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {isWorking ? "This step has changed no files yet." : "This step changed no files."}
+        {/* It names the folder, because a step can have made files outside of it. */}
+        {isWorking ? "This step has changed no files yet." : noFileChanged}
       </p>
     );
   }

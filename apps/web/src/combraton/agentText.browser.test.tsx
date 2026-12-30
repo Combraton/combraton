@@ -8,6 +8,7 @@ import { render } from "../../test/render";
 import { CHAT_MARKDOWN_COMPONENTS } from "../components/ChatMarkdown";
 import { CODEX_DIRECTIVES } from "../markdown/wordsHast";
 import AgentText from "./AgentText";
+import { liveExample } from "./liveExample";
 
 const words = `# The cause
 
@@ -29,6 +30,19 @@ it("draws titles and tables, and loads, links and starts nothing", async () => {
   const box = document.querySelector(".chat-markdown");
   expect(box?.textContent).toContain("the letter");
   expect(box?.querySelectorAll("a, img, video, audio, iframe")).toHaveLength(0);
+});
+
+it("stands in the result with its table in a box, and each cell has room in it", async () => {
+  const own = liveExample("result", undefined, { host: { AgentText } });
+  await using screen = await own.show();
+  const table = screen.getByRole("complementary").getByRole("table");
+  await expect.element(table).toBeVisible();
+  const cells = [...table.element().querySelectorAll("th, td")];
+  expect(cells.length).toBeGreaterThan(8);
+  for (const cell of cells) {
+    const { paddingLeft, paddingRight } = getComputedStyle(cell);
+    expect(Math.min(...[paddingLeft, paddingRight].map(Number.parseFloat))).toBeGreaterThan(8);
+  }
 });
 
 // Every directive that the reader knows, written so that the chat draws it.

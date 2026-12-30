@@ -1,5 +1,5 @@
 // The lines of the chat about a whole workflow: the person's words, the answers, and what the run did.
-import { agentNames } from "@combraton/drawing";
+import { agentNames, keysHidden } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, use } from "react";
 
@@ -26,7 +26,7 @@ export function PersonWords({
     <div className="flex flex-col items-end gap-1.25">
       <span className="sr-only">You wrote:</span>
       <p className="max-w-100 rounded-2xl bg-secondary px-3.5 py-2.25 text-sm leading-5.25 wrap-anywhere whitespace-pre-wrap">
-        {text}
+        {keysHidden(text)}
       </p>
       {children}
     </div>
@@ -64,7 +64,7 @@ function Answer({
       ) : null}
       {/* Names stand in small boxes, so the lines need a little more room between them. */}
       <div className="min-w-0 [&_.chat-markdown]:leading-6">
-        <AgentText text={text} names={names} />
+        <AgentText text={keysHidden(text)} names={names} />
       </div>
       {looked === null ? null : <p className={small}>{looked}</p>}
     </div>
@@ -132,7 +132,7 @@ function OneLine({
   if (line.who === "problem") {
     return (
       <p className="rounded-lg border border-error/40 bg-error-surface px-3 py-2 text-sm wrap-anywhere">
-        {line.text}
+        {keysHidden(line.text)}
       </p>
     );
   }

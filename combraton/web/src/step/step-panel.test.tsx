@@ -196,7 +196,8 @@ describe("the changes of a step", () => {
 
   it("does not say of a working step that it changed nothing, as if it were over", () => {
     expect(shown([], true)).toContain("This step has changed no files yet.");
-    expect(shown([], false)).toContain("This step changed no files.");
+    // React writes the ' of "project's" as a sign of its own.
+    expect(shown([], false)).toContain("No file was changed in this project&#x27;s folder.");
   });
 
   it("does not call a file without lines a picture: it can be too large, or only moved", () => {

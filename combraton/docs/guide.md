@@ -261,22 +261,30 @@ pauses. Without an arrow back, a failed check pauses it at once, and so does a c
 all. **A review without an arrow back does not
 stop the run:** its card says Finished, and its line says Not approved.
 
+The bar under the drawing says that the run is paused. **Decide what to do** opens the step at which it stands,
+with the question at the foot of its panel. When no step has started, it stands with the whole workflow. A
+note that you began stays while you look at other steps.
+
 At its limit you see both sides: what the review asks for, and what the agent said last. They can disagree, for
 example when the review wants more than your goal says. Then you decide.
 
-| What happened                                   | What you can press                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| **Stop**, a restart, or an agent did not finish | **Continue** or **Redo with a note**                                          |
-| You pressed **Stop** during a check             | **Run the check again**, **Redo with a note** or **Go on without this proof** |
-| The app stopped during a risky command          | The same three. The command may have done its work already                    |
-| A check did not pass                            | **Redo with a note** or **Go on without this proof**                          |
-| A review still wants changes                    | **Redo with a note** or **Go on without this approval**                       |
-| A check's command could not run                 | Make it work, then **Run the check again**                                    |
-| Getting the copy ready failed                   | **Try again** or **Change the command**                                       |
-| The app could not go on, at no step             | **Try again**                                                                 |
-| An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue**               |
-| A usage limit is reached                        | **Continue** when the limit is reset                                          |
-| The run's folder is gone                        | Only **End the run**                                                          |
+| What happened                                   | What you can press                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Stop**, a restart, or an agent did not finish | **Continue** or **Redo with a note**                                            |
+| A check did not pass                            | **Send it back with this note**, **Run again**, or **Go on** without this proof |
+| A review still wants changes                    | The same three. Going on is then without its approval                           |
+| You pressed **Stop** during a check             | **Run again**, **Go on** without this proof, or send it back with a note        |
+| The app stopped during a risky command          | The same three. The command may have done its work already                      |
+| A check's command could not run                 | Make it work, then **Run again**                                                |
+| Getting the copy ready failed                   | **Try again** or **Change the command**                                         |
+| The app could not go on, at no step             | **Try again**                                                                   |
+| An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue**                 |
+| A usage limit is reached                        | **Continue** when the limit is reset                                            |
+| The run's folder is gone                        | Only **End the run**                                                            |
+
+While a check works, its panel shows what the command prints, at most the last 200 lines. Scroll up and the
+lines stand still until you follow again. Afterwards the panel shows the end of it, from the line that failed,
+and **Show all** the rest. What looks like a key or a password is hidden there.
 
 **End the run** is always there too. It keeps finished steps and their files. **Redo with a note** on a step
 that changes files first puts the files back to how they were before the step, also what you changed there
@@ -322,11 +330,16 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 
 ## The receipt
 
-When a run is over, press **Receipt**. It says what was **Asked**, what was **Done**, what was **Proved** by a
-command, what was **Not proved**, your **Decisions**, notes from the agents, and cost and time. Read **Not
-proved** before you merge: it lists steps that did not finish and changes that no command checked. An agent that reports no
-cost is named. "No file was changed in this project's folder" is said of that folder alone: an agent can have made a file
-elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
+When a run is over, press **Receipt**. It begins with the **Result**: the last answer of an agent, the changed
+files, and files outside of the project that agents told of. Then comes what was **Not proved**, each line with
+who says so, and what was **Proved** by a command. Below stand what was **Asked** and **Done**, your
+**Decisions**, notes from the agents, and cost and time. An agent that reports no cost is named.
+
+Read **Not proved** before you merge: it lists what an agent did not check, steps that did not finish and
+changes that no command checked. Its first lines stand beside the button that merges too, here and in
+**Compare**. "No file was changed in this project's folder" is said of that folder alone: an agent can have
+made a file elsewhere, when you asked for one. **Show as plain text** shows the receipt without its layout, and
+**Copy text** copies that. What looks like a key or a password is hidden in both.
 
 **Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
 runs again, and what that cost the last time. A kept step can still work again when a later one sends work back,
@@ -426,7 +439,7 @@ receipt go through Telegram's servers.
 ## What only you decide
 
 Some buttons are only for a person: the answer to a question or a permission of a run, letting a paused run go on
-(**Continue**, **Redo with a note**), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, changing a drawing, by hand or in words, the rules for
+(**Continue**, **Go on**, or another try with or without a note), a second path, **Merge**, **Keep as a branch**, **Open a pull request**, removing the folder of an old run, changing a drawing, by hand or in words, the rules for
 drawings, saving, confirming, changing or dropping a note, and connecting Telegram or allowing an account there.
 In the chat of a step, writing, answering and giving the agent more rights are yours too. The app knows a person by
 how the window or the phone was connected.

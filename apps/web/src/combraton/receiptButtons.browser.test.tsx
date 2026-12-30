@@ -15,7 +15,9 @@ it("shows the same plain text that it copies, and goes back to the page", async 
   await using screen = await live.show(receipt);
   await screen.getByRole("button", { name: "Show as plain text" }).click();
   const plain = screen.getByLabelText("The receipt as plain text");
-  await expect.poll(() => textOf(plain)).toContain("Not proved\n- A command proves only");
+  await expect.poll(() => textOf(plain)).toContain("\n\nNot proved\n- ");
+  expect(textOf(plain)).toContain("\nA command proves only what it looks at.\n\nProved\n");
+  expect(textOf(plain)).toContain("\n\nResult\nCodex said this in “Build the retry queue”:\n");
   await screen.getByRole("button", { name: "Copy text" }).click();
   await expect.element(screen.getByText("Copied.")).toBeVisible();
   expect(live.sent).toEqual([{ call: "copyText", input: plain.element().textContent }]);

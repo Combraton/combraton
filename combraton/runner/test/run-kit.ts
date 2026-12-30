@@ -120,6 +120,10 @@ export const makeMoves = Effect.fnUntraced(function* (
   const events = () => (saved.get(input.runId) ?? []).map(({ event }) => event);
   const write = (all: readonly RunEvent[]) => void saved.set(input.runId, numbered(all));
   const save = (...more: readonly RunEvent[]) => write([...events(), ...more]);
+  const saveAt = (at: string, event: RunEvent) => {
+    const before = saved.get(input.runId) ?? [];
+    saved.set(input.runId, [...before, { number: before.length + 1, at, event }]);
+  };
   const layer = layerRunWork.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -143,6 +147,8 @@ export const makeMoves = Effect.fnUntraced(function* (
     events,
     files: readFolder(folder),
     save,
+    /** Saves one event as if it had happened then, as before the app was closed. */
+    saveAt,
     /** Forgets the events after this one, as when the app stopped before they were saved. */
     onlyFirst: (count: number) => write(events().slice(0, count)),
   };

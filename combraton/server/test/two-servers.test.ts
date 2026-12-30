@@ -2,6 +2,7 @@
 // start one right after that. Still no two runs of one work are ever open at once.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
@@ -41,6 +42,14 @@ const inTheMiddle = ({ folders }: TestPlace, other: Effect.Effect<unknown, Error
     },
   });
 };
+
+/**
+ * Whether the start of a new path reads the events, and not the receipt of the run before it. That one
+ * is made in the background, and can still be under way when the page says that the run is done.
+ */
+const IsNewPath = Context.Reference<boolean>("@combraton/server/test/isNewPath", {
+  defaultValue: () => false,
+});
 
 /** How many runs and paths of a work are open. */
 const openOf = (server: Handlers, workId: string) =>
@@ -92,17 +101,20 @@ describe("no two runs of one work are open at once", () => {
       const { workId, runId } = yield* finish(place, mine);
       const { events } = place.runs;
       let isFirst = true;
+      const other = theirs.runAgain({ workId, seen: 1, number: 2 }).pipe(Effect.orDie);
+      const before = Effect.gen(function* () {
+        if (!isFirst || !(yield* IsNewPath)) return;
+        isFirst = false;
+        yield* other;
+      });
       Object.assign(place.runs, {
-        events: (id: string) => {
-          if (!isFirst) return events(id);
-          isFirst = false;
-          const other = theirs.runAgain({ workId, seen: 1, number: 2 }).pipe(Effect.orDie);
-          return events(id).pipe(Stream.onStart(other));
-        },
+        events: (id: string) => events(id).pipe(Stream.onStart(before)),
       });
       const from = { runId, stepId: "build", kind: "redo", note: "", by: null } as const;
-      yield* Effect.flip(mine.branchFrom(from));
+      const branch = mine.branchFrom(from).pipe(Effect.provideService(IsNewPath, true));
+      const refused = yield* Effect.flip(branch);
       expect(isFirst).toBe(false);
+      expect(refused.message).toBe("This work is running already.");
       expect(yield* openOf(mine, workId)).toHaveLength(1);
     }),
   );

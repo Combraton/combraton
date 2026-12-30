@@ -34,8 +34,8 @@ const plan = (name: string) =>
 const panel = (name: string, stepId: string) =>
   html(name, (work) => <StepEditor work={work} stepId={stepId} onPlace={none} onClose={none} />);
 // The drawing without the page around it.
-const DrawingAlone = (props: Omit<ComponentProps<typeof Drawing>, "paths">) => (
-  <Drawing {...props} paths={useShownPaths({ ...props, isMeasured: true })} />
+const DrawingAlone = (props: Omit<ComponentProps<typeof Drawing>, "paths" | "level">) => (
+  <Drawing {...props} level={null} paths={useShownPaths({ ...props, isMeasured: true })} />
 );
 const drawing = (name: string) =>
   html(name, (work) => (

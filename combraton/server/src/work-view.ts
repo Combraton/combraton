@@ -1,4 +1,4 @@
-import { agentNames, checkWorkflow, type Problem, thePath } from "@combraton/drawing";
+import { agentNames, checkWorkflow, keysHidden, type Problem, thePath } from "@combraton/drawing";
 import type {
   Pause,
   RunState,
@@ -11,6 +11,7 @@ import type {
 import { isOwnStop } from "./ask-to-draw.ts";
 import { mayBeMerged } from "./errors.ts";
 import { goalOf } from "./goal.ts";
+import { viewWithoutKeys } from "./keys-in-view.ts";
 import type { ByAgent, RunRecord, WorkRecord } from "./records.ts";
 import { runView } from "./view.ts";
 import { isWritingStep, stepWords } from "./written-step.ts";
@@ -32,7 +33,8 @@ const problemsOf = ({ workflow, drawingState, byAgent }: WorkRecord): readonly P
   if (workflow !== null) return checkWorkflow(workflow, "person").problems;
   if (drawingState !== "couldNotDraw" || !byAgent?.trouble) return [];
   const { message, nextAction } = byAgent.trouble;
-  return [{ rule: 0, level: "mustFix", stepId: null, text: `${message} ${nextAction}` }];
+  const text = keysHidden(`${message} ${nextAction}`);
+  return [{ rule: 0, level: "mustFix", stepId: null, text }];
 };
 
 /** What is said of a drawing that has not run: who draws it, or why nobody could. */
@@ -43,7 +45,7 @@ export const drawingWords = ({ drawingState, byAgent, sentBack }: WorkRecord): s
     if (byAgent.mends) return `${name} is writing ${stepWords(byAgent.mends.before)}.`;
     return sentBack === 0 ? `${name} is drawing.` : `${name} corrects its drawing.`;
   }
-  return byAgent.trouble?.message ?? `${name} could not draw this.`;
+  return keysHidden(byAgent.trouble?.message ?? `${name} could not draw this.`);
 };
 
 /** The newest run of the path "first", and the "second" that came from it if there is one. */
@@ -79,8 +81,11 @@ const withGoal = (view: RunView, { plan }: RunRecord, shown: string): RunView =>
   plan.goal === shown ? view : { ...view, goal: plan.goal };
 
 /** A run as the page of its work shows it, beside the goal that this work has now. */
-export const shownRun = (run: RunRecord, goal: string): RunView =>
-  withGoal(withoutFolder(withCutOffMerge(run.view ?? runView(run, []), run), run), run, goal);
+export function shownRun(run: RunRecord, goal: string): RunView {
+  // An older version saved it with the keys that were in it.
+  const view = run.view ? viewWithoutKeys(run.view) : runView(run, []);
+  return withGoal(withoutFolder(withCutOffMerge(view, run), run), run, goal);
+}
 
 /**
  * Everything the drawing screen shows of a piece of work. `runs` are all of its runs, and `hints` is
@@ -100,7 +105,7 @@ export function workView(
     workId: work.workId,
     projectId: work.projectId,
     goal,
-    title: work.title,
+    title: keysHidden(work.title),
     origin: work.origin,
     state: stateOf(work, views),
     startedFromChat: chatId === null ? null : { chatId, stepId },
@@ -130,10 +135,15 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
     ]),
   ].reduce((latest, at) => (at > latest ? at : latest));
 
+/** The path that work speaks of when both are over: the one in the person's folder, else the newest. */
+export const pathThatCounts = (runs: readonly RunView[]): RunView | undefined =>
+  runs.find(({ mergedAt }) => mergedAt !== null) ?? runs.at(-1);
+
 const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
   const drawing = drawingWords(work);
   if (state === "drawing" || runs.length === 0) return drawing;
-  const now = (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
+  const counts = state === "done" ? pathThatCounts(runs) : undefined;
+  const now = (counts ?? runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
   // An agent can change the drawing while a run goes on with the old one.
   return work.drawingState === "drawing" ? `${now} ${drawing}` : now;
 };
@@ -166,12 +176,12 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
       // A second path names the chats it took over once more, and one row for each is enough.
       const isRepeated = reused && one.path === "second";
       if (chatId === null || name === undefined || isRepeated) return [];
-      return [{ stepId, name, chatId, state, endedAt }];
+      return [{ stepId, name: keysHidden(name), chatId, state, endedAt }];
     }),
   );
   const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
   if (!from || !card || ofRuns.some((one) => one.chatId === from.chatId)) return ofRuns;
-  const began = { stepId: card.id, name: card.name, chatId: from.chatId };
+  const began = { stepId: card.id, name: keysHidden(card.name), chatId: from.chatId };
   return [{ ...began, state: "waiting", endedAt: null }, ...ofRuns];
 }
 

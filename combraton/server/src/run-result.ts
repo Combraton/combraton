@@ -1,4 +1,5 @@
 // What came out of a run, for its page alone: the last answer, the files outside and what is open.
+import { keysHidden } from "@combraton/drawing";
 import type { RunAnswer, RunResult, StepView } from "@combraton/drawing/views";
 import { besideResult, type NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -36,7 +37,8 @@ function answerOf(run: RunRecord, events: readonly NumberedRunEvent[]): RunAnswe
   const agent = step ? agentOf(step) : null;
   if (!found || !step || agent === null) return null;
   const { stepId, line, reused } = found;
-  const said = saidBy(run, events, found).trim();
+  // The line comes without keys, so the words beside it have to be without them too.
+  const said = keysHidden(saidBy(run, events, found).trim());
   return { stepId, name: step.name, agent, line, said: line.includes(said) ? null : said, reused };
 }
 

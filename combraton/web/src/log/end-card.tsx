@@ -1,4 +1,5 @@
 // How the end of a run and the end of a normal chat look.
+import { keysHidden } from "@combraton/drawing";
 import type { Receipt } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
@@ -42,7 +43,7 @@ export function Proof({ proved, notProved }: Pick<Receipt, "proved" | "notProved
       {shown.map(({ text, dot }) => (
         <li key={text} className="flex items-start gap-2 leading-5.5">
           <span aria-hidden className={`mt-1.75 size-2.25 shrink-0 rounded-full ${dot}`} />
-          <span className="min-w-0 wrap-anywhere">{text}</span>
+          <span className="min-w-0 wrap-anywhere">{keysHidden(text)}</span>
         </li>
       ))}
     </ul>

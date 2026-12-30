@@ -14,6 +14,7 @@ import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
 import { ProposalBox } from "../mending/proposal-box.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
+import { useSavedWork } from "../work/work-without-keys.ts";
 import { PlanCommands } from "./plan-commands.tsx";
 import { PlanHistory } from "./plan-history.tsx";
 import { PlanPart } from "./plan-part.tsx";
@@ -69,7 +70,9 @@ function Template({
   run,
   drawing,
 }: Omit<PlanProps, "onPlace"> & { readonly drawing: Drawing }) {
-  const of = run === null ? { workflow: drawing.workflow } : templateOf(work, run);
+  const saved = useSavedWork(work);
+  const ran = saved.runs.find((one) => one.runId === run?.runId);
+  const of = ran === undefined ? { workflow: drawing.workflow } : templateOf(saved, ran);
   return (
     <div className="flex flex-wrap items-center gap-2 pt-3.5 text-[0.8125rem] text-muted-foreground">
       <SaveAsTemplate projectId={work.projectId} {...of} />

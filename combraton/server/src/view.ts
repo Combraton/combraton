@@ -3,6 +3,7 @@ import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/dr
 import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
+import { viewWithoutKeys } from "./keys-in-view.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
 import { planOf } from "./plan-changes.ts";
 import { newProgress, noteAsking, type Progress } from "./progress.ts";
@@ -19,6 +20,7 @@ import {
   waitingLine,
   workingLine,
 } from "./words.ts";
+import { noteWorked, stopCounting } from "./worked-time.ts";
 
 /** What of a saved run its view is made from. */
 export type RunFacts = Pick<
@@ -184,6 +186,7 @@ export function progressOf(
   for (const event of events) {
     happen(progress, event);
     noteAsking(progress, event.number);
+    noteWorked(progress, event);
   }
   const proof = proofOf(run, events, [...progress.steps.values()]);
   const all = withTaken(run, events);
@@ -212,13 +215,14 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
   // A run that the runner never had, or lost, is ended by the server.
   if (run.endedAt !== null && progress.state === "running") {
     happen(progress, { number: 0, at: run.endedAt, event: { type: "ended" } });
+    stopCounting(progress);
   }
   if (run.trouble && progress.state === "running") {
     progress.pause = { stepId: null, exitCode: null, ...run.trouble };
   }
   const isPreparing = progress.state === "running" && run.folder === null && !progress.pause;
   const workflow: Workflow = progress.workflow;
-  return {
+  return viewWithoutKeys({
     runId: run.runId,
     workId: run.workId,
     path: run.path,
@@ -239,5 +243,5 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     mergedAt: run.mergedAt,
     ...planOf(run, events),
     ...(run.plan.begunFrom && { begunFrom: run.plan.begunFrom }),
-  };
+  });
 }

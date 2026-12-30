@@ -1,7 +1,8 @@
 // The question before a merge: what will change, what is not proved, and a button that says both.
-import { showSentence } from "@combraton/drawing";
 import type { FileChange, RunView } from "@combraton/drawing/views";
 
+import { OldList } from "../result/not-checked.tsx";
+import type { OpenPoint } from "../result/open-points.ts";
 import { FileChanges, Middle } from "./file-changes.tsx";
 import { Answers, Changed, NotProvedBox } from "./question-parts.tsx";
 import { counted } from "./words.ts";
@@ -46,11 +47,32 @@ function Above({
   );
 }
 
+interface ListsProps {
+  readonly files: readonly FileChange[];
+  /** The same list as beside the button that opened this. */
+  readonly notProved: readonly OpenPoint[];
+  /** Asks for that list once more, where a part of it could not be read again and may be old. */
+  readonly onReadAgain?: (() => void) | null;
+}
+
+function Lists({ files, notProved, onReadAgain }: ListsProps) {
+  return (
+    <>
+      <Middle>
+        {files.length === 0 ? null : <FileChanges files={files} />}
+        <NotProvedBox items={notProved} />
+      </Middle>
+      {onReadAgain ? <OldList onAgain={onReadAgain} /> : null}
+    </>
+  );
+}
+
 /** Shows what one reading said a merge would do, and merges only while that still holds. */
 export function TakeQuestion({
   state,
   files,
   notProved,
+  onReadAgain = null,
   paths,
   lost = false,
   changed,
@@ -58,10 +80,8 @@ export function TakeQuestion({
   onMerge,
   onAgain,
   onCancel,
-}: {
+}: ListsProps & {
   readonly state: RunView["state"];
-  readonly files: readonly FileChange[];
-  readonly notProved: readonly string[];
   readonly paths: number;
   /** The last answer did not arrive, so the list was read again. */
   readonly lost?: boolean;
@@ -76,10 +96,7 @@ export function TakeQuestion({
   return (
     <>
       <Above state={state} files={files.length} paths={paths} lost={lost} />
-      <Middle>
-        {files.length === 0 ? null : <FileChanges files={files} />}
-        <NotProvedBox items={notProved.map(showSentence)} />
-      </Middle>
+      <Lists {...{ files, notProved, onReadAgain }} />
       {changed && !isMerging ? <Changed onAgain={onAgain} /> : null}
       <Answers
         words={

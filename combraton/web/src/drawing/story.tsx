@@ -5,25 +5,19 @@ import type { ReactNode } from "react";
 import { ChatBar } from "../bars/chat-bar.tsx";
 import { DraftRun } from "../bars/draft-run.tsx";
 import { RunBar } from "../bars/run-bar.tsx";
+import type { Frame } from "../frame/use-frame.ts";
 import type { WorkPlace } from "../host.ts";
 import type { PlainChat } from "../work/plain-chat.ts";
+import { shownRun } from "../work/reading.ts";
 import { RunEnd } from "./run-end.tsx";
 
-/** What stands under a drawing: what happens now in plain words, and what can be done about it. */
-export function Story({
-  work,
-  run,
-  workflow,
-  place,
-  plain,
-  notAdded,
-  starting,
-  onRun,
-  onPlace,
-  tools,
-  said,
-  path,
-}: {
+// Where the drawing shows two paths, only one of them is in the panel.
+const isInPanel = (work: WorkView, place: WorkPlace, { runId }: RunView): boolean =>
+  shownRun(work, place.runId)?.runId === runId;
+
+interface StoryProps {
+  /** What stands beside the drawing. */
+  readonly level: Frame["level"];
   readonly work: WorkView;
   readonly run: RunView | null;
   readonly workflow: Workflow;
@@ -41,19 +35,26 @@ export function Story({
   readonly said: ReactNode;
   /** The name of the path that it speaks of, where the drawing shows two. */
   readonly path?: string;
-}) {
+}
+
+/** What stands under a drawing: what happens now in plain words, and what can be done about it. */
+export function Story(props: StoryProps) {
+  const { work, run, workflow, place, plain, notAdded, starting } = props;
+  const { onRun, onPlace, tools, said, path, level } = props;
   if (plain) {
     return <ChatBar chat={plain} now={run?.now ?? ""} problem={notAdded} {...{ tools, said }} />;
   }
+  const isStepOpen = place.stepId !== null;
   if (run === null) {
-    const isStepOpen = place.stepId !== null;
     return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
   }
+  const isBeside = level === "workflow" && isInPanel(work, place, run);
+  const shown = { work, run, path, said, isBeside, onPlace };
   if (run.pause === null && (run.state === "done" || run.mergedAt !== null)) {
-    return <RunEnd key={run.runId} {...{ work, run, path, said }} />;
+    return <RunEnd key={run.runId} {...shown} />;
   }
   // As the card of the step does it: beside the other path both stay on the screen.
   const onOpen = (stepId: string) =>
     onPlace(path ? { runId: run.runId, stepId, paths: "both" } : { runId: place.runId, stepId });
-  return <RunBar {...{ work, run, path, onPlace, onOpen, said }} />;
+  return <RunBar {...shown} onOpen={onOpen} />;
 }

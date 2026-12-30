@@ -1,5 +1,12 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, asSentence, listed, type Step, youStopped } from "@combraton/drawing";
+import {
+  agentNames,
+  asSentence,
+  listed,
+  notAllChecked,
+  type Step,
+  youStopped,
+} from "@combraton/drawing";
 import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
 import type { CommandFiles } from "@combraton/runner";
 
@@ -145,7 +152,7 @@ function proofNow({ workflow, steps }: Progress, { passed, counts }: Proof): str
 
 function finishedNow(progress: Progress, proof: Proof): string {
   const isOpen = [...progress.steps.values()].some(({ notChecked }) => notChecked !== undefined);
-  return `Finished. ${isOpen ? "Not everything was checked. " : ""}${proofNow(progress, proof)}`;
+  return `Finished. ${isOpen ? `${notAllChecked} ` : ""}${proofNow(progress, proof)}`;
 }
 
 /** "1 minute", or "60 minutes". */

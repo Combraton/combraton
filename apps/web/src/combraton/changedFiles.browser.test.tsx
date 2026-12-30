@@ -48,7 +48,7 @@ describe("the list", () => {
     await expect.element(words("Nothing changed yet.")).toBeVisible();
     expect(tab.element().textContent).toBe("Changes");
     example.change((run) => ({ ...run, state: "done", endedAt: run.startedAt }));
-    await expect.element(words("This run changed no files.")).toBeVisible();
+    await expect.element(words("No file was changed in this project's folder.")).toBeVisible();
   });
 
   it("is not there before the first run", async () => {

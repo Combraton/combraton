@@ -8,14 +8,14 @@ import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { PageButtons, PageColumn, PageGround, PageTop } from "../parts/page.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { shownReceipt, shownRun, shownSummary } from "../receipt/shown.ts";
 import { MergedNote, type Merged } from "../receipt/take-notes.tsx";
-import { TakePath } from "../receipt/take-path.tsx";
+import { TakeBeside } from "../receipt/take-beside.tsx";
 import { newsOf } from "../receipt/words.ts";
+import { useResult } from "../result/kept-result.ts";
 import { useAnswer } from "../use-answer.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { ComparisonTable } from "./comparison-table.tsx";
-import type { Paths } from "./facts.ts";
+import { type Paths, pathOf } from "./facts.ts";
 import { Files } from "./files.tsx";
 import { sentence, unfinishedSentence } from "./sentence.ts";
 import { PathSteps } from "./steps.tsx";
@@ -59,17 +59,16 @@ function useComparison(workId: string, runs: Runs) {
   return { read, isOld: read?.news !== news, problem, again: () => setTries(tries + 1) };
 }
 
-// Everything that is shown of a path goes through here, so that nothing in its words hides.
-const pathsOf = (runs: Runs, { comparison, receipts }: Read): Paths | null => {
-  const path = (run: RunView, receipt: Receipt) => {
+function usePaths(runs: Runs, { comparison, receipts }: Read): Paths | null {
+  const results = [useResult(runs[0]), useResult(runs[1])] as const;
+  const path = (at: 0 | 1) => {
+    const run = runs[at];
     const summary = comparison.paths.find((one) => one.runId === run.runId);
-    if (!summary) return null;
-    return { run, summary: shownSummary(summary), receipt: shownReceipt(receipt) };
+    return summary ? pathOf({ run, summary, receipt: receipts[at] }, results[at]) : null;
   };
-  const first = path(runs[0], receipts[0]);
-  const second = path(runs[1], receipts[1]);
+  const [first, second] = [path(0), path(1)];
   return first && second ? [first, second] : null;
-};
+}
 
 interface Taken {
   readonly path: PathName;
@@ -110,8 +109,7 @@ function Both({
   readonly merged: PathName | null;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
-  const shown: Runs = [shownRun(runs[0]), shownRun(runs[1])];
-  const paths = pathsOf(shown, read);
+  const paths = usePaths(runs, read);
   if (paths === null) return <p className="text-sm">Reading the two paths.</p>;
   const { files } = read.comparison;
   return (
@@ -119,7 +117,7 @@ function Both({
       <Summary paths={paths} files={files} isOld={isOld} hasFailed={hasFailed} />
       <ComparisonTable paths={paths} files={files} merged={merged} onPlace={onPlace} />
       <Files files={files} />
-      <PathSteps runs={shown} onPlace={onPlace} />
+      <PathSteps runs={[paths[0].run, paths[1].run]} onPlace={onPlace} />
     </>
   );
 }
@@ -175,7 +173,7 @@ function startWords({ branchedFrom, workflow }: RunView): string | null {
     : `Both start after ${name}. Everything before is shared.`;
 }
 
-// The choice, the new path first because the person asked for it.
+// The choice, the new path first because the person asked for it, each with what nobody checked on it.
 function TakeOne({
   runs: [first, second],
   onTaken,
@@ -186,7 +184,7 @@ function TakeOne({
   return (
     <PageButtons>
       {[second, first].map((run) => (
-        <TakePath
+        <TakeBeside
           key={run.runId}
           run={run}
           paths={2}
@@ -194,7 +192,7 @@ function TakeOne({
           onTaken={(result) => onTaken({ path: run.path, result })}
         />
       ))}
-      <p className="self-center text-[0.8125rem] text-muted-foreground">Neither path is deleted.</p>
+      <p className="basis-full text-[0.8125rem] text-muted-foreground">Neither path is deleted.</p>
     </PageButtons>
   );
 }

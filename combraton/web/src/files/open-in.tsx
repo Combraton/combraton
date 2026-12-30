@@ -1,4 +1,5 @@
 // The buttons that open a file or a folder in a program of the person's computer, by their click only.
+import { keysHidden } from "@combraton/drawing";
 import type { CallError, OpenWhere } from "@combraton/drawing/views";
 import { ExternalLinkIcon, FolderIcon } from "lucide-react";
 import { useState } from "react";
@@ -84,12 +85,15 @@ export function OpenFile({
   path,
   name,
   line,
+  isShort = false,
 }: {
   readonly where: OpenWhere;
   /** As the server gave it. */
   readonly path: string;
   readonly name: string;
   readonly line: number | null;
+  /** One word in a row of files. A screen reader still hears the program and the file. */
+  readonly isShort?: boolean;
 }) {
   const { editors } = useHost();
   const { isBusy, isLost, problem, start } = useOpening();
@@ -108,11 +112,11 @@ export function OpenFile({
         className="min-h-6.5! max-w-full whitespace-normal!"
         disabled={isLost}
         aria-busy={isBusy}
-        aria-label={`${words}${inside}: ${name}`}
+        aria-label={`${words}${inside}: ${keysHidden(name)}`}
         onClick={() => start(() => editors.open({ where, path, line }))}
       >
-        <ExternalLinkIcon aria-hidden className="size-3.5!" />
-        {words}
+        {isShort ? null : <ExternalLinkIcon aria-hidden className="size-3.5!" />}
+        {isShort ? (program.showsFolders ? "Show" : "Open") : words}
       </Button>
       {problem ? (
         <div className="basis-full">
