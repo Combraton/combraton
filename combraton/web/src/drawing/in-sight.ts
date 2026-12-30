@@ -56,14 +56,14 @@ export function inSight({ order, cards }: Placed, part: Box): InSight {
   return { seen, hidden };
 }
 
-/** "You see steps 9 to 15 of 20". Where some between them are missing it only counts them. */
+/** What you see: "steps 9 to 15 of 20". Where some between them are missing it only counts them. */
 export function seenWords(seen: readonly number[], all: number): string {
   const [first, last] = [seen[0], seen.at(-1)];
-  if (first === undefined || last === undefined) return `You see none of the ${all} steps`;
-  if (seen.length === all) return `You see all ${all} steps`;
-  if (first === last) return `You see step ${first} of ${all}`;
-  if (last - first !== seen.length - 1) return `You see ${seen.length} of ${all} steps`;
-  return `You see steps ${first} ${seen.length === 2 ? "and" : "to"} ${last} of ${all}`;
+  if (first === undefined || last === undefined) return `none of the ${all} steps`;
+  if (seen.length === all) return `all ${all} steps`;
+  if (first === last) return `step ${first} of ${all}`;
+  if (last - first !== seen.length - 1) return `${seen.length} of ${all} steps`;
+  return `steps ${first} ${seen.length === 2 ? "and" : "to"} ${last} of ${all}`;
 }
 
 /** The box around some cards, or `null` around none. */
