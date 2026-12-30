@@ -32,11 +32,11 @@ function belowTheBox(): number {
   return points.elements().filter((one) => one.getBoundingClientRect().top > bottom - 12).length;
 }
 
-/** Letters twice as large, until the test ends. */
-function largeLetters() {
+/** Other letters on the whole page, until the test ends. */
+function lettersLike(what: "fontSize" | "letterSpacing", value: string) {
   const { style } = document.documentElement;
-  style.fontSize = "200%";
-  return { [Symbol.dispose]: () => void (style.fontSize = "") };
+  style[what] = value;
+  return { [Symbol.dispose]: () => void (style[what] = "") };
 }
 
 describe("a very long line of what nobody checked", () => {
@@ -51,6 +51,24 @@ describe("a very long line of what nobody checked", () => {
       await expect.element(points.nth(1)).toBeInViewport({ ratio: 1 });
       expect(box.getByRole("button", { name: "Read all" }).elements()).toHaveLength(1);
       await expect.element(page.getByRole("button", { name: /^Merge into/ })).toBeInViewport();
+    },
+  );
+
+  it.each([900, 760])(
+    "stays at the lower edge of a window %i high, also when wider letters break the buttons",
+    async (height) => {
+      using _letters = lettersLike("letterSpacing", "0.04em");
+      await using _screen = await noted("result").show({ page: "receipt" }, 1152, height);
+      const merge = page.getByRole("button", { name: /^Merge into/ });
+      const last = page.getByRole("button", { name: "Branch from a step" });
+      await expect.element(points.nth(1)).toBeInTheDocument();
+      const topOf = (one: { element: () => Element }) => one.element().getBoundingClientRect().top;
+      expect(topOf(last)).toBeGreaterThan(topOf(merge) + 20);
+      await expect.element(merge).toBeInViewport({ ratio: 1 });
+      await expect.element(box.getByText("3 things were not checked")).toBeInViewport();
+      await box.getByRole("button", { name: "Read all" }).click();
+      await expect.element(box.getByRole("button", { name: "Show less" })).toBeInTheDocument();
+      await expect.element(merge).toBeInViewport({ ratio: 1 });
     },
   );
 
@@ -72,7 +90,7 @@ describe("a very long line of what nobody checked", () => {
   it("begins in sight on a phone with letters twice as large", async () => {
     await using _screen = await noted("result").show({ whole: "result" }, 390, 844);
     await page.viewport(390, 844);
-    using _letters = largeLetters();
+    using _letters = lettersLike("fontSize", "200%");
     // The button under the answer breaks its words, so that its end is in the window too.
     const whole = page.getByRole("button", { name: /^Show the whole answer/ });
     await expect.element(whole).toBeInTheDocument();

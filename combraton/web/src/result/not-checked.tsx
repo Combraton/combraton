@@ -38,14 +38,14 @@ export function Point({ words, source }: OpenPoint) {
   );
 }
 
-// At most three lines of it, so that one long note does not push the others out of sight.
-function ShortPoint({ words, source }: OpenPoint) {
+// Only the first lines of it, so that one long note does not push the others out of sight.
+function ShortPoint({ words, source, short }: OpenPoint & { readonly short: string }) {
   const text = useRef<HTMLSpanElement>(null);
   const [isOpen, setOpen] = useState(false);
   const isCut = useIsCut(text, isOpen);
   return (
     <Line>
-      <span ref={text} className={isOpen ? "block" : "line-clamp-3"}>
+      <span ref={text} className={isOpen ? "block" : short}>
         {words}
       </span>{" "}
       <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
@@ -60,14 +60,20 @@ function ShortPoint({ words, source }: OpenPoint) {
   );
 }
 
+// A row that is higher than a third of its page no longer stays at the lower edge (`keepClear`). This
+// leaves room for its other lines and for two rows of buttons, as wide letters make them.
+const lowList = "@2xl/page:max-h-[clamp(2.5rem,33.3dvh_-_11.5rem,7rem)]";
+
 // A long list scrolls by itself, so that the buttons under it stay in sight. `left` are the lines that
 // are not in it. What stands under it keeps its place while it scrolls, or its end would move.
 function Points({
   points,
   left,
+  isUnderPage,
 }: {
   readonly points: readonly OpenPoint[];
   readonly left: number;
+  readonly isUnderPage: boolean;
 }) {
   const box = useRef<HTMLUListElement>(null);
   const { canScroll, below } = useSight(box, points.length);
@@ -78,12 +84,12 @@ function Points({
         ref={box}
         aria-label="Not checked"
         tabIndex={canScroll ? 0 : undefined}
-        className="flex min-h-10 flex-col gap-1 overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={`flex min-h-10 flex-col gap-1 overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${isUnderPage ? lowList : ""}`}
       >
         {points.map((point, at) => (
           // An agent can write the same line twice.
           // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
-          <ShortPoint key={at} {...point} />
+          <ShortPoint key={at} {...point} short={isUnderPage ? "line-clamp-2" : "line-clamp-3"} />
         ))}
       </ul>
       {left > 0 || canScroll ? (
@@ -149,11 +155,6 @@ interface NotCheckedProps {
   readonly path?: string | null;
 }
 
-// Under a page the row must stay low, or it would no longer stay at the lower edge.
-// That of two paths has one more line under its buttons.
-const lowRow = (path: string | null) =>
-  `${path === null ? "max-h-48" : "max-h-40"} [@media(max-height:43rem)]:max-h-36`;
-
 /** The first lines, and the rest on a click. `canMerge` says that the person can merge beside it. */
 export function NotChecked(props: NotCheckedProps) {
   const { runId, points, problem, canMerge, isUnderPage = false, path = null } = props;
@@ -167,7 +168,7 @@ export function NotChecked(props: NotCheckedProps) {
       data-result="notChecked"
       tabIndex={-1}
       aria-label="Not checked"
-      className={`flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${isUnderPage ? lowRow(path) : ""}`}
+      className="flex min-h-0 flex-col gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Top
         title={titleOf(points.length, canMerge, path)}
@@ -180,7 +181,7 @@ export function NotChecked(props: NotCheckedProps) {
           Nothing is written down here. That does not mean that everything was checked.
         </p>
       ) : (
-        <Points points={seen} left={points.length - seen.length} />
+        <Points points={seen} left={points.length - seen.length} isUnderPage={isUnderPage} />
       )}
     </section>
   );
