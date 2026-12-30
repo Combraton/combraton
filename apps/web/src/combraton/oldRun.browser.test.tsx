@@ -57,6 +57,31 @@ it("shows a stopped step as a square, on its card and in the head, with its word
   await expect.element(card(/^Build the retry queue.*Stopped/)).toBeVisible();
 });
 
+it("says in the Result and in the bar that a step failed, and that you ended the run", async () => {
+  await using _screen = await liveExample("runs").show({ runId: "runs-run-3", whole: "result" });
+  const both = "“Notification tests” failed, and you ended the run.";
+  await expect
+    .element(workflow.getByText(`${both} What stands here is from before that.`))
+    .toBeVisible();
+  const bar = page.getByRole("main");
+  await expect.element(bar.getByText("Run 3 failed at step 7", { exact: true })).toBeVisible();
+  await expect.element(bar.getByText(both, { exact: true })).toBeVisible();
+  await expect.element(page.getByText(/You ended this run/)).not.toBeInTheDocument();
+});
+
+it("has “Start again” as a plain button, which is the main one only in the newest run", async () => {
+  const again = workflow.getByRole("button", { name: "Start again" });
+  const colour = () => getComputedStyle(again.element()).backgroundColor;
+  const newest = await liveExample("result-failed").show({ whole: "result" });
+  await expect.element(again).toBeVisible();
+  const main = colour();
+  await newest[Symbol.asyncDispose]();
+  await using _screen = await liveExample("runs").show({ runId: "runs-run-3", whole: "result" });
+  await saysOld(3);
+  await expect.element(again).toBeVisible();
+  expect(colour()).not.toBe(main);
+});
+
 it("starts nothing while the newest run works, and says which one that is", async () => {
   await using _screen = await liveExample("runs").show({ runId: "runs-run-3", whole: "result" });
   await workflow.getByRole("button", { name: "Start again" }).click();

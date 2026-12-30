@@ -52,7 +52,7 @@ function Row({ run, path, live, nameOf, isShown, now, onOpen }: RowProps) {
   const state = live?.state ?? path.state;
   const look = runLook({ ...path, state }, live);
   const line = live !== undefined && live.endedAt === null ? live.now : path.line;
-  const facts = [startedWords(run, nameOf), folderWords(path, now)];
+  const facts = [startedWords(run, nameOf), folderWords(path, now)].filter((one) => one !== null);
   return (
     <li className="border-b">
       <button

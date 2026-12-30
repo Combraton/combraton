@@ -3,7 +3,7 @@ import { agentNames, keysHidden, oneLine, receiptText, type ResultText } from "@
 import type { NoteView, Receipt, RunResult, RunView } from "@combraton/drawing/views";
 
 import { type OpenPoint, openPoints } from "../result/open-points.ts";
-import { endedWords, toldAbout, wholeAnswer } from "../result/result-words.ts";
+import { endedNow, endedWords, toldAbout, wholeAnswer } from "../result/result-words.ts";
 import { doneBy } from "./done-by.ts";
 import { branchWords, isOver, pathNames } from "./words.ts";
 
@@ -70,7 +70,7 @@ export const takenWords = {
 function headline(run: RunView, paths: number): string {
   const named = paths > 1 ? `${pathNames[run.path]}. ` : "";
   const open = isOver(run) ? "" : " This run is not over, so this may still change.";
-  return `${named}${run.now}${open}`;
+  return `${named}${run.state === "ended" ? endedNow(run) : run.now}${open}`;
 }
 
 /** The notes as the person has left them on screen: kept is confirmed, dropped is gone. */

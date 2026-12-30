@@ -6,6 +6,8 @@ import {
   listed,
   noFileChanged,
   showSentence,
+  type Step,
+  stepsAfter,
   type Workflow,
 } from "@combraton/drawing";
 import type {
@@ -22,13 +24,40 @@ export const shown = (text: string): string => showSentence(keysHidden(text));
 /** The whole answer as it can be copied, without any key that stood in it. */
 export const wholeAnswer = ({ said, line }: RunAnswer): string => keysHidden(said ?? line);
 
+/** The step at which a run ended without success, by the rule of the server. */
+export function failedStep({ state, workflow, steps }: RunView): Step | undefined {
+  if (state !== "ended") return undefined;
+  const failed = steps.findLast((one) => {
+    const after = stepsAfter(workflow, one.stepId);
+    return (
+      one.state === "failed" && steps.every(({ stepId, round }) => !after.has(stepId) || !round)
+    );
+  });
+  return workflow.steps.find(({ id }) => id === failed?.stepId);
+}
+
+const youEnded = "You ended this run.";
+
+/** How an ended run stands. A step that failed is told too: it is why the run went no further. */
+export function endedNow(run: RunView): string {
+  const now = asSentence(shown(run.now));
+  const step = failedStep(run);
+  if (step === undefined) return now;
+  const name = `“${shown(step.name)}”`;
+  return now.startsWith(youEnded)
+    ? `${name} failed, and you ended the run.${now.slice(youEnded.length)}`
+    : `${name} failed. ${now}`;
+}
+
 /** What stands over the result of a run that was ended: what is under it is no answer to all of it. */
-export function endedWords({ state, now, workflow, steps }: RunView): string | null {
+export function endedWords(run: RunView): string | null {
+  const { state, workflow, steps } = run;
   if (state !== "ended") return null;
   const isWhole = workflow.steps.every(({ id }) =>
     steps.some((step) => step.stepId === id && step.state === "done"),
   );
-  const ended = asSentence(shown(now));
+  const ended = endedNow(run);
+  if (failedStep(run)) return `${ended} What stands here is from before that.`;
   return isWhole
     ? ended
     : `${ended} It did not get to its end, and what stands here is from before that.`;

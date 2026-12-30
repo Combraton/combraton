@@ -29,15 +29,15 @@ export function runLook(
 }
 
 /**
- * Who started it, as far as the server knows. Only a person starts from a step, and only the schedule
- * has a due time. Everything else can have been the person or a program.
+ * Who started it, where the server knows it. Only a person starts from a step, and only the schedule
+ * has a due time. Everything else can have been the person or a program, so nothing is said.
  */
 export function startedWords(
   { from, dueAt }: Pick<RunInList, "from" | "dueAt">,
   nameOf: (stepId: string) => string | null,
-): string {
+): string | null {
   if (dueAt !== undefined) return "Started on schedule";
-  if (from === undefined) return "Started by you or by a program";
+  if (from === undefined) return null;
   const name = nameOf(from.stepId);
   const step = name === null ? "a step" : `“${showSentence(name)}”`;
   return `Started by you, from ${step} of run ${from.number}`;

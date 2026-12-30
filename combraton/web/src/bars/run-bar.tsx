@@ -15,6 +15,7 @@ import { useNow } from "../parts/use-now.ts";
 import { useSend } from "../use-send.ts";
 import { openRequests } from "../work/reading.ts";
 import { Bar, barLine, barTitle } from "./bar.tsx";
+import { EndedRun } from "./ended-run.tsx";
 import { OtherPath } from "./other-path.tsx";
 import { firstLine, type RunLine, spentWords, stillWorking } from "./run-words.ts";
 
@@ -140,10 +141,14 @@ export function RunBar(props: RunBarProps) {
       words={
         <>
           {isLost ? <p className={barTitle}>Not connected</p> : null}
-          <p className={isLost ? barLine : barTitle}>
-            {isLost ? "Last seen: " : null}
-            <RunWords line={firstLine(run)} onOpen={onOpen} />
-          </p>
+          {run.state === "ended" ? (
+            <EndedRun run={run} />
+          ) : (
+            <p className={isLost ? barLine : barTitle}>
+              {isLost ? "Last seen: " : null}
+              <RunWords line={firstLine(run)} onOpen={onOpen} />
+            </p>
+          )}
           {pausedFor === null ? null : <p className={barLine}>{pausedFor}</p>}
           {still ? (
             <p className={barLine}>

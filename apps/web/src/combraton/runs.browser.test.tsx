@@ -17,9 +17,11 @@ describe("the list", () => {
     expect(textOf(tab.element())).toBe("Runs5, 5 runs");
     expect(rows()).toHaveLength(5);
     expect(rows()[0]).toMatch(
-      /^Run 5 Working 24 Dec.*, \d\d:\d\d “Build the retry queue” is working Started by you or by a program · Not in your folder$/,
+      /^Run 5 Working 24 Dec.*, \d\d:\d\d “Build the retry queue” is working Not in your folder$/,
     );
-    expect(rows()[1]).toMatch(/^Run 4 Finished .* · In your folder since 24 Dec.*, \d\d:\d\d$/);
+    expect(rows()[1]).toMatch(
+      /^Run 4 Finished .* passed\. In your folder since 24 Dec.*, \d\d:\d\d$/,
+    );
     expect(rows()[2]).toMatch(
       /^Run 3 Failed .*“Notification tests” failed with exit code 1\. Started on schedule · Not in your folder$/,
     );

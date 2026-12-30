@@ -24,17 +24,34 @@ export interface StartAgainProps {
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }
 
-/** The button, with its box over it. After a run that did not end well it is the main thing to do. */
+// While a run is open there is no way to another one.
+const StillOpen = ({ name }: { readonly name: string | null }) => (
+  <p className="border-t px-4 py-3 text-[0.84375rem]">
+    {name === null
+      ? "The other path of this run is still open. Only one run can work at a time, so wait until that path is over, or end it."
+      : `${capital(name)} is not over yet. Only one run can work at a time, so wait until it is over, or end it.`}
+  </p>
+);
+
+/**
+ * The button, with its box over it. After a newest run that did not end well it is the main thing to
+ * do. In an old run it never is.
+ */
 export function StartAgain(props: StartAgainProps) {
   const { run } = props;
   const all = useAllRuns();
   // An old run is on the screen without the newest one, which can be at work.
   const work = all.now ?? props.work;
   const open = openRunOf(work);
+  const isOld = isOldRun(all, run.runId);
   const { isOpen, close, ofButton, ofBox } = useFloating(524);
   return (
     <>
-      <Button {...ofButton} data-start-again look={run.state === "ended" ? "main" : "normal"}>
+      <Button
+        {...ofButton}
+        data-start-again
+        look={run.state === "ended" && !isOld ? "main" : "normal"}
+      >
         {label}
         <ChevronDownIcon aria-hidden />
       </Button>
@@ -56,11 +73,7 @@ export function StartAgain(props: StartAgainProps) {
             {open === undefined ? (
               <Ways {...props} work={work} close={close} />
             ) : (
-              <p className="border-t px-4 py-3 text-[0.84375rem]">
-                {isOldRun(all, run.runId)
-                  ? `${capital(newestName(all))} is not over yet. Only one run can work at a time, so wait until it is over, or end it.`
-                  : "The other path of this run is still open. Only one run can work at a time, so wait until that path is over, or end it."}
-              </p>
+              <StillOpen name={isOld ? newestName(all) : null} />
             )}
             <p className="shrink-0 border-t bg-background px-4 py-2.75 text-[0.8125rem] text-muted-foreground">
               This run stays in the list of runs, with its result and its receipt.
