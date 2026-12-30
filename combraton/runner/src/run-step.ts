@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
 import { stoppedEnd } from "./answer.ts";
+import { appClosedSaid } from "./app-closed.ts";
 import { keyOf, type Shared, type StoppedBy } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import type { RunnerError } from "./errors.ts";
@@ -57,7 +58,15 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const about = { stepId: step.id, round };
-  const starting = { type: "stepStarting", ...about, again, filesBefore, chatId } as const;
+  // The first agent is gone. When was the app closed since it began?
+  const { openedAt } = place.shared;
+  const wasClosed = Effect.map(log.read(runId), (events) =>
+    appClosedSaid(events, step.id, { openedAt, isGone: true }),
+  );
+  const starting = {
+    ...({ type: "stepStarting", ...about, again, filesBefore, chatId } as const),
+    ...(again && (yield* wasClosed)),
+  };
   // The second agent goes on with a round that has begun, so a changed drawing is nothing to it.
   const announced =
     isAnnounced(place, how) ||
@@ -80,7 +89,7 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   const started = { ...about, chatId: handle.chatId, brief, ...(worksWith && { worksWith }) };
   const isSaved = yield* log.append(runId, [
     again
-      ? { type: "agentRestarted", ...started }
+      ? { type: "agentRestarted", ...started, ...(yield* wasClosed) }
       : { type: "stepStarted", ...started, filesBefore },
   ]);
   if (!isSaved || (yield* Deferred.isDone(place.stopped))) yield* runner.stopStep(handle);

@@ -1,5 +1,6 @@
 // "Start from a step": the person chooses the step on the drawing, and then reads what the new run
 // takes over, what it does anew, and what it does not get.
+import { keysHidden } from "@combraton/drawing";
 import type { RunView, StartPlaces, WorkView } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
@@ -52,7 +53,7 @@ function useAsked({
   const source = sourceName(list, run);
   const workflow = shownWorkflow(work, null) ?? run.workflow;
   const number = stepOrder(workflow).indexOf(stepId) + 1;
-  const goal = answered.value?.goal ?? work.goal;
+  const goal = keysHidden(answered.value?.goal ?? work.goal);
   const about = start && { work, workflow, place: start, source };
   // The files of a question are saved only when the step after it begins.
   const isQuestion = workflow.steps.find(({ id }) => id === stepId)?.kind === "question";

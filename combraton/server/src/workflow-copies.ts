@@ -60,11 +60,11 @@ const removeOld = Effect.fn("WorkflowCopies.remove")(
     const store = yield* Store;
     const { archived, workflowChat } = yield* store.work(workId);
     if (!archived || workflowChat === null) return;
-    const { chatId, folder } = workflowChat;
+    // Its time goes first. If the app stops in between, no later copy gets the time of this one.
+    const { copied: _time, ...withoutTime } = workflowChat;
+    const { chatId, folder } = withoutTime;
     // Its agent still reads there. The copy goes when the work is archived the next time.
     if (yield* (yield* Chats).isAtWork(chatId)) return;
-    // Its time goes first. If the app stops in between, no later copy gets the time of this one.
-    const withoutTime = { chatId, folder };
     yield* store.changeWork(workId, (saved) =>
       Effect.succeed({ ...saved, workflowChat: withoutTime }),
     );

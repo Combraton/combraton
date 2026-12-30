@@ -22,16 +22,26 @@ import { isWorkflowPage, shownRun } from "./reading.ts";
 import { useEscape } from "./use-escape.ts";
 import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
+import { SavedWorkContext, workWithoutKeys } from "./work-without-keys.ts";
 
 /** The page of a piece of work: its header, and the drawing, the comparison or the receipt. */
 export function WorkScreen(
-  given: WorkScreenProps & {
+  props: WorkScreenProps & {
     /** Watches the work again. Left out where nothing is watched. */
     readonly onRetry?: () => void;
     /** What the app has to say or ask at this work, in a line of its own. */
     readonly note?: ReactNode;
   },
 ) {
+  const { work } = props;
+  return (
+    <SavedWorkContext value={work}>
+      <Screen {...props} work={workWithoutKeys(work)} />
+    </SavedWorkContext>
+  );
+}
+
+function Screen(given: ComponentProps<typeof WorkScreen>) {
   const { problem, onRetry, onPlace, note = null } = given;
   const box = useRef<HTMLDivElement>(null);
   const isNarrow = useNarrow(box);

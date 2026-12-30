@@ -175,6 +175,31 @@ describe("the output of a check at work", () => {
     expect(printed.element().textContent).not.toContain("line 3.");
   });
 
+  it("does not show how the first round ended while the end of the second one is on its way", async () => {
+    const answer = Promise.withResolvers<void>();
+    let round = 1;
+    const live = liveExample("check-quiet", (base) => ({
+      stepDetails: async (input) => {
+        const details = await base.stepDetails(input);
+        const asked = input.round ?? round;
+        if (asked === 2) await answer.promise;
+        const command = details.command && { ...details.command, exitCode: asked === 2 ? 0 : 1 };
+        return { ...details, round: asked, command };
+      },
+    }));
+    await using screen = await live.show({ stepId: "tests" });
+    live.change(testsAre({ state: "failed" }));
+    const first = screen.getByText("It ended with exit code 1.");
+    await expect.element(first).toBeVisible();
+    // The page hears of the second round only when it is over.
+    round = 2;
+    live.change(testsAre({ state: "done", round: 2 }));
+    await expect.element(first).not.toBeInTheDocument();
+    await expect.element(screen.getByText("It did not run in this round.")).not.toBeInTheDocument();
+    answer.resolve();
+    await expect.element(screen.getByText("It ended with exit code 0.")).toBeVisible();
+  });
+
   it("is not asked for while nobody looks at the page", async () => {
     const { live, watching } = atWork(checkNow(lines(3)));
     await using _screen = await live.show({ stepId: "tests" });

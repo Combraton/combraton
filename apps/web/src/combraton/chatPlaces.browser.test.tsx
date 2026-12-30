@@ -140,7 +140,7 @@ describe("the way from a chat to its drawing", () => {
       .toHaveAttribute("aria-pressed", "false");
     await chat.click();
     await expect.poll(screen.placeNow).toEqual(["/work/server/work", null]);
-    expect(screen.router.state.location.search).toMatchObject({ page: "workflow" });
+    expect(screen.router.state.location.search).toMatchObject({ page: "workflow", whole: "chat" });
   });
 
   it.each<[string, Partial<WorkRow>, string, string]>([

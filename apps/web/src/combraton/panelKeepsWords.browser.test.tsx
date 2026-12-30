@@ -4,7 +4,7 @@ import type { WorkPlace } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { aMoment, liveExample, openPlan, rememberPanel } from "./liveExample";
 
 const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const panel = page.getByRole("complementary");
@@ -41,6 +41,7 @@ const field = (name: string) => page.getByRole("textbox", { name });
 const note = "What should be different this time?";
 
 async function openTemplate() {
+  await openPlan();
   await button("Save as template").click();
   await button("Make a template of it").click();
 }
@@ -59,20 +60,11 @@ const forms: Readonly<Record<string, Form>> = {
   },
   "“Change the drawing”": {
     example: "edit-commands",
-    open: async () => undefined,
+    open: openPlan,
     name: "What should be different?",
   },
-  // The Plan of a draft comes by itself. So only what is open and typed in it keeps it.
   "“Save as template” of a draft": { example: "edit-commands", open: openTemplate, name: "Name" },
-  // A run opens on its changes, and a tab that the person chose stays anyway.
-  "“Save as template” of a run": {
-    example: "done",
-    open: async () => {
-      await page.getByRole("tab", { name: "Plan", exact: true }).click();
-      await openTemplate();
-    },
-    name: "Name",
-  },
+  "“Save as template” of a run": { example: "done", open: openTemplate, name: "Name" },
 };
 
 describe.each(Object.entries(forms))("words in %s", (_which, { example, open, name }) => {
@@ -94,6 +86,17 @@ describe.each(Object.entries(forms))("words in %s", (_which, { example, open, na
     await hideElsewhere();
     await expect.element(field(name)).toHaveValue(typedWords);
   });
+});
+
+it("brings the words to the whole workflow back with the panel", async () => {
+  await using _screen = await liveExample("edit-commands").show();
+  const box = field("To the whole workflow");
+  await box.fill(typedWords);
+  await widen(800);
+  await expect.element(panel).not.toBeInTheDocument();
+  await button("Show the whole workflow").click();
+  await expect.element(box).toHaveValue(typedWords);
+  await box.fill("");
 });
 
 describe("a panel that came by itself", () => {

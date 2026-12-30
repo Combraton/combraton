@@ -11,7 +11,7 @@ import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, openPlan } from "./liveExample";
 import { isHeldBack, places } from "./unsavedPlaces";
 
 const open = async (at: "setup" | "rules" | "memory", calls = callsOf(at)) => {
@@ -178,6 +178,7 @@ it("keeps the words about a drawing that were not sent, until they are gone", as
   const field = page.getByRole("textbox", { name: "What should be different?" });
   {
     await using _screen = await live.show();
+    await openPlan();
     await field.fill("  ");
     expect(places()).toEqual([]);
     await field.fill("Let Codex review it");
@@ -186,6 +187,7 @@ it("keeps the words about a drawing that were not sent, until they are gone", as
   await aMoment();
   expect(places()).toEqual(place);
   await using _screen = await live.show();
+  await openPlan();
   await expect.element(field).toHaveValue("Let Codex review it");
   await field.fill("");
   await expect.poll(places).toEqual([]);

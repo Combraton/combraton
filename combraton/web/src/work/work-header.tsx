@@ -93,7 +93,7 @@ function Views({ work, place, onPlace, plainChat }: WorkScreenProps) {
   const go = (view: "chat" | "drawing") => {
     if (view === "drawing") onPlace({ runId });
     else if (plainChat !== null) openChat(plainChat.chatId);
-    else onPlace({ page: "workflow", runId });
+    else onPlace({ page: "workflow", runId, whole: "chat" });
   };
   usePageKeys("workflowPageOpen", {
     "navigation.chatOrDrawing": () => go(isChat ? "drawing" : "chat"),

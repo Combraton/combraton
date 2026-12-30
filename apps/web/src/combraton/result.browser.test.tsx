@@ -34,20 +34,27 @@ describe("a run that is over", () => {
   it("has no result before its end, and shows one then", async () => {
     const live = liveExample("running");
     await using _screen = await live.show();
-    await expect.element(tab(/^Changes/)).toHaveAttribute("aria-selected", "true");
+    await expect.element(tab("Chat")).toHaveAttribute("aria-selected", "true");
     expect(tab("Result").elements()).toHaveLength(0);
     live.change((run) => ({ ...run, ...over }));
     await expect.element(tab("Result")).toHaveAttribute("aria-selected", "true");
+    // As on the board: the chat stands behind the result then.
+    const names = workflow
+      .getByRole("tab")
+      .elements()
+      .map((one) => one.textContent);
+    const files = expect.stringMatching(/^Changes/);
+    expect(names).toEqual(["Result", "Chat", files, "Plan", "Runs1, 1 run"]);
   });
 
   it("does not take the place of a tab that somebody reads", async () => {
     const live = liveExample("running");
     await using _screen = await live.show();
-    await workflow.getByRole("heading", { name: "1 file so far" }).click();
+    await workflow.getByRole("textbox", { name: "To the whole workflow" }).click();
     live.change((run) => ({ ...run, ...over }));
     await expect.element(tab("Result")).toBeVisible();
     await aMoment();
-    await expect.element(tab(/^Changes/)).toHaveAttribute("aria-selected", "true");
+    await expect.element(tab("Chat")).toHaveAttribute("aria-selected", "true");
   });
 });
 

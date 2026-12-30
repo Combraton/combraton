@@ -1,4 +1,5 @@
 // "Run it again": the question before another run of the whole drawing.
+import { keysHidden } from "@combraton/drawing";
 import type { RunAgain, RunView, WorkView } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
@@ -80,7 +81,7 @@ function askedAbout(work: WorkView, from: RunView, told: RunAgain | null): Asked
     source,
     happens: whatHappens(work, run, source),
     notes: told && lastRunNotes(told),
-    goal: told?.goal ?? work.goal,
+    goal: keysHidden(told?.goal ?? work.goal),
     isOtherGoal: run.goal !== undefined,
   };
 }

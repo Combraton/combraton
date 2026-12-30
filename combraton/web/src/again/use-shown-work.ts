@@ -6,6 +6,7 @@ import { useCalls } from "../calls.ts";
 import type { WorkPlace } from "../host.ts";
 import { useAnswer } from "../use-answer.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
+import { workWithoutKeys } from "../work/work-without-keys.ts";
 import { type AllRuns, isOldRun, listedRun } from "./all-runs.ts";
 
 /** What stands under the header. */
@@ -44,7 +45,10 @@ export function useShownWork(
   const news = `${JSON.stringify(listedRun(all.list, oldId ?? ""))} ${all.times}`;
   const { value, problem } = useAnswer(ask, news);
   const runs = oldId === null ? null : (value?.runs ?? null);
-  const old = useMemo(() => (runs === null ? null : { ...work, runs }), [work, runs]);
+  const old = useMemo(
+    () => (runs === null ? null : workWithoutKeys({ ...work, runs })),
+    [work, runs],
+  );
   if (old !== null) return { work: old, oldId, waits: null };
   if (oldId !== null) return { work, oldId, waits: problem ?? "looking" };
   const waits = isElsewhere && all.list === null ? (all.problem ?? "looking") : null;

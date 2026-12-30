@@ -77,12 +77,9 @@ const isUnderZoom = ({ seen: { screen }, covered, layout, text }: GroundProps): 
 // On a lower ground than this the line about a large drawing would take too much of it.
 const lowest = 240;
 
-// Asked as if the line were not there: else it would go because of the room that it takes itself.
-function hasNoRoom({ seen, covered, layout, text }: GroundProps): boolean {
-  const top = covered.top - (covered.line ?? 0);
-  const free = freeGround(seen.screen, { ...covered, right: seen.right, top });
-  return free.height >= lowest * text && isLarger(layout, seen.view.scale, free);
-}
+// Asked of the page without the line: else it would go because of the room that it takes itself.
+const hasNoRoom = ({ seen: { bare }, layout, text }: GroundProps): boolean =>
+  bare.free.height >= lowest * text && isLarger(layout, bare.scale, bare.free);
 
 function groundStyles({ width, height, origin }: Layout, { scale }: View, around: Around) {
   const size = {

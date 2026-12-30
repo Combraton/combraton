@@ -47,6 +47,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   agent always changes the newest drawing, also when it was asked from an old page.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
   not remembered. Its agent reads only its own work, and each answer says what it left out.
+- **A question that comes twice is written once.** The page gives it an id and sends the same one again when it lost the answer.
+  The id of the message is made from the chat and that id (`messageIdsOf`), so the chat itself knows it, also after a restart.
+  In the chat of another work, or in a new one after the old one was deleted, the same id counts for nothing.
 - **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal
   goes through the same checks as every other drawing and through `hasBegun` of the runner. It is made against the drawing that the
   server showed the agent last (`shown-drawings.ts`): the agent never says which one that was. After a start of the app it has to
@@ -214,9 +217,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `approvedLine` alone, and every place shows that line: not everything was checked, then no command checked it, then its
   result. A review from before agents were asked keeps the words it had. Nothing is guessed from its result.
 - **How long an agent worked never goes down.** `noteWorked` adds up `worked` of a step from the events, over all its rounds
-  and tries. While a step waits for the person, or was stopped, its time stands still. Of an agent that was lost while the
-  app was closed, only the time up to the last event before that counts, and `atLeast` says so from then on. A run that
-  ended before the app did this has only the times of the last round. In both cases the page says "At least".
+  and tries. While a step waits for the person, or was stopped, its time stands still. When the app was closed while agents worked,
+  the runner says from when until when (`appClosed`), and none of them counts in between. `atLeast` says so from then on. Only
+  in runs from before that field the longest silence before a lost agent is taken for it. A run that ended before the app did
+  this has only the times of the last round. In all these cases the page says "At least".
 - **No view of a run holds a key** (`keys-in-view.ts`). `viewWithoutKeys` hides them where a run becomes a view, so the cards,
   the lists, the messages and the receipt never have one. The saved events and what the next agent gets stay as they are. So
   do the command of a permission question and the commands of a drawing, because the person must see what runs.
@@ -427,7 +431,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/ask-workflow.ts`: the person asks about a whole work, in one chat of its own. `src/workflow-prompt.ts` is its first message,
   `src/workflow-copies.ts` the copy of the project that its agent reads, with the time when it was made, and `src/workflow-chats.ts`
-  what the app has to do for it. Gemini does not answer there yet.
+  what the app has to do for it. Gemini does not answer there yet. A chat that began while the drawing was made is told once, with
+  the next question, that the drawing is there (`lacksDrawing`).
   `src/workflow-reading.ts` is all that this agent can look at, with the words in `src/workflow-texts.ts` and `src/schedule-text.ts`. `src/workflow-file.ts` is
   its one way to a file of that copy, for an agent without a tool of its own. `src/others-words.ts` takes keys
   out of what others wrote, marks it as theirs and cuts it into parts.

@@ -223,7 +223,9 @@ describe("the ground of a drawing", () => {
     const live = liveExample("question");
     await using screen = await live.show({}, 1100);
     await screen.getByRole("button", { name: "Send it back with a note" }).click();
-    await expect.element(screen.getByRole("textbox")).toHaveFocus();
+    await expect
+      .element(screen.getByRole("textbox", { name: "What should be different?" }))
+      .toHaveFocus();
     await aMoment();
     const [before, high] = [place("window"), place("read").height];
     live.change((run) => ({

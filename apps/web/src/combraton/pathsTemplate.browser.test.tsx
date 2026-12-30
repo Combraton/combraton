@@ -3,7 +3,7 @@ import type { Workflow } from "@combraton/drawing";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const dialog = () => page.getByRole("dialog", { name: "Save as template" });
@@ -19,8 +19,7 @@ async function saved(example: string, shown: string) {
   }));
   await using _screen = await live.show();
   await button(shown).click();
-  // With a run, the changed files stand there first.
-  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  await openPlan();
   await button("Save as template").click();
   const says = dialog().element().textContent;
   await button("Make a template of it").click();

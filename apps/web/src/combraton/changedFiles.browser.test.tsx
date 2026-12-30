@@ -28,6 +28,7 @@ describe("the list", () => {
   it("is a tab of its own, with the number of files beside it", async () => {
     await using _screen = await liveExample("files").show();
     await has(tab, "Changes5");
+    await tab.click();
     await expect.element(tab).toHaveAttribute("aria-selected", "true");
     await expect.element(words("5 files so far")).toBeVisible();
     await expect

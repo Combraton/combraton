@@ -1,5 +1,5 @@
 // The tab "Given": what a step was given, part by part, and what the person wants otherwise.
-import { showSentence, type Step } from "@combraton/drawing";
+import { keysHidden, showSentence, type Step } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
@@ -66,7 +66,7 @@ function WholeMessage({ brief, isAll }: { readonly brief: string; readonly isAll
       <summary className="cursor-pointer rounded-sm text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         The whole message, word for word
       </summary>
-      <p className="mt-2 leading-5 whitespace-pre-wrap wrap-anywhere">{brief}</p>
+      <p className="mt-2 leading-5 whitespace-pre-wrap wrap-anywhere">{keysHidden(brief)}</p>
     </details>
   );
 }
@@ -79,7 +79,7 @@ function Around({ notes, notSearched }: StepDetails) {
         <Section title="What it wrote down">
           <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
             {notes.map((note) => (
-              <li key={note.memoryId}>{showSentence(note.text)}</li>
+              <li key={note.memoryId}>{showSentence(keysHidden(note.text))}</li>
             ))}
           </ul>
         </Section>

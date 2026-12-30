@@ -37,29 +37,40 @@ it.each([
   await expect.element(screen.getByRole("button", { name: "Drawing", exact: true })).toBeVisible();
 });
 
-it.each([
-  ["draft", "Nothing has run yet. The chat of each agent stands here once it begins."],
-  ["running", "Each agent has a chat of its own. What you write there goes to that agent alone."],
-])("leads by “Chat” to the whole workflow of %s, and to no step", async (name, says) => {
-  const opened: string[] = [];
-  const host = { openChat: (chatId: string) => void opened.push(chatId) };
-  await using screen = await liveExample(name, undefined, { host }).show();
-  const chat = screen.getByRole("button", { name: "Chat", exact: true });
-  await chat.click();
-  await expect.element(chat).toHaveAttribute("aria-pressed", "true");
-  await expect
-    .element(screen.getByRole("heading", { name: "The whole workflow", exact: true }))
-    .toBeVisible();
-  await expect.element(screen.getByText(says)).toBeVisible();
-  expect(opened).toEqual([]);
-  await screen.getByRole("button", { name: "Show the drawing" }).click();
-  await expect.element(screen.getByRole("group", theDrawing)).toBeVisible();
-});
+it.each(["draft", "running", "question", "done"])(
+  "leads by “Chat” to the chat of the whole workflow of %s, and to no step",
+  async (name) => {
+    const opened: string[] = [];
+    const host = { openChat: (chatId: string) => void opened.push(chatId) };
+    await using screen = await liveExample(name, undefined, { host }).show();
+    const chat = screen.getByRole("button", { name: "Chat", exact: true });
+    await chat.click();
+    await expect.element(chat).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .element(screen.getByRole("heading", { name: "The whole workflow", exact: true }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("tab", { name: "Chat" }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(screen.getByRole("textbox", { name: "To the whole workflow" }))
+      .toBeInViewport({ ratio: 1 });
+    expect(opened).toEqual([]);
+    await screen.getByRole("button", { name: "Show the drawing" }).click();
+    await expect.element(screen.getByRole("group", theDrawing)).toBeVisible();
+  },
+);
 
 it("opens the chat of one step from the page of the whole workflow", async () => {
   const opened: string[] = [];
   const host = { openChat: (chatId: string) => void opened.push(chatId) };
   await using screen = await liveExample("done", undefined, { host }).show({ page: "workflow" });
+  await screen.getByText(/^The chats of its steps/).click();
+  await expect
+    .element(screen.getByText(/What you write there goes to that agent alone\.$/))
+    .toBeVisible();
+  // A question and a check have no chat, so they do not stand here.
+  expect(screen.getByRole("button", { name: /^How long to try/ }).elements()).toHaveLength(0);
   // The result names the step too, without its state.
   await screen.getByRole("button", { name: /^Build the retry queue Finished/ }).click();
   expect(opened).toEqual(["done-chat-build"]);

@@ -18,7 +18,7 @@ import { StartHead } from "../src/start/start-head.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
 import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
-import { fakeHost } from "./fake-host.tsx";
+import { claudeSignedOut, fakeHost } from "./fake-host.tsx";
 import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
 import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
@@ -205,15 +205,18 @@ function Examples() {
   const shown = readAddress(address);
   const dark = new URLSearchParams(address).has("dark");
   document.documentElement.classList.toggle("dark", dark);
+  const example = exampleOf(address);
   return (
-    <CallsContext value={callsOf(exampleOf(address))}>
-      <div className="flex h-dvh bg-background text-foreground">
-        <Sidebar shown={shown} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Screen shown={shown} />
+    <HostContext value={example === "ask-signed-out" ? { ...host, ...claudeSignedOut } : host}>
+      <CallsContext value={callsOf(example)}>
+        <div className="flex h-dvh bg-background text-foreground">
+          <Sidebar shown={shown} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Screen shown={shown} />
+          </div>
         </div>
-      </div>
-    </CallsContext>
+      </CallsContext>
+    </HostContext>
   );
 }
 
@@ -221,8 +224,6 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("The examples page has no root.");
 createRoot(root).render(
   <StrictMode>
-    <HostContext value={host}>
-      <Examples />
-    </HostContext>
+    <Examples />
   </StrictMode>,
 );

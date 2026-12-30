@@ -2,6 +2,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
+import { useSavedWork } from "../work/work-without-keys.ts";
 import { type Drawing, DrawingStore } from "./drawing-store.ts";
 import { takeWordsBack } from "./writing.ts";
 
@@ -31,7 +32,8 @@ export function useDrawingEdits(work: WorkView) {
   const { changeWorkflow } = useCalls();
   const store = storeOf(changeWorkflow, work);
   const edits = useSyncExternalStore(store.subscribe, store.read, store.read);
-  const { workflow, values, version } = work;
+  // What is saved goes back whole, also a word that the page does not show.
+  const { workflow, values, version } = useSavedWork(work);
   useEffect(() => {
     if (workflow) store.see({ workflow, values }, version);
   }, [store, workflow, values, version]);

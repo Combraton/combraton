@@ -154,6 +154,26 @@ describe("a list that could not be read again", () => {
   });
 });
 
+it("says of an old list also in the question before a merge, which can still be answered", async () => {
+  let isLost = false;
+  const live = liveExample("done", ({ runResult }) => ({
+    runResult: (input) => (isLost ? Promise.reject(new Error("no")) : runResult(input)),
+  }));
+  await using _screen = await live.show({ page: "receipt" });
+  await expect.element(points.first()).toBeVisible();
+  isLost = true;
+  live.change((run) => ({ ...run, endedAt: "2026-12-24T12:00:00.000Z" }));
+  await page.getByRole("button", { name: /^Merge into/ }).click();
+  const dialog = page.getByRole("dialog");
+  const old = dialog.getByText("This list may be old.");
+  await expect.element(old).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: /^Merge/ })).toBeEnabled();
+  isLost = false;
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await expect.element(old).not.toBeInTheDocument();
+  await expect.element(dialog.getByRole("button", { name: /^Merge/ })).toBeEnabled();
+});
+
 it("says of an old list also in the table of the comparison", async () => {
   let isLost = false;
   const live = liveExample("two-paths", ({ runResult }) => ({

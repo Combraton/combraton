@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
-import { LinePlace } from "./large-places.tsx";
+import { LinePlace, withoutLine } from "./large-places.tsx";
 
 /** How much of the ground is covered at the top, at the bottom and at the left, in pixels. */
 export interface Covered {
@@ -11,8 +11,8 @@ export interface Covered {
   readonly right?: number;
   /** Where only a corner at the left is covered down to `top`: how wide it is, and `top` beside it. */
   readonly corner?: { readonly right: number; readonly top: number } | null | undefined;
-  /** How much of `top` is the line over a drawing that is larger than its place. */
-  readonly line?: number;
+  /** The same without the line over a large drawing and its button, and how high the ground is then. */
+  readonly bare?: Omit<Covered, "bare"> & { readonly height: number };
 }
 
 /** The dots of the ground. They move with what stands on it. */
@@ -33,39 +33,46 @@ function cornerOf(above: HTMLElement): Covered["corner"] {
   };
 }
 
+const numbersOf = ({ top, bottom, left, corner }: Covered) =>
+  [top, bottom, left, corner?.right, corner?.top].join(" ");
+
 const isSame = (one: Covered, other: Covered) =>
-  one.top === other.top &&
-  one.bottom === other.bottom &&
-  one.left === other.left &&
-  one.line === other.line &&
-  one.corner?.right === other.corner?.right &&
-  one.corner?.top === other.corner?.top;
+  numbersOf(one) === numbersOf(other) &&
+  one.bare?.height === other.bare?.height &&
+  numbersOf(one.bare ?? nothing) === numbersOf(other.bare ?? nothing);
 
 // Measured, because the strip grows with what it has to say.
 function useCovered(
-  top: RefObject<HTMLElement | null>,
-  bottom: RefObject<HTMLElement | null>,
-  beside: RefObject<HTMLElement | null>,
+  above: RefObject<HTMLElement | null>,
+  below: RefObject<HTMLElement | null>,
+  list: RefObject<HTMLElement | null>,
 ): Covered {
   const [covered, setCovered] = useState(nothing);
+  // After every change, because other words can need another room without the line.
   useLayoutEffect(() => {
-    const [above, below, list] = [top.current, bottom.current, beside.current];
-    if (!above || !below || !list) return undefined;
+    const [top, bottom, beside] = [above.current, below.current, list.current];
+    const stage = top?.parentElement;
+    if (!top || !bottom || !beside || !stage) return undefined;
+    const read = () => ({
+      top: top.offsetHeight,
+      bottom: bottom.offsetHeight,
+      left: beside.offsetWidth === 0 ? 0 : beside.offsetLeft + beside.offsetWidth,
+      corner: cornerOf(top),
+    });
     const measure = () => {
-      const left = list.offsetWidth === 0 ? 0 : list.offsetLeft + list.offsetWidth;
-      const corner = cornerOf(above);
-      const line = above.querySelector<HTMLElement>("[data-large-line]")?.offsetHeight ?? 0;
-      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left, corner, line };
+      // The line over a run stands outside of the stage, and makes it lower.
+      const bare = withoutLine(stage.parentElement ?? stage, () => ({
+        ...read(),
+        height: stage.offsetHeight,
+      }));
+      const next = { ...read(), bare };
       setCovered((now) => (isSame(now, next) ? now : next));
     };
     const sizes = new ResizeObserver(measure);
-    sizes.observe(above);
-    const besideCorner = above.querySelector("[data-corner]")?.nextElementSibling;
-    if (besideCorner) sizes.observe(besideCorner);
-    sizes.observe(below);
-    sizes.observe(list);
+    const besideCorner = top.querySelector("[data-corner]")?.nextElementSibling;
+    for (const one of [stage, top, bottom, beside, besideCorner]) if (one) sizes.observe(one);
     return () => sizes.disconnect();
-  }, [top, bottom, beside]);
+  });
   return covered;
 }
 

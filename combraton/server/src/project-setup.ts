@@ -1,4 +1,4 @@
-import { CallError, type ProjectSetup, type ProjectView } from "@combraton/drawing/views";
+import { CallError, ProjectSetup, type ProjectView } from "@combraton/drawing/views";
 import { RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,7 +8,6 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
 import { folderUnreadable, Projects } from "./projects.ts";
-import { SetupRecord } from "./records.ts";
 import { openAnother, whyNoRun } from "./why-no-run.ts";
 
 type PythonNames = ReturnType<typeof pythonOn>;
@@ -34,6 +33,19 @@ export const pythonOn = (path: Path.Path) =>
   path.sep === "\\"
     ? { python: "python", programs: ".venv\\Scripts\\" }
     : { python: "python3", programs: ".venv/bin/" };
+
+/** What the person said about preparing the folders of a project, as it is saved. */
+export const SetupRecord = Schema.Struct({
+  projectId: Schema.String,
+  prepareCommand: ProjectSetup.fields.prepareCommand,
+  copyFiles: Schema.fromJsonString(ProjectSetup.fields.copyFiles),
+}).pipe(
+  Schema.encodeKeys({
+    projectId: "project_id",
+    prepareCommand: "prepare_command",
+    copyFiles: "copy_files_json",
+  }),
+);
 
 const readSetup = Schema.decodeUnknownEffect(SetupRecord);
 const writeSetup = Schema.encodeEffect(SetupRecord);

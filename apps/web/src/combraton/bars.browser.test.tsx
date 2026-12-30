@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
@@ -54,6 +54,7 @@ describe("the line over a draft, and the Plan it leads to", () => {
 
   it("changes the name and the summary, and shows the whole goal", async () => {
     await using _screen = await changing("edit").show();
+    await openPlan();
     await changeName.click();
     const summary = page.getByRole("textbox", { name: "Summary" });
     await summary.fill("Claude Code builds it, and Codex reads it.");
@@ -70,6 +71,7 @@ describe("the line over a draft, and the Plan it leads to", () => {
 
   it("says in the window of the name that it is not saved", async () => {
     await using _screen = await liveExample("edit-failed").show();
+    await openPlan();
     await changeName.click();
     const window = page.getByRole("dialog");
     await window.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
@@ -86,6 +88,7 @@ describe("the line over a draft, and the Plan it leads to", () => {
       },
     }));
     await using _screen = await example.show();
+    await openPlan();
     await button("Save as template").click();
     await button("Make a template of it").click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Retry messages");
@@ -136,6 +139,7 @@ describe("the bar under a drawing", () => {
     const note = page.getByText("Step removed");
     await pressInMenu("Remove step");
     await expect.element(note).toBeVisible();
+    await openPlan();
     await changeName.click();
     await page.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
     await button("Close").click();

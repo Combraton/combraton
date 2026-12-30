@@ -57,6 +57,15 @@ function freeOf({ drawing, covered, text }: Shown, screen: Size) {
   return { free, middle, right };
 }
 
+// The room and the size of the drawing as they are without the line over a large one. Whether that
+// line comes is asked of these.
+function bareRoom(chosen: Chosen, shown: Shown, { width }: Size) {
+  const { bare } = shown.covered;
+  const without = { ...shown, covered: bare ?? shown.covered };
+  const { free } = freeOf(without, { width, height: bare?.height ?? 0 });
+  return { free, scale: viewOf(chosen, without, free).scale };
+}
+
 // The view that has the middle of a box `at` this point of the screen.
 const centred = ({ left, right, top, bottom }: Box, at: Point, scale: number, origin: Point) => ({
   scale,
@@ -91,9 +100,8 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     return { scale, x: left / scale - x, y: top / scale - y };
   };
   const zoom = (by: number, at: Point = middle) => {
-    const before = now();
-    const { scale } = before;
-    choose(zoomed(before, by, { x: before.x + at.x / scale, y: before.y + at.y / scale }));
+    const { scale, ...from } = now();
+    choose(zoomed({ scale, ...from }, by, { x: from.x + at.x / scale, y: from.y + at.y / scale }));
   };
   const scrolled = () => {
     const isMoved = movedSince();
@@ -103,6 +111,7 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   return {
     view,
     screen,
+    bare: bareRoom(chosen, shown, screen),
     /** How wide a column at the right belongs to the zoom buttons. */
     right,
     around,

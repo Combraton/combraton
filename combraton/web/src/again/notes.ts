@@ -1,5 +1,6 @@
 // What the person has to know of the last run before another one starts: what the new run gets from it,
 // and what it does not. What nobody could tell is said too.
+import { keysHidden } from "@combraton/drawing";
 import type { ChangesNow, PathInList, RunAgain } from "@combraton/drawing/views";
 
 import { capital, counted, thePath } from "../receipt/words.ts";
@@ -81,7 +82,9 @@ export function lastRunNotes({ last, outside, drawingChanged = [] }: RunAgain) {
   const changed = drawingChanged.flatMap(({ runId, what }): readonly Note[] => {
     const path = paths.find((one) => one.runId === runId);
     if (path === undefined) return [];
-    return [{ title: `The drawing is not the same as in ${pathName(path)}.`, text: what }];
+    return [
+      { title: `The drawing is not the same as in ${pathName(path)}.`, text: keysHidden(what) },
+    ];
   });
   return [...changesNote(name, pathName, paths), ...changed, ...outsideNote(name, outside)];
 }

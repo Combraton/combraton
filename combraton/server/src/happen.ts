@@ -226,7 +226,7 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
     case "permissionAsked":
       return askPermission(progress, event, at);
     case "agentAsked": {
-      const { type: _type, ...request } = event;
+      const { type: _type, appClosed: _appClosed, ...request } = event;
       return ask(progress, { kind: "agentQuestion", ...request }, at);
     }
     case "permissionAnswered":

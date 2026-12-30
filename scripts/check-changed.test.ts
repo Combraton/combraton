@@ -9,6 +9,7 @@ import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
+import * as TestConsole from "effect/testing/TestConsole";
 
 import {
   changedInputCategories,
@@ -96,6 +97,23 @@ describe("check:changed", () => {
         });
         assert.strictEqual(maxSerial, 1);
       }),
+  );
+
+  it.effect("prints what a step said before it was killed, so that one can see where it hung", () =>
+    Effect.gen(function* () {
+      const hung: Step<never> = {
+        name: "test (2 files)",
+        run: Effect.never,
+        soFar: () => "one.test.ts passed\n",
+      };
+      const fiber = yield* runSteps([hung], { concurrency: 1, timeoutSeconds: 60 }).pipe(
+        Effect.forkChild,
+      );
+      yield* TestClock.adjust("60 seconds");
+      const [result] = yield* Fiber.join(fiber);
+      expect(result?.outcome).toBe("TIMEOUT");
+      expect(yield* TestConsole.logLines).toContain("one.test.ts passed");
+    }),
   );
 
   it("opens the built desktop app only for startup, settlement, and sidebar changes", () => {

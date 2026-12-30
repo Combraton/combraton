@@ -105,7 +105,7 @@ export function workView(
     workId: work.workId,
     projectId: work.projectId,
     goal,
-    title: work.title,
+    title: keysHidden(work.title),
     origin: work.origin,
     state: stateOf(work, views),
     startedFromChat: chatId === null ? null : { chatId, stepId },
@@ -176,12 +176,12 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
       // A second path names the chats it took over once more, and one row for each is enough.
       const isRepeated = reused && one.path === "second";
       if (chatId === null || name === undefined || isRepeated) return [];
-      return [{ stepId, name, chatId, state, endedAt }];
+      return [{ stepId, name: keysHidden(name), chatId, state, endedAt }];
     }),
   );
   const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
   if (!from || !card || ofRuns.some((one) => one.chatId === from.chatId)) return ofRuns;
-  const began = { stepId: card.id, name: card.name, chatId: from.chatId };
+  const began = { stepId: card.id, name: keysHidden(card.name), chatId: from.chatId };
   return [{ ...began, state: "waiting", endedAt: null }, ...ofRuns];
 }
 

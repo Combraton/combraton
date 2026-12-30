@@ -99,6 +99,7 @@ import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@combraton-base/shared/model";
 import { QuestionPlace, useAskingStep } from "../../combraton/AgentQuestion";
 import { useStepWords } from "../../combraton/stepBox";
+import { StepBoxLine } from "../../combraton/StepBoxLine";
 import { useGoalWords } from "../../combraton/WorkflowFrame";
 import { boxOffers } from "../../combraton/workflowBox";
 import { USAGE_LIMITS_COMMAND } from "@combraton-base/shared/usageLimits";
@@ -4984,6 +4985,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               composerProviderState.composerSurfaceClassName,
             )}
           >
+            <StepBoxLine
+              environmentId={environmentId}
+              chatId={activeThreadId}
+              chosen={stepWords === null ? null : selectedInstanceId}
+            />
             {showCollapsedMobilePromptRow ? (
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <button

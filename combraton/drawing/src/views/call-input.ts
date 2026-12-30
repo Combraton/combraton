@@ -24,6 +24,15 @@ export const StartFrom = Schema.Union([
 ]);
 export type StartFrom = typeof StartFrom.Type;
 
+/** Who does something from now on. Without `effort` the model takes its usual one. */
+export const FromNowOn = Schema.NullOr(
+  Schema.Struct({
+    agent: AgentId,
+    model: Schema.NullOr(Schema.String),
+    effort: Schema.optionalKey(Schema.String),
+  }),
+);
+
 /**
  * The person's answer to an open request. `index` counts the answers of a question from 0. "say" are
  * their own words instead of one of these, for a question with `canSay`: the work goes on with them.

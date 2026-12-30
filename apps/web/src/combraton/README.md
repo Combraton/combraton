@@ -10,7 +10,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
 | chooses controls at the message box | `components/chat/ChatComposer.tsx`               | `workflowBox.ts`                                        |
 | picks "One agent" or "Workflow"     | `components/ChatView.tsx`                        | `WorkflowStart.tsx`, `startBoxes.ts`, `sendGoal.ts`     |
-| writes to the agent of a step       | `components/chat/ChatComposer.tsx`               | `stepBox.ts`                                            |
+| writes to the agent of a step       | `components/chat/ChatComposer.tsx`               | `stepBox.ts`, `StepBoxLine.tsx`                         |
 | draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`     | `WorkflowFrame.tsx`                                     |
 | has no project yet                  | `components/NoProjectsHero.tsx`                  | `OpenProject.tsx`                                       |
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`                 | `ChatDrawingSwitch.tsx`                                 |
@@ -18,6 +18,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | looks at what an answer changed     | `components/chat/TimelineAssistantRows.tsx`      | `AnswerFiles.tsx`, `FilesOfChat.tsx`                    |
 | goes from a chat to its project     | `components/chat/ChatHeader.tsx`                 | `projectPage.ts`                                        |
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                             | `pages.tsx`                                             |
+| opens the chat of a whole workflow  | `routes/_chat.tsx`                               | `WorkflowChatRoute.tsx`                                 |
 | looks at all projects               | `components/sidebar/SidebarProjectScopeMenu.tsx` | `AllProjectsButton.tsx`, `allProjects.ts`               |
 | sees work in the sidebar            | `components/Sidebar.tsx`                         | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
 | reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`             | `StepChatLines.tsx`, `FoundLines.tsx`                   |
@@ -34,7 +35,8 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 ## Behind the screens
 
 - `host.tsx` hands `combraton/web` what it needs from the app: diffs, the chat of a step, tooltips.
-  `StepChat.tsx` and the `chat*.ts` files are that chat. A long output is not in the chat, so
+  `WorkflowChat.tsx` reads the chat of a whole workflow for the page, and `askLines.ts` makes its lines.
+  `StepChat.tsx` and the `chat*.ts` files are the chat of a step. A long output is not in the chat, so
   `lineReader.ts` reads it from the server when the person searches. `RoundLine.tsx` asks the server where
   a round begins, because a person can write the same words. `ChatPageHead.tsx` is above the chat on its page.
   `AgentQuestion.tsx` shows the question of a step's agent in its chat, or leaves it to T3 Code's own card.

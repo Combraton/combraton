@@ -6,6 +6,7 @@ import {
   listed,
   stepsAfter,
   type Workflow,
+  keysHidden,
 } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
@@ -107,7 +108,7 @@ export function fromStepNotes(
       : [
           {
             title: `“${stepName(workflow, stepId)}” is told again what you said to it later.`,
-            text: saidLater.map((said) => `“${said}”`).join(" "),
+            text: saidLater.map((said) => `“${keysHidden(said)}”`).join(" "),
           },
         ]),
   ];

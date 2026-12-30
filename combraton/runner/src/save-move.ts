@@ -1,11 +1,13 @@
 // The person can change the drawing while a move is at work. Then nothing that the move decided is
 // saved any more, and the next move decides anew. The log looks and saves in one go, and it takes
 // nothing after an end.
+import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { appClosedSaid } from "./app-closed.ts";
 import { readHistory, type RunHistory } from "./history.ts";
-import type { RunEvent } from "./run-events.ts";
+import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import type { RunInput } from "./runs.ts";
 import { hasBegun } from "./plan.ts";
@@ -29,11 +31,11 @@ export const save = (runId: string, ...events: readonly RunEvent[]) =>
 const saveIf = (
   { begin }: Pick<Found, "begin">,
   isRight: (now: RunHistory) => boolean,
-  events: readonly RunEvent[],
+  eventsAfter: (all: readonly NumberedRunEvent[]) => readonly RunEvent[],
 ) =>
   Effect.flatMap(RunLog, (log) =>
     log.decide(begin.runId, (all) =>
-      Effect.sync(() => (isRight(readHistory(begin, all)) ? events : [])),
+      Effect.sync(() => (isRight(readHistory(begin, all)) ? eventsAfter(all) : [])),
     ),
   );
 
@@ -44,15 +46,26 @@ const saveIf = (
 export const saveDecided = (
   found: Pick<Found, "begin" | "history">,
   ...events: readonly RunEvent[]
-) => saveIf(found, ({ plan }) => plan === found.history.plan, events);
+) =>
+  saveIf(
+    found,
+    ({ plan }) => plan === found.history.plan,
+    () => events,
+  );
 
 /**
  * Saves that a step failed, so that the run stands still there. When it has begun, this holds for
  * every drawing: without it the next move would do the step once more, and nobody would know why.
- * One that has not begun may be gone by now, so the next move looks anew.
+ * One that has not begun may be gone by now, so the next move looks anew. `openedAt` is when this start
+ * of the app began: its agent may have been at work before that.
  */
 export const saveFailed = (
   found: Pick<Found, "begin" | "history">,
   paused: Extract<RunEvent, { readonly type: "paused" }> & { readonly stepId: string },
+  openedAt: DateTime.Utc,
 ) =>
-  saveIf(found, (now) => now.plan === found.history.plan || hasBegun(now, paused.stepId), [paused]);
+  saveIf(
+    found,
+    (now) => now.plan === found.history.plan || hasBegun(now, paused.stepId),
+    (all) => [{ ...paused, ...appClosedSaid(all, paused.stepId, { openedAt }) }],
+  );

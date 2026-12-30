@@ -181,8 +181,9 @@ describe("the keys of a drawing", () => {
     await using screen = await open("draft");
     await userEvent.keyboard("v");
     await expect
-      .element(screen.getByRole("heading", { name: "The chats of its steps" }))
-      .toBeVisible();
+      .element(screen.getByRole("tab", { name: "Chat" }))
+      .toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("group", { name: "The drawing" }).elements()).toHaveLength(0);
     await userEvent.keyboard("v");
     await expect.element(screen.getByRole("group", { name: "The drawing" })).toBeVisible();
   });

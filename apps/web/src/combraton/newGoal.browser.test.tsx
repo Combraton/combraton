@@ -1,7 +1,7 @@
 // "Change the goal" of a draft: from its Plan to the start, and from there to the server or back.
 import "../index.css";
 
-import { CallsContext, HostContext, type OldDraft, useStart } from "@combraton/web";
+import { CallsContext, HostContext, type OldDraft, plainDrawing, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { projectId } from "@combraton/web/examples/story.ts";
@@ -14,7 +14,7 @@ import { render } from "../../test/render";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 
-// The page of an example, with the old drafts whose goal is to be changed.
+// The Plan of an example, with the old drafts whose goal is to be changed.
 async function draft(name: string) {
   const asked: OldDraft[] = [];
   const host = {
@@ -26,7 +26,7 @@ async function draft(name: string) {
     <HostContext value={host}>
       <CallsContext value={callsOf(name)}>
         <div className="flex h-[900px] flex-col bg-background text-foreground">
-          <WorkPage workId={name} place={{ page: "drawing", runId: null, stepId: null }} />
+          <WorkPage workId={name} place={{ ...plainDrawing, whole: "plan" }} />
         </div>
       </CallsContext>
     </HostContext>,

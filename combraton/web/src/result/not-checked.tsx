@@ -125,7 +125,8 @@ function Top({
   );
 }
 
-function OldList({ onAgain }: { readonly onAgain: () => void }) {
+/** Says it, with the way to ask once more. */
+export function OldList({ onAgain }: { readonly onAgain: () => void }) {
   return (
     <p role="status" className="flex shrink-0 flex-wrap items-center gap-x-2 text-[0.8125rem]">
       <span className="text-warning-foreground">{oldList}</span>

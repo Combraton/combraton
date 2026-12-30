@@ -8,6 +8,7 @@ import { addressOf, exampleFor, exampleOf } from "./place.ts";
 import { exampleChats } from "./projects.ts";
 import { fakeKeys } from "./fake-keys.ts";
 import { FakeRunLines } from "./fake-run-lines.tsx";
+import { FakeWorkflowChat } from "./fake-workflow-chat.tsx";
 import { projectId } from "./story.ts";
 
 const letters: Readonly<Record<AgentId, string>> = {
@@ -31,8 +32,9 @@ function FakeLineComments({ chatId, canSend, onChat, children }: LineCommentsPro
   );
 }
 
-const changes: Pick<Host, "Patch" | "LineComments" | "AgentText"> = {
+const changes: Pick<Host, "Patch" | "LineComments" | "AgentText" | "WorkflowChat"> = {
   AgentText: FakeAgentText,
+  WorkflowChat: FakeWorkflowChat,
   Patch: ({ patch }) => (
     <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
   ),
@@ -44,6 +46,17 @@ const efforts = [
   { effort: "medium", name: "Medium" },
   { effort: "high", name: "High" },
 ];
+
+const agents: Host["agents"] = [
+  { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6", efforts }] },
+  { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
+];
+
+/** The agents of an app in which nobody has signed in to Claude Code. */
+export const claudeSignedOut: Pick<Host, "agents" | "isSignedOut"> = {
+  agents: agents.filter(({ agent }) => agent !== "claude"),
+  isSignedOut: (agent) => agent === "claude",
+};
 
 const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
 
@@ -98,10 +111,8 @@ const waysOut = (go: (address: string) => void) => ({
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
   return {
-    agents: [
-      { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6", efforts }] },
-      { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
-    ],
+    agents,
+    isSignedOut: () => false,
     projectName: (id) => (id === projectId ? "Fernpost" : id),
     openChat: (chatId) => go(addressOf("chat", { chat: chatId })),
     openWork: (workId, place = {}) =>

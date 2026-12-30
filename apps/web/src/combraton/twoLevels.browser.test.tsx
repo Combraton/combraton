@@ -8,7 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { aMoment, liveExample, openPlan, rememberPanel } from "./liveExample";
 import { pressRun } from "./pressRun";
 
 const workflow = page.getByRole("complementary", { name: "The whole workflow" });
@@ -30,10 +30,15 @@ describe("beside the drawing", () => {
       .element(workflow.getByRole("heading", { name: "The whole workflow" }))
       .toBeVisible();
     await expect
-      .element(workflow.getByRole("tab", { name: /^Changes/ }))
+      .element(workflow.getByRole("tab", { name: "Chat" }))
       .toHaveAttribute("aria-selected", "true");
-    // Only what has something to show is offered: Changes, Plan and Runs, and no Result yet.
-    expect(workflow.getByRole("tab").elements()).toHaveLength(3);
+    const tabs = workflow.getByRole("tab").elements();
+    expect(tabs.map(({ textContent }) => textContent)).toEqual([
+      "Chat",
+      "Changes1, 1 file",
+      "Plan",
+      "Runs1, 1 run",
+    ]);
   });
 
   it("stands a step once its card is chosen, and one press leads back", async () => {
@@ -77,7 +82,7 @@ describe("beside the drawing", () => {
     expect(workflow.elements()).toHaveLength(0);
     await show.click();
     await expect.element(workflow).toBeVisible();
-    await expect.element(workflow.getByRole("tab", { name: /^Changes/ })).toHaveFocus();
+    await expect.element(workflow.getByRole("tab", { name: "Chat" })).toHaveFocus();
   });
 
   it("is there again on the next page once it was shown again", async () => {
@@ -266,6 +271,7 @@ describe("words that were typed for the whole drawing", () => {
   it("stay through a click on a card, through hiding the panel, and through a look elsewhere", async () => {
     using _panel = rememberPanel("shown");
     await using _screen = await liveExample("edit").show();
+    await openPlan();
     await field.fill("Let Codex review it too");
     await card.click();
     await expect.element(step).toBeVisible();
