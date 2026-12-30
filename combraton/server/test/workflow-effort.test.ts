@@ -34,7 +34,7 @@ it.live(
           yield* say("gpt-6-luna", "low");
           yield* say("gpt-6-luna");
           const by = { agent: "codex", model: "gpt-6-luna" };
-          expect(talk.written).toEqual([
+          expect(talk.written.map(({ questionId: _new, ...rest }) => rest)).toEqual([
             { chatId, text: words, by: { ...by, effort: "low" } },
             { chatId, text: words, by },
           ]);
