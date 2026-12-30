@@ -15,7 +15,7 @@ import { firstTab } from "./whole-tabs.ts";
 
 /** What stands beside the drawing, and every way to change that. */
 export interface Frame {
-  readonly level: "workflow" | "step" | "needsYou" | null;
+  readonly level: "workflow" | "step" | "needsYou" | "schedule" | null;
   /** The step that is open. In a workflow of one step it opens by itself. */
   readonly stepId: string | null;
   /** The page has no room for both: the panel lies over the drawing, which waits until it goes. */
@@ -61,6 +61,7 @@ function useLastTab({ whole }: WorkPlace): WholeTab | null {
 
 function levelOf({ page }: WorkPlace, stepId: string | null, isShown: boolean): Frame["level"] {
   if (page === "needsYou") return page;
+  if (page === "schedule") return isShown ? page : null;
   if (page !== "drawing" && page !== "steps") return null;
   if (stepId !== null) return "step";
   return isShown && page === "drawing" ? "workflow" : null;
@@ -93,7 +94,8 @@ function useLevel(
   const onlyStep = hasWorkflow ? onlyStepOf(props) : null;
   const opensStep = page === "drawing" && whole === undefined && isBeside;
   const stepId = place.stepId ?? (opensStep ? onlyStep : null);
-  const level = levelOf(place, stepId, hasWorkflow && (whole !== undefined || isBeside));
+  const isShown = whole !== undefined || isBeside || page === "schedule";
+  const level = levelOf(place, stepId, hasWorkflow && isShown);
   return { level, stepId, isAlone, hasWorkflow, tab, isOneStep: onlyStep !== null, letGo };
 }
 
@@ -165,6 +167,7 @@ export function useFrame(
   const closes = {
     step: closeStep,
     needsYou: () => onPlace({ runId }),
+    schedule: () => ways.toPart("schedule"),
     workflow: isNarrow ? ways.toDrawing : null,
   };
   const leave = () => {

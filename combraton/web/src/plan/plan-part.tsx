@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 
 /** The parts of the Plan that something else on the page leads to. */
-export type PlanPartName = "answers" | "goal" | "name" | "commands" | "rules";
+export type PlanPartName = "answers" | "goal" | "schedule" | "name" | "commands" | "rules";
 
 /** A heading, a button at its right, and what stands below them. */
 export function PlanPart({

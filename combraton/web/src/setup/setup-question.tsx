@@ -12,10 +12,12 @@ import { firstTyped, SetupFields, setupOf } from "./setup-fields.tsx";
 
 function SetupForm({
   project,
+  saves,
   onDone,
   onClose,
 }: {
   readonly project: ProjectView;
+  readonly saves: string;
   readonly onDone: () => void;
   readonly onClose: () => void;
 }) {
@@ -40,7 +42,7 @@ function SetupForm({
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>
         <Button type="submit" look="main" disabled={sending.off}>
-          Save and run
+          {saves}
         </Button>
       </div>
     </form>
@@ -50,11 +52,14 @@ function SetupForm({
 /** The one question before the first run in a project: how to make its new folder ready. */
 export function SetupQuestion({
   projectId,
+  saves = "Save and run",
   onDone,
   onClose,
 }: {
   readonly projectId: string;
-  /** The answer is saved. The run starts now. */
+  /** What the button does, where nothing starts after the answer. */
+  readonly saves?: string;
+  /** The answer is saved. The run starts now, unless `saves` says something else. */
   readonly onDone: () => void;
   readonly onClose: () => void;
 }) {
@@ -79,7 +84,7 @@ export function SetupQuestion({
       {project === null || refusal ? (
         <Button onClick={onClose}>Close</Button>
       ) : (
-        <SetupForm project={project} onDone={onDone} onClose={onClose} />
+        <SetupForm {...{ project, saves, onDone, onClose }} />
       )}
     </Dialog>
   );

@@ -9,6 +9,7 @@ import type { ChatProblem, ChatTurn } from "./chat-news.ts";
 import type { Editors, NoEditors } from "./editors.ts";
 import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
+import type { RunsIn } from "./schedule/schedule-words.ts";
 
 export type { ChatProblem } from "./chat-news.ts";
 
@@ -35,7 +36,7 @@ export type WholeTab = (typeof wholeTabs)[number];
  * "workflow" is the whole workflow on a page of its own, without the drawing.
  */
 export interface WorkPlace {
-  readonly page: "drawing" | "workflow" | "steps" | "needsYou" | "compare" | "receipt";
+  readonly page: "drawing" | "workflow" | "steps" | "needsYou" | "schedule" | "compare" | "receipt";
   /** `null` means the newest run. */
   readonly runId: string | null;
   readonly stepId: string | null;
@@ -260,6 +261,8 @@ export interface Host {
   readonly editors: Editors | null;
   /** What to tell the person while `editors` is `null`. */
   readonly noEditors: NoEditors;
+  /** What has to stay open and awake for a schedule. "elsewhere" while the page does not know it. */
+  readonly runsIn: RunsIn;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
   /**

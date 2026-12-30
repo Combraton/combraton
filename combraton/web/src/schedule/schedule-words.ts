@@ -1,0 +1,128 @@
+// What our screens say about a schedule. A person reads these words before a computer starts something
+// without them, so each one has to be true where the reader sits.
+import { listed } from "@combraton/drawing";
+import type { ScheduleTimes } from "@combraton/drawing/views";
+
+import { isMondayToFriday } from "./when.ts";
+
+/**
+ * Where Combraton runs, seen from the page. In the Mac app it goes on without a window, and in the app
+ * on other systems it ends with the last one. "elsewhere" also where the page does not know it.
+ */
+export type RunsIn = "macApp" | "app" | "thisComputer" | "elsewhere";
+
+/** The days of the week, by their numbers. */
+export const dayNames = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+/** The numbers of the days, as a week begins here. */
+export const daysInOrder = [1, 2, 3, 4, 5, 6, 0] as const;
+
+function daysWords(weekdays: readonly number[]): string {
+  if (isMondayToFriday(weekdays)) return "weekday";
+  const days = daysInOrder.filter((day) => weekdays.includes(day));
+  return days.length === 7 ? "day" : listed(days.map((day) => dayNames[day]));
+}
+
+/** "Every weekday at 09:00". */
+export function timesWords(times: ScheduleTimes): string {
+  if (times.kind === "days") return `Every ${daysWords(times.weekdays)} at ${times.at}`;
+  return times.every === 1 ? "Every hour" : `Every ${times.every} hours`;
+}
+
+// A moment as the clock and the calendar on the wall show it in a zone.
+function wallOf(at: number, timeZone: string) {
+  const words = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(words.formatToParts(at).map(({ type, value }) => [type, value]));
+  const { weekday, day, month, year, hour, minute } = parts;
+  return {
+    clock: `${hour}:${minute}`,
+    weekday,
+    date: `${day} ${month}`,
+    // Days are counted, and a day of a change of the clock has no 24 hours.
+    dayNumber: Date.parse(`${day} ${month} ${year} 00:00 UTC`) / 86_400_000,
+  };
+}
+
+/** "tomorrow, 09:00", by the calendar of this zone. A day that is far away has its date. */
+export function momentWords(at: string, now: number, zone: string): string {
+  const then = wallOf(Date.parse(at), zone);
+  const away = then.dayNumber - wallOf(now, zone).dayNumber;
+  if (away === 0) return `today, ${then.clock}`;
+  if (away === 1) return `tomorrow, ${then.clock}`;
+  const isNear = away > 1 && away < 7;
+  return `${then.weekday}, ${isNear ? "" : `${then.date}, `}${then.clock}`;
+}
+
+const season = 91 * 86_400_000;
+
+/**
+ * Whether clocks in both zones show the same now and in every season. Their names do not tell it: some
+ * zones have two.
+ */
+export const isSameClock = (one: string, other: string, now: number): boolean =>
+  one === other ||
+  [0, 1, 2, 3].every((count) => {
+    const [first, second] = [one, other].map((zone) => wallOf(now + count * season, zone));
+    return first?.clock === second?.clock && first?.dayNumber === second?.dayNumber;
+  });
+
+/** The zone in which the reader sits. */
+export const ownZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** " (Asia/Kolkata)" where the reader's own clock shows another time, and else nothing. */
+export const zoneWords = (zone: string, now: number, own = ownZone()): string =>
+  isSameClock(zone, own, now) ? "" : ` (${zone})`;
+
+/** "Next: tomorrow, 09:00." */
+export const nextWords = (at: string, now: number, zone: string, own = ownZone()): string =>
+  `Next: ${momentWords(at, now, zone)}${zoneWords(zone, now, own)}.`;
+
+/** Why the next start is not at the time that was set, on a day on which the clock is put forward. */
+export function jumpNote(times: ScheduleTimes, nextAt: string, zone: string): string | null {
+  if (times.kind === "hours" || wallOf(Date.parse(nextAt), zone).clock === times.at) return null;
+  return `On that day the clock jumps over ${times.at}.`;
+}
+
+/** Goes behind when it starts: what has to be on at that time. */
+export const awakeWords = (runsIn: RunsIn): string =>
+  runsIn === "elsewhere"
+    ? "while Combraton is running and its computer is awake"
+    : "while this computer is awake and Combraton is running";
+
+/** The whole schedule in one sentence. `next` is `null` until the server has said the next time. */
+export function sentenceOf(
+  times: ScheduleTimes,
+  runsIn: RunsIn,
+  next: { readonly nextAt: string; readonly zone: string } | null,
+  now: number,
+): string {
+  const all = `${timesWords(times)}, ${awakeWords(runsIn)}.`;
+  return next === null ? all : `${all} ${nextWords(next.nextAt, now, next.zone)}`;
+}
+
+const open: Readonly<Record<RunsIn, string>> = {
+  macApp: "You can close the window, but do not quit the app.",
+  app: "Keep the app open: it ends with its last window.",
+  thisComputer: "You can close this page, but Combraton has to keep running.",
+  elsewhere: "You can close this page, but Combraton has to keep running on its computer.",
+};
+
+/** What the person may close and what not. */
+export const openWords = (runsIn: RunsIn): string => open[runsIn];

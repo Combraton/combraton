@@ -19,6 +19,7 @@ import { KeysRestContext } from "../keys/page-keys.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
+import { MakeSchedule } from "../schedule/make-schedule.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { keepsWords } from "./keeps-words.ts";
@@ -52,7 +53,8 @@ export function DrawingWithPanel(props: Props) {
     <div className="flex min-h-0 flex-1 flex-col">
       <Both {...{ ...props, start, draft, isOver }} />
       {isOver && plainChat === null ? <RunFoot {...{ work, place, onPlace }} /> : null}
-      {isOver && draft && work.state === "draft" ? (
+      {/* Two buttons that say yes to commands do not stand together. */}
+      {isOver && draft && work.state === "draft" && frame.level !== "schedule" ? (
         <DraftFoot work={work} starting={start.starting} onRun={() => void start.run()} />
       ) : null}
     </div>
@@ -149,6 +151,10 @@ function Panel(props: Props & { readonly draft: boolean; readonly level: string 
         <NeedsYou {...{ work, onPlace, onClose }} runId={place.runId} />
       </>
     );
+  }
+  if (level === "schedule") {
+    const onDrawing = frame.isNarrow ? frame.toDrawing : null;
+    return <MakeSchedule key={work.workId} {...{ work, onDrawing }} onBack={onClose} />;
   }
   if (stepId === null) return <WorkflowPanel {...{ work, place, onPlace, frame }} />;
   const run = shownRun(work, place.runId);
