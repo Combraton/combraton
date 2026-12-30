@@ -1,4 +1,4 @@
-import type { Workflow } from "@combraton/drawing";
+import { withoutAWord, type Workflow } from "@combraton/drawing";
 import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/drawing/views";
 import type { NumberedRunEvent } from "@combraton/runner";
 
@@ -138,9 +138,6 @@ function warnAboutChats(
     steps.set(stepId, { ...step, warning: [step.warning, warning].filter(Boolean).join(" ") });
   }
 }
-
-/** The line of a step that said nothing about what it did. */
-export const withoutAWord = "Finished without a word about it";
 
 // What it changed so far is known only from a question on, until none of the step is open any more.
 function changedFilesOf(progress: Progress, { stepId, state, reused }: StepView, seen: Seen) {

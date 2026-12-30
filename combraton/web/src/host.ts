@@ -60,6 +60,8 @@ export interface LogLine {
   readonly is: "wrong" | "said" | "other";
   /** Only a part of what it tells is in `words`. */
   readonly isCut: boolean;
+  /** It tells what the agent of this chat handed in, and stands only where that chat shows nothing. */
+  readonly silentChat?: string;
   readonly node: ReactNode;
 }
 

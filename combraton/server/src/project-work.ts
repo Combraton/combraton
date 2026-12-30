@@ -1,5 +1,5 @@
 // The work of one project, small enough for its page: pictures without words, results and notes.
-import { isWriter, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
+import { isWriter, type Step, stepsAfter, withoutAWord, type Workflow } from "@combraton/drawing";
 import type {
   NoteFromWork,
   ProjectWork,
@@ -13,7 +13,6 @@ import { type Memory, type MemoryError, ProjectMemory } from "@combraton/memory"
 import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
-import { withoutAWord } from "./view.ts";
 import { pathThatCounts } from "./work-view.ts";
 
 // The page shows three lines of a goal, and a project can have hundreds of them.

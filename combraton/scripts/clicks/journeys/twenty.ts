@@ -98,6 +98,8 @@ async function readLog(page: Page): Promise<void> {
       expect(steps.filter(({ name }) => !seen.has(name))).toEqual([]);
     }).toPass();
     await expect(log.getByText("I read it.").first()).toBeVisible();
+    await expect(log.getByText("Handed in: Seven parts")).toBeVisible();
+    await expect(log.getByText(/^Handed in/)).toHaveCount(1);
   });
 }
 
@@ -107,7 +109,8 @@ journey(
     drawing: [drawThis(drawing)],
     "Read the list": [reads],
     "Read the test": [reads],
-    "Plan the parts": [reads],
+    // It says and does nothing else, so the log tells what it handed in.
+    "Plan the parts": [[{ do: "handIn", result: "Seven parts" }]],
     ...Object.fromEntries(parts.map((part) => [`Write part ${part}`, [writes(part)]])),
     "Review the parts": [approve],
     "Add the bird": [buildWrongBird, buildOwl],

@@ -1,7 +1,8 @@
+import { withoutAWord } from "@combraton/drawing";
 import type { OpenRequest, RunLog, RunLogEvent } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
-import { minute, runAt } from "../../examples/story.ts";
+import { minute, runAt, step } from "../../examples/story.ts";
 import { logLines } from "./log-lines.tsx";
 
 const run = runAt("", []);
@@ -33,12 +34,13 @@ describe("the lines of a run", () => {
       canSendBack: true,
     };
     const all = linesOf(asked, back, asked);
-    expect(logLines({ ...run, requests: [open] }, all).map(({ key }) => key)).toEqual(
-      logLines(run, all)
+    const noStep = { ...run, steps: [] };
+    expect(logLines({ ...noStep, requests: [open] }, all).map(({ key }) => key)).toEqual(
+      logLines(noStep, all)
         .slice(0, 2)
         .map(({ key }) => key),
     );
-    expect(logLines(run, all)).toHaveLength(3);
+    expect(logLines(noStep, all)).toHaveLength(3);
   });
 
   it("can be found by every word that the page shows of them", () => {
@@ -78,6 +80,28 @@ describe("the lines of a run", () => {
     expect(line?.is).toBe("other");
     // Nothing in a command may hide from the person.
     expect(wordsOf({ ...yes, command: "npm\u200b i" })).toContain("npm<U+200B> i");
+  });
+
+  it("tell what each agent handed in, for a chat that shows nothing else", () => {
+    const steps = [
+      step("read", "done"),
+      step("errors", "done", { line: withoutAWord }),
+      step("plan", "done", { reused: true }),
+      step("window", "done"),
+      step("review", "done", { line: "Not approved: Use one key." }),
+      step("build", "working"),
+    ];
+    const own = logLines({ ...run, steps }, []);
+    expect(own.map(({ silentChat, at, is }) => [silentChat, at, is])).toEqual([
+      ["chat-read", steps[0]?.endedAt, "said"],
+      ["chat-errors", steps[1]?.endedAt, "said"],
+      ["chat-review", steps[4]?.endedAt, "said"],
+    ]);
+    expect(own.map(({ words }) => words.split("\n")[1])).toEqual([
+      "Handed in: Found three places that send messages. None of them tries again.",
+      "Finished without a word about it",
+      "Not approved: Use one key.",
+    ]);
   });
 
   it("say when only the end of an output is in them", () => {

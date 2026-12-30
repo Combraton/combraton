@@ -126,8 +126,35 @@ function stateOf(own: LogProps["own"], chats: readonly LoadedChat[]): LogProps["
   return states.includes("loading") || states.includes("closed") ? "loading" : "there";
 }
 
+const everything: Asked = { show: "everything", query: "", read: new Map() };
+
+// Whether a chat has no line of its step in this run, and will get none. It keeps the answer, because
+// it has to make the lines for it.
+function createIsSilent() {
+  const known = new Map<string, Pick<LoadedChat, "items"> & { from: string; isSilent: boolean }>();
+  return (loaded: LoadedChat): boolean => {
+    const { chat, state, items } = loaded;
+    if (state !== "there" || chat.isWorking) return false;
+    const before = known.get(chat.chatId);
+    if (before?.items === items && before.from === chat.from) return before.isSilent;
+    const rows = [
+      ...olderTurns(loaded),
+      ...heldWork(loaded),
+      ...createChatRows()(loaded, everything),
+    ];
+    const isSilent = rows.length === 0;
+    known.set(chat.chatId, { items, from: chat.from, isSilent });
+    return isSilent;
+  };
+}
+
 /** Makes the list. It keeps what it made of each chat, so that a new line costs only itself. */
 export function createLogRows() {
+  const isSilent = createIsSilent();
+  // What an agent handed in stands there only when its chat tells nothing.
+  const isShown = ({ silentChat }: LogLine, chats: readonly LoadedChat[]) =>
+    silentChat === undefined ||
+    chats.some((loaded) => loaded.chat.chatId === silentChat && isSilent(loaded));
   const makers = new Map<string, ReturnType<typeof createChatRows>>();
   const makerOf = (chatId: string) => {
     const maker = makers.get(chatId) ?? createChatRows();
@@ -143,7 +170,8 @@ export function createLogRows() {
     const isWhole = asked.show === "everything" && asked.query === "";
     const missing: LogRow[] = [];
     const held = chats.filter(({ state }) => state === "there").flatMap(heldWork);
-    const found: LogRow[] = [...ownRows(lines, asked)];
+    const shown = lines.filter((line) => isShown(line, chats));
+    const found: LogRow[] = [...ownRows(shown, asked)];
     for (const loaded of chats) {
       const { chat, state } = loaded;
       if (state !== "there") {

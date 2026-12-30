@@ -55,6 +55,7 @@ export {
   stoppedHalfway,
   thePath,
   tooLongLine,
+  withoutAWord,
   youStopped,
   quoted,
 } from "./words.ts";

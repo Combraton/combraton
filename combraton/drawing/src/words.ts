@@ -64,6 +64,9 @@ export const stoppedHalfway = (why: Pause["why"]): boolean =>
 /** The line of a step whose agent did not start, because it would be told more than the app can send. */
 export const tooLongLine = "It did not start. What it would be told is too long.";
 
+/** The line of a step that said nothing about what it did. */
+export const withoutAWord = "Finished without a word about it";
+
 /** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
 export function goingOn(
   steps: readonly Pick<Step, "id" | "kind">[],
