@@ -48,7 +48,9 @@ it("opens from the sidebar with as many rows as the number says, and a row opens
 
 it("leads from a pause to the page of the yes", async () => {
   await using screen = await wholeApp("/schedules", given);
-  await list().getByRole("button", { name: "Read it and switch it on" }).click();
+  await list()
+    .getByRole("button", { name: /^Read it and switch it on:/ })
+    .click();
   await expect.poll(() => at(screen)).toBe(addressOf.work("schedule-paused"));
   expect(screen.router.state.location.href).toContain("page=schedule");
 });

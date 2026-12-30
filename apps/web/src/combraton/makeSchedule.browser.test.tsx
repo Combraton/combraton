@@ -245,13 +245,13 @@ describe("what else can happen meanwhile", () => {
     await expect.element(panel.getByText("npm ci")).toBeInTheDocument();
   });
 
-  it("says that another window made a schedule, before this one replaces it", async () => {
+  it("says that a schedule was made since the page was opened, before this one replaces it", async () => {
     using _time = tuesday();
     const example = scheduleExample();
     await using _screen = await example.show({ page: "schedule" });
     await expect.element(switchOn).toBeEnabled();
     example.isKnown();
-    await expect.element(panel.getByText(/was changed in another window/)).toBeVisible();
+    await expect.element(panel.getByText(/was changed since you opened this page/)).toBeVisible();
     await expect.element(at).toHaveValue("09:00");
   });
 
