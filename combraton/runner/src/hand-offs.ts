@@ -19,7 +19,7 @@ export const keepStart = (text: string, most = MOST_OF_A_TEXT) =>
   text.length <= most ? text : `${text.slice(0, most)}\n[cut here]`;
 
 /** The end of an output says what went wrong. */
-const keepEnd = (text: string, most: number) =>
+export const keepEnd = (text: string, most: number) =>
   text.length <= most ? text : `[cut here]\n${text.slice(-most)}`;
 
 /** The texts that are not empty, one under the other. */
@@ -105,17 +105,20 @@ function endedBefore(input: RunInput, step: Step, history: RunHistory): readonly
 const lengthOf = ({ text, keep }: Words, most = MOST_OF_A_TEXT) => keep(text, most).length;
 const sumOf = (lengths: readonly number[]) => lengths.reduce((sum, length) => sum + length, 0);
 
-/** How much each may have, so that all fit into the room. What a short one leaves goes to the long ones. */
-function evenShare(lengths: readonly number[], room: number): number {
+/**
+ * How much each may have, so that all fit into the room. What a short one leaves goes to the long ones.
+ * Without an end when all fit as they are.
+ */
+export function evenShare(lengths: readonly number[], room: number): number {
   let left = room;
   let count = lengths.length;
   for (const length of lengths.toSorted((one, other) => one - other)) {
     const share = Math.floor(left / count);
-    if (length > share) return Math.min(MOST_OF_A_TEXT, Math.max(LEAST_OF_A_TEXT, share));
+    if (length > share) return share;
     left -= length;
     count -= 1;
   }
-  return MOST_OF_A_TEXT;
+  return Infinity;
 }
 
 /** How much is told of each text that the person did not change. Without an entry it is a whole one. */
@@ -126,10 +129,11 @@ function sharesOf(ended: readonly Ended[], step: Step): ReadonlyMap<string, numb
   // The person's own words are never cut. They count for one text, and what they left out for nothing.
   const written = sumOf(ended.map(({ now }) => keepStart(now ?? "").length));
   const forStraight = MOST_OF_ALL - written;
-  const share = evenShare(
+  const even = evenShare(
     straight.map((one) => lengthOf(one)),
     forStraight,
   );
+  const share = Math.min(MOST_OF_A_TEXT, Math.max(LEAST_OF_A_TEXT, even));
   // The least of each older one is set aside before the nearest of them gets more.
   const least = sumOf(older.map((one) => lengthOf(one, LEAST_OF_A_TEXT)));
   let room = forStraight - sumOf(straight.map((one) => lengthOf(one, share))) - least;

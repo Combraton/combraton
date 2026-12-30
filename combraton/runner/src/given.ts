@@ -2,6 +2,7 @@
 import type { Step } from "@combraton/drawing";
 import type { GivenPart } from "@combraton/drawing/views";
 
+import { complaintsTold } from "./complaints.ts";
 import { type HandOff, handOffs, lines } from "./hand-offs.ts";
 import type { RunHistory } from "./history.ts";
 import { type NewText, newTexts } from "./new-texts.ts";
@@ -41,11 +42,9 @@ export function givenParts(input: RunInput, step: Step, history: RunHistory): re
     ...handOffs(input, step, history)
       .map((one) => withChange(handedOn(one), one.now))
       .filter(({ text }) => text !== ""),
-    ...(history.steps.get(step.id)?.mustChange ?? []).map(({ from, text }): GivenPart => ({
-      part: "sentBack",
-      from,
-      text,
-    })),
+    ...complaintsTold(input.workflow, history.steps.get(step.id)?.mustChange ?? []).map(
+      ({ from, text }): GivenPart => ({ part: "sentBack", from, text }),
+    ),
     ...words.filter(({ part }) => part === "said"),
   ];
 }

@@ -6,6 +6,7 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 
+import { complaintsTold } from "./complaints.ts";
 import { type HandOff, handOffs, keepStart, lines } from "./hand-offs.ts";
 import type { Complaint, RunHistory, StepHistory } from "./history.ts";
 import { newTexts } from "./new-texts.ts";
@@ -174,7 +175,7 @@ const changesText = (workflow: Workflow, { reason, mustChange }: StepHistory, ma
   const before = "The work of this step was sent back before that.";
   return parts(
     reason.how === "sentBack" ? "" : before,
-    ...mustChange.map((one) => complaintText(workflow, one, mark)),
+    ...complaintsTold(workflow, mustChange).map((one) => complaintText(workflow, one, mark)),
   );
 };
 

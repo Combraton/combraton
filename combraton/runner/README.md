@@ -53,6 +53,8 @@ does it and saves new events. So a move that was cut off can be made again.
 - A redo of a stopped agent step puts the files back to before the step, also what the person changed since.
 - A redo of a round whose agent could not start goes back to the files as they were just before that start.
 - What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
+  One check or review that sends back is told whole. Several at once have 20,000 letters together: the long ones share evenly what
+  the short ones leave, and "[cut here]" stands where something is missing. Of an output the end stays, of a review the beginning.
 - **What the person says reaches every agent that works after it**, in their own words and in its order: a note at the start of
   a second path, at a redo or to go on after a pause, a question that they answer or send back, and what they write in the chat
   of a step while its agent works. `said` in the history of a run (`src/said.ts`) is the one place that collects it. The brief
@@ -178,7 +180,8 @@ above, can change at any time: it is read anew with each move.
 
 ## Rules
 
-- It may import only `@combraton/drawing` of our packages, and `HostProcess` of `@combraton-base/shared`.
+- It may import only `@combraton/drawing` of our packages, and `HostProcess` of `@combraton-base/shared`. Only `src/too-long.ts` takes
+  more: the longest message of the app from `@combraton-base/contracts`, and how the app writes out a quote before it counts.
 - A step without a result is "failed" with a reason, never "done". A review without a verdict too.
 - A crash of an agent is an end of its step, never an error of the call.
 - A saved event is never changed. A new field is optional, because old runs do not have it.
@@ -194,6 +197,7 @@ above, can change at any time: it is read anew with each move.
 - `src/permissions.ts`: what the person allowed for a whole run, and the yes that the app gives because of it.
 - `src/step-memory.ts`: `StepMemory`, the two texts that memory adds to a brief: what the person confirmed, and what
   only agents said.
+- `src/brief.ts`: what an agent is told. `src/hand-offs.ts`, `src/complaints.ts` and `src/too-long.ts` say how much of it.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run. `src/app-closed.ts`: when the app was closed while an agent worked,
   which the events by which that agent is heard of again say in `appClosed`.
