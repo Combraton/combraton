@@ -1,6 +1,6 @@
 // The drawing as "Apply" would make it, in the place of the real one. Nothing on it can be changed, and a
 // line over it says that nothing of it has happened.
-import { capital } from "@combraton/drawing";
+import { capital, thePath } from "@combraton/drawing";
 import type { PressOfProposal, WorkView } from "@combraton/drawing/views";
 import { use, useRef, useState } from "react";
 
@@ -52,12 +52,14 @@ export function ProposedLine({ open, can, work }: ShownProps) {
   const { counted } = proposedDrawing(can, work, now.value?.runId ?? null);
   const isPart = now.value !== null && now.value.cannot !== null;
   const steps = counted ?? "no step is another one";
+  const run = work.runs.find(({ runId }) => runId === now.value?.runId);
+  const path = run && work.runs.length > 1 ? ` to ${thePath[run.path]}` : "";
   return (
     <div
       className={`@container/line flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-card py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
     >
       <p role="status" className="min-w-0 flex-[1_1_12rem] wrap-anywhere">
-        <b className="font-semibold text-foreground">You see a proposed change.</b>{" "}
+        <b className="font-semibold text-foreground">You see a proposed change{path}.</b>{" "}
         {isPart ? `The part that can still be done: ${steps}.` : `${capital(steps)}.`}{" "}
         {stillWords({ open, can, work })}
       </p>

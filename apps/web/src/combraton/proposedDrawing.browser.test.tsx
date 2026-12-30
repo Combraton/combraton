@@ -1,6 +1,7 @@
 // The drawing with a proposed change on it. Nothing of it has happened, so nothing on it can be pressed as
 // if it had.
 import { asksQuestion } from "@combraton/web/examples/questions.ts";
+import { works } from "@combraton/web/examples/works.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -8,7 +9,16 @@ import { fakeTimers } from "../../test/render";
 import { button } from "./askExample";
 import { aMoment } from "./liveExample";
 import { aSecond } from "./oneCommand";
-import { apply, click, deciding, inChat, proposal, shown, withCan } from "./proposedExample";
+import {
+  apply,
+  click,
+  deciding,
+  inChat,
+  proposal,
+  proposalOf,
+  shown,
+  withCan,
+} from "./proposedExample";
 
 /** The line over the drawing. */
 const line = page.getByRole("status").filter({ hasText: /^You see (a proposed change|the part)/ });
@@ -72,6 +82,27 @@ describe("the drawing beside the box of a proposal", () => {
     live.change((run) => ({ ...run, state: "paused" }));
     await using _screen = await live.show(...inChat);
     await lineSays().toMatch(/The run stays paused as it was\.$/);
+  });
+
+  it("says which path it is for where two are at work, and shows only that one", async () => {
+    const both = works.get("paths-both-work")!;
+    const { runId } = both.runs[1]!;
+    const { agent, madeAt, changes, commands, proposalId } = proposalOf("ask-proposal");
+    const live = deciding("paths-both-work", {
+      showProposal: async () => ({ ...proposalOf("ask-proposal"), runId }),
+    });
+    live.changeWork((work) => ({
+      ...work,
+      workflowChatId: "ask-proposal",
+      proposal: { proposalId, runId, agent, madeAt, changes, commands },
+    }));
+    await using _screen = await live.show(...inChat);
+    await lineSays().toMatch(/^You see a proposed change to the new path\. 1 new/);
+    await expect.element(proposal.getByText("The new path", { exact: true })).toBeVisible();
+    await expect.element(newCard).toBeVisible();
+    expect(drawing.getByRole("button", { name: /^Build the retry queue/ }).elements()).toHaveLength(
+      1,
+    );
   });
 
   it("is the real one again when the proposal is gone", async () => {
