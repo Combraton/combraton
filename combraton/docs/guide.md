@@ -375,6 +375,11 @@ box with **Workflow** chosen. On a drawing at its smallest, one more press of **
 stands on top. A computer that is not connected is named, and its projects show when it is back. **Open a folder** adds a project. The small button beside **All projects** chooses which projects the
 sidebar shows. On our pages the key **P** opens the project, and **G** all projects.
 
+**Schedules** stands above it as soon as one workflow has a schedule, which you make in its Plan. The page lists when
+each one starts next and what became of the last time. **Pause** stops the next starts, and a run that goes on is left
+alone. A schedule that paused itself stands on top and says why. **Scheduled tasks** in the settings are something
+else: each of them starts a single chat.
+
 ## Memory
 
 A note is a short text about a project: a **Decision**, a **Finding**, or what was **Rejected**. Agents in

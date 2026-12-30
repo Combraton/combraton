@@ -16,7 +16,7 @@ export type Shown =
       readonly page: ProjectPage;
       readonly template: TemplatePlace | null;
     }
-  | { readonly kind: "projects"; readonly example: string }
+  | { readonly kind: "projects" | "schedules"; readonly example: string }
   | { readonly kind: "chat"; readonly chatId: string }
   | { readonly kind: "start"; readonly example: string }
   | { readonly kind: "parts" };
@@ -40,7 +40,9 @@ export function readAddress(address: string): Shown {
   const query = new URLSearchParams(address);
   const example = exampleOf(address);
   const page = named[example];
-  if (page === "start" || page === "projects") return { kind: page, example };
+  if (page === "start" || page === "projects" || page === "schedules") {
+    return { kind: page, example };
+  }
   if (page !== undefined) {
     const id = query.get("template");
     const template = id === null ? null : { id, stepId: query.get("step") };

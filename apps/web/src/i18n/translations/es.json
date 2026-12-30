@@ -15821,6 +15821,8 @@
   "ce581268956c79c1": "Restablecer el contexto del cuadro de mensaje al valor predeterminado",
   "b5b841f1f227da08": "Mantener visible el contexto del cuadro de mensaje en los hilos activos",
   "23b9335e655cc1be": "Desarchivar",
+  "89257a5d2d21ec89": "Programaciones",
+  "d0a6321a46b12777": "Los flujos de trabajo que empiezan a una hora fija están en Programaciones",
   "5f7c82ed85a51275": ["¿Archivar el trabajo “", ["title"], "”?"],
   "a069b8e067b76254": "Esperan tu respuesta",
   "26463279eff9898f": "El token está en la terminal donde se inició Combraton, al final de la dirección de emparejamiento, después de «token=». Abrir esa dirección completa también inicia tu sesión.",

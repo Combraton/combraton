@@ -1,7 +1,7 @@
 // The rows of all work, for the sidebar and the chat header.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkRow } from "@combraton/drawing/views";
-import { allWorkStore } from "@combraton/web";
+import { allWorkStore, notHereYet } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -11,8 +11,8 @@ import { callsFor } from "./calls";
 import { heldChats, type PlacedRow } from "./sidebarRows";
 import { drawingWaits, isClosedChat } from "./stepChats";
 
-// A server that cannot answer gives no rows: the sidebar then looks as it does without us.
-const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
+/** The rows of one server. One that cannot answer gives none: the sidebar then looks as without us. */
+export const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get): readonly WorkRow[] => {
     const store = allWorkStore(callsFor(environmentId));
     get.addFinalizer(store.subscribe(() => get.setSelf(store.read().state)));
@@ -28,6 +28,18 @@ export const placedRowsAtom = Atom.make((get): readonly PlacedRow[] =>
     get(rowsAtom(environmentId)).map((row) => ({ environmentId, row })),
   ),
 ).pipe(Atom.withLabel("combraton:placed-work"));
+
+const unheardAtom = Atom.make((get) =>
+  [...get(environmentPresentations.presentationsAtom)]
+    .filter(([id, { entry }]) => entry.enabled && get(rowsAtom(id)) === notHereYet)
+    .map(([, { connection, entry }]) => ({
+      name: entry.target.label,
+      isConnected: connection.phase === "connected",
+    })),
+).pipe(Atom.withLabel("combraton:unheard-computers"));
+
+/** The computers whose work nobody here knows. Of one that is connected it is on its way. */
+export const useUnheardComputers = () => useAtomValue(unheardAtom);
 
 /** The chats that stand under a piece of work, as `server:chat`. */
 export const heldChatsAtom = Atom.make((get): ReadonlySet<string> =>

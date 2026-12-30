@@ -40,7 +40,7 @@ function Unarchive({ workId }: { readonly workId: string }) {
         Unarchive this work
       </Button>
       {problem ? (
-        <div className="order-last w-full">
+        <div className="order-last col-span-full w-full">
           <ProblemNote problem={problem} />
         </div>
       ) : null}

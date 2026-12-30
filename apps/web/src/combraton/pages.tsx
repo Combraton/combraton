@@ -24,6 +24,7 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { environmentUnreachableAtom } from "../state/presentation";
 import { useAllHaveAnswered, useComputerBeside } from "./allProjects";
 import { AllProjectsPage } from "./AllProjectsPage";
+import { AllSchedulesPage } from "./AllSchedulesPage";
 import { CombratonScreens } from "./host";
 import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
@@ -91,11 +92,9 @@ export function WorkRoutePage({
   );
 }
 
-/**
- * All projects on every computer, also while one cannot be reached. What waits beside it is of the
- * person's own computer.
- */
-export function ProjectsRoutePage() {
+// A page of every computer, also while one cannot be reached. What waits beside it is of the person's
+// own computer.
+function EveryComputer({ children }: { readonly children: ReactNode }) {
   const environmentId = useComputerBeside();
   const allHaveAnswered = useAllHaveAnswered();
   if (environmentId === null) {
@@ -105,12 +104,24 @@ export function ProjectsRoutePage() {
   }
   return (
     <Room>
-      <CombratonScreens environmentId={environmentId}>
-        <AllProjectsPage />
-      </CombratonScreens>
+      <CombratonScreens environmentId={environmentId}>{children}</CombratonScreens>
     </Room>
   );
 }
+
+/** All projects on every computer. */
+export const ProjectsRoutePage = () => (
+  <EveryComputer>
+    <AllProjectsPage />
+  </EveryComputer>
+);
+
+/** All schedules on every computer. */
+export const SchedulesRoutePage = () => (
+  <EveryComputer>
+    <AllSchedulesPage />
+  </EveryComputer>
+);
 
 /** All the work of a project, its memory, or its templates, also at the rules for drawing or at the answer before a run. */
 export function ProjectRoutePage({

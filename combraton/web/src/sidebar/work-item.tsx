@@ -1,9 +1,11 @@
 import type { WorkRow } from "@combraton/drawing/views";
-import { ArchiveIcon, ChevronRightIcon } from "lucide-react";
+import { ArchiveIcon, ChevronRightIcon, ClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DrawingIcon } from "../parts/index.ts";
+import { useNow } from "../parts/use-now.ts";
 import { WholeName } from "../parts/whole-name.tsx";
+import { restWords } from "../schedule/schedule-rows.ts";
 import { canArchive, progressWords, rowLook } from "./rows.ts";
 import { sideNameLook, sideRowLook, SideLine, SideState } from "./side-line.tsx";
 import { WorkChats } from "./work-chats.tsx";
@@ -108,13 +110,15 @@ function WorkButton({
   );
 }
 
-/** What a row says of a piece of work: its sign, name, time and state. */
+/** What a row says of a piece of work: its sign, name, time and state, or its schedule while it rests. */
 export function WorkWords({
   row,
   time,
   places,
   timeLook = "",
 }: Pick<WorkItemProps, "row" | "time" | "places"> & { readonly timeLook?: string }) {
+  const now = useNow(row.schedule !== undefined, 60_000);
+  const rest = restWords(row, now);
   return (
     <>
       <span className="flex w-4.5 shrink-0 justify-center pt-0.5">
@@ -127,10 +131,22 @@ export function WorkWords({
             {time}
           </span>
         </span>
-        <SideLine
-          state={<SideState look={rowLook(row)} />}
-          words={[progressWords(row), ...places]}
-        />
+        {rest === null ? (
+          <SideLine
+            state={<SideState look={rowLook(row)} />}
+            words={[progressWords(row), ...places]}
+          />
+        ) : (
+          <SideLine
+            state={
+              <span className="inline-flex items-start gap-1">
+                <ClockIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
+                {rest}
+              </span>
+            }
+            words={places}
+          />
+        )}
       </span>
     </>
   );

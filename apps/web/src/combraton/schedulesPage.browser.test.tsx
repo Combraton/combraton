@@ -1,0 +1,138 @@
+// The page of all schedules: Pause goes to the right server and is said only when it is true, a
+// pause leads to what helps, and a computer that is off is not spoken for.
+import "../index.css";
+
+import { type Calls, CallsContext, HostContext, type OneSchedule } from "@combraton/web";
+import { exampleSchedules } from "@combraton/web/examples/all-schedules.ts";
+import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { SchedulesPage } from "@combraton/web/schedules-page";
+import type { ComponentProps } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+import { render } from "../../test/render";
+import { aMoment } from "./liveExample";
+
+const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+const links = "Look for broken links";
+
+type Props = ComponentProps<typeof SchedulesPage>;
+
+async function open(change: Partial<Props> = {}, width = 1200) {
+  await page.viewport(width, 900);
+  const props: Props = {
+    schedules: exampleSchedules("schedules"),
+    away: [],
+    isHere: true,
+    onOpen: vi.fn<Props["onOpen"]>(),
+    onTasks: vi.fn<Props["onTasks"]>(),
+    ...change,
+  };
+  const shown = (now: Props) => (
+    <HostContext value={fakeHost(() => undefined)}>
+      {/* What the head of the page shows is of another server than each row. */}
+      <CallsContext value={callsOf("schedules")}>
+        <SchedulesPage {...now} />
+      </CallsContext>
+    </HostContext>
+  );
+  const screen = await render(shown(props));
+  return Object.assign(screen, {
+    props,
+    news: (schedules: readonly OneSchedule[]) => screen.rerender(shown({ ...props, schedules })),
+  });
+}
+
+// Each row has a server of its own, which writes down what it is sent.
+function withServers() {
+  const sent: string[] = [];
+  const schedules = exampleSchedules("schedules").map((one): OneSchedule => {
+    const pauseSchedule: Calls["pauseSchedule"] = async ({ workId }) => {
+      sent.push(`${one.key} was sent ${workId}`);
+      return {};
+    };
+    return { ...one, calls: { ...callsOf(one.workId), pauseSchedule } };
+  });
+  return { sent, schedules };
+}
+
+describe("the page of all schedules", () => {
+  it("has what paused itself on top, then the next to start, and last what the person paused", async () => {
+    await using _ = await open();
+    const titles = page.getByRole("listitem").elements();
+    expect(titles.map((one) => one.querySelector("button")?.textContent)).toEqual([
+      "Tidy the reports",
+      links,
+      "Find out why orders arrive twice",
+      "Bring the packages up to date",
+    ]);
+  });
+
+  it("pauses on the server of the row, and says so only when the news say it", async () => {
+    const { sent, schedules } = withServers();
+    await using screen = await open({ schedules });
+    await row(links).getByRole("button", { name: "Pause" }).click();
+    await expect.poll(() => sent).toEqual(["schedule-on was sent schedule-on"]);
+    await aMoment();
+    expect(row(links).getByText("Pausing…").elements()).toHaveLength(1);
+    expect(row(links).element().textContent).not.toMatch(/paused/i);
+    const paused = { why: "you", text: "You paused it.", at: "2026-12-29T16:00:00.000Z" } as const;
+    await screen.news(
+      schedules.map((one) =>
+        one.key === "schedule-on"
+          ? { ...one, schedule: { ...one.schedule, nextAt: null, paused } }
+          : one,
+      ),
+    );
+    await expect.element(row(links).getByText("You paused it.")).toBeVisible();
+    await expect.element(row(links).getByText("Pausing…")).not.toBeInTheDocument();
+  });
+
+  it("leads from a name to the tab, and from a pause to the page of the yes", async () => {
+    await using screen = await open();
+    await page.getByRole("button", { name: links }).click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { whole: "schedule" });
+    await page.getByRole("button", { name: "Read it and switch it on" }).click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-paused", { page: "schedule" });
+    await page.getByRole("button", { name: "Switch it on again" }).click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-you", { page: "schedule" });
+  });
+
+  it("names no next time and has no Pause for a computer that is not connected", async () => {
+    await using _ = await open({ schedules: exampleSchedules("schedules-computers") });
+    await expect.element(row(links).getByText("Not connected")).toBeVisible();
+    await expect.element(row(links).getByText("harbour-docs, on the studio Mac")).toBeVisible();
+    expect(row(links).element().textContent).not.toMatch(/Next|Pause/);
+    await expect.element(page.getByText(/^Each one starts only while its computer/)).toBeVisible();
+  });
+
+  it("says that there is none only when every computer has said so", async () => {
+    await using none = await open({ schedules: [] });
+    await expect.element(page.getByText("No workflow has a schedule.")).toBeVisible();
+    await none[Symbol.asyncDispose]();
+    await using loading = await open({ schedules: [], isHere: false });
+    await expect.element(page.getByText("Loading…")).toBeVisible();
+    expect(page.getByText(/No workflow has/).elements()).toHaveLength(0);
+    await loading[Symbol.asyncDispose]();
+    await using _ = await open({ schedules: [], away: ["laptop"] });
+    await expect
+      .element(page.getByText("No workflow has a schedule, as far as the app knows."))
+      .toBeVisible();
+    await expect.element(page.getByText(/^laptop is not connected\./)).toBeVisible();
+  });
+
+  it("leads to the tasks that start a single chat", async () => {
+    await using screen = await open();
+    await page.getByRole("button", { name: "Scheduled tasks" }).click();
+    expect(screen.props.onTasks).toHaveBeenCalledOnce();
+  });
+
+  it("fits a phone", async () => {
+    await using _ = await open({ schedules: exampleSchedules("schedules-computers") }, 390);
+    await expect.element(row(links)).toBeVisible();
+    for (const one of document.querySelectorAll("li, li button")) {
+      expect(one.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    }
+  });
+});

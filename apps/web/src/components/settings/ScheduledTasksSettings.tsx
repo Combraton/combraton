@@ -117,6 +117,7 @@ import { AuthOrchestrationOperateScope, clampManagedRuntimeMode } from "@combrat
 import { resolvePastedPath } from "@combraton-base/shared/path";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
+import { ToSchedules } from "../../combraton/SchedulesButton";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -505,6 +506,7 @@ export function ScheduledTasksSettings(target: {
     : undefined;
   return (
     <SettingsPageContainer>
+      <ToSchedules />
       <SettingsSection
         {...setting("scheduled-tasks")}
         variant="plain"

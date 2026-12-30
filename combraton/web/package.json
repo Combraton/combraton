@@ -17,6 +17,7 @@
     "./project-screen": "./src/project/project-screen.tsx",
     "./projects-page": "./src/project/projects-page.tsx",
     "./save-note": "./src/memory/save-note.tsx",
+    "./schedules-page": "./src/schedule/schedules-page.tsx",
     "./start-panel": "./src/start/start-panel.tsx",
     "./telegram-settings": "./src/telegram/telegram-settings.tsx",
     "./use-template": "./src/templates/use-dialog.tsx",

@@ -15746,6 +15746,8 @@
   "ce581268956c79c1": "Återställ kontext i inmatningsfältet till standard",
   "b5b841f1f227da08": "Håll inmatningsfältets kontext synlig i aktiva trådar",
   "23b9335e655cc1be": "Avarkivera",
+  "89257a5d2d21ec89": "Scheman",
+  "d0a6321a46b12777": "Arbetsflöden som startar vid en bestämd tid finns under Scheman",
   "5f7c82ed85a51275": ["Arkivera arbetet ”", ["title"], "”?"],
   "a069b8e067b76254": "Väntar på dig",
   "26463279eff9898f": "Token finns i terminalen där Combraton startades, i slutet av parkopplingsadressen, efter ”token=”. Du loggas också in om du öppnar hela adressen.",

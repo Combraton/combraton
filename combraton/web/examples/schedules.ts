@@ -145,7 +145,11 @@ export const schedules: Lane = {
     work("schedule-setup"),
     work("schedule-refused"),
   ],
-  pages: {},
+  pages: {
+    schedules: "schedules",
+    "schedules-none": "schedules",
+    "schedules-computers": "schedules",
+  },
   answers: {
     schedule: canSave,
     "schedule-draft": canSave,

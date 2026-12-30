@@ -20,6 +20,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                             | `pages.tsx`                                             |
 | opens the chat of a whole workflow  | `routes/_chat.tsx`                               | `WorkflowChatRoute.tsx`                                 |
 | looks at all projects               | `components/sidebar/SidebarProjectScopeMenu.tsx` | `AllProjectsButton.tsx`, `allProjects.ts`               |
+| looks at all schedules              | `AllProjectsButton.tsx`, and "Scheduled tasks"   | `SchedulesButton.tsx`, `allSchedules.ts`                |
 | sees work in the sidebar            | `components/Sidebar.tsx`                         | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
 | reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`             | `StepChatLines.tsx`, `FoundLines.tsx`                   |
 | reads what a step's agent did       | `components/chat/TimelineWorkEntryRow.tsx`       | `StepWork.tsx`, `openWork.ts`, `smallActions.ts`        |

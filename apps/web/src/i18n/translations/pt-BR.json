@@ -15853,6 +15853,8 @@
   "ce581268956c79c1": "Redefinir o contexto do editor de mensagens para o padrão",
   "b5b841f1f227da08": "Manter o contexto do editor de mensagens visível nas threads ativas",
   "23b9335e655cc1be": "Desarquivar",
+  "89257a5d2d21ec89": "Agendamentos",
+  "d0a6321a46b12777": "Os fluxos de trabalho que começam em um horário fixo ficam em Agendamentos",
   "5f7c82ed85a51275": ["Arquivar o trabalho “", ["title"], "”?"],
   "a069b8e067b76254": "Esperando por você",
   "26463279eff9898f": "O token está no terminal em que o Combraton foi iniciado, no fim do endereço de pareamento, depois de “token=”. Abrir esse endereço inteiro também faz seu login.",
