@@ -89,6 +89,10 @@ async function readLog(page: Page): Promise<void> {
     await expect(log.getByRole("button", { name: "See the receipt" })).toBeInViewport();
     await expect(page.getByRole("button", { name: "Scroll to end" })).toHaveCount(0);
     await see(log, "Round 2, sent back because this failed");
+    // The list hides its lines until it has found its place.
+    const above = log.getByText(/^Round 2, sent back/);
+    const canBeSeen = (line: Element) => line.checkVisibility({ opacityProperty: true });
+    await expect.poll(() => above.evaluate(canBeSeen)).toBe(true);
     const seen = new Set<string>();
     await log.hover();
     await expect(async () => {
