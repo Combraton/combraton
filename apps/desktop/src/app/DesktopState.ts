@@ -13,11 +13,15 @@ export type PrimaryBackendStartup =
   | { readonly _tag: "Ready" }
   | ({ readonly _tag: "Failing" } & BackendStartupFailure);
 
-/** What the page last said of all work: how much is under way, and how much waits. */
+/** What the page last said of all work: how much is under way, waits, and would start by a schedule. */
 export interface DesktopWorkCounts {
   readonly atWork: number;
   readonly waiting: number;
+  readonly scheduled: number;
 }
+
+/** What it is before a page has said anything, and after that page is gone. */
+export const noWork: DesktopWorkCounts = { atWork: 0, waiting: 0, scheduled: 0 };
 
 export class DesktopState extends Context.Service<
   DesktopState,
@@ -44,7 +48,7 @@ const make = Effect.all({
   canInstallUpdates: Ref.make(false),
   primaryBackendStartup: SubscriptionRef.make<PrimaryBackendStartup>({ _tag: "Starting" }),
   databaseMigrationProgress: Ref.make<DatabaseMigrationProgress | null>(null),
-  workCounts: Ref.make<DesktopWorkCounts>({ atWork: 0, waiting: 0 }),
+  workCounts: Ref.make(noWork),
   unsaved: Ref.make<readonly string[]>([]),
 });
 

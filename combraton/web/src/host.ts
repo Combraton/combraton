@@ -9,8 +9,11 @@ import type { ChatProblem, ChatTurn } from "./chat-news.ts";
 import type { Editors, NoEditors } from "./editors.ts";
 import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
+import type { RunsIn } from "./schedule/schedule-words.ts";
+import type { WorkPlace } from "./work-place.ts";
 
 export type { ChatProblem } from "./chat-news.ts";
+export { type WholeTab, wholeTabs, type WorkPlace } from "./work-place.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
 export interface ReadyAgent {
@@ -23,41 +26,6 @@ export interface ReadyAgent {
   }[];
   /** There may be more models than these. */
   readonly modelsIncomplete?: true;
-}
-
-/** The tabs that the whole workflow can have, by the names that stand in an address. */
-export const wholeTabs = ["result", "chat", "changes", "plan", "runs"] as const;
-/** One tab of the whole workflow. */
-export type WholeTab = (typeof wholeTabs)[number];
-
-/**
- * What a work's page shows. `stepId` is the step in the side panel, and `runId` the path it is of.
- * "workflow" is the whole workflow on a page of its own, without the drawing, "again" the question
- * before another run, and "from" the one from which step of `runId` it is to start: `stepId`, once
- * that is chosen.
- */
-export interface WorkPlace {
-  readonly page:
-    | "drawing"
-    | "workflow"
-    | "steps"
-    | "needsYou"
-    | "compare"
-    | "receipt"
-    | "again"
-    | "from";
-  /** `null` means the newest run. */
-  readonly runId: string | null;
-  readonly stepId: string | null;
-  /** Whether the drawing shows both paths or only that of `runId`, once the person has chosen. */
-  readonly paths?: "both" | "one";
-  /** The panel of the step opens on its changes, if it has any, and else on its chat. */
-  readonly tab?: "changes";
-  /**
-   * The tab of the whole workflow, where somebody asked for it. The panel then shows it also where
-   * it is hidden or has no room of its own.
-   */
-  readonly whole?: WholeTab;
 }
 
 /** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */
@@ -270,6 +238,8 @@ export interface Host {
   readonly editors: Editors | null;
   /** What to tell the person while `editors` is `null`. */
   readonly noEditors: NoEditors;
+  /** What has to stay open and awake for a schedule. "elsewhere" while the page does not know it. */
+  readonly runsIn: RunsIn;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
   /**

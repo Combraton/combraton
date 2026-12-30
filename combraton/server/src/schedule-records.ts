@@ -27,7 +27,15 @@ export const ScheduleRecord = Schema.Struct({
   /** From which moment "hours" are counted. `null` for "days". */
   first: textOrNull,
   paused: Schema.NullOr(
-    json(Schema.Struct({ why: WhyPaused, text: Schema.String, at: Schema.String })),
+    json(
+      Schema.Struct({
+        why: WhyPaused,
+        text: Schema.String,
+        at: Schema.String,
+        /** `text` as it was at the pause, once more was said behind it. */
+        first: Schema.optionalKey(Schema.String),
+      }),
+    ),
   ),
   /** Every due time until this moment was looked at. */
   handledUntil: Schema.String,

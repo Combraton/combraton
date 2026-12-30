@@ -15894,6 +15894,8 @@
   "ce581268956c79c1": "Réinitialiser le contexte de la zone de saisie à la valeur par défaut",
   "b5b841f1f227da08": "Garder le contexte de la zone de saisie visible dans les fils actifs",
   "23b9335e655cc1be": "Désarchiver",
+  "89257a5d2d21ec89": "Planifications",
+  "d0a6321a46b12777": "Les workflows qui démarrent à une heure fixe se trouvent sous Planifications",
   "5f7c82ed85a51275": ["Archiver le travail « ", ["title"], " » ?"],
   "a069b8e067b76254": "En attente de vous",
   "26463279eff9898f": "Le jeton se trouve dans le terminal où Combraton a été démarré, à la fin de l’adresse d’appairage, après « token= ». Ouvrir cette adresse en entier vous connecte aussi.",

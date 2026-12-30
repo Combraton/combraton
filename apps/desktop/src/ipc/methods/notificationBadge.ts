@@ -23,9 +23,12 @@ const NotificationBadge = Schema.Struct({
   ),
 });
 
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }));
 const WorkCounts = Schema.Struct({
-  atWork: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
-  waiting: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
+  atWork: Count,
+  waiting: Count,
+  // A page from before schedules does not send it, and its other two numbers must still count.
+  scheduled: Count.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
 });
 
 // They hold the names of projects and drawings, which come from outside.
@@ -69,7 +72,7 @@ function applyNotificationBadge(
 /** Forgets what a page said of all work and of unsaved changes, once that page is gone: nobody would take it back. */
 export const forgetWorkCounts = Effect.fn("desktop.ipc.forgetWorkCounts")(function* () {
   const state = yield* DesktopState.DesktopState;
-  yield* Ref.set(state.workCounts, { atWork: 0, waiting: 0 });
+  yield* Ref.set(state.workCounts, DesktopState.noWork);
   yield* Ref.set(state.unsaved, []);
   // The page's unread chats are gone with it, so no number is left to show.
   yield* Effect.sync(() => Electron.app.setBadgeCount(0)).pipe(Effect.ignoreCause({ log: true }));

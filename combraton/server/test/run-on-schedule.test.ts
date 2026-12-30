@@ -82,6 +82,25 @@ describe("at its time", () => {
   );
 
   onServer(
+    "the line of a run that waits stays, however many times were skipped since",
+    Effect.fnUntraced(function* (place, server) {
+      const workId = yield* scheduled(server, everyHour);
+      yield* lookAt(place, "28 09:00:03");
+      const { runId } = yield* lastStart(place, yield* lastRun(server, workId, 1));
+      yield* pushAll(place, runId, [...proved, started("decide"), asks]);
+      yield* watchUntil(server, workId, runStateIs("needsYou"));
+      for (const hour of [10, 11, 12, 13, 14, 15]) yield* lookAt(place, `28 ${hour}:00:02`);
+      expect(yield* scheduleNow(server, workId)).toMatchObject({ skipped: 6 });
+      const said = (yield* lines(server, workId)).map((line) => line.split(":00 ")[0]);
+      expect(said).toEqual(["28 15", "28 14", "28 13", "28 12", "28 09"]);
+      // Once it is over, the last five are the last five.
+      yield* pushAll(place, runId, [answers(0), finished]);
+      yield* watchUntil(server, workId, runStateIs("done"));
+      expect((yield* lines(server, workId)).at(-1)).toMatch(/^28 11:00 skipped/);
+    }),
+  );
+
+  onServer(
     "the person's own run keeps it back too, and one that stands still",
     Effect.fnUntraced(function* (place, server) {
       const workId = yield* scheduled(server, everyHour);

@@ -17205,6 +17205,8 @@
   "ce581268956c79c1": "Przywróć domyślny kontekst edytora",
   "b5b841f1f227da08": "Utrzymuj widoczny kontekst edytora w aktywnych wątkach",
   "23b9335e655cc1be": "Przywróć z archiwum",
+  "89257a5d2d21ec89": "Harmonogramy",
+  "d0a6321a46b12777": "Przepływy pracy, które startują o ustalonej porze, są w sekcji Harmonogramy",
   "5f7c82ed85a51275": ["Zarchiwizować pracę „", ["title"], "”?"],
   "a069b8e067b76254": "Czeka na ciebie",
   "26463279eff9898f": "Token znajduje się w terminalu, w którym uruchomiono Combraton, na końcu adresu parowania, po „token=”. Otwarcie całego tego adresu także Cię zaloguje.",

@@ -41,9 +41,11 @@ export async function startedNothing(began: readonly object[]) {
   await expect.element(asked).toBeVisible();
 }
 
-// While a click waits for the browser, the test tool lets the time of the page go by. On a slow
-// computer that is long enough to read a command.
-async function whileTimeStands(act: () => Promise<void>) {
+/**
+ * While a click waits for the browser, the test tool lets the time of the page go by. On a slow
+ * computer that is long enough to read a command.
+ */
+export async function whileTimeStands(act: () => Promise<void>) {
   using _stands = vi.spyOn(vi, "advanceTimersByTime").mockReturnValue(vi);
   await act();
 }

@@ -2,6 +2,8 @@
 import { listed, showSentence } from "@combraton/drawing";
 import type { WorkRow } from "@combraton/drawing/views";
 
+import { isStart } from "../schedule/last-times.ts";
+
 /** What a notice says about a piece of work. */
 export type About = "asks" | "paused" | "finished" | "drawn" | "notDrawn";
 
@@ -26,10 +28,21 @@ const what: Readonly<Record<About, string>> = {
   notDrawn: "a workflow could not be drawn",
 };
 
+// The schedule started the run that waits now, so the person may not know that anything went on.
+function isByClock(about: About, { schedule }: WorkRow): boolean {
+  const waits = about === "asks" ? "needsYou" : about === "paused" ? "paused" : null;
+  if (waits === null || schedule === undefined) return false;
+  return schedule.lastTimes.some((time) => isStart(time) && time.run?.state === waits);
+}
+
 // The project's name and our own words. The name of a work may be an agent's words, and what a
 // row says may quote a command or a path: neither may stand on a locked screen.
 function titleFor(about: About, row: WorkRow, project: string | null): string {
-  const says = isUndrawn(about, row) ? "a workflow was not drawn" : what[about];
+  const says = isUndrawn(about, row)
+    ? "a workflow was not drawn"
+    : isByClock(about, row)
+      ? what[about].replace("a workflow", "a scheduled workflow")
+      : what[about];
   return project === null
     ? `${says.charAt(0).toUpperCase()}${says.slice(1)}`
     : `${project}: ${says}`;

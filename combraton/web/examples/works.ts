@@ -16,6 +16,7 @@ import { olderRuns } from "./older-runs.ts";
 import { projects } from "./projects.ts";
 import { publish } from "./publish.ts";
 import { results } from "./results.ts";
+import { schedules } from "./schedules.ts";
 import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
 import { twoPaths } from "./two-paths.ts";
@@ -33,6 +34,7 @@ export const lanes: readonly Lane[] = [
   sharedCheck,
   changedFiles,
   results,
+  schedules,
   olderRuns,
   fromStep,
   copies,
@@ -83,6 +85,7 @@ export const rowOf = (one: WorkView): WorkRow => {
           ],
     ),
     heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
+    ...(one.schedule ? { schedule: one.schedule } : {}),
   };
 };
 

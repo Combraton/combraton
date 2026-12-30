@@ -1,5 +1,5 @@
 // The page of a question before a new run: the drawing as that run will begin, and the question beside
-// it or over it. It starts nothing by itself, and Escape leads back to the result.
+// it or over it. It starts nothing by itself, and Escape leads back to where it was asked.
 import type { WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -94,7 +94,8 @@ export function QuestionPage(props: PageProps) {
         (isPanel ? (
           <QuestionPanel
             {...{ work, asked, question, onOther, more }}
-            onBack={frame.toResult}
+            backTo={frame.back.label}
+            onBack={frame.back.go}
             onDrawing={frame.isNarrow ? showDrawing : null}
           />
         ) : null)}

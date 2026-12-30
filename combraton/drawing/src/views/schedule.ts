@@ -105,8 +105,10 @@ export const ScheduleView = Schema.Struct({
   times: ScheduleTimes,
   /** The time zone in which the server counts, such as "Asia/Kolkata". */
   zone: Schema.String,
-  /** After so many minutes of work the app ends a run. */
+  /** After so many minutes of work the app ends a run. It holds from the next run on. */
   minutes: Schema.Int,
+  /** The same for the run that is open now. It keeps what it began with. Missing when it has no limit. */
+  openRunMinutes: Schema.optionalKey(Schema.Int),
   /** `null` while it is paused. */
   nextAt: Schema.NullOr(Schema.String),
   paused: Schema.NullOr(Schema.Struct({ why: WhyPaused, text: Schema.String, at: Schema.String })),
@@ -119,6 +121,16 @@ export const ScheduleView = Schema.Struct({
 });
 export type ScheduleView = typeof ScheduleView.Type;
 
+/**
+ * What is different since the last yes: what was agreed to then, and in sentences of the server all that
+ * is not the same now. No `changes` when nothing is.
+ */
+export const SinceLastYes = Schema.Struct({
+  agreed: AgreedTo,
+  changes: Schema.Array(Schema.String),
+});
+export type SinceLastYes = typeof SinceLastYes.Type;
+
 const work = { workId: Schema.String };
 const nothing = Schema.Struct({});
 
@@ -127,7 +139,13 @@ export const scheduleCalls = {
   /** What a schedule would run, and when for the first time. Refused when the work cannot run alone. */
   toSchedule: read(
     { ...work, times: ScheduleTimes },
-    Schema.Struct({ agree: AgreedTo, zone: Schema.String, nextAt: Schema.String }),
+    Schema.Struct({
+      agree: AgreedTo,
+      zone: Schema.String,
+      nextAt: Schema.String,
+      /** `null` before the first yes. Missing from a server that is older than this. */
+      since: Schema.optionalKey(Schema.NullOr(SinceLastYes)),
+    }),
   ),
   /**
    * Makes the schedule of a work, changes it, or switches it on again. `agree` is what `toSchedule`

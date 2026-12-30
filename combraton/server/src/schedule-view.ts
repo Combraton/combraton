@@ -7,7 +7,7 @@ import { AppClock } from "./app-clock.ts";
 import { numberedRuns } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
-import { scheduleOf, skippedBecauseOf, timesOf } from "./schedule-store.ts";
+import { limitedRuns, scheduleOf, skippedBecauseOf, startOf, timesOf } from "./schedule-store.ts";
 import { afterLimit } from "./words.ts";
 
 const MOST_TIMES = 5;
@@ -28,11 +28,21 @@ export const nextOf = Effect.fnUntraced(function* (
 export const numberOf = ({ runId, branchedFrom }: RunRecord, runs: readonly RunRecord[]) =>
   numberedRuns(runs).find(({ run }) => run.runId === (branchedFrom?.runId ?? runId))?.number ?? 1;
 
+/** Both paths of the run that this path belongs to. For the person they are one run. */
+const pathsOf = ({ runId, branchedFrom }: RunRecord, runs: readonly RunRecord[]) => {
+  const first = branchedFrom?.runId ?? runId;
+  return runs.filter((one) => (one.branchedFrom?.runId ?? one.runId) === first);
+};
+
+const isOpen = ({ endedAt }: RunRecord) => endedAt === null;
+
 function dueTimeOf({ workId: _workId, runId, ...time }: TimeRecord, runs: readonly RunRecord[]) {
   const run = runs.find((one) => one.runId === runId);
-  const view = run?.view;
+  // A run goes on as long as one of its paths does, also when that one is a new path.
+  const now = run && (isOpen(run) ? run : (pathsOf(run, runs).find(isOpen) ?? run));
+  const view = now?.view;
   const minutes = run?.seen.endedAtLimit;
-  const isCut = time.state === "started" && view?.state === "ended" && minutes !== undefined;
+  const isCut = time.state === "started" && run?.view?.state === "ended" && minutes !== undefined;
   const dueTime: DueTime = {
     ...time,
     ...(isCut && {
@@ -44,6 +54,15 @@ function dueTimeOf({ workId: _workId, runId, ...time }: TimeRecord, runs: readon
   return dueTime;
 }
 
+// The last due times. The one that started a run that is still open is always among them, however many
+// were skipped since: without it no page could say where the question of that run comes from.
+const lastTimesOf = Effect.fnUntraced(function* (workId: string, open: readonly string[]) {
+  const last = yield* timesOf(workId, MOST_TIMES);
+  const [start] = yield* startOf(workId, open);
+  if (start === undefined || last.some(({ dueAt }) => dueAt === start.dueAt)) return last;
+  return [...last.slice(0, MOST_TIMES - 1), start];
+});
+
 /** The schedule of a work, or `null` when it has none. `runs` are all runs of this work. */
 export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   workId: string,
@@ -54,14 +73,17 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const { times, minutes, agreedAt, paused, handledUntil } = record;
   const next = yield* nextOf(record);
   const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
-  const open = runs.filter(({ endedAt }) => endedAt === null).map(({ runId }) => runId);
-  const lastTimes = yield* timesOf(workId, MOST_TIMES);
+  // With the path of it that is over: that can be the one that the schedule started.
+  const open = runs.filter((run) => pathsOf(run, runs).some(isOpen)).map(({ runId }) => runId);
+  const lastTimes = yield* lastTimesOf(workId, open);
+  const limited = (yield* limitedRuns()).find(({ runId }) => open.includes(runId));
   const view: ScheduleView = {
     times,
     zone: yield* (yield* AppClock).zone,
     minutes,
+    ...(limited && { openRunMinutes: limited.minutes }),
     nextAt: nextAt && DateTime.formatIso(nextAt),
-    paused,
+    paused: paused && { why: paused.why, text: paused.text, at: paused.at },
     agreedAt,
     lastTimes: lastTimes.map((time) => dueTimeOf(time, runs)),
     skipped: yield* skippedBecauseOf(workId, open),

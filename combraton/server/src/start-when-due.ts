@@ -5,6 +5,7 @@ import type { CallError, RunState } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
+import { setupIn } from "./agreement.ts";
 import { AppClock } from "./app-clock.ts";
 import { isInTime } from "./due-times.ts";
 import { notNow } from "./errors.ts";
@@ -14,7 +15,6 @@ import { stepsToDo } from "./models.ts";
 import { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { agentOf } from "./run-past.ts";
-import { setupIn } from "./schedule.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
 import { limitRun, noteTime, saveRecord } from "./schedule-store.ts";
 import { numberOf } from "./schedule-view.ts";

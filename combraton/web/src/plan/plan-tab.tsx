@@ -14,6 +14,7 @@ import type { Drawing } from "../edit/drawing-store.ts";
 import { Notices } from "../edit/notices.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
+import { PlanSchedule } from "../schedule/plan-schedule.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
 import { PlanCommands } from "./plan-commands.tsx";
@@ -114,6 +115,7 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
         <p className="border-b py-3.25 text-[0.8125rem]">{work.oldDraftStays}</p>
       ) : null}
       {isCopy ? null : goal}
+      <PlanSchedule {...{ work, onPlace }} />
       <PlanName {...{ work, drawing, edits, canChange }} />
       {canChange ? (
         <PlanPart title="Change the drawing">
