@@ -92,9 +92,10 @@ function AskFromStep(props: AskProps) {
   const { number, ...asked } = useAsked(props);
   const toNewest = () => onPlace({ runId: null });
   const question = useQuestion(work, {
-    number: start === null ? null : (toldNow(answered, work)?.number ?? null),
+    told: start && toldNow(answered, work),
     problem: answered.problem,
-    begin: (now) => startFromStep({ runId, stepId, ...now }),
+    // Its goal is the one that was typed or that of the old run, and neither changes any more.
+    begin: ({ seen, number: next }) => startFromStep({ runId, stepId, seen, number: next }),
     onBegan: toNewest,
   });
   const kept = new Set(start?.kept);

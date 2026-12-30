@@ -26,7 +26,7 @@ describe("the list", () => {
       /^Run 3 Failed .*“Notification tests” failed with exit code 1\. Started on schedule · Not in your folder$/,
     );
     expect(rows()[3]).toMatch(
-      /^Run 2 Stopped .* You ended it while “Build the retry queue” was at work\. Started by you, from “Build the retry queue” of run 1 · Not in your folder$/,
+      /^Run 2 Stopped .* You ended it while “Build the retry queue” was at work\. Started by you, from a step of run 1 · Not in your folder$/,
     );
     expect(rows()[4]).toMatch(/^Run 1 Finished .*Started on schedule · Nothing to merge$/);
     await expect.element(row(5)).toHaveAttribute("aria-current", "true");
@@ -64,7 +64,9 @@ describe("the list", () => {
     await using _screen = await liveExample("runs", () => calls).show(listed);
     await expect.element(row(5)).toBeVisible();
     expect(rows()[4]).toMatch(/^Run 1, first path .*Not in your folder, and its copy was removed$/);
-    expect(rows()[5]).toMatch(/^Run 1, new path .*Not in your folder$/);
+    expect(rows()[5]).toMatch(
+      /^Run 1, new path .*Nobody can tell whether it has changes that are not in your folder$/,
+    );
   });
 
   it("says nothing about who began a run where the server does not know it", async () => {

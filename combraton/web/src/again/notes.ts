@@ -48,9 +48,10 @@ function changesNote(
       },
     ];
   }
+  // Its receipt was never made, or its merge was cut off. This is true of both.
   return [
     {
-      title: `Nobody can tell now whether ${pathName(path)} changed any files.`,
+      title: `Nobody can tell now whether ${pathName(path)} has changes that are not in your folder.`,
       text: "The new run knows only what is in your folder.",
     },
   ];

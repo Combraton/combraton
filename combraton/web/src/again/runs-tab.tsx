@@ -1,7 +1,7 @@
 // The tab "Runs": every run of this work, how each began, what came of it, and whether it is in the
 // person's folder. Pressing one opens it with its own drawing, result, files and receipt.
 import { showSentence } from "@combraton/drawing";
-import type { PathInList, RunInList, RunView, WorkView } from "@combraton/drawing/views";
+import type { PathInList, RunInList, RunView } from "@combraton/drawing/views";
 import { ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 
@@ -27,32 +27,23 @@ export function RunsCount() {
   );
 }
 
-// A step by its name, as a run on the page or the drawing of now has it. Older drawings are not here.
-const namesIn =
-  ({ workflow, runs }: WorkView) =>
-  (stepId: string): string | null =>
-    [...runs.map((run) => run.workflow), workflow]
-      .flatMap((one) => one?.steps ?? [])
-      .find(({ id }) => id === stepId)?.name ?? null;
-
 interface RowProps {
   readonly run: RunInList;
   readonly path: PathInList;
   /** The same run as the page follows it, when it is one of now. */
   readonly live: RunView | undefined;
-  readonly nameOf: (stepId: string) => string | null;
   /** It is the one on the screen. */
   readonly isShown: boolean;
   readonly now: number;
   readonly onOpen: () => void;
 }
 
-function Row({ run, path, live, nameOf, isShown, now, onOpen }: RowProps) {
+function Row({ run, path, live, isShown, now, onOpen }: RowProps) {
   // The list is asked for now and then, and the page follows a run at work all the time.
   const state = live?.state ?? path.state;
   const look = runLook({ ...path, state }, live);
   const line = live !== undefined && live.endedAt === null ? live.now : path.line;
-  const facts = [startedWords(run, nameOf), folderWords(path, now)].filter((one) => one !== null);
+  const facts = [startedWords(run), folderWords(path, now)].filter((one) => one !== null);
   return (
     <li className="border-b">
       <button
@@ -121,7 +112,6 @@ export function RunsTab({ work, run, onPlace }: WholeTabProps) {
     if (hasRun) refresh();
   }, [hasRun, refresh]);
   if (!hasRun) return <NoRun />;
-  const nameOf = namesIn(latest);
   const liveOf = (runId: string) => latest.runs.find((one) => one.runId === runId);
   // One at work opens as the page of now, which goes on with the next run.
   const open = ({ runId, endedAt }: PathInList) =>
@@ -148,7 +138,7 @@ export function RunsTab({ work, run, onPlace }: WholeTabProps) {
             <Row
               key={path.runId}
               run={one}
-              {...{ path, nameOf, now }}
+              {...{ path, now }}
               live={liveOf(path.runId)}
               isShown={path.runId === run?.runId}
               onOpen={() => open(path)}

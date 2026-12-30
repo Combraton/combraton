@@ -153,7 +153,7 @@ describe("what it says", () => {
     ],
     [
       "unknown",
-      "Nobody can tell now whether run 4 changed any files.",
+      "Nobody can tell now whether run 4 has changes that are not in your folder.",
       "The new run knows only what is in your folder.",
     ],
   ])("says of a last run that is %s: %s", async (changes, title, rest) => {
@@ -214,7 +214,7 @@ describe("Run", () => {
     await expect.element(button("Starting…")).toBeVisible();
     await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}");
     await aMoment();
-    expect(began).toEqual([{ workId: "result", seen: 1, number: 5 }]);
+    expect(began).toEqual([{ workId: "result", seen: 1, number: 5, goal: expect.any(String) }]);
     // The news of the new run can come before the answer. It is no other run.
     live.changeWork((work) => own(work, { runId: "run-5", state: "running", endedAt: null }));
     await saysNot(/has begun/);

@@ -108,6 +108,35 @@ describe("the goal of a drawing of a chat", () => {
     ),
   );
 
+  it.live("is the one that the question before another run showed, or nothing starts", () =>
+    grown(({ workId, place, server, open, run, writes }) =>
+      Effect.gen(function* () {
+        yield* run;
+        yield* place.runner.push((yield* open).runs[0]!.runId, { type: "ended" });
+        yield* watchUntil(server, workId, runStateIs("ended"));
+        const asked = Effect.map(server.toRunAgain({ workId }), ({ version, number, goal }) => ({
+          workId,
+          seen: version,
+          number,
+          goal,
+        }));
+        const old = yield* asked;
+        yield* writes([red, blue]);
+        const refused = server.runAgain(old).pipe(Effect.catch((error) => Effect.succeed(error)));
+        expect(yield* refused).toMatchObject({
+          message: "The goal has changed since you looked at it.",
+          nextAction: "Look at it again, then press “Run it again”.",
+        });
+        expect((yield* server.listRuns({ workId })).runs).toHaveLength(1);
+        const { runId } = yield* server.runAgain(yield* asked);
+        expect((yield* lastStart(place, runId)).goal).toBe(both);
+        // A second click gives the run of the first one, whatever was written since.
+        yield* writes([red]);
+        expect(yield* server.runAgain({ ...old, goal: both })).toEqual({ runId });
+      }),
+    ),
+  );
+
   it.live("stays the same for a second path of a run", () =>
     grown(({ workId, place, server, open, run, writes }) =>
       Effect.gen(function* () {

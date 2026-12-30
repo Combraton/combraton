@@ -43,19 +43,23 @@ export function useStartRun(work: WorkView, makeRoom: () => void): StartRun {
 
 /**
  * One press on Run, for every run that a person starts. While a command in the drawing was not read,
- * the press shows that command and starts nothing. `version` is the number of the drawing on the screen.
+ * the press shows that command and starts nothing. `shown` is what stands on the screen, such as the number
+ * of the drawing, and `start` gets it as it was at the press.
  */
-export function usePressRun(version: number, start: (seen: number) => Promise<unknown>): StartRun {
+export function usePressRun<Shown>(
+  shown: Shown,
+  start: (seen: Shown) => Promise<unknown>,
+): StartRun {
   const { askFirst } = useCommandsToRead();
   const [starting, setStarting] = useState(false);
   const [presses, setPresses] = useState(0);
-  // What stood in the way, and the number that the press on Run named.
-  const [refused, setRefused] = useState<{ problem: CallError; seen: number } | null>(null);
+  // What stood in the way, and what the press on Run named.
+  const [refused, setRefused] = useState<{ problem: CallError; seen: Shown } | null>(null);
   const setupNeeded = refused?.problem.reason === "setupNeeded";
   const run = async () => {
     // After the setup question goes what the first press named: the drawing that was looked at.
     if (!setupNeeded && !askFirst()) return;
-    const seen = setupNeeded ? refused.seen : version;
+    const seen = setupNeeded ? refused.seen : shown;
     setStarting(true);
     setPresses((before) => before + 1);
     setRefused(null);

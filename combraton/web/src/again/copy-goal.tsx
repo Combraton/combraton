@@ -53,17 +53,26 @@ function useTypedGoal({ work, edits, onClose }: FieldProps) {
   const { changeCopyGoal } = useCalls();
   const { workId, goal: saved } = useSavedWork(work);
   const { version, store } = edits;
-  const [{ goal, from }, setTyped] = useState(
-    () => typedGoalOf(workId) ?? { goal: saved, from: saved },
+  const [{ goal, from, sent }, setTyped] = useState(
+    () => typedGoalOf(workId) ?? { goal: saved, from: saved, sent: undefined },
   );
-  const { off, problem, send } = useSend();
+  const { off, problem, send } = useSend(sent);
+  const isOwn = saved === from || saved === sent;
   const type = (next: string) => {
-    setTyped({ goal: next, from });
-    keepTypedGoal(workId, next === from && from === saved ? null : { goal: next, from });
+    setTyped({ goal: next, from, sent });
+    keepTypedGoal(workId, next === saved && isOwn ? null : { goal: next, from, sent });
   };
   const close = () => {
     keepTypedGoal(workId, null);
     onClose();
+  };
+  // What was typed while the save was on its way is not saved, so the field stays with it.
+  const closeAfter = (written: string) => {
+    const typed = typedGoalOf(workId);
+    if (typed === undefined || typed.goal === written) return close();
+    const next = { ...typed, sent: written.trim() };
+    setTyped(next);
+    keepTypedGoal(workId, next);
   };
   const change = async () => {
     // Where the goal is an answer in the drawing, the change is the person's own and Undo takes it back.
@@ -76,10 +85,11 @@ function useTypedGoal({ work, edits, onClose }: FieldProps) {
     }
   };
   const save = async () => {
-    if (goal.trim() === saved.trim() || (await send(change))) close();
+    if (goal.trim() === saved.trim()) close();
+    else if (await send(change)) closeAfter(goal);
   };
   // Not for the moment after the person's own save.
-  const hasMoved = from !== saved && goal.trim() !== saved.trim();
+  const hasMoved = !isOwn && goal.trim() !== saved.trim();
   return { goal, type, close, save, off, problem, hasMoved };
 }
 

@@ -105,6 +105,7 @@ describe("the question for the new goal", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await openDialog();
     await expect.element(field).toHaveValue("Another goal");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
     expect(asked).toEqual([]);
   });
 
@@ -146,6 +147,7 @@ describe("the question for the new goal", () => {
     await using _screen = await live.show({ whole: "result" });
     await openDialog();
     await expect.element(field).toHaveValue("");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
   });
 });
 

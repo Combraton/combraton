@@ -126,10 +126,11 @@ export const calls = {
   toRunAgain: read({ workId: text }, RunAgain),
   /**
    * One more run from the first step, with `seen` as for the first run. `number` is that of the run
-   * which the question showed. If the next one has another by now, nothing starts.
+   * which the question showed, and `goal` the goal there. If the next one has another by now, nothing
+   * starts. An older page sends no `goal`.
    */
   runAgain: operate(
-    { workId: text, seen: Schema.Int, number: Schema.Int },
+    { workId: text, seen: Schema.Int, number: Schema.Int, goal: Schema.optionalKey(text) },
     Schema.Struct({ runId: text }),
   ),
   /** From which steps of a run a new one can start. Refused when none can start from this run. */

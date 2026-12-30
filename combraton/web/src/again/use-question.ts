@@ -21,8 +21,8 @@ export interface Question {
 }
 
 /** What changes with every news that another run could depend on. */
-export const newsOfWork = ({ version, runs }: WorkView): string =>
-  `${version} ${runs.map((run) => `${run.runId} ${newsOf(run)}`).join()}`;
+export const newsOfWork = ({ version, goal, runs }: WorkView): string =>
+  `${version} ${runs.map((run) => `${run.runId} ${newsOf(run)}`).join()} ${goal}`;
 
 /** The answer of the server, or `null` while it is about another drawing than the page shows. */
 export const toldNow = <Told extends { readonly version: number }>(
@@ -30,27 +30,36 @@ export const toldNow = <Told extends { readonly version: number }>(
   { version }: WorkView,
 ): Told | null => (problem === null && value?.version === version ? value : null);
 
+/** What the server said that the new run would be. The start names it, and the server refuses another one. */
+interface ToldRun {
+  readonly number: number;
+  /** Left out where it cannot become another one while the question stands there. */
+  readonly goal?: string;
+}
+
 /** Starts the run once. `onBegan` leads to it as soon as the page has it. */
 export function useQuestion(
   work: WorkView,
   {
-    number,
+    told,
     problem,
     begin,
     onBegan,
-  }: Pick<Question, "number" | "problem"> & {
-    readonly begin: (now: {
-      readonly seen: number;
-      readonly number: number;
-    }) => Promise<{ readonly runId: string }>;
+  }: Pick<Question, "problem"> & {
+    /** `null` until the server has said it of the drawing on the page. */
+    readonly told: ToldRun | null;
+    readonly begin: (
+      now: ToldRun & { readonly seen: number },
+    ) => Promise<{ readonly runId: string }>;
     readonly onBegan: () => void;
   },
 ): Question {
   const { version, runs } = work;
+  const number = told?.number ?? null;
   const [beganId, setBegan] = useState<string | null>(null);
-  const start = usePressRun(version, async (seen) => {
-    if (number === null) return;
-    const { runId } = await begin({ seen, number });
+  const start = usePressRun(told && { ...told, seen: version }, async (now) => {
+    if (now === null) return;
+    const { runId } = await begin(now);
     setBegan(runId);
   });
   const isStarting = start.starting || beganId !== null;

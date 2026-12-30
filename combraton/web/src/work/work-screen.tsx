@@ -2,6 +2,7 @@ import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import { AllRunsContext, useListOfRuns } from "../again/all-runs.ts";
 import { CopiedAround } from "../again/copied.tsx";
+import { CopyQuestion } from "../again/copy-question.tsx";
 import { FromStepPage, isFromPage } from "../again/from-step-page.tsx";
 import { OldRunLine, OldRunWaits } from "../again/old-run.tsx";
 import { isAgainPage, RunAgainPage } from "../again/run-again-page.tsx";
@@ -82,6 +83,7 @@ function Screen(given: ComponentProps<typeof WorkScreen>) {
               <OldRunWaits {...{ waits, onPlace }} />
             )}
           </div>
+          <CopyQuestion work={given.work} />
         </AllRunsContext>
       </WhileLost>
     </PageKeys>

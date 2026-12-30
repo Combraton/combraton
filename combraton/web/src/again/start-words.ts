@@ -35,9 +35,10 @@ export function runAgainWords(work: WorkView, run: RunView): string {
     : `${what}. Only your chat, “${stepName(run.workflow, chat)}”, is taken over.`;
 }
 
-/** What "Copy with a new goal" does. */
-export function copyWords(work: WorkView, run: RunView): string {
-  const steps = isSame(work, run) ? "the same steps" : "the steps of the drawing as it is now";
+/** What "Copy with a new goal" does, beside the run it can be compared with, if there is one. */
+export function copyWords(work: WorkView, run: RunView | null): string {
+  const steps =
+    run && isSame(work, run) ? "the same steps" : "the steps of the drawing as it is now";
   const answers = Object.keys(work.values).length > 0 ? " and your answers" : "";
   return `A new draft with ${steps}${answers}. You read it first. No result is taken over.`;
 }

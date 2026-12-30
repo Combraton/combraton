@@ -1,7 +1,7 @@
 // "Run it again": the question before another run of the whole drawing.
 import { keysHidden } from "@combraton/drawing";
 import type { RunAgain, RunView, WorkView } from "@combraton/drawing/views";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { countsOf } from "../bars/run-words.ts";
 import { useCalls } from "../calls.ts";
@@ -92,13 +92,19 @@ export function RunAgainPage({ work, run, place, onPlace, frame }: PageProps) {
   const { workId } = work;
   const { toRunAgain, runAgain } = useCalls();
   const ask = useCallback(() => toRunAgain({ workId }), [toRunAgain, workId]);
-  const answered = useAnswer(ask, newsOfWork(work));
+  // The page can hear nothing of what was written in a chat, so after a refusal the question asks anew.
+  const [refusals, setRefusals] = useState(0);
+  const answered = useAnswer(ask, `${newsOfWork(work)} ${refusals}`);
   const told = toldNow(answered, work);
   const toNewest = () => onPlace({ runId: null });
   const question = useQuestion(work, {
-    number: told?.number ?? null,
+    told: told && { number: told.number, goal: told.goal },
     problem: answered.problem,
-    begin: (now) => runAgain({ workId, ...now }),
+    begin: (now) =>
+      runAgain({ workId, ...now }).catch((error: unknown) => {
+        setRefusals((count) => count + 1);
+        throw error;
+      }),
     onBegan: toNewest,
   });
   const workflow = shownWorkflow(work, null);

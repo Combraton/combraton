@@ -1,5 +1,4 @@
 // What the list of runs, the head and the line over an old run say of one run.
-import { showSentence } from "@combraton/drawing";
 import type { PathInList, RunInList, RunView } from "@combraton/drawing/views";
 
 import { stepOrder } from "../drawing/places.ts";
@@ -41,23 +40,22 @@ export function runLook(
 
 /**
  * Who started it, where the server knows it. Only a person starts from a step, and only the schedule
- * has a due time. Everything else can have been the person or a program, so nothing is said.
+ * has a due time. Everything else can have been the person or a program, so nothing is said. The list
+ * does not have the name that the step had in that run, and it can have another one now.
  */
-export function startedWords(
-  { from, dueAt }: Pick<RunInList, "from" | "dueAt">,
-  nameOf: (stepId: string) => string | null,
-): string | null {
+export function startedWords({ from, dueAt }: Pick<RunInList, "from" | "dueAt">): string | null {
   if (dueAt !== undefined) return "Started on schedule";
-  if (from === undefined) return null;
-  const name = nameOf(from.stepId);
-  const step = name === null ? "a step" : `“${showSentence(name)}”`;
-  return `Started by you, from ${step} of run ${from.number}`;
+  return from === undefined ? null : `Started by you, from a step of run ${from.number}`;
 }
 
 /** Whether its changes are in the person's folder. */
-export function folderWords({ changes, mergedAt }: PathInList, now: number): string {
+export function folderWords({ changes, mergedAt, endedAt }: PathInList, now: number): string {
   if (changes === "nothingChanged") return "Nothing to merge";
   if (changes === "removed") return "Not in your folder, and its copy was removed";
+  // Its receipt was never made, or its merge was cut off. While it works, nothing of it is there.
+  if (changes === "unknown" && endedAt !== null) {
+    return "Nobody can tell whether it has changes that are not in your folder";
+  }
   if (changes !== "inYourFolder") return "Not in your folder";
   const since = whenWords(mergedAt ?? "", now).replace("Today, ", "");
   return since === "" ? "In your folder" : `In your folder since ${since}`;

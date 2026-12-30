@@ -1,5 +1,5 @@
 // The question "Run it again" of the example "result", with every start that reached the server.
-import type { CallError, RunAgain } from "@combraton/drawing/views";
+import { CallError, type RunAgain } from "@combraton/drawing/views";
 import { toldAgain } from "@combraton/web/examples/more-runs.ts";
 import { page } from "vite-plus/test/browser";
 
@@ -14,10 +14,17 @@ export const question = page.getByRole("complementary", { name: "Run it again" }
 /** Run in the question. */
 export const run = question.getByRole("button", { name: "Run", exact: true });
 
+const otherGoal = new CallError({
+  reason: "notNow",
+  message: "The goal has changed since you looked at it.",
+  nextAction: "Look at it again, then press “Run it again”.",
+});
+
 /**
  * The work of the question. `told` and `changes` are what the server says of the last run. With `waits`
  * the server answers only after `start`, and `refuses` is its answer to the first press. `says` gives
- * the drawing another command, as somebody else would. The last run keeps its own one.
+ * the drawing another command, as somebody else would. The last run keeps its own one. `writes` is what
+ * the person said in the chat that the drawing came from, and the page is told nothing of it.
  */
 export function aQuestion({
   told = {},
@@ -32,17 +39,20 @@ export function aQuestion({
 } = {}) {
   const began: object[] = [];
   let version = 1;
+  let goalOfChat: string | null = null;
   let start = () => undefined as void;
   const mayStart = waits ? new Promise<void>((resolve) => (start = resolve)) : Promise.resolve();
   const live = liveExample("result", () => ({
     toRunAgain: async (input) => {
       const answer = { ...(await toldAgain()(input)), version, ...told };
       const paths = answer.last.paths.map((path) => (changes ? { ...path, changes } : path));
-      return { ...answer, last: { ...answer.last, paths } };
+      const goal = goalOfChat ?? answer.goal;
+      return { ...answer, goal, last: { ...answer.last, paths } };
     },
     runAgain: async (input) => {
       began.push(input);
       if (refuses && began.length === 1) throw refuses;
+      if (goalOfChat !== null && input.goal !== goalOfChat) throw otherGoal;
       await mayStart;
       return { runId: "run-5" };
     },
@@ -61,5 +71,8 @@ export function aQuestion({
       },
     }));
   };
-  return { began, live, says, start: () => start() };
+  const writes = (goal: string) => {
+    goalOfChat = goal;
+  };
+  return { began, live, says, writes, start: () => start() };
 }

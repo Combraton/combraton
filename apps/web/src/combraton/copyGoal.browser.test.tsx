@@ -243,15 +243,20 @@ describe("a new goal of a copy that is not saved", () => {
 
   it("holds back Apply of a proposal", async () => {
     const { live, applied } = await withProposal();
-    await using _screen = await live.show({ whole: "plan" });
+    await using _screen = await live.show({ whole: "chat" }, 1152, 1900);
     const proposal = page.getByRole("region", { name: "A proposed change" });
     const apply = proposal.getByRole("button", { name: "Apply", exact: true });
+    const goTo = (name: string) => plan.getByRole("tab", { name }).click();
     await expect.element(apply).toBeEnabled();
+    await goTo("Plan");
     await change.click();
     await field.fill("Something else");
+    await goTo("Chat");
     await expect.element(proposal.getByText(waits)).toBeVisible();
     await expect.element(apply).toBeDisabled();
+    await goTo("Plan");
     await cancel.click();
+    await goTo("Chat");
     await expect.element(apply).toBeEnabled();
     expect(applied).toEqual([]);
   });

@@ -286,6 +286,7 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
 - **Before another run, the page can ask what it would be** (`toRunAgain`, `startPlaces`): the goal, the number of the drawing,
   whether the changes of the last run are in the project, which files outside it are still there, how the drawing differs from the one
   of that run, and which later words a step hears again. The start sends the `number` of that run back. If it is another by now, nothing starts.
+  `runAgain` does the same with the goal: that of a chat can become another one while the number of the drawing stays.
 - **A start from a step is a new run, not a second path** (`start-from-step.ts`). It takes the place in the log, the results and the
   saved files the way a second path does (`branch-point.ts`), and names the older run in `begunFrom`. It runs the drawing of now, so it is
   refused when a step that it would keep is another one there. Without files saved at that place it is refused too, and says why.

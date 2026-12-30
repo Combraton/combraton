@@ -8,8 +8,8 @@ import { Button } from "../parts/button.tsx";
 import { floatingLook, useFloating } from "../parts/floating.ts";
 import { capital } from "../receipt/words.ts";
 import { isOldRun, newestName, useAllRuns } from "./all-runs.ts";
-import { CopyQuestion, useCopyAsked } from "./copy-question.tsx";
 import { openRunOf } from "./start-words.ts";
+import { openCopyWindow } from "./typed-goals.ts";
 import { Ways } from "./ways.tsx";
 
 const label = "Start again";
@@ -57,10 +57,9 @@ export function StartAgain(props: StartAgainProps) {
   const open = openRunOf(work);
   const isOld = isOldRun(all, run.runId);
   const { isOpen, close, ofButton, ofBox } = useFloating(524);
-  const asked = useCopyAsked(work);
   const onCopy = () => {
     close();
-    asked.open();
+    openCopyWindow(work.workId);
   };
   return (
     <>
@@ -87,7 +86,6 @@ export function StartAgain(props: StartAgainProps) {
           </>
         ) : null}
       </div>
-      <CopyQuestion {...{ work, run, asked }} />
     </>
   );
 }
