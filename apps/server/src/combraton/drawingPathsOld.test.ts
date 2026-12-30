@@ -47,6 +47,7 @@ const makeOld = (data: string) =>
       "chats_about_workflows",
       "schedules",
       "proposals",
+      "goals_of_proposals",
     ];
     yield* sql`DELETE FROM combraton_server_migrations WHERE name IN ${sql.in(names)}`;
     // A step that comes later has to be taken back here too, or the older ones do not run again.
