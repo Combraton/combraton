@@ -163,7 +163,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
     onImage,
   };
   useGoTo(list, rows, goTo);
-  useOpensAtEnd(list, goTo !== null);
+  const { onReady } = useOpensAtEnd(list, goTo !== null);
   const { onLoad, isFixed } = useNewLines(list, rows);
   return (
     <>
@@ -177,6 +177,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
         recycleItems={false}
         estimatedItemSize={30}
         initialScrollAtEnd
+        onLoad={onReady}
         maintainScrollAtEnd={followsEnd}
         maintainScrollAtEndThreshold={0.1}
         maintainVisibleContentPosition={{ data: true, size: true, shouldRestorePosition: isFixed }}
