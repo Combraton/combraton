@@ -96,12 +96,14 @@ journey(
     await page.getByRole("tab", { name: "Schedule", exact: true }).click();
     await see(whole, "Run 1 asks: “Which owl?”");
     await press(whole, "Answer");
-    await see(page, /^The schedule started this run: .*09:00\.$/);
+    await see(panel(page, "Needs you"), /^The schedule started this run: .*09:00\.$/);
+    await press(panel(page, "Needs you"), "Close");
     await page
       .getByRole("group", { name: "The drawing" })
       .getByRole("button", { name: "Snowy owl" })
       .click();
     await see(page, "“Run the tests” passed.");
+    await page.getByRole("tab", { name: "Schedule", exact: true }).click();
     await see(whole, "Run 1. It started in time. Not in your folder.");
   },
 );
