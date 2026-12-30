@@ -100,6 +100,59 @@ it("is asked for again as soon as a step begins, because the press may do someth
   expect(live.reads()).toBe(before + 1);
 });
 
+it("says first which loop no longer covers a step, and that the schedule pauses", async () => {
+  const loop = "“Notification tests” is no longer in a loop that sends the work back.";
+  const schedule = "This pauses the schedule: nothing starts by the clock until you switch it on.";
+  const live = deciding("ask-proposal");
+  live.becomes((one) =>
+    withCan({
+      notice: [
+        { stepId: "tests", about: "loop", text: loop },
+        { stepId: "twice", about: "files", text: "“Write a test for two sends” may change files." },
+      ],
+      changes: [...one.can!.changes, schedule],
+    })(one),
+  );
+  await using _screen = await live.show(...inChat);
+  const first = proposal.getByRole("region", { name: "Look at this first" });
+  await expect.element(first.getByText(loop)).toBeVisible();
+  const words = first.element().textContent;
+  expect(words.indexOf(loop)).toBeLessThan(words.indexOf("Only you know whether you asked"));
+  await expect.element(proposal.getByText(schedule)).toBeVisible();
+});
+
+it("leaves a paused run to the person's own press on Continue", async () => {
+  using _time = fakeTimers();
+  const pause = {
+    stepId: "read",
+    why: "youStopped",
+    text: "You stopped it.",
+    output: null,
+    exitCode: null,
+    actions: ["continue", "redo", "end"],
+  } as const;
+  const continued: unknown[] = [];
+  const live = deciding("ask-proposal", {
+    continueRun: async (input) => {
+      continued.push(input);
+      return {};
+    },
+  });
+  live.change((run) => ({ ...run, state: "paused", pause }));
+  await using _screen = await live.show(...inChat);
+  await shown();
+  await expect.element(proposal.getByText(/^The run stays paused until you press/)).toBeVisible();
+  aSecond();
+  click();
+  await expect.poll(() => live.sent).toHaveLength(1);
+  live.changeWork(({ proposal: _applied, ...work }) => work);
+  await button("Decide what to do").click();
+  await expect.element(button("Continue")).toBeVisible();
+  expect(continued).toEqual([]);
+  await button("Continue").click();
+  await expect.poll(() => continued).toMatchObject([{ redo: false }]);
+});
+
 it("hides a key in the words of others, and shows a command whole", async () => {
   const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
   const text = `Use ${key} here.`;
