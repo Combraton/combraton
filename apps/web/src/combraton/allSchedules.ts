@@ -36,7 +36,7 @@ export function useAllSchedules(): {
   const isElsewhere = placed.some(({ environmentId }) => environmentId !== beside);
   const scheduleOf = (one: PlacedRow): readonly OneSchedule[] => {
     const { environmentId, row } = one;
-    const { workId, title, projectId, schedule } = row;
+    const { workId, title, projectId, state, schedule } = row;
     if (schedule === undefined) return [];
     const project = projects.find(
       (each) => each.environmentId === environmentId && each.id === projectId,
@@ -50,6 +50,7 @@ export function useAllSchedules(): {
         project: project ? nameOf(project) : "",
         computer: isElsewhere ? (computer ?? null) : null,
         connected: servers.get(environmentId)?.connection.phase === "connected",
+        state,
         schedule,
         calls: callsFor(environmentId),
       },

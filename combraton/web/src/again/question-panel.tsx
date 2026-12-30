@@ -42,6 +42,8 @@ interface PanelProps {
   readonly work: WorkView;
   readonly asked: Asked;
   readonly question: Question;
+  /** Where `onBack` leads, as the line over the question says it. */
+  readonly backTo: string;
   readonly onBack: () => void;
   /** Leads to the drawing where the panel lies over it, or `null` beside it. */
   readonly onDrawing: (() => void) | null;
@@ -191,14 +193,14 @@ function Head({ asked, question }: Pick<PanelProps, "asked" | "question">) {
 
 /** The panel beside the drawing, or over it on a narrow page. */
 export function QuestionPanel(props: PanelProps) {
-  const { work, asked, question, onBack, onDrawing } = props;
+  const { work, asked, question, backTo, onBack, onDrawing } = props;
   const { title, run, source, happens, steps, goal, isOtherGoal } = asked;
   const { PanelRoom } = useHost();
   const isKnown = happens.length > 0;
   return (
     <aside aria-label={title} className={`${panelPlace} bg-card`}>
       <PanelRoom isNarrow={false} />
-      <SheetLine label="Back to the result" onBack={onBack} onDrawing={onDrawing} />
+      <SheetLine label={backTo} onBack={onBack} onDrawing={onDrawing} />
       <div className="flex min-h-0 flex-1 flex-col overflow-auto border-t">
         <Head {...{ asked, question }} />
         <div className="flex flex-1 flex-col gap-4 bg-background px-4.5 py-4">

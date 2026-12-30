@@ -1,5 +1,5 @@
 // What a list says of a schedule in a few words, and in which order the page of all of them has them.
-import type { ScheduleView, WhyPaused, WorkRow } from "@combraton/drawing/views";
+import type { ScheduleView, WhyPaused, WorkRow, WorkState } from "@combraton/drawing/views";
 
 import type { Calls } from "../calls.ts";
 import type { StateLook } from "../parts/state-word.tsx";
@@ -17,6 +17,8 @@ export interface OneSchedule {
   /** Its computer, or `null` while all of them are on the one that the page belongs to. */
   readonly computer: string | null;
   readonly connected: boolean;
+  /** Of the work: whether it ran yet, and whether a run is open. */
+  readonly state: WorkState;
   readonly schedule: ScheduleView;
   /** The calls of its own server. */
   readonly calls: Calls;

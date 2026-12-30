@@ -4,8 +4,9 @@ import type { ScheduleView, WorkView } from "@combraton/drawing/views";
 import { ClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useAllRuns } from "../again/all-runs.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
-import { useHost } from "../host.ts";
+import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { StateWord } from "../parts/state-word.tsx";
 import { useNow } from "../parts/use-now.ts";
@@ -15,6 +16,7 @@ import { type TimeLine, lineOf, pathToShow } from "./last-times.ts";
 import { PauseButton } from "./pause-button.tsx";
 import { PausedButton, PausedWords } from "./paused-help.tsx";
 import { RemoveSchedule } from "./remove-schedule.tsx";
+import { hasOpenRun, RunNow } from "./run-now.tsx";
 import {
   awakeWords,
   momentWords,
@@ -64,12 +66,11 @@ interface CardProps {
   readonly work: WorkView;
   readonly schedule: ScheduleView;
   readonly onChange: () => void;
+  readonly onRunNow: (place: Partial<WorkPlace>) => void;
   readonly onRemoved: () => void;
 }
 
-// "Run it now" gets its place in this row, before "Remove", with the page that asks before another run.
-// Until then the bar of the drawing starts a draft, and nothing here promises more.
-function Card({ work, schedule, onChange, onRemoved }: CardProps) {
+function Card({ work, schedule, onChange, onRunNow, onRemoved }: CardProps) {
   const { runsIn } = useHost();
   const { times, minutes, openRunMinutes, paused, agreedAt } = schedule;
   return (
@@ -104,10 +105,17 @@ function Card({ work, schedule, onChange, onRemoved }: CardProps) {
         ) : (
           <PausedButton paused={paused} workId={work.workId} onRead={onChange} />
         )}
+        <RunNow state={work.state} onGo={onRunNow} />
         <span className="ms-auto">
           <RemoveSchedule {...{ work, schedule, onRemoved }} />
         </span>
       </div>
+      {hasOpenRun(work.state) ? null : (
+        <p className={small}>
+          “Run it now” shows you first what would run. That run is yours: it has no limit, and no
+          time of the schedule is used up.
+        </p>
+      )}
     </section>
   );
 }
@@ -169,16 +177,24 @@ function LastTimes({
 }
 
 /** Stands there only while the work has a schedule. */
-export function ScheduleTab({ work, place, onPlace, toPart }: WholeTabProps) {
+export function ScheduleTab({ work: shown, place, onPlace, toPart }: WholeTabProps) {
+  // Beside an old run the page has only that one, and a schedule waits for the newest.
+  const work = useAllRuns().now ?? shown;
   const { schedule } = work;
   const now = useNow(true, aMinute);
   if (schedule === undefined) return null;
   const { agreedAt, zone } = schedule;
-  const runId = shownRun(work, place.runId)?.runId ?? null;
+  const runId = shownRun(shown, place.runId)?.runId ?? null;
+  const onRunNow = (to: Partial<WorkPlace>) => {
+    // In the Plan the commands stand beside Run, and each has to be read before it.
+    if (to.whole === "plan") toPart("commands");
+    else onPlace(to.page === "again" ? { ...to, runId } : to);
+  };
   return (
     <div className="flex flex-col gap-4.25 px-4.5 py-4">
       <Card
         {...{ work, schedule }}
+        {...{ onRunNow }}
         onChange={() => onPlace({ page: "schedule", runId })}
         onRemoved={() => toPart("schedule")}
       />

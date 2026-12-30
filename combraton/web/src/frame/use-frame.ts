@@ -34,6 +34,8 @@ export interface Frame {
   readonly toDrawing: () => void;
   /** Leads from a question about another run back to the result it came from. */
   readonly toResult: () => void;
+  /** From the question before another run back to where it was asked, and the words for that way. */
+  readonly back: { readonly label: string; readonly go: () => void };
   /** Hides the panel until the person shows it again, also on the next page. */
   readonly hide: () => void;
   readonly show: () => void;
@@ -161,6 +163,12 @@ function useWays(
   };
 }
 
+// "Run it now" asks from the tab of the schedule, and every other question comes from the result.
+const backFrom = (page: WorkPlace["page"], tab: WholeTab | null, ways: Ways): Frame["back"] =>
+  page === "again" && tab === "schedule"
+    ? { label: "Back to the schedule", go: () => ways.toWorkflow("schedule") }
+    : { label: "Back to the result", go: ways.toResult };
+
 /** The frame of the page in `box`. `isNarrow` is `null` until the page is measured. */
 export function useFrame(
   props: FrameProps,
@@ -185,10 +193,11 @@ export function useFrame(
     schedule: () => (tab === "schedule" ? ways.toWorkflow("schedule") : ways.toPart("schedule")),
     workflow: isNarrow ? ways.toDrawing : null,
   };
+  const back = backFrom(page, tab, ways);
   const leave = () => {
     if (page === "again" || page === "from") {
-      // From a step of the new run back to the question, and from there to the result.
-      if (stepId === null || page === "from") ways.toResult();
+      // From a step of the new run back to the question, and from there to where it was asked.
+      if (stepId === null || page === "from") back.go();
       else onPlace({ page, runId });
       return;
     }
@@ -197,6 +206,7 @@ export function useFrame(
   };
   return {
     ...ways,
+    back,
     level,
     stepId,
     isAlone,

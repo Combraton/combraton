@@ -18,6 +18,7 @@ const one = (
   project,
   computer: null,
   connected: true,
+  state: works.get(workId)?.state ?? "draft",
   schedule: { ...scheduleOn, ...works.get(workId)?.schedule, ...change },
   calls: callsOf(workId),
 });
