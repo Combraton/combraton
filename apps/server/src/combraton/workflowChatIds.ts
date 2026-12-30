@@ -24,4 +24,5 @@ export const workflowTools: ReadonlySet<string> = new Set([
   "workflow_step_chat",
   "workflow_drawing",
   "workflow_files",
+  "workflow_file",
 ]);

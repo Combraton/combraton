@@ -87,9 +87,13 @@ const drawingText = (work: WorkRecord, { runs, workflow, version }: WorkView): s
 
 type Copied = NonNullable<NonNullable<WorkRecord["workflowChat"]>["copied"]>;
 
+/** When the copy was made, before all that is told from it: nobody may take an old file for the one of now. */
+export const copyMade = ({ from }: Pick<Copied, "from">): string =>
+  `# Your copy of the project\nIt was made ${from}, from the files as they were then.`;
+
 /** Nobody makes the copy anew when a run is merged later, so what is in it hangs on the times. */
-const copyText = ({ from, until }: Copied, runs: readonly RunRecord[]): string => {
-  const made = `# Your copy of the project\nIt was made ${from}, from the files as they were then.`;
+const copyText = (copied: Copied, runs: readonly RunRecord[]): string => {
+  const { from, until } = copied;
   const merged = runs.flatMap(({ startedAt, mergedAt }) => {
     if (mergedAt === null || mergedAt > until) return [];
     const run = `The run that began ${startedAt} was merged into the project`;
@@ -99,7 +103,7 @@ const copyText = ({ from, until }: Copied, runs: readonly RunRecord[]): string =
   });
   const none =
     "Combraton merged no run of this workflow before that. Of a merge outside of Combraton it does not know.";
-  return [made, ...(merged.length === 0 ? [none] : merged)].join(" ");
+  return [copyMade(copied), ...(merged.length === 0 ? [none] : merged)].join(" ");
 };
 
 /** Where a work stands. The short one is for the first message, and has no results. */
