@@ -24,6 +24,7 @@ import { noneGoesOn } from "./change-plan.ts";
 import { guideFor } from "./drawing-prompt.ts";
 import { notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { typedGoalOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { drawingFrom } from "./proposal-input.ts";
 import { besidesDrawing } from "./proposal-answers.ts";
@@ -167,6 +168,7 @@ const propose = Effect.fn("WorkflowProposing.propose")(function* (
       agent,
       before: place.now,
       workflow: proposed,
+      goal: target.runId === null ? typedGoalOf(place.work) : null,
       why: words,
       asked,
       madeAt: DateTime.formatIso(yield* DateTime.now),

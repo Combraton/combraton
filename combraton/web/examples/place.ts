@@ -29,6 +29,8 @@ const pages = [
   "schedule",
   "compare",
   "receipt",
+  "again",
+  "from",
 ] as const;
 
 /** The example that an address names. It decides how the fake server answers. */

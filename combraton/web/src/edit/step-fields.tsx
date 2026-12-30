@@ -1,6 +1,7 @@
 import type { Step } from "@combraton/drawing";
 import { type ReactNode, useState } from "react";
 
+import { ReadOrChange } from "../again/read-step.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { BriefField, FilesLine, GivesLine, WhoFields } from "./agent-fields.tsx";
 import { AnswerFields } from "./answer-fields.tsx";
@@ -76,7 +77,7 @@ export function StepFields({
       <>
         <WhoFields step={step} store={store} />
         {help}
-        <BriefField step={step} store={store} />
+        <ReadOrChange stepId={step.id} field={<BriefField step={step} store={store} />} />
         {answers}
         <div className="border-b">
           <GivesLine step={step} store={store} />

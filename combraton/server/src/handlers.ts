@@ -27,7 +27,7 @@ import { removeOldFolder } from "./remove-folder.ts";
 import { runFileLines } from "./run-file-lines.ts";
 import { runFilePicture } from "./run-file-picture.ts";
 import { runFiles } from "./run-files.ts";
-import { copyWork } from "./copy-work.ts";
+import { changeCopyGoal, copyWork } from "./copy-work.ts";
 import { listRuns, showRun } from "./run-list.ts";
 import { runLog } from "./run-log.ts";
 import { runResult } from "./run-result.ts";
@@ -74,6 +74,7 @@ type Needs = Effect.Services<
     | typeof askWorkflow
     | typeof branchFrom
     | typeof branchPlaces
+    | typeof changeCopyGoal
     | typeof changeMemory
     | typeof changeWorkflow
     | typeof chatGoal
@@ -169,6 +170,7 @@ const forProposals = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) =
 /** The calls about all runs of a piece of work, about one more, and about those that a clock starts. */
 const forMoreRuns = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
   copyWork: flow(copyWork, toItsEnd),
+  changeCopyGoal: flow(changeCopyGoal, toItsEnd),
   listRuns: flow(listRuns, here),
   showRun: flow(showRun, here),
   startRun: flow(startRun, toItsEnd),

@@ -43,4 +43,12 @@ describe("what the receipt says of decisions and of what was taken over", () => 
     const copy = textToCopy(firstReceipt, { run: fromChat, paths: 1, decided: new Map() });
     expect(copy).toContain("(Claude Code, from your chat)");
   });
+
+  it("names the older run that a step was taken over from", () => {
+    const begun = { ...fromChat, begunFrom: { runId: "older", number: 4, stepId: "plan" } };
+    expect(sections(firstReceipt, begun)).toContain("Taken over from run 4.");
+    expect(sections(firstReceipt, begun)).not.toContain("your chat");
+    const copy = textToCopy(firstReceipt, { run: begun, paths: 1, decided: new Map() });
+    expect(copy).toContain("(Claude Code, taken over from run 4)");
+  });
 });

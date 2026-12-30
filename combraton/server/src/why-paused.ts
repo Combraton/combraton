@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
 import { agreementOf, changedBack, drawingSaid, setupChanges } from "./agreement.ts";
+import { goalOf } from "./goal.ts";
 import { asInRun } from "./new-run.ts";
 import { savedSetup } from "./project-setup.ts";
 import { Projects } from "./projects.ts";
@@ -23,9 +24,14 @@ const drawingChanged = Effect.fnUntraced(function* (work: WorkRecord, agreed: Sc
   const { workflow, values } = work;
   const now = workflow && fillBlanks(workflow, values);
   if (now === null) return "There is no drawing any more.";
-  if (Equal.equals(now, agreed.workflow)) return changedBack;
+  // In a drawing of a chat the goal is what the chat says, and new words there pause nothing.
+  const { goal = goalOf(work) } = agreed.agreed;
+  const isOther = work.origin.kind !== "chat" && goalOf(work) !== goal;
+  const ofGoal = isOther ? ["The goal has changed."] : [];
+  if (Equal.equals(now, agreed.workflow)) return ofGoal[0] ?? changedBack;
   const { short } = drawingSaid(agreed.workflow, now);
-  const said = short.length > 0 ? short.join(" ") : "The words of the drawing have changed.";
+  const ofDrawing = short.length > 0 ? short : ["The words of the drawing have changed."];
+  const said = [...ofDrawing, ...ofGoal].join(" ");
   const runs = yield* (yield* Store).runsOf(work.workId);
   const run = runs.findLast(
     ({ seen, plan }) =>

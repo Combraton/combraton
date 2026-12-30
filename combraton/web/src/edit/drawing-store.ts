@@ -93,6 +93,8 @@ export class DrawingStore {
     this.#unanswered = [];
     const ours = sent.some((one) => Equal.equals(one, view));
     const expected = this.#expectsAnother;
+    // Then only the number is new, as after another goal, which is no part of the drawing.
+    const isSame = Equal.equals(before, view);
     if (ours) {
       this.#base = view;
     } else if (this.#base) {
@@ -108,8 +110,8 @@ export class DrawingStore {
       const { mine, both } = this.#now;
       const together = !Equal.equals(mine, view);
       const news = together ? "together" : expected || this.#isPressed ? null : "elsewhere";
-      this.#set({ news: both.length > 0 ? null : news });
-      if (this.#isPressed && before) {
+      if (!isSame) this.#set({ news: both.length > 0 ? null : news });
+      if (this.#isPressed && before && !isSame) {
         this.#set({ past: [...past, { before, after: view }], future: [] });
       }
       this.#isPressed = false;

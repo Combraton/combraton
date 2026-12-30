@@ -63,6 +63,14 @@ describe("an applied proposal in the Plan", () => {
     }
   });
 
+  it("stands below another goal that the person gave the copy after it", () => {
+    const goal = { lastChange: "You changed the goal.", lastChanged: { at: later(3) } };
+    expect(events({}, goal).slice(0, 2)).toMatchObject([
+      { at: later(3), what: "You changed the goal", more: [] },
+      { at, what: youApplied },
+    ]);
+  });
+
   it("stands below an edit of which there is no sentence, such as another name", () => {
     const edit = { changedByHand: true, changedByHandAt: later(3) };
     expect(events({}, edit).slice(0, 2)).toMatchObject([

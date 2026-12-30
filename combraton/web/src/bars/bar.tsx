@@ -85,3 +85,7 @@ export const barTitle = "text-sm font-bold";
 
 /** The quiet line under it. */
 export const barLine = "text-muted-foreground";
+
+/** A way to somewhere else inside a sentence of a bar. */
+export const barLink =
+  "cursor-pointer rounded-sm text-start underline decoration-line-loud underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring";

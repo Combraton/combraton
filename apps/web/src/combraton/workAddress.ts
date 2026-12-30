@@ -1,7 +1,16 @@
 // The place inside a piece of work, as the address of its page says it.
 import { plainDrawing, wholeTabs, type WorkPlace } from "@combraton/web";
 
-const pages = ["workflow", "steps", "needsYou", "schedule", "compare", "receipt"] as const;
+const pages = [
+  "workflow",
+  "steps",
+  "needsYou",
+  "schedule",
+  "compare",
+  "receipt",
+  "again",
+  "from",
+] as const;
 const choices = ["both", "one"] as const;
 const tabs = ["changes"] as const;
 

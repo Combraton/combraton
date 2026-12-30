@@ -84,6 +84,25 @@ describe("the list of runs", () => {
   );
 });
 
+describe("a merge of which nobody saw the end", () => {
+  onServer(
+    "leaves it open whether the run is in the folder, in the list and before another run",
+    Effect.fnUntraced(function* (place, server) {
+      const { workId, runId } = yield* firstRun(place, server);
+      yield* inDatabase(
+        place,
+        (sql) => sql`UPDATE runs SET seen_json = json_set(seen_json, '$.merging', json('true'))
+          WHERE run_id = ${runId}`,
+      );
+      const [listed] = (yield* server.listRuns({ workId })).runs;
+      const { last } = yield* server.toRunAgain({ workId });
+      for (const run of [listed, last]) {
+        expect(run?.paths).toMatchObject([{ state: "done", changes: "unknown", mergedAt: null }]);
+      }
+    }),
+  );
+});
+
 describe("an old run", () => {
   onServer(
     "opens with its own drawing and its other path, and with its result and receipt",

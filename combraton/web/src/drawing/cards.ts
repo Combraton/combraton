@@ -180,11 +180,12 @@ function saidOf(step: Step, state: StateLook | null, result: string, of: Cards):
   const only = (says: string): Said => ({ says, during: null });
   if (state === null) return only(notStarted(step, of));
   const { word, tone } = state;
-  if (result === "") return only(word);
+  // The result of an older run is not what counts on the card of this one.
+  if (result === "" || word.startsWith("Taken over from")) return only(word);
   const tells = result.toLowerCase().startsWith(word.toLowerCase());
   if (tells || (tone === "proved" && /passed/i.test(result))) return only(result);
   // A check has no line with its agent, where the word could stand.
-  const isQuiet = (tone === "quiet" || tone === "working") && step.kind !== "check";
+  const isQuiet = ["quiet", "stopped", "working"].includes(tone) && step.kind !== "check";
   return isQuiet ? { says: result, during: word } : only(`${asSentence(word)} ${result}`);
 }
 

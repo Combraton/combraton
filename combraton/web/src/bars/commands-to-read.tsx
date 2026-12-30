@@ -12,6 +12,7 @@ import { type OfDraft, type ToRead, useToRead } from "./use-to-read.ts";
 const ToReadContext = createContext<ToRead>({
   count: 0,
   isRead: true,
+  unread: [],
   show: () => undefined,
   askFirst: () => true,
   asked: null,

@@ -50,7 +50,11 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
   const { state: rows } = useAllWork();
   const [unfolded, setUnfolded] = useState<Readonly<Record<string, boolean>>>({});
   return (
-    <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
+    // On a phone the app puts its sidebar away too.
+    <nav
+      aria-label="Examples"
+      className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2 max-sm:hidden"
+    >
       <ul>
         {rows.map((row) => (
           <WorkItem

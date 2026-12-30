@@ -1,6 +1,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { useIsOld } from "../again/all-runs.ts";
 import { showNewPath } from "../drawing/new-path.tsx";
 import type { WorkPlace } from "../host.ts";
 import { cardOf, usePageKeys } from "../keys/page-keys.tsx";
@@ -27,7 +28,8 @@ export function BranchByKey({
 }) {
   const [chosen, setChosen] = useState<BranchChoice>(noChoice);
   const [askedId, setAskedId] = useState<string | null>(null);
-  const can = run !== null && work.runs.length === 1 && canBranch(run);
+  const isOld = useIsOld(run?.runId);
+  const can = run !== null && work.runs.length === 1 && canBranch(run) && !isOld;
   useWarnOfWords(branchName, can ? [chosen.note] : null);
   usePageKeys("drawingOpen", {
     "drawing.branch": can

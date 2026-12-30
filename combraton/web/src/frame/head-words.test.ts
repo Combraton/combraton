@@ -107,7 +107,7 @@ describe("the dot of each step", () => {
     const inTheMiddle = { read: "done", errors: "stopped", plan: "working" } as const;
     expect(dotTones(running, { ...inState(inTheMiddle), ...noRequests })).toEqual([
       "quiet",
-      "quiet",
+      "stopped",
       "working",
       "needsYou",
       null,

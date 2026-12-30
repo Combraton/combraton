@@ -34,6 +34,7 @@ describe("the first drawing", () => {
     expect(draft({ origin: { kind: "person" }, drawnBy: null })).toEqual([byHand]);
     const origins = [
       [{ kind: "chat", chatId: "c" }, "Made from your chat"],
+      [{ kind: "person", copyOf: "w" }, "Copied from other work"],
       [
         { kind: "template", templateId: "t", name: "Fix a bug" },
         "Made from the template “Fix a bug”",
@@ -165,6 +166,34 @@ describe("a change by hand", () => {
     const [other] = draft({ workflow, changedByHand: true, lastChange: sentence });
     expect(other?.more).toEqual([sentence, "Some of it was answered or changed by hand."]);
     expect(draft({ changedByHand: true })[0]?.what).toBe("Changed by hand");
+  });
+});
+
+describe("another goal for a copy", () => {
+  const copy = (change: Partial<WorkView>) =>
+    draft({ origin: { kind: "person", copyOf: "w" }, drawnBy: null, ...change });
+  const at = "2026-12-28T10:00:00.000Z";
+  const goal = { at, what: "You changed the goal", more: [] };
+  const from = { at: null, what: "Copied from other work", more: [] };
+  const lastChange = "You changed the goal.";
+
+  it("is a line of its own, with its time", () => {
+    expect(copy({ lastChange, lastChanged: { at } })).toEqual([goal, from]);
+  });
+
+  it("stands over an edit from before, which keeps its own time", () => {
+    const changedByHandAt = "2026-12-28T09:00:00.000Z";
+    const edit = { changedByHand: true, changedByHandAt };
+    expect(copy({ ...edit, lastChange, lastChanged: { at } })).toEqual([
+      goal,
+      { at: changedByHandAt, what: "Changed by hand", more: [] },
+      from,
+    ]);
+  });
+
+  it("is one line where the goal is an answer in the drawing", () => {
+    const answer = { changedByHand: true, changedByHandAt: at };
+    expect(copy({ ...answer, lastChange, lastChanged: { at } })).toEqual([goal, from]);
   });
 });
 

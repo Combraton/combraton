@@ -85,8 +85,13 @@ export function setupChanges(agreed: AgreedTo, now: AgreedTo): readonly string[]
 export const changesSince = (
   { agreed, workflow: before }: Pick<ScheduleRecord, "agreed" | "workflow">,
   { agree, workflow }: { readonly agree: AgreedTo; readonly workflow: Workflow },
-): readonly string[] => [
-  ...(agree.version === agreed.version ? [] : drawingChanges(before, workflow)),
-  ...(agree.goal === agreed.goal ? [] : ["The goal that its agents get is another one now."]),
-  ...setupChanges(agreed, agree),
-];
+): readonly string[] => {
+  const isOtherGoal = agree.goal !== agreed.goal;
+  // Another goal makes another version too, and then the drawing itself need not have changed.
+  const isSame = isOtherGoal && Equal.equals(before, workflow);
+  return [
+    ...(agree.version === agreed.version || isSame ? [] : drawingChanges(before, workflow)),
+    ...(isOtherGoal ? ["The goal that its agents get is another one now."] : []),
+    ...setupChanges(agreed, agree),
+  ];
+};

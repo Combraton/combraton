@@ -22,7 +22,7 @@ import { answersGiven, doneLines, openAll, takenWords } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
 import { shownLine, shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
-import { branchWords, costWords, counted, isOver } from "./words.ts";
+import { branchWords, capital, costWords, counted, isOver } from "./words.ts";
 
 /** A title on the left and what it says on the right, one below the other in a narrow window. */
 function Section({
@@ -108,7 +108,7 @@ function Done({
             <span className="font-medium">{asSentence(name)}</span> {line}
             {by === null ? null : <span className="text-muted-foreground"> {by}.</span>}
             {takenFrom === null ? null : (
-              <span className="text-muted-foreground"> {takenWords[takenFrom].shown}</span>
+              <span className="text-muted-foreground"> {capital(takenWords(takenFrom))}.</span>
             )}
           </li>
         ))}

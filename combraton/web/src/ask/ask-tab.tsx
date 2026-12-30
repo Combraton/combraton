@@ -4,6 +4,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { StartedFrom } from "../again/started-from.tsx";
 import { Turning } from "../bars/turning.tsx";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
@@ -187,8 +188,14 @@ function Inside({
   const isEmpty = isEmptyChat(chat) && (sent === null || sent.after !== null);
   if (isEmpty && work.proposal === undefined && decided.proposals.length === 0) {
     // Nobody answers in the archive, and the foot says so.
-    if (isArchived) return null;
-    if (!isBeingDrawn(work, run)) return <FirstPage work={work} run={run} />;
+    if (isArchived || !isBeingDrawn(work, run)) {
+      return (
+        <>
+          <StartedFrom run={run} />
+          {isArchived ? null : <FirstPage work={work} run={run} />}
+        </>
+      );
+    }
   }
   return <Lines chat={chat ?? notBegun} {...{ work, run, decided }} />;
 }
