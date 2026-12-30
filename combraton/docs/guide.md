@@ -185,6 +185,11 @@ read the chat.
   changed or removed, with every command and every new instruction. **Only your press on Apply does it**, once all of it
   was in sight for a moment. **Discard** leaves everything as it is. When the run has moved on, the box shows the part
   that can still be done.
+- Beside the box the drawing shows the change: **New**, **Changed** and **Removed** stand on the cards, and the line over
+  it says that it is only proposed. **Show the drawing as it is** leads back, and **See it on the drawing** shows the
+  change again. On a narrow window **Apply** and **Discard** stand under that drawing too.
+- What you applied stands in the chat as a line with **Take it back**. That is a new change: it first shows what it would
+  do, and you read it before you press. After the end of a run it can be too late, and the box then says so.
 - The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a
   step in an answer leads to its card.
 - In the box, beside the button that sends, stands who answers. Another agent or model answers from your next question

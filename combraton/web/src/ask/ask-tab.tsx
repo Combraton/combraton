@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Turning } from "../bars/turning.tsx";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
+import { DecidedLine, type DecidedNow, useDecided } from "../mending/decided-lines.tsx";
 import { ProposalBox } from "../mending/proposal-box.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -65,20 +66,40 @@ function useOlder(chat: AskChat, end: AtTheEnd) {
   };
 }
 
-const proposedIn = (work: WorkView, end: AtTheEnd): ProposedLine | null =>
-  work.proposal === undefined
-    ? null
-    : {
-        key: "proposal",
-        at: work.proposal.madeAt,
-        box: <ProposalBox work={work} onSay={goToBox} onShown={end.fromStart} />,
-      };
+// The open proposal, and what became of the others. `isShown` leaves out what is older than the lines
+// here, but never one of which nobody knows whether it was done.
+function proposedIn(
+  work: WorkView,
+  { proposals, again }: DecidedNow,
+  end: AtTheEnd,
+  isShown: (line: { readonly at: string }) => boolean,
+): readonly ProposedLine[] {
+  const decided = proposals.flatMap((proposal): readonly ProposedLine[] => {
+    const { proposalId, state, decidedAt, madeAt } = proposal;
+    const at = decidedAt ?? madeAt;
+    if (state !== "unknown" && !isShown({ at })) return [];
+    const box = <DecidedLine {...{ work, proposal }} onDecided={again} />;
+    return [{ key: proposalId, at, box }];
+  });
+  if (work.proposal === undefined) return decided;
+  const box = <ProposalBox work={work} onSay={goToBox} onShown={end.fromStart} />;
+  return [...decided, { key: "proposal", at: work.proposal.madeAt, box }];
+}
+
+const NotRead = ({ problem }: Pick<DecidedNow, "problem">) =>
+  problem === null ? null : (
+    <div className="flex flex-col gap-1.5 text-sm">
+      <p>What became of the changes proposed here was not read.</p>
+      <ProblemNote problem={problem} />
+    </div>
+  );
 
 function Lines({
   chat,
   work,
   run,
-}: { readonly chat: AskChat } & Pick<WholeTabProps, "work" | "run">) {
+  decided,
+}: { readonly chat: AskChat; readonly decided: DecidedNow } & Pick<WholeTabProps, "work" | "run">) {
   const [end] = useState(atTheEnd);
   const { lines, more, isLoading } = useOlder(chat, end);
   const { sent } = useBox(work.workId);
@@ -91,8 +112,10 @@ function Lines({
   // What the run did before the first line here has no place between these lines.
   const isAfterFirst = ({ at }: { readonly at: string }) =>
     more === null || (first !== undefined && Date.parse(at) >= Date.parse(first.at));
+  const proposed = proposedIn(work, decided, end, isAfterFirst);
   return (
     <div ref={end.ref} className="flex flex-col gap-5 px-5 py-4.5">
+      <NotRead problem={decided.problem} />
       {more === null ? null : (
         <Button size="small" className="self-center" disabled={isLoading} onClick={more}>
           {isLoading ? "Loading" : "Show what was said before"}
@@ -101,7 +124,7 @@ function Lines({
       <AskLines
         lines={lines}
         ofRun={runLinesOf(run).filter(isAfterFirst)}
-        proposed={proposedIn(work, end)}
+        proposed={proposed}
         newest={isOnItsWay ? null : <StillWaits work={work} run={run} />}
       />
       {isOnItsWay ? (
@@ -141,6 +164,7 @@ function Inside({
 }: { readonly chat: AskChat | null; readonly run: RunView | null } & Pick<WholeTabProps, "work">) {
   const { sent } = useBox(work.workId);
   const isArchived = useIsArchived(work);
+  const decided = useDecided(work);
   if (chat?.isLoaded === false) {
     return (
       <p role="status" className="px-5 py-4.5 text-sm text-muted-foreground">
@@ -149,13 +173,13 @@ function Inside({
     );
   }
   // A chat that was deleted is empty again, and its last words are not on their way any more. What it
-  // proposed still waits for the person.
+  // proposed still waits for the person, and what was applied can still be taken back.
   const isEmpty = isEmptyChat(chat) && (sent === null || sent.after !== null);
-  if (isEmpty && work.proposal === undefined) {
+  if (isEmpty && work.proposal === undefined && decided.proposals.length === 0) {
     // Nobody answers in the archive, and the foot says so.
     return isArchived ? null : <FirstPage work={work} run={run} />;
   }
-  return <Lines chat={chat ?? notBegun} work={work} run={run} />;
+  return <Lines chat={chat ?? notBegun} {...{ work, run, decided }} />;
 }
 
 /** What the tab shows over the box: the chat, or what one can ask before it begins. */

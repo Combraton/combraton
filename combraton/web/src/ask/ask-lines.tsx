@@ -166,14 +166,14 @@ export function AskLines({
 }: {
   readonly lines: readonly AskLine[];
   readonly ofRun: readonly RunLine[];
-  readonly proposed: ProposedLine | null;
+  readonly proposed: readonly ProposedLine[];
   readonly newest: ReactNode;
 }) {
   // Only for the day, which can change while the page is open.
   const now = useNow(true, 60_000);
-  const all = inOrder(lines, proposed === null ? ofRun : [...ofRun, proposed]);
+  const all = inOrder(lines, [...ofRun, ...proposed]);
   // An answer goes on behind the box that came in the middle of it.
-  const others = all.filter((line) => line !== proposed);
+  const others = all.filter((line) => !("box" in line));
   const last = lines.findLast(({ who }) => who === "person");
   return all.map((line) => {
     const at = others.indexOf(line);
