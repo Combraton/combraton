@@ -1,10 +1,11 @@
 // What the page of a work knows of its open proposal: its box in the chat and the drawing that shows it
 // are about the same one, and what was read in one of them counts in the other.
 import type { PressOfProposal, WorkView } from "@combraton/drawing/views";
-import { createContext, type ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
 
 import type { Frame } from "../frame/use-frame.ts";
 import { useStateFor } from "../use-state-for.ts";
+import { type DecidedNow, useDecided } from "./use-decided.ts";
 import { type ProposalNow, useProposal } from "./use-proposal.ts";
 
 interface Seeing {
@@ -16,9 +17,13 @@ interface Seeing {
   readonly wanted: string | null;
 }
 
-/** The open proposal, and the ways between its box and the drawing that shows it. */
+/** The proposals of a work, and the ways between the box of the open one and the drawing that shows it. */
 export interface OpenProposalNow extends Pick<Seeing, "isBoxHere" | "wanted"> {
   readonly now: ProposalNow;
+  /** What became of the others. */
+  readonly decided: DecidedNow;
+  /** Leads to what the Plan says of them. */
+  readonly toHistory: () => void;
   /** What the drawing shows in place of itself, or `null`: only what the press would really do. */
   readonly shown: PressOfProposal | null;
   /** Shows the change on the drawing. `null` while the drawing beside the box shows it already. */
@@ -34,6 +39,13 @@ export interface OpenProposalNow extends Pick<Seeing, "isBoxHere" | "wanted"> {
 
 /** `null` where a page shows no work of its own. */
 export const OpenProposalContext = createContext<OpenProposalNow | null>(null);
+
+/** The proposals of the work whose page this is. */
+export function useOpenProposal(): OpenProposalNow {
+  const open = use(OpenProposalContext);
+  if (open === null) throw new Error("Only the page of a work knows its proposals.");
+  return open;
+}
 
 const byItself: Seeing = { isBoxHere: false, chosen: null, wanted: null };
 
@@ -52,6 +64,7 @@ export function OpenProposalAround({
 }) {
   const proposalId = work.proposal?.proposalId ?? null;
   const now = useProposal(work, proposalId, "apply");
+  const decided = useDecided(work, frame.hasWorkflow);
   const [{ isBoxHere, chosen, wanted }, change] = useStateFor(proposalId ?? "none", byItself);
   const can = now.value?.state === "open" ? now.value.can : null;
   const isShown = proposalId !== null && (chosen ?? isBoxHere);
@@ -62,6 +75,8 @@ export function OpenProposalAround({
   };
   const value: OpenProposalNow = {
     now,
+    decided,
+    toHistory: () => frame.toPart("history"),
     isBoxHere,
     wanted,
     shown: isShown ? can : null,

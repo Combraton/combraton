@@ -5,6 +5,7 @@ import type {
   BranchedFrom,
   PressOfProposal,
   Proposal,
+  ProposalInList,
   RunView,
   WorkView,
 } from "@combraton/drawing/views";
@@ -82,6 +83,17 @@ export const proposalWithoutKeys = (proposal: Proposal): Proposal => ({
     message: keysHidden(proposal.cannot.message),
     nextAction: keysHidden(proposal.cannot.nextAction),
   },
+});
+
+/** A line about a proposal, as the chat, the Plan and the drawing show it. */
+export const listedWithoutKeys = <One extends ProposalInList>(one: One): One => ({
+  ...one,
+  changes: allWithoutKeys(one.changes),
+  why: keysHidden(one.why),
+  asked: one.asked && keysHidden(one.asked),
+  ...(one.steps && {
+    steps: one.steps.map((step) => ({ ...step, name: keysHidden(step.name) })),
+  }),
 });
 
 /** The work as the server sent it, over the page that shows it without keys. */

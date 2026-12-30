@@ -27,7 +27,7 @@ describe("an applied proposal", () => {
   it("stands in the chat, and shows what taking it back would do before anything happens", async () => {
     const live = deciding("ask-applied");
     await using _screen = await live.show(...inChat);
-    await expect.element(said("You applied what Claude Code proposed.")).toBeVisible();
+    await expect.element(said("You applied it: 1 new, 1 changed, 1 removed.")).toBeVisible();
     await expect.element(said("You discarded what Claude Code proposed.")).toBeVisible();
     await opened();
     const all = way.element().textContent;
@@ -38,6 +38,37 @@ describe("an applied proposal", () => {
     expect(live.sent).toEqual([]);
     await button("Leave it as it is").click();
     await expect.element(way).not.toBeInTheDocument();
+  });
+
+  it("has signs on its cards until the steps begin, and the Plan says who asked for it", async () => {
+    const live = deciding("ask-applied");
+    await using _screen = await live.show(...inChat);
+    await expect.element(button(/^Added .*\d\d:\d\d\. Write a test for two sends/)).toBeVisible();
+    const changed = button(/^Changed .*\d\d:\d\d\. Notification tests/);
+    await expect.element(changed).toBeVisible();
+    await button("Show in Plan").click();
+    const history = page.getByRole("heading", { name: "Who changed the drawing" });
+    await expect.element(history).toHaveFocus();
+    const you = "You asked in the chat, Claude Code proposed, you applied";
+    await expect.element(page.getByText(you)).toBeVisible();
+    await expect.element(page.getByText("New: Write a test for two sends")).toBeVisible();
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map((step) =>
+        step.stepId === "twice" ? { ...step, state: "working", startedAt: run.startedAt } : step,
+      ),
+    }));
+    await expect.element(button(/^Write a test for two sends/)).toBeVisible();
+    await expect.element(changed).toBeVisible();
+  });
+
+  it("of an older app is told as before, with what it changed", async () => {
+    const { steps: _steps, ...old } = listOf("ask-applied")[0]!;
+    const live = deciding("ask-applied", { listProposals: async () => ({ proposals: [old] }) });
+    await using _screen = await live.show(...inChat);
+    await expect.element(said("You applied what Claude Code proposed.")).toBeVisible();
+    await expect.element(said("What it changed")).toBeVisible();
+    await expect.element(button("Show in Plan")).not.toBeInTheDocument();
   });
 
   it("is taken back by the press, with the name of what was shown, and only once", async () => {

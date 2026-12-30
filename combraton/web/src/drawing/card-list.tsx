@@ -1,7 +1,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 
-import type { StepChange } from "../mending/change-sign.tsx";
+import type { CardSign } from "../mending/change-sign.tsx";
 import { useLost } from "../parts/lost.ts";
 import { Card } from "./card.tsx";
 import { type CardModel, seenAt, spokenLabel } from "./cards.ts";
@@ -28,8 +28,8 @@ interface CardsProps {
     name: string,
   ) => Pick<ComponentProps<typeof Card>, "mark" | "isMoved" | "port">;
   readonly press?: HTMLAttributes<HTMLElement>;
-  /** On the drawing of a proposal: what it would do with a step. */
-  readonly signs?: ReadonlyMap<string, StepChange>;
+  /** What a proposal would do with a step, or has done, by the id of its card. */
+  readonly signs?: ReadonlyMap<string, CardSign>;
 }
 
 /** The cards, in the order in which the keyboard and a screen reader go through them. */
@@ -48,7 +48,7 @@ export function Cards(props: CardsProps) {
         const whose = whoseOf?.(id);
         const said = spokenLabel(card, card.step.after.map(nameOf));
         const sign = signs?.get(id);
-        const first = whose ? spokenPath(card, whose) : sign;
+        const first = [whose && spokenPath(card, whose), sign?.says].filter(Boolean);
         return (
           <Card
             key={id}
@@ -57,7 +57,7 @@ export function Cards(props: CardsProps) {
             draft={run === null}
             whose={whose}
             sign={sign}
-            label={first ? `${first}. ${said}` : said}
+            label={[...first, said].join(". ")}
             open={openId === id}
             tabbable={roving.tabbable === id}
             onOpen={() => onOpen(id)}

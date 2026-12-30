@@ -1,8 +1,8 @@
-import { showCommand } from "@combraton/drawing";
+import { showCommand, type StepChange } from "@combraton/drawing";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ChangeSign, type StepChange } from "../mending/change-sign.tsx";
+import { type CardSign, ChangeSign } from "../mending/change-sign.tsx";
 import { answering } from "../needs-you/answer-key.ts";
 import { CommandText } from "../parts/command-text.tsx";
 import { useLost } from "../parts/lost.ts";
@@ -168,16 +168,16 @@ const marks: Readonly<Record<CardMark, string>> = {
 
 // What a proposal would do with it. Nothing of that has happened, so what is new has no whole edge.
 const signed: Readonly<Record<StepChange, string>> = {
-  New: "border-dashed border-foreground",
-  Changed: "border-foreground",
-  Removed: "border-dashed border-line-loud *:opacity-60 [&_[data-name]]:line-through",
+  added: "border-dashed border-foreground",
+  changed: "border-foreground",
+  removed: "border-dashed border-line-loud *:opacity-60 [&_[data-name]]:line-through",
 };
 
 type Edge = Pick<CardProps, "card" | "draft" | "open" | "mark" | "sign">;
 
 // Dashed while it is only a plan. A card that is open has the colour of the app.
 function edgeOf({ card, draft, open, mark, sign }: Edge) {
-  if (sign) return signed[sign];
+  if (sign && sign.look !== "done") return signed[sign.look];
   if (mark) return `${draft ? "border-dashed" : ""} ${marks[mark]}`;
   if (open) return "border-primary ring-3 ring-primary/8";
   if (card.loud) return loud[card.loud];
@@ -195,8 +195,8 @@ interface CardProps {
   readonly place: Box;
   /** On a drawing of two paths: whose card it is. */
   readonly whose?: Whose | undefined;
-  /** On the drawing of a proposal: what it would do with this step. */
-  readonly sign?: StepChange | undefined;
+  /** What a proposal would do with this step, or has done. */
+  readonly sign?: CardSign | undefined;
   /** What a screen reader says for it. */
   readonly label: string;
   /** Nothing of the drawing has run. */
@@ -271,7 +271,7 @@ export function Card(props: CardProps) {
           aria-hidden
           className="pointer-events-none absolute -top-2.5 right-3 flex rounded-full bg-card opacity-100!"
         >
-          <ChangeSign what={sign} />
+          <ChangeSign {...sign} />
         </span>
       ) : null}
     </div>

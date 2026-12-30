@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { proposed } from "../../examples/proposals.ts";
 import { usualHeight } from "../drawing/geometry.ts";
 import { layoutOf } from "../drawing/places.ts";
-import { countWords, proposedDrawing, withGone } from "./proposed-cards.ts";
+import { proposedDrawing, withGone } from "./proposed-cards.ts";
 
 const drawn = (name: string) => {
   const { work, proposal } = proposed.find((one) => one.work.workId === name)!;
@@ -16,7 +16,7 @@ const cardOf = (drawing: ReturnType<typeof drawn>, id: string) =>
 describe("the cards of a proposed drawing", () => {
   it("have signs, and those that go stand there too, without a state", () => {
     const drawing = drawn("ask-proposal");
-    expect([...drawing.signs]).toEqual([
+    expect([...drawing.signs].map(([id, { says }]) => [id, says])).toEqual([
       ["twice", "New"],
       ["tests", "Changed"],
       ["review", "Removed"],
@@ -33,7 +33,7 @@ describe("the cards of a proposed drawing", () => {
   it("are those of the press, not of the whole proposal", () => {
     const drawing = drawn("ask-proposal-part");
     expect(drawing.gone).toEqual([]);
-    expect(countWords(drawing.signs)).toBe("1 new, 1 changed.");
+    expect(drawing.counted).toBe("1 new, 1 changed");
   });
 
   it("show the new command", () => {

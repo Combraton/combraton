@@ -1,5 +1,6 @@
 // The drawing as "Apply" would make it, in the place of the real one. Nothing on it can be changed, and a
 // line over it says that nothing of it has happened.
+import { capital } from "@combraton/drawing";
 import type { PressOfProposal, WorkView } from "@combraton/drawing/views";
 import { use, useRef, useState } from "react";
 
@@ -28,7 +29,7 @@ import { counted } from "../receipt/words.ts";
 import { isUntouched } from "./hindrance.tsx";
 import { OpenProposalContext, type OpenProposalNow } from "./open-proposal.tsx";
 import { DiscardButton, PressButton } from "./proposal-press.tsx";
-import { countWords, type ProposedDrawing, proposedDrawing, withGone } from "./proposed-cards.ts";
+import { type ProposedDrawing, proposedDrawing, withGone } from "./proposed-cards.ts";
 
 interface ShownProps {
   readonly open: OpenProposalNow;
@@ -48,17 +49,17 @@ function stillWords({ can, work, open: { now } }: ShownProps): string | null {
 /** The line over the drawing of a proposal, in the place of the line over the real one. */
 export function ProposedLine({ open, can, work }: ShownProps) {
   const { isBoxHere, asItIs, toBox, now } = open;
-  const { signs } = proposedDrawing(can, work, now.value?.runId ?? null);
+  const { counted } = proposedDrawing(can, work, now.value?.runId ?? null);
   const isPart = now.value !== null && now.value.cannot !== null;
+  const steps = counted ?? "no step is another one";
   return (
     <div
       className={`@container/line flex min-h-10 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-1 border-b bg-card py-1 ps-4.5 pe-3.5 text-[0.8125rem] text-muted-foreground ${breakButtons}`}
     >
       <p role="status" className="min-w-0 flex-[1_1_12rem] wrap-anywhere">
-        <b className="font-semibold text-foreground">
-          {isPart ? "You see the part that can still be done." : "You see a proposed change."}
-        </b>{" "}
-        {countWords(signs)} {stillWords({ open, can, work })}
+        <b className="font-semibold text-foreground">You see a proposed change.</b>{" "}
+        {isPart ? `The part that can still be done: ${steps}.` : `${capital(steps)}.`}{" "}
+        {stillWords({ open, can, work })}
       </p>
       <Button size="small" look="quiet" onClick={asItIs}>
         Show the drawing as it is

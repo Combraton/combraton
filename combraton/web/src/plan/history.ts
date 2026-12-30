@@ -5,6 +5,8 @@ import { agentNames, listed, oneLine, showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { stepBeingWritten, stepWords } from "../edit/writing.ts";
+import type { DecidedProposal } from "../mending/use-decided.ts";
+import { isLastChange, newestDone, proposedEvents } from "./proposed-events.ts";
 
 /** One thing that happened to the drawing. */
 export interface PlanEvent {
@@ -12,6 +14,8 @@ export interface PlanEvent {
   readonly at: string | null;
   readonly what: string;
   readonly more: readonly string[];
+  /** What stands below that only when somebody asks for it. */
+  readonly details?: { readonly title: string; readonly lines: readonly string[] };
 }
 
 const youAsked = ({ goal }: WorkView) => {
@@ -101,10 +105,25 @@ function began(run: RunView): PlanEvent {
   };
 }
 
-/** What happened to the drawing, the newest first. */
-export function planEvents(work: WorkView): readonly PlanEvent[] {
+const timeOf = ({ at }: PlanEvent) => Date.parse(at ?? "");
+
+/** What happened to the drawing, the newest first. `proposals` are the decided ones, the newest first. */
+export function planEvents(
+  work: WorkView,
+  proposals: readonly DecidedProposal[] = [],
+): readonly PlanEvent[] {
   const only = notDrawn(work);
   if (only !== null) return [only];
   const runs = work.runs.map(began).toReversed();
-  return [...goesOn(work), ...runs, ...changed(work), drawn(work)];
+  const timed = [...runs, ...proposedEvents(proposals)].toSorted(
+    (one, other) => timeOf(other) - timeOf(one),
+  );
+  const newest = newestDone(proposals);
+  const isLast = newest !== undefined && isLastChange(work, newest);
+  if (isLast && newest.state === "takenBack") return [...goesOn(work), ...timed, drawn(work)];
+  const own = changed(isLast ? { ...work, lastChange: null } : work);
+  // It has no time. But were it older than a proposal, that one would be the last change.
+  const isAfter = newest !== undefined && !isLast;
+  const place = isAfter ? timed.findIndex(({ at }) => at === newest.decidedAt) : timed.length;
+  return [...goesOn(work), ...timed.toSpliced(place, 0, ...own), drawn(work)];
 }

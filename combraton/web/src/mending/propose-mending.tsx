@@ -16,7 +16,8 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { RunPressedContext } from "../work/use-start-run.ts";
-import { setAsked, useAsked } from "./asked.ts";
+import { questionFor, setAsked, useAsked } from "./asked.ts";
+import { useOpenProposal } from "./open-proposal.tsx";
 
 // Nobody has checked yet that Gemini only reads in that chat, so the server refuses it there.
 function whoProposes({ drawnBy }: WorkView, agents: readonly ReadyAgent[]): AgentId | null {
@@ -27,8 +28,6 @@ function whoProposes({ drawnBy }: WorkView, agents: readonly ReadyAgent[]): Agen
 interface MendingProps {
   readonly work: WorkView;
   readonly problem: Problem;
-  /** Whether the proposal comes on this screen. Elsewhere this leads to it. */
-  readonly isInPlan: boolean;
 }
 
 const wordsFor = ({ text }: Problem) =>
@@ -56,10 +55,11 @@ function Ask({ work, problem, turn }: MendingProps & { readonly turn: ChatTurn |
   const ask = () => {
     giveUp();
     const by = { agent, model: null };
+    const about = problemKey(problem);
     void send(async () => {
-      await askWorkflow({ workId, words: wordsFor(problem), by });
-      const turnBefore = turn?.id ?? null;
-      setAsked(askWorkflow, workId, { about: problemKey(problem), agent, turnBefore });
+      const questionId = questionFor(askWorkflow, workId, about);
+      await askWorkflow({ workId, words: wordsFor(problem), by, questionId });
+      setAsked(askWorkflow, workId, { about, agent, turnBefore: turn?.id ?? null });
     });
   };
   return (
@@ -83,34 +83,20 @@ function Ask({ work, problem, turn }: MendingProps & { readonly turn: ChatTurn |
 }
 
 // The way to a proposal that waits for the person.
-function IsThere({
-  workId,
-  agent,
-  isInPlan,
-}: {
-  readonly workId: string;
-  readonly agent: string;
-  readonly isInPlan: boolean;
-}) {
-  const { openWork } = useHost();
-  if (isInPlan) return <p>What {agent} proposes stands above.</p>;
+function IsThere({ agent }: { readonly agent: string }) {
+  const { toBox } = useOpenProposal();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span>{agent} proposed a change.</span>
-      <Button size="small" onClick={() => openWork(workId, { whole: "plan" })}>
-        Read it in the Plan
+      <Button size="small" onClick={() => toBox()}>
+        Read it in the chat
       </Button>
     </div>
   );
 }
 
 // How far it is: nobody was asked, an agent is at work, or it has answered.
-function Says({
-  work,
-  problem,
-  isInPlan,
-  turn,
-}: MendingProps & { readonly turn: ChatTurn | null }) {
+function Says({ work, problem, turn }: MendingProps & { readonly turn: ChatTurn | null }) {
   const { openChat } = useHost();
   const { askWorkflow } = useCalls();
   const { workId, proposal, workflowChatId } = work;
@@ -120,7 +106,7 @@ function Says({
     if (isAnswered) setAsked(askWorkflow, workId, null);
   }, [isAnswered, askWorkflow, workId]);
   if (proposal) {
-    return <IsThere workId={workId} agent={agentNames[proposal.agent]} isInPlan={isInPlan} />;
+    return <IsThere agent={agentNames[proposal.agent]} />;
   }
   const isOver = turn?.isOver ?? true;
   const isWaiting = asked !== null && (turn?.id ?? null) === asked.turnBefore;
@@ -130,7 +116,7 @@ function Says({
       <p role="status">
         {who} is at work in the chat of this workflow.
         {asked?.about === problemKey(problem)
-          ? ` What it proposes comes ${isInPlan ? "here" : "in the Plan"}, and nothing changes before you apply it.`
+          ? " What it proposes comes there, and nothing changes before you apply it."
           : ""}
       </p>
     );
@@ -145,7 +131,7 @@ function Says({
           </Button>
         </p>
       ) : null}
-      <Ask {...{ work, problem, isInPlan, turn }} />
+      <Ask {...{ work, problem, turn }} />
     </>
   );
 }

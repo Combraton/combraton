@@ -8,7 +8,7 @@ import { rowsSeen } from "../drawing/keys.ts";
 import type { Layout } from "../drawing/places.ts";
 import { filledLabels } from "../drawing/words.ts";
 import { drawingWithoutKeys } from "../work/work-without-keys.ts";
-import type { StepChange } from "./change-sign.tsx";
+import { type CardSign, countWords, proposedSigns } from "./change-sign.tsx";
 import { stepRowsOf } from "./proposal-rows.ts";
 
 /** A proposed drawing, ready to be drawn. */
@@ -20,7 +20,9 @@ export interface ProposedDrawing {
   /** The cards of all steps, also of those that would go. */
   readonly cards: readonly CardModel[];
   readonly gone: readonly string[];
-  readonly signs: ReadonlyMap<string, StepChange>;
+  readonly signs: ReadonlyMap<string, CardSign>;
+  /** "1 new, 1 changed, 1 removed", or `null`: no step would be another one. */
+  readonly counted: string | null;
 }
 
 // What goes has not begun, or it could not go. So its card has no state, only that it goes.
@@ -46,12 +48,13 @@ export function proposedDrawing(
   const asShown = (drawing: Workflow) => filledLabels(drawingWithoutKeys(drawing), values);
   const [before, workflow] = [asShown(can.before), asShown(can.after)];
   const about = { run, values, startedFromChat, plainChat: null, ...(usedBy && { usedBy }) };
-  const signs = new Map(stepRowsOf(can, values).map(({ stepId, what }) => [stepId, what]));
+  const rows = stepRowsOf(can, values);
+  const signs = new Map(rows.map(({ stepId, what }) => [stepId, proposedSigns[what]]));
   const own = cardsOf({ ...about, workflow, problems: can.stillWrong });
   const old = cardsOf({ ...about, workflow: before, problems: [] });
   const isNewCommand = ({ step }: CardModel) =>
     can.commands.some(({ stepId }) => stepId === step.id);
-  const gone = old.filter(({ step }) => signs.get(step.id) === "Removed");
+  const gone = old.filter(({ step }) => signs.get(step.id)?.look === "removed");
   return {
     run,
     workflow,
@@ -61,6 +64,7 @@ export function proposedDrawing(
     ],
     gone: gone.map(({ step }) => step.id),
     signs,
+    counted: countWords(rows.map(({ what }) => what)),
   };
 }
 
@@ -92,14 +96,4 @@ export function withGone(
     order: [...layout.order, ...gone],
     rows: rowsSeen(all, usualHeight * text),
   };
-}
-
-/** How many steps would be new, others or gone: "1 new, 1 changed, 1 removed." */
-export function countWords(signs: ReadonlyMap<string, StepChange>): string {
-  const all = [...signs.values()];
-  const words = (["New", "Changed", "Removed"] as const).flatMap((what) => {
-    const count = all.filter((one) => one === what).length;
-    return count === 0 ? [] : [`${count} ${what.toLowerCase()}`];
-  });
-  return words.length === 0 ? "No step is another one." : `${words.join(", ")}.`;
 }

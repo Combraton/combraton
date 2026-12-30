@@ -11,7 +11,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CommandBox } from "../parts/command-box.tsx";
-import { ChangeSign } from "./change-sign.tsx";
+import { ChangeSign, proposedSigns } from "./change-sign.tsx";
 import { type Fact, factsOf, inAll, placeIds } from "./proposal-facts.ts";
 import { type StepRow, stepRowsOf } from "./proposal-rows.ts";
 import type { Way } from "./use-proposal.ts";
@@ -102,7 +102,7 @@ function Row({
       className={`${beside} scroll-mt-2 border-b py-2.5 outline-none focus:ring-2 focus:ring-ring focus:ring-inset`}
     >
       <span>
-        <ChangeSign what={what} />
+        <ChangeSign {...proposedSigns[what]} />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <h4 className="text-sm leading-5 font-semibold wrap-anywhere">{name}</h4>

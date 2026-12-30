@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { pressFor } from "../../examples/proposals.ts";
+import { proposedSigns } from "./change-sign.tsx";
 import { stepRowsOf } from "./proposal-rows.ts";
 
 const rowsAfter = (after: Workflow, more: Parameters<typeof pressFor>[2] = {}) =>
@@ -16,7 +17,7 @@ const changed = (stepId: string, change: (step: Step) => Step): Workflow => ({
 });
 
 const says = (after: Workflow) =>
-  rowsAfter(after).map(({ what, name, says }) => [what, name, says]);
+  rowsAfter(after).map(({ what, name, says }) => [proposedSigns[what].says, name, says]);
 
 describe("the steps of a proposed change", () => {
   it("are none when the drawing stays as it is", () => {
@@ -55,7 +56,7 @@ describe("the steps of a proposed change", () => {
   it("show a command that another answer changes, though it is written the same way", () => {
     const commands = [{ stepId: "tests", name: "", command: "npm test 2", before: "npm test 1" }];
     expect(rowsAfter(pickupWorkflow, { commands })).toMatchObject([
-      { stepId: "tests", what: "Changed", says: "Its command is different." },
+      { stepId: "tests", what: "changed", says: "Its command is different." },
     ]);
   });
 

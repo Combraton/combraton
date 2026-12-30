@@ -9,7 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 import { aSecond } from "./oneCommand";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -49,6 +49,7 @@ async function proposed({ answer }: { readonly answer: () => void }) {
   await button("Propose a mending").click();
   await expect.element(page.getByText(/is at work in the chat/)).toBeVisible();
   answer();
+  await button("Read it in the chat").first().click();
   await expect.element(button("Apply")).toBeVisible();
 }
 
@@ -64,10 +65,39 @@ describe("a rule that the whole drawing breaks", () => {
       { call: "askWorkflow", input: { by: { agent: "claude", model: null } } },
     ]);
     drawing.answer();
-    await expect.element(proposal).toBeVisible();
-    await expect.element(proposal.getByText(/Nothing has changed yet/)).toBeVisible();
+    await expect.element(page.getByText("Claude Code proposed a change.")).toBeVisible();
+    // Its box is in the chat alone, and the Plan leads there.
+    await expect.element(proposal).not.toBeInTheDocument();
     await expect.element(page.getByText(/wait for each other in a circle/).first()).toBeVisible();
+    await button("Read it in the chat").click();
+    await expect.element(proposal.getByText(/Nothing has changed yet/)).toBeVisible();
     expect(drawing.sent).toHaveLength(1);
+  });
+
+  it("is asked with the same id again after a failure, and with another one after an answer", async () => {
+    let isRefused = true;
+    const own = liveDraft(circleDraft);
+    const ids: (string | undefined)[] = [];
+    const drawing = circle({
+      ...own,
+      askWorkflow: (input) => {
+        ids.push(input.questionId);
+        if (!isRefused) return own.askWorkflow!(input);
+        isRefused = false;
+        return fails("The chat could not be reached.", "Try again.", "failed")();
+      },
+    });
+    await using _screen = await drawing.show(plan);
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/The chat could not be reached/)).toBeVisible();
+    await proposed(drawing);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    await button("Discard").click();
+    await openPlan();
+    await button("Propose a mending").click();
+    await expect.poll(() => ids).toHaveLength(3);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 
   it("is mended by Apply, but only when its command was read, and Undo takes it back", async () => {
@@ -81,6 +111,7 @@ describe("a rule that the whole drawing breaks", () => {
     aSecond();
     pressesApply();
     await expect.element(proposal).not.toBeInTheDocument();
+    await openPlan();
     await expect.element(page.getByText(/wait for each other in a circle/)).not.toBeInTheDocument();
     expect(drawing.sent.at(-1)).toMatchObject({ call: "applyProposal" });
     await expect.element(page.getByText(/changed somewhere else/)).not.toBeInTheDocument();
@@ -94,6 +125,7 @@ describe("a rule that the whole drawing breaks", () => {
     await proposed(drawing);
     await button("Discard").click();
     await expect.element(proposal).not.toBeInTheDocument();
+    await openPlan();
     await expect.element(button("Propose a mending")).toBeEnabled();
   });
 
@@ -143,14 +175,13 @@ describe("who proposes", () => {
 });
 
 describe("from the open step", () => {
-  it("is asked there too, and what comes back is read in the Plan", async () => {
+  it("is asked there too, and what comes back is read in the chat", async () => {
     const drawing = circle();
     await using _screen = await drawing.show({ stepId: "plan" });
     await button("Propose a mending").click();
     drawing.answer();
-    await button("Read it in the Plan").click();
+    await button("Read it in the chat").click();
     await expect.element(proposal).toBeVisible();
-    await expect.element(page.getByText(/proposes stands above/)).toBeVisible();
   });
 
   it("says when the agent answered and proposed nothing", async () => {

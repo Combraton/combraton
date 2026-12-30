@@ -44,7 +44,7 @@ describe("the drawing beside the box of a proposal", () => {
   it("shows only the part that can still be done", async () => {
     await using _screen = await deciding("ask-proposal-part").show(...inChat);
     await lineSays().toBe(
-      "You see the part that can still be done. 1 new, 1 changed. The run goes on as it was.",
+      "You see a proposed change. The part that can still be done: 1 new, 1 changed. The run goes on as it was.",
     );
     expect(pressable().join("\n")).not.toContain("Removed.");
   });

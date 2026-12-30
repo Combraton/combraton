@@ -4,11 +4,14 @@ import {
   agentNames,
   type Answer,
   capital,
+  changedSteps,
   keyShapesHidden,
   keysHidden,
   listed,
+  loopsFrom,
   quoted,
   type Step,
+  type StepChange,
   type Workflow,
 } from "@combraton/drawing";
 import type { PressOfProposal } from "@combraton/drawing/views";
@@ -22,7 +25,7 @@ type Values = Readonly<Record<string, string>>;
 /** One step that becomes another one. */
 export interface StepRow {
   readonly stepId: string;
-  readonly what: "New" | "Changed" | "Removed";
+  readonly what: StepChange;
   readonly name: string;
   /** What that means, in a sentence of ours. */
   readonly says: string;
@@ -47,14 +50,12 @@ const partNames: Readonly<Record<PartOf<Step>, string>> = {
   after: "what it waits for",
 };
 
-const loopsOf = ({ loops }: Workflow, id: string) => loops.filter(({ from }) => from === id);
-
 function differentParts(old: Step, step: Step, { before, after }: Both): readonly string[] {
   const [was, is] = [old, step].map((one) => new Map<string, unknown>(Object.entries(one)));
   const parts = Object.entries(partNames)
     .filter(([part]) => !Equal.equals(was?.get(part), is?.get(part)))
     .map(([, name]) => name);
-  const isSameLoop = Equal.equals(loopsOf(before, old.id), loopsOf(after, step.id));
+  const isSameLoop = Equal.equals(loopsFrom(before, old.id), loopsFrom(after, step.id));
   return isSameLoop ? parts : [...parts, "where it sends the work back to"];
 }
 
@@ -86,34 +87,27 @@ export function stepRowsOf(
           question: keyShapesHidden(filled(step.question, after, values)),
           answers: step.answers.map((one) => ({ ...one, say: keyShapesHidden(one.say) })),
         };
-  const rows = after.steps.flatMap((step): readonly StepRow[] => {
-    const { id: stepId } = step;
+  const readAnew = [...commands, ...instructions].map(({ stepId }) => stepId);
+  return changedSteps(before, after, readAnew).map(({ what, step }): StepRow => {
+    const { id: stepId, kind } = step;
+    if (what === "removed") {
+      const says = `This ${nouns[kind]} ${kind === "question" ? "is not asked" : "does not run"} any more.`;
+      return { stepId, what, name: nameIn(before)(stepId), says, asks: null };
+    }
     const name = nameIn(after)(stepId);
     const old = before.steps.find(({ id }) => id === stepId);
     if (old === undefined) {
-      return [
-        { stepId, what: "New", name, says: newSays(step, nameIn(after)), asks: asksOf(step) },
-      ];
+      const says = newSays(step, nameIn(after));
+      return { stepId, what, name, says, asks: asksOf(step) };
     }
     // Another answer in a blank changes a text that is written the same way as before.
     const filledAnew = [
       ...commands.filter((one) => one.stepId === stepId).map(() => partNames.command),
-      ...instructions.filter((one) => one.stepId === stepId).map(({ what }) => partNames[what]),
+      ...instructions.filter((one) => one.stepId === stepId).map((one) => partNames[one.what]),
     ];
     const parts = [...new Set([...filledAnew, ...differentParts(old, step, can)])];
-    if (parts.length === 0) return [];
     const says = `${capital(listed(parts))} ${parts.length === 1 ? "is" : "are"} different.`;
     const isAskedAnew = parts.includes(partNames.question) || parts.includes(partNames.answers);
-    return [{ stepId, what: "Changed", name, says, asks: isAskedAnew ? asksOf(step) : null }];
+    return { stepId, what, name, says, asks: isAskedAnew ? asksOf(step) : null };
   });
-  const gone = before.steps
-    .filter(({ id }) => !after.steps.some((step) => step.id === id))
-    .map(({ id, kind }): StepRow => ({
-      stepId: id,
-      what: "Removed",
-      name: nameIn(before)(id),
-      says: `This ${nouns[kind]} ${kind === "question" ? "is not asked" : "does not run"} any more.`,
-      asks: null,
-    }));
-  return [...rows, ...gone];
 }
