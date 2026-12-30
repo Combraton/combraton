@@ -1,6 +1,5 @@
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import type { NumberedRunEvent } from "@combraton/runner";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
@@ -23,6 +22,7 @@ import { Store } from "./store.ts";
 import { whereTaken } from "./taken-over.ts";
 import { runView } from "./view.ts";
 import { nobodyKnows } from "./words.ts";
+import { passed } from "./worked-time.ts";
 
 const costOf = (rounds: readonly EndedRound[]) => {
   const known = rounds.flatMap(({ end }) => (end.cost === null ? [] : [end.cost]));
@@ -74,7 +74,6 @@ export function receiptOf(
     proof: proofOf(run, events, view.steps),
   };
   const until = view.endedAt ?? events.at(-1)?.at ?? run.startedAt;
-  const millisecondsAt = (at: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(at));
   return {
     runId: run.runId,
     asked: run.plan.goal,
@@ -89,7 +88,7 @@ export function receiptOf(
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),
-    milliseconds: Math.max(0, millisecondsAt(until) - millisecondsAt(run.startedAt)),
+    milliseconds: passed(run.startedAt, until),
     mergedAt: run.mergedAt,
   };
 }

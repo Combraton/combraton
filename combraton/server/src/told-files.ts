@@ -69,14 +69,15 @@ const lookAtPlace = Effect.fnUntraced(
     // `lstat` does not follow a link, and it reads nothing of what is in a file.
     const { type, size, mtime } = yield* onAThread((yield* FileSystem.FileSystem).lstat(place));
     const changed = Option.getOrNull(mtime);
-    const began = DateTime.toEpochMillis(DateTime.makeUnsafe(runBegan));
+    // `null` when it cannot be read. Then nobody knows whether the file is older.
+    const began = Option.getOrNull(Option.map(DateTime.make(runBegan), DateTime.toEpochMillis));
     const found: Found = {
       state: "there",
       opens: place,
       kind: kinds[type] ?? "other",
       size: type === "File" ? Number(size) : null,
       changedAt: changed && changed.toISOString(),
-      changedSinceStart: changed && changed.getTime() >= began,
+      changedSinceStart: changed && began !== null ? changed.getTime() >= began : null,
     };
     return found;
   },

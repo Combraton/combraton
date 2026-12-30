@@ -12,6 +12,7 @@ import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
+import { passed } from "./worked-time.ts";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
 
@@ -60,7 +61,6 @@ function roundOf(event: EventOf<"stepStarted">, { run, before }: Place): RunLogE
 function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): RunLogEvent {
   const { stepId, round, command, exitCode } = event;
   const start = before.findLast(isStartOf(stepId))?.at ?? at;
-  const milliseconds = Date.parse(at) - Date.parse(start);
   return {
     type: "check",
     stepId,
@@ -68,7 +68,7 @@ function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): Ru
     command,
     exitCode,
     line: checkLine(exitCode, event.output),
-    milliseconds,
+    milliseconds: passed(start, at),
     ...endOf(event, after),
   };
 }

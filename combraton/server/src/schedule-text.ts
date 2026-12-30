@@ -20,7 +20,7 @@ const timesText = (times: ScheduleTimes) => {
   return `${every}, counted from ${times.firstAt} of its first day`;
 };
 
-/** "Tue, 29 Dec 2026, 09:00", as the clock on the wall of that zone shows it. */
+/** "Tue, 29 Dec 2026, 09:00", as the clock on the wall of that zone shows it, where it can be read. */
 const momentIn = (zone: string) => {
   const words = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -31,7 +31,10 @@ const momentIn = (zone: string) => {
     hour: "2-digit",
     minute: "2-digit",
   });
-  return (at: string) => words.format(Date.parse(at));
+  return (at: string) => {
+    const moment = Date.parse(at);
+    return Number.isNaN(moment) ? "a time that is not known" : words.format(moment);
+  };
 };
 
 const became: Readonly<Record<DueTime["state"], string>> = {

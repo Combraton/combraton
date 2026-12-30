@@ -2,6 +2,7 @@
 import type { DueTime, ScheduleView } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 import { AppClock } from "./app-clock.ts";
 import { numberedRuns } from "./new-run.ts";
@@ -71,8 +72,12 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const record = yield* scheduleOf(workId);
   if (record === null) return null;
   const { times, minutes, agreedAt, paused, handledUntil } = record;
-  const next = yield* nextOf(record);
-  const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
+  // Without them nobody can say when it starts next, and then nothing starts either.
+  const canBeCounted = [handledUntil, record.first ?? handledUntil].every((saved) =>
+    Option.isSome(DateTime.make(saved)),
+  );
+  const nextAt =
+    paused === null && canBeCounted ? (yield* nextOf(record))(momentOf(handledUntil)) : null;
   // With the path of it that is over: that can be the one that the schedule started.
   const open = runs.filter((run) => pathsOf(run, runs).some(isOpen)).map(({ runId }) => runId);
   const lastTimes = yield* lastTimesOf(workId, open);

@@ -3,8 +3,11 @@ import type { AppClosed, NumberedRunEvent, RunEvent } from "@combraton/runner";
 
 import { change, type Progress } from "./progress.ts";
 
-// A time that cannot be read adds nothing: what is not a number could not be saved.
-const passed = (from: string, to: string): number => {
+/**
+ * The milliseconds between two saved times. One that cannot be read adds nothing: what is not a number
+ * could not be saved, and not be sent to a page.
+ */
+export const passed = (from: string, to: string): number => {
   const milliseconds = Date.parse(to) - Date.parse(from);
   return milliseconds > 0 ? milliseconds : 0;
 };
