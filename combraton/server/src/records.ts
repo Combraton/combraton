@@ -5,6 +5,7 @@ import {
   BranchedFrom,
   DrawingCheck,
   FileChange,
+  LastChanged,
   Origin,
   PathName,
   ProjectSetup,
@@ -105,6 +106,8 @@ export const WorkRecord = Schema.Struct({
   version: Schema.Int,
   sentBack: Schema.Int,
   lastChange: textOrNull,
+  /** Of the change that `lastChange` tells of. `null` for a sentence of an older app. */
+  lastChanged: Schema.NullOr(json(LastChanged)),
   /**
    * All that the person typed for this work, the oldest first. `null` when nobody can tell: they also
    * wrote into the drawing by hand, or the work is from before the app kept this.
@@ -112,6 +115,8 @@ export const WorkRecord = Schema.Struct({
   written: Schema.NullOr(json(Schema.Array(Written))),
   /** Whether somebody edited the drawing or an answer in it, and not only an agent. */
   changedByHand: Schema.BooleanFromBit,
+  /** When they last did. A proposal that was taken back is no edit. */
+  changedByHandAt: textOrNull,
   /**
    * The draft that goes to the archive when this work has its first drawing, with the number of the
    * drawing that the person saw there. `null` when there is none, or when that is done. `stays` says
@@ -144,8 +149,10 @@ export const WorkRecord = Schema.Struct({
     values: "values_json",
     sentBack: "sent_back",
     lastChange: "last_change",
+    lastChanged: "last_changed_json",
     written: "written_json",
     changedByHand: "changed_by_hand",
+    changedByHandAt: "changed_by_hand_at",
     replaces: "replaces_json",
     workflowChat: "workflow_chat_json",
     createdAt: "created_at",

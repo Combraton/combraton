@@ -82,6 +82,19 @@ describe("a change by an agent", () => {
     ]);
   });
 
+  it("has the time at which it was made, where the server kept it, and so has an edit before it", () => {
+    const made = "2026-12-24T10:05:00.000Z";
+    const edited = "2026-12-24T09:00:00.000Z";
+    const by = { changedByHand: true, changedByHandAt: edited };
+    expect(
+      draft({ drawnBy: codex, lastChange: sentence, lastChanged: { at: made }, ...by }),
+    ).toEqual([
+      { at: made, what: "Codex changed it", more: [sentence] },
+      { at: edited, what: "Changed by hand", more: [] },
+      first(null),
+    ]);
+  });
+
   it("is told as going on, with the time at which it began", () => {
     const drawnBy = { ...codex, isDrawing: true };
     expect(draft({ drawnBy })).toEqual([

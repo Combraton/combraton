@@ -4,6 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 
 import type { AskChat, AskLine } from "../src/index.ts";
 import type { Lane } from "./lane.ts";
+import { decided, proposed } from "./proposals.ts";
 import { asksQuestion } from "./questions.ts";
 import { done, minute, runAt, step, work } from "./story.ts";
 
@@ -81,9 +82,18 @@ export const askChat = (lines: readonly AskLine[], more: Partial<AskChat> = {}):
   earlier: null,
   by,
   answersSince: null,
+  looksAt: [],
   stop: () => Promise.resolve(),
   ...more,
 });
+
+// The words before the box, as the agent wrote them.
+const proposing = [
+  person("add", 7, "Add a test for two sends, and skip the review."),
+  answer("adding", 8, "I propose a new step after “Build the retry queue”. Read it below.", [
+    { what: "drawing" },
+  ]),
+];
 
 /** The chats of these examples, by their id. */
 export const askChats: Readonly<Record<string, AskChat>> = {
@@ -104,6 +114,17 @@ export const askChats: Readonly<Record<string, AskChat>> = {
   ]),
   "ask-long": askChat(long),
   "ask-archived": askChat(twice),
+  // That of the agent that draws. Its first message is the app's own.
+  "drawing-chat": askChat([], {
+    answersSince: minute(0),
+    looksAt: [
+      { what: "file", path: "src/notify/send.ts" },
+      { what: "file", path: "src/notify/queue.ts" },
+    ],
+  }),
+  ...Object.fromEntries(
+    [...proposed, ...decided].map((one) => [one.work.workId, askChat(proposing)]),
+  ),
 };
 
 const withChat = (name: string, change: Partial<WorkView>) =>
@@ -120,7 +141,20 @@ export const ask: Lane = {
     withChat("ask-failed", {}),
     withChat("ask-long", { runs: [readers] }),
     withChat("ask-archived", { runs: [done] }),
+    ...[...proposed, ...decided].map((one) => one.work),
   ],
   pages: {},
-  answers: {},
+  answers: Object.fromEntries([
+    ...proposed.map(({ work: { workId }, proposal }) => [
+      workId,
+      { showProposal: () => Promise.resolve(proposal) },
+    ]),
+    ...decided.map(({ work: { workId }, proposals }) => [
+      workId,
+      {
+        listProposals: () => Promise.resolve({ proposals }),
+        showProposal: () => Promise.resolve(proposals[0]),
+      },
+    ]),
+  ]),
 };

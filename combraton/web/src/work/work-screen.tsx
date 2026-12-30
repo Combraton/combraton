@@ -8,6 +8,7 @@ import { useNarrow } from "../frame/use-narrow.ts";
 import { WorkflowPage } from "../frame/workflow-page.tsx";
 import { DrawnProjectContext } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
+import { OpenProposalAround } from "../mending/open-proposal.tsx";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { useCloseChanges } from "../step/kept-changes.ts";
 import { ArchivedNote } from "./archived-note.tsx";
@@ -69,6 +70,7 @@ function Screen(given: ComponentProps<typeof WorkScreen>) {
 function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
   const { work, place, plainChat, frame } = props;
   const run = shownRun(work, place.runId);
+  const isPage = isWorkflowPage(work, place);
   if (place.page === "compare") return <ComparePage {...props} />;
   if (place.page === "receipt" && run !== null) return <ReceiptPage {...props} run={run} />;
   return (
@@ -79,11 +81,9 @@ function Shown(props: ComponentProps<typeof DrawingWithPanel>) {
       onPlan={() => frame.toWorkflow("plan")}
     >
       <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-        {isWorkflowPage(work, place) ? (
-          <WorkflowPage {...props} />
-        ) : (
-          <DrawingWithPanel {...props} />
-        )}
+        <OpenProposalAround {...{ work, frame }} isPage={isPage}>
+          {isPage ? <WorkflowPage {...props} /> : <DrawingWithPanel {...props} />}
+        </OpenProposalAround>
       </DrawnProjectContext>
     </CommandsInSight>
   );

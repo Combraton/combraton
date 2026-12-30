@@ -76,4 +76,15 @@ describe("a drawing that could not be made", () => {
     const { left, top, height } = reason.element().getBoundingClientRect();
     expect(document.elementFromPoint(left + 10, top + height / 2)).toBe(reason.element());
   });
+
+  it.each(["could-not-draw", "drawing-change"])(
+    "covers no more than its words need: %s",
+    async (name) => {
+      await using screen = await liveExample(name).show({}, 1100);
+      const words = screen.getByText(/gave no answer for 10 minutes|The drawing below stays/);
+      await expect.element(words).toBeVisible();
+      const strip = words.element().closest(".shadow-card")!;
+      expect(strip.getBoundingClientRect().height).toBeLessThan(160);
+    },
+  );
 });

@@ -167,7 +167,7 @@ function OtherProblem({
     <NoteBox look="needsYou" sign={<TriangleAlertIcon />} title={text} actions={fix}>
       {work === null ? null : <p>You can run when that is mended.</p>}
       {work !== null && isBroken && needsProposal(problem, drawing.workflow) ? (
-        <ProposeMending work={work} problem={problem} isInPlan={false} />
+        <ProposeMending work={work} problem={problem} />
       ) : null}
     </NoteBox>
   );

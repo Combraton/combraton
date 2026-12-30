@@ -84,8 +84,9 @@ this in your browser. In a small window the panel lies over the drawing, and **S
   press **Stop**. Then press **Keep it** or **Go back**. What you type there meanwhile stays. Where both of you
   wrote in the same field, you say whose words you want. **Fix it** mends what the app can mend by itself, at once and without an agent.
 - What needs more than one step to mend has **Propose a mending**, in the step and in the **Plan**. Claude Code or Codex
-  then writes a change in the chat of the workflow. You read in the **Plan** what it would do, with every command in it.
-  Only **Apply** changes the drawing, and **Undo** takes it back. **Discard** leaves everything as it is.
+  then writes a change in the chat of the workflow. You read there what it would do, with every command in it.
+  Only **Apply** changes the drawing, and **Take it back** undoes that. **Discard** leaves everything as it is. The
+  **Plan** keeps who asked for a change, who proposed it and which steps are others since.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
   A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
@@ -179,8 +180,23 @@ step found, or what is still open. You can ask before a run, during it and after
 read the chat.
 
 - The box says **To the whole workflow**. The box of a step names its agent and its step, **and nobody else**.
-- **It answers and changes nothing.** It cannot answer a question that waits for you, allow something, merge or push. What
+- **It changes nothing by itself.** It cannot answer a question that waits for you, allow something, merge or push. What
   waits stands above the box as a line that leads to its place.
+- Say what should be different, and the agent can propose a change. A box in the chat then shows each step that is new,
+  changed or removed, with every command and every new instruction. **Only your press on Apply does it**, once all of it
+  was in sight for a moment. **Discard** leaves everything as it is. When the run has moved on, the box shows the part
+  that can still be done.
+- Beside the box the drawing shows the change: **New**, **Changed** and **Removed** stand on the cards, and the line over
+  it says that it is only proposed. **Show the drawing as it is** leads back, and **See it on the drawing** shows the
+  change again. On a narrow window **Apply** and **Discard** stand under that drawing too.
+- What you applied stands in the chat as a line that counts what was new, changed and removed. Until a step begins, or is
+  changed again, its card says **Added** or **Changed** with the time. **Show in Plan** leads to who asked for it and
+  what it did.
+- **Take it back** on that line is a new change: it first shows what it would do, and you read it before you press. It
+  gets a line of its own. When a step had begun already and only a part went back, that line names what stayed. After the
+  end of a run it can be too late, and the box then says so.
+- **Ask about it** under a result opens the chat with your question begun. Nothing is sent before you send it.
+- While an agent makes the first drawing, the chat says who draws, since when, and which files it has looked at so far.
 - The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a
   step in an answer leads to its card.
 - In the box, beside the button that sends, stands who answers. Another agent or model answers from your next question

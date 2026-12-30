@@ -119,7 +119,7 @@ const change = Effect.fnUntraced(function* (
   yield* (yield* Store).changeWork(workId, (work) =>
     Effect.succeed(
       work.drawingState === "drawing" && work.byAgent?.drawingId === drawingId
-        ? withTime(how(work), updatedAt)
+        ? withTime(work, how(work), updatedAt)
         : work,
     ),
   );

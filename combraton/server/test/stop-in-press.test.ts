@@ -91,7 +91,7 @@ const endsUnread = Effect.fnUntraced(function* (place: TestPlace, isDiscarded: b
       expect(yield* state(chatId, {})).toContain("Nobody knows whether it was done");
       if (!isDiscarded) return;
       yield* server.dismissProposal({ proposalId: press.proposalId });
-      expect((yield* newest(server, workId)).state).toBe("dismissed");
+      expect(yield* newest(server, workId)).toMatchObject({ state: "dismissed", mayBeDone: true });
       // That it was discarded does not say that nothing of it was done.
       const told = yield* state(chatId, {});
       expect(told).toContain("The person discarded it. Nobody knows whether it was done before");

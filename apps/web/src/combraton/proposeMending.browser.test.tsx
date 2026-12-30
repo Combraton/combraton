@@ -5,11 +5,12 @@ import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { fails } from "@combraton/web/examples/lane.ts";
 import { liveDraft } from "@combraton/web/examples/live-draft.ts";
 import { mender } from "@combraton/web/examples/live-mender.ts";
+import { useSyncExternalStore } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
 import { aSecond } from "./oneCommand";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -44,11 +45,35 @@ function circle(calls: Partial<Calls> = {}, host: Partial<Host> = {}) {
   return { sent, show: example.show, answer: () => answer() };
 }
 
+interface ChatTurn {
+  readonly id: string;
+  readonly isOver: boolean;
+}
+
+/** The newest turn of the chat, which a test can let go on while the page stays open. */
+function liveTurn(first: ChatTurn) {
+  let turn = first;
+  const told = new Set<() => void>();
+  const listen = (tell: () => void) => {
+    told.add(tell);
+    return () => void told.delete(tell);
+  };
+  const now = () => turn;
+  const ChatTurnOf: Host["ChatTurnOf"] = ({ children }) =>
+    children(useSyncExternalStore(listen, now));
+  const becomes = (next: ChatTurn) => {
+    turn = next;
+    for (const tell of told) tell();
+  };
+  return { ChatTurnOf, becomes };
+}
+
 /** Asks for a proposal and lets the agent hand it in. */
 async function proposed({ answer }: { readonly answer: () => void }) {
   await button("Propose a mending").click();
   await expect.element(page.getByText(/is at work in the chat/)).toBeVisible();
   answer();
+  await button("Read it in the chat").first().click();
   await expect.element(button("Apply")).toBeVisible();
 }
 
@@ -64,23 +89,53 @@ describe("a rule that the whole drawing breaks", () => {
       { call: "askWorkflow", input: { by: { agent: "claude", model: null } } },
     ]);
     drawing.answer();
-    await expect.element(proposal).toBeVisible();
-    await expect.element(proposal.getByText(/Nothing is changed yet/)).toBeVisible();
+    await expect.element(page.getByText("Claude Code proposed a change.")).toBeVisible();
+    // Its box is in the chat alone, and the Plan leads there.
+    await expect.element(proposal).not.toBeInTheDocument();
     await expect.element(page.getByText(/wait for each other in a circle/).first()).toBeVisible();
+    await button("Read it in the chat").click();
+    await expect.element(proposal.getByText(/Nothing has changed yet/)).toBeVisible();
     expect(drawing.sent).toHaveLength(1);
+  });
+
+  it("is asked with the same id again after a failure, and with another one after an answer", async () => {
+    let isRefused = true;
+    const own = liveDraft(circleDraft);
+    const ids: (string | undefined)[] = [];
+    const drawing = circle({
+      ...own,
+      askWorkflow: (input) => {
+        ids.push(input.questionId);
+        if (!isRefused) return own.askWorkflow!(input);
+        isRefused = false;
+        return fails("The chat could not be reached.", "Try again.", "failed")();
+      },
+    });
+    await using _screen = await drawing.show(plan);
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/The chat could not be reached/)).toBeVisible();
+    await proposed(drawing);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    await button("Discard").click();
+    await openPlan();
+    await button("Propose a mending").click();
+    await expect.poll(() => ids).toHaveLength(3);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 
   it("is mended by Apply, but only when its command was read, and Undo takes it back", async () => {
     using _time = fakeTimers();
     const drawing = circle();
-    await using _screen = await drawing.show(plan, 1152, 620);
+    await using _screen = await drawing.show(plan, 1152, 1900);
     await proposed(drawing);
     pressesApply();
-    await expect.element(proposal.getByText(/Read the commands first/)).toBeVisible();
+    await expect.element(proposal.getByText(/Read all of it first/)).toBeVisible();
     expect(drawing.sent).toHaveLength(1);
     aSecond();
     pressesApply();
     await expect.element(proposal).not.toBeInTheDocument();
+    await openPlan();
     await expect.element(page.getByText(/wait for each other in a circle/)).not.toBeInTheDocument();
     expect(drawing.sent.at(-1)).toMatchObject({ call: "applyProposal" });
     await expect.element(page.getByText(/changed somewhere else/)).not.toBeInTheDocument();
@@ -94,6 +149,7 @@ describe("a rule that the whole drawing breaks", () => {
     await proposed(drawing);
     await button("Discard").click();
     await expect.element(proposal).not.toBeInTheDocument();
+    await openPlan();
     await expect.element(button("Propose a mending")).toBeEnabled();
   });
 
@@ -109,10 +165,10 @@ describe("a rule that the whole drawing breaks", () => {
       },
       applyProposal: fails("It is another one by now.", "Read it again.", "notNow"),
     });
-    await using _screen = await drawing.show(plan);
+    await using _screen = await drawing.show(plan, 1152, 1900);
     await proposed(drawing);
     pressesApply();
-    await expect.element(proposal.getByText(/Read the commands first/)).toBeVisible();
+    await expect.element(proposal.getByText(/Read all of it first/)).toBeVisible();
     aSecond();
     const before = reads;
     pressesApply();
@@ -143,14 +199,13 @@ describe("who proposes", () => {
 });
 
 describe("from the open step", () => {
-  it("is asked there too, and what comes back is read in the Plan", async () => {
+  it("is asked there too, and what comes back is read in the chat", async () => {
     const drawing = circle();
     await using _screen = await drawing.show({ stepId: "plan" });
     await button("Propose a mending").click();
     drawing.answer();
-    await button("Read it in the Plan").click();
+    await button("Read it in the chat").click();
     await expect.element(proposal).toBeVisible();
-    await expect.element(page.getByText(/proposes stands above/)).toBeVisible();
   });
 
   it("says when the agent answered and proposed nothing", async () => {
@@ -164,5 +219,62 @@ describe("from the open step", () => {
     await using _again = await drawing.show({ stepId: "plan" });
     await expect.element(page.getByText(/answered, and proposed nothing/)).toBeVisible();
     await expect.element(button("Propose a mending")).toBeEnabled();
+  });
+
+  it("can be asked anew once the agent answered a question that had arrived without a word", async () => {
+    const own = liveDraft(circleDraft);
+    const ids: (string | undefined)[] = [];
+    const chat = liveTurn({ id: "before", isOver: true });
+    const lost = fails("The connection was lost.", "Try again.", "failed");
+    const drawing = circle(
+      {
+        ...own,
+        askWorkflow: async (input) => {
+          const wasThere = ids.includes(input.questionId);
+          ids.push(input.questionId);
+          if (wasThere) return { chatId: "workflow-chat:example", wasThere };
+          await own.askWorkflow!(input);
+          return lost();
+        },
+      },
+      { ChatTurnOf: chat.ChatTurnOf },
+    );
+    await using _screen = await drawing.show({ stepId: "plan" });
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/The connection was lost/)).toBeVisible();
+    chat.becomes({ id: "its answer", isOver: true });
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/answered, and proposed nothing/)).toBeVisible();
+    expect(ids[1]).toBe(ids[0]);
+    // The next press is a new question.
+    await button("Propose a mending").click();
+    await expect.poll(() => ids).toHaveLength(3);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it("waits for its own answer when the first try never arrived", async () => {
+    const own = liveDraft(circleDraft);
+    let isLost = true;
+    const chat = liveTurn({ id: "before", isOver: true });
+    const drawing = circle(
+      {
+        ...own,
+        askWorkflow: (input) => {
+          if (!isLost) return own.askWorkflow!(input);
+          isLost = false;
+          return fails("The connection was lost.", "Try again.", "failed")();
+        },
+      },
+      { ChatTurnOf: chat.ChatTurnOf },
+    );
+    await using _screen = await drawing.show({ stepId: "plan" });
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/The connection was lost/)).toBeVisible();
+    // The answer to something else that was asked in the chat meanwhile.
+    chat.becomes({ id: "another", isOver: true });
+    await button("Propose a mending").click();
+    await expect.element(page.getByText(/Claude Code is at work in the chat/)).toBeVisible();
+    chat.becomes({ id: "its answer", isOver: true });
+    await expect.element(page.getByText(/answered, and proposed nothing/)).toBeVisible();
   });
 });

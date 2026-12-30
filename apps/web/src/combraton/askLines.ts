@@ -77,6 +77,16 @@ function problemIn(item: OrchestrationV2TurnItem): string | null {
   return item.type === "system_notice" && item.level !== "info" ? item.message : null;
 }
 
+/** What the agent looked at in one of its turns, in the order of time. */
+export const looksIn = (
+  { visibleTurnItems, thread }: Pick<ChatRecord, "visibleTurnItems" | "thread">,
+  runId: string,
+): readonly LookedAt[] =>
+  visibleTurnItems.flatMap(({ item }) => {
+    if (item.type !== "dynamic_tool" || item.runId !== runId) return [];
+    return lookedAtBy(item, thread.worktreePath) ?? [];
+  });
+
 /**
  * The lines of the chat `chatId`, the oldest first. What the agent did besides talking is no line: its
  * last words of an answer say what it looked at.
@@ -96,10 +106,7 @@ export function askLinesOf(
   const lookedAtIn = (item: Item<"assistant_message">): readonly LookedAt[] => {
     const run = runOf(item.runId);
     if (lastWords.get(item.runId) !== item.id || run === undefined || !isOver(run)) return [];
-    return items.flatMap((one) => {
-      if (one.type !== "dynamic_tool" || one.runId !== run.id) return [];
-      return lookedAtBy(one, thread.worktreePath) ?? [];
-    });
+    return looksIn({ visibleTurnItems, thread }, run.id);
   };
   const lineOf = (item: OrchestrationV2TurnItem): AskLine | null => {
     const line = { key: item.id, at: timeOf(item) };

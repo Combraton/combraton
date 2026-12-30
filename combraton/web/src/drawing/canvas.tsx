@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, use, useImperativeHandle, useMemo, useR
 
 import { AddHere } from "../edit/add-here.tsx";
 import type { CanvasEdits } from "../edit/use-canvas-edits.ts";
+import { useAppliedSigns } from "../mending/applied-signs.ts";
 import { ArrowHands, DraggedArrow } from "./arrow-hands.tsx";
 import { Cards } from "./card-list.tsx";
 import type { CardModel } from "./cards.ts";
@@ -112,7 +113,9 @@ function useCanvas(props: CanvasProps) {
     if (place) seen.show(place);
   });
   const hasPorts = canChange && usualHeight * text * seen.view.scale >= lowest;
-  return { ground, root, text, layout, places, seen, roving, hands, canMove, canTidy, hasPorts };
+  const forCards = { layout, roving, signs: useAppliedSigns()(props.run) };
+  const drawn = { ground, root, text, layout, places, seen, forCards };
+  return { ...drawn, roving, hands, canMove, canTidy, hasPorts };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
@@ -150,7 +153,7 @@ export function Canvas(props: CanvasProps) {
       <Lines layout={layout} run={run} plusAt={plusAt} />
       <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
       <Cards
-        {...{ workflow, run, cards, layout, roving, openId, answers, handsOf }}
+        {...{ workflow, run, cards, openId, answers, handsOf, ...canvas.forCards }}
         onOpen={(id) => hands.choose(id) || onOpen(id)}
         press={hands.press}
       />

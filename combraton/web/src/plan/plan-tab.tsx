@@ -12,7 +12,6 @@ import type { Drawing } from "../edit/drawing-store.ts";
 import { Notices } from "../edit/notices.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
-import { ProposalBox } from "../mending/proposal-box.tsx";
 import { PlanSchedule } from "../schedule/plan-schedule.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
@@ -98,7 +97,6 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
           <Notices edits={edits} />
         </div>
       ) : null}
-      {canChange ? <ProposalBox work={work} /> : null}
       {canChange ? <PlanBroken {...{ work, drawing, broken, store }} onOpen={open} /> : null}
       {canChange && drawing.workflow.blanks.length > 0 ? (
         <PlanAnswers missing={missing.length}>

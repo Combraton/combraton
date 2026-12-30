@@ -12,14 +12,44 @@ function scrollerOf(place: HTMLElement): HTMLElement | null {
 // So near to the end a person still sees the last line.
 const near = 48;
 
+// What stays free over something that is shown from its start.
+const air = 12;
+
 const fromEnd = ({ scrollHeight, scrollTop, clientHeight }: HTMLElement) =>
   scrollHeight - scrollTop - clientHeight;
+
+// Whether it had to scroll: at the end of the chat the start of this place would be out of sight.
+function scrollsToStart(scroller: HTMLElement, place: HTMLElement): boolean {
+  const above = place.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  const top = scroller.scrollTop + above - air;
+  if (top >= scroller.scrollHeight - scroller.clientHeight) return false;
+  scroller.scrollTop = top;
+  return true;
+}
+
+// Hears every scroll, and everything that can make this place or the one around it another size.
+function listen(place: HTMLElement, onScroll: (event: Event) => void, onSize: () => void) {
+  const sizes = new ResizeObserver(onSize);
+  sizes.observe(place);
+  const scroller = scrollerOf(place);
+  if (scroller) sizes.observe(scroller);
+  // A scroll does not bubble, but it can be heard on its way down.
+  window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  window.addEventListener("resize", onSize);
+  return () => {
+    sizes.disconnect();
+    window.removeEventListener("scroll", onScroll, { capture: true });
+    window.removeEventListener("resize", onSize);
+  };
+}
 
 /** The place around the lines of a chat. */
 export interface AtTheEnd {
   readonly ref: (place: HTMLElement | null) => (() => void) | undefined;
   /** Goes to the end again, such as for words that the person just sent. */
   readonly toEnd: () => void;
+  /** Shows this from its start, where it is too high for its end to be in sight with it. */
+  readonly fromStart: (place: HTMLElement) => void;
   /** Call it before older lines come in above: what is read then stays where it is. */
   readonly keep: () => void;
 }
@@ -42,6 +72,11 @@ export function atTheEnd(): AtTheEnd {
       isAtEnd = true;
       follow();
     },
+    fromStart: (place) => {
+      const scroller = around && scrollerOf(around);
+      // Whoever scrolled up reads something else.
+      if (scroller && isAtEnd) isAtEnd = !scrollsToStart(scroller, place);
+    },
     keep: () => {
       const scroller = around && scrollerOf(around);
       kept = scroller && fromEnd(scroller);
@@ -55,19 +90,8 @@ export function atTheEnd(): AtTheEnd {
           isAtEnd = fromEnd(target) < near;
         }
       };
-      const sizes = new ResizeObserver(follow);
-      sizes.observe(place);
-      const scroller = scrollerOf(place);
-      if (scroller) sizes.observe(scroller);
-      // A scroll does not bubble, but it can be heard on its way down.
-      window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-      window.addEventListener("resize", follow);
       follow();
-      return () => {
-        sizes.disconnect();
-        window.removeEventListener("scroll", onScroll, { capture: true });
-        window.removeEventListener("resize", follow);
-      };
+      return listen(place, onScroll, follow);
     },
   };
 }

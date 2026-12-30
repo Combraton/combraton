@@ -65,6 +65,7 @@ const chat: AskChat = {
   earlier: null,
   by: null,
   answersSince: null,
+  looksAt: [],
   stop: async () => undefined,
 };
 

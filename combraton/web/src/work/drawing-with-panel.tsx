@@ -17,6 +17,11 @@ import { WorkflowPanel } from "../frame/workflow-panel.tsx";
 import { useHost } from "../host.ts";
 import { KeysRestContext } from "../keys/page-keys.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
+import {
+  ProposedDrawingStage,
+  ProposedLine,
+  useShownProposal,
+} from "../mending/proposed-drawing.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
 import { MakeSchedule } from "../schedule/make-schedule.tsx";
@@ -79,7 +84,7 @@ const takesKeyboard = ({ level, stepId }: Frame, isOver: boolean): string | null
   isOver || level === "schedule" ? (stepId ?? level) : null;
 
 function Both(props: BothProps) {
-  const { work, place, plainChat, paths, frame, note, start, draft, isOver } = props;
+  const { work, paths, frame, note, start, isOver } = props;
   const { level, stepId } = frame;
   const box = useRef<HTMLDivElement>(null);
   // A step leaves the keyboard to the drawing, and so does the whole panel when its room goes.
@@ -89,35 +94,18 @@ function Both(props: BothProps) {
   useArrival(work.runs, paths.width > 0);
   return (
     <div ref={box} className="@container/work relative flex min-h-0 flex-1">
-      <main inert={isOver} className={mainLook}>
-        <KeysRestContext value={isOver}>
-          {note}
-          <LargePlacesAround>
-            {plainChat === null && place.page !== "steps" ? <DrawingLine {...props} /> : null}
-            <Shown
-              {...props}
-              starting={start.starting}
-              onRun={() => void start.run()}
-              above={
-                <>
-                  {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-                  {draft ? (
-                    <EditBar work={work} isStepOpen={level === "step"} />
-                  ) : (
-                    <LeftUnsaved work={work} />
-                  )}
-                </>
-              }
-            />
-          </LargePlacesAround>
-        </KeysRestContext>
-      </main>
-      {isOver ? <Veil onPress={frame.close} /> : null}
-      {level === null ? null : (
-        <RunPressedContext value={start}>
-          <Panel {...props} level={level} />
-        </RunPressedContext>
-      )}
+      <RunPressedContext value={start}>
+        <main inert={isOver} className={mainLook}>
+          <KeysRestContext value={isOver}>
+            {note}
+            <LargePlacesAround>
+              <Main {...props} />
+            </LargePlacesAround>
+          </KeysRestContext>
+        </main>
+        {isOver ? <Veil onPress={frame.close} /> : null}
+        {level === null ? null : <Panel {...props} level={level} />}
+      </RunPressedContext>
       {start.setupNeeded ? (
         <SetupQuestion
           projectId={work.projectId}
@@ -126,6 +114,43 @@ function Both(props: BothProps) {
         />
       ) : null}
     </div>
+  );
+}
+
+// The drawing with the line over it, or what stands in its place: the log, or a change that an agent
+// proposed and that nobody applied.
+function Main(props: BothProps) {
+  const { work, place, plainChat, paths, frame, start, draft, onPlace } = props;
+  const { level } = frame;
+  const proposed = useShownProposal();
+  const isDrawn = plainChat === null && place.page !== "steps";
+  if (isDrawn && proposed !== null) {
+    return (
+      <>
+        <ProposedLine {...{ ...proposed, work }} />
+        <ProposedDrawingStage {...{ ...proposed, work, place, paths, level, onPlace }} />
+      </>
+    );
+  }
+  return (
+    <>
+      {isDrawn ? <DrawingLine {...props} /> : null}
+      <Shown
+        {...props}
+        starting={start.starting}
+        onRun={() => void start.run()}
+        above={
+          <>
+            {start.problem === null ? null : <ProblemNote problem={start.problem} />}
+            {draft ? (
+              <EditBar work={work} isStepOpen={level === "step"} />
+            ) : (
+              <LeftUnsaved work={work} />
+            )}
+          </>
+        }
+      />
+    </>
   );
 }
 
