@@ -3,6 +3,7 @@
 import { listed } from "@combraton/drawing";
 import type { ScheduleTimes } from "@combraton/drawing/views";
 
+import { counted } from "../receipt/words.ts";
 import { isMondayToFriday } from "./when.ts";
 
 /**
@@ -123,6 +124,10 @@ export function sentenceOf(
   const all = `${timesWords(times)}, ${awakeWords(runsIn)}.`;
   return next === null ? all : `${all} ${nextWords(next.nextAt, now, next.zone)}`;
 }
+
+/** The limit of the open run, where the schedule has another one by now. A run keeps the one it began with. */
+export const oldLimitWords = (minutes: number): string =>
+  `The run that is open now keeps its own limit: it is ended after ${counted(minutes, "minute")} of work.`;
 
 const open: Readonly<Record<RunsIn, string>> = {
   macApp: "You can close the window, but do not quit the app.",

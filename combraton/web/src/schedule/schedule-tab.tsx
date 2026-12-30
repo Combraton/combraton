@@ -15,7 +15,14 @@ import { type TimeLine, lineOf } from "./last-times.ts";
 import { PauseButton } from "./pause-button.tsx";
 import { PausedButton, PausedWords } from "./paused-help.tsx";
 import { RemoveSchedule } from "./remove-schedule.tsx";
-import { awakeWords, momentWords, nextWords, timesWords, zoneWords } from "./schedule-words.ts";
+import {
+  awakeWords,
+  momentWords,
+  nextWords,
+  oldLimitWords,
+  timesWords,
+  zoneWords,
+} from "./schedule-words.ts";
 
 const aMinute = 60_000;
 const small = "text-[0.8125rem] leading-4.75 text-muted-foreground";
@@ -61,7 +68,7 @@ interface CardProps {
 // Until then the bar of the drawing starts a draft, and nothing here promises more.
 function Card({ work, schedule, onChange, onRemoved }: CardProps) {
   const { runsIn } = useHost();
-  const { times, minutes, paused, agreedAt } = schedule;
+  const { times, minutes, openRunMinutes, paused, agreedAt } = schedule;
   return (
     <section
       aria-label="This schedule"
@@ -77,8 +84,11 @@ function Card({ work, schedule, onChange, onRemoved }: CardProps) {
       <div role="status" className="flex flex-col gap-0.5">
         {paused === null ? <Next {...{ work, schedule }} /> : <PausedWords paused={paused} />}
         <p className={small}>
-          It can start only {awakeWords(runsIn)}. A run is ended after {counted(minutes, "minute")}{" "}
-          of work.
+          It can start only {awakeWords(runsIn)}. A run that it starts is ended after{" "}
+          {counted(minutes, "minute")} of work.
+          {openRunMinutes === undefined || openRunMinutes === minutes
+            ? null
+            : ` ${oldLimitWords(openRunMinutes)}`}
         </p>
       </div>
       <div className={`flex flex-wrap items-center gap-2 ${breakButtons}`}>

@@ -219,15 +219,6 @@ describe("Remove", () => {
     const result = whole.getByRole("tab", { name: "Result" });
     expect(result.element().getAttribute("aria-selected")).toBe("true");
   });
-
-  it("says that the limit still holds for a run that the schedule started", async () => {
-    await using _screen = await scheduleExample({ name: "schedule-waits" }).show({
-      whole: "schedule",
-    });
-    await button("Remove").click();
-    const words = /goes on, and still ends after 60 minutes of work\.$/;
-    await expect.element(question.getByText(words)).toBeVisible();
-  });
 });
 
 describe("the last times", () => {

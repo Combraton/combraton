@@ -7,7 +7,7 @@ import { AppClock } from "./app-clock.ts";
 import { numberedRuns } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
-import { scheduleOf, skippedBecauseOf, startOf, timesOf } from "./schedule-store.ts";
+import { limitedRuns, scheduleOf, skippedBecauseOf, startOf, timesOf } from "./schedule-store.ts";
 import { afterLimit } from "./words.ts";
 
 const MOST_TIMES = 5;
@@ -65,10 +65,12 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
   const open = runs.filter(({ endedAt }) => endedAt === null).map(({ runId }) => runId);
   const lastTimes = yield* lastTimesOf(workId, open);
+  const limited = (yield* limitedRuns()).find(({ runId }) => open.includes(runId));
   const view: ScheduleView = {
     times,
     zone: yield* (yield* AppClock).zone,
     minutes,
+    ...(limited && { openRunMinutes: limited.minutes }),
     nextAt: nextAt && DateTime.formatIso(nextAt),
     paused: paused && { why: paused.why, text: paused.text, at: paused.at },
     agreedAt,

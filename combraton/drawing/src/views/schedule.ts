@@ -105,8 +105,10 @@ export const ScheduleView = Schema.Struct({
   times: ScheduleTimes,
   /** The time zone in which the server counts, such as "Asia/Kolkata". */
   zone: Schema.String,
-  /** After so many minutes of work the app ends a run. */
+  /** After so many minutes of work the app ends a run. It holds from the next run on. */
   minutes: Schema.Int,
+  /** The same for the run that is open now. It keeps what it began with. Missing when it has no limit. */
+  openRunMinutes: Schema.optionalKey(Schema.Int),
   /** `null` while it is paused. */
   nextAt: Schema.NullOr(Schema.String),
   paused: Schema.NullOr(Schema.Struct({ why: WhyPaused, text: Schema.String, at: Schema.String })),

@@ -190,7 +190,7 @@ export function MakeSchedule({
             </p>
           ) : null}
           <WhenFields {...{ when, change }} zone={shown ? zoneWords(shown.zone, now) : ""} />
-          <LongestTime minutes={minutes} change={changeMinutes} />
+          <LongestTime {...{ work, minutes }} change={changeMinutes} />
           <WhyNot {...{ work, state }} />
           <AgreedParts {...{ work, state }} />
           <InOneSentence state={state} />

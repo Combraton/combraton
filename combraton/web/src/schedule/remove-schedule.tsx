@@ -17,15 +17,20 @@ interface RemoveProps {
   readonly onRemoved: () => void;
 }
 
-// What becomes of a run that is open now. Only one that the schedule started has a limit.
-function openRunWords({ runs }: WorkView, { lastTimes, minutes }: ScheduleView): string {
+// What becomes of a run that is open now. Only one that the schedule started has a limit: the one that it
+// began with, which need not be that of the schedule.
+function openRunWords({ runs }: WorkView, { lastTimes, openRunMinutes }: ScheduleView): string {
   const open = runs.find(({ endedAt }) => endedAt === null);
   if (open === undefined) return "";
+  const goesOn = " The run that is open now goes on";
+  if (openRunMinutes !== undefined) {
+    return `${goesOn}, and still ends after ${counted(openRunMinutes, "minute")} of work.`;
+  }
+  // An older server does not say which limit that is.
   const hasLimit = lastTimes.some(
     ({ state, run }) => state === "started" && run?.runId === open.runId,
   );
-  const limit = hasLimit ? `, and still ends after ${counted(minutes, "minute")} of work` : "";
-  return ` The run that is open now goes on${limit}.`;
+  return hasLimit ? `${goesOn}, and still ends at its limit.` : `${goesOn}.`;
 }
 
 function Question({

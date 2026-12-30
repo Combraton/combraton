@@ -1,10 +1,11 @@
 // The fields of a schedule: when it starts, and how long a run may work.
+import type { WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useId, useState } from "react";
 
 import { useHost } from "../host.ts";
 import { Choice, type ChoiceOption } from "../parts/choice.tsx";
 import { fieldLook } from "../parts/field.tsx";
-import { dayNames, daysInOrder } from "./schedule-words.ts";
+import { dayNames, daysInOrder, oldLimitWords } from "./schedule-words.ts";
 import { minutesOf, timeOf, type When, wrongIn, wrongMinutes } from "./when.ts";
 
 const kinds: readonly ChoiceOption<When["kind"]>[] = [
@@ -199,11 +200,22 @@ export function WhenFields({ when, change, zone }: WhenProps) {
   );
 }
 
+// Another limit does nothing to the run that is open. Who lowers it may want just that, so it says how.
+function openRunNote(minutes: number | null, ofOpenRun: number | undefined): string | null {
+  if (ofOpenRun === undefined || minutes === null || minutes === ofOpenRun) return null;
+  const note = `This holds from the next run on. ${oldLimitWords(ofOpenRun)}`;
+  return minutes < ofOpenRun
+    ? `${note} To end it sooner, press “Stop” on it, and then “End the run”.`
+    : note;
+}
+
 /** How many minutes a run that nobody watches may work. */
 export function LongestTime({
+  work: { schedule },
   minutes,
   change,
 }: {
+  readonly work: Pick<WorkView, "schedule">;
   readonly minutes: string;
   readonly change: (minutes: string) => void;
 }) {
@@ -221,6 +233,9 @@ export function LongestTime({
       <p className="text-[0.8125rem] text-muted-foreground">
         A run that works longer is ended. The time in which it waits for you does not count.
       </p>
+      <div role="status" className="text-[0.8125rem] empty:hidden">
+        {openRunNote(minutesOf(minutes), schedule?.openRunMinutes)}
+      </div>
     </Part>
   );
 }
