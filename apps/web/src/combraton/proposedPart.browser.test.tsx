@@ -86,6 +86,63 @@ describe("a proposal that cannot be done as it is", () => {
   });
 });
 
+it("never shows the way back as Apply, when the server had done it and its answer was lost", async () => {
+  using _time = fakeTimers();
+  const { runId: _runId, proposalId: _id, ...applied } = proposalOf("ask-applied");
+  const live = deciding("ask-proposal", {
+    applyProposal: () => {
+      live.becomes((one) => ({ ...one, ...applied }));
+      return fails("The connection was lost.", "Look at the drawing.", "failed")();
+    },
+  });
+  await using _screen = await live.show(...inChat);
+  await shown();
+  aSecond();
+  const before = live.reads();
+  click();
+  await expect.element(proposal.getByText("The connection was lost.")).toBeVisible();
+  await expect.poll(live.reads).toBeGreaterThan(before);
+  await expect.element(apply()).not.toBeInTheDocument();
+  expect(proposal.element().textContent).not.toContain("Review the change");
+});
+
+it("counts the words about steps that work again among those to read", async () => {
+  using _time = fakeTimers();
+  const live = deciding("ask-proposal");
+  live.becomes(withCan({ on: "afterEnd", toRun: ["twice"], canRepeat: ["read"] }));
+  await using _screen = await live.show(...inChat);
+  await shown();
+  for (const id of ["again 0", "after 0", "after 1"]) {
+    expect(proposal.element().querySelector(`[data-proposed="${id}"] [data-text]`)).not.toBeNull();
+  }
+  click();
+  await expect.element(readFirst).toBeVisible();
+  aSecond();
+  click();
+  await expect.poll(() => live.sent).toHaveLength(1);
+});
+
+it("says of a new question which answer ends the work", async () => {
+  const live = deciding("ask-proposal");
+  const question = {
+    kind: "question",
+    id: "sure",
+    name: "Decide",
+    after: ["build"],
+    question: "Send it?",
+    answers: [
+      { say: "Yes", then: "continue" },
+      { say: "No", then: "end" },
+    ],
+  } as const;
+  live.becomes((one) =>
+    withCan({ after: { ...one.can!.after, steps: [...one.can!.after.steps, question] } })(one),
+  );
+  await using _screen = await live.show(...inChat);
+  const answers = proposal.getByText("You can answer: “Yes”, “No”. “No” ends the work.");
+  await expect.element(answers).toBeVisible();
+});
+
 it("is asked for again as soon as a step begins, because the press may do something else then", async () => {
   const live = deciding("ask-proposal");
   await using _screen = await live.show(...inChat);

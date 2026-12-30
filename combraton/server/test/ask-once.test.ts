@@ -44,13 +44,15 @@ describe("a question that comes twice", () => {
           const { workId } = yield* createWork(server);
           const ask = asking(server, workId);
           const first = yield* ask(questionId);
-          expect(yield* ask(questionId)).toEqual(first);
+          // It says that it had this one, so that the page does not wait for a turn that is over.
+          const again = { ...first, wasThere: true };
+          expect(yield* ask(questionId)).toEqual(again);
           expect(idsIn(place)).toEqual({ begun: [questionId], written: [] });
 
           // The same words, because the person really asks once more.
           expect(yield* ask(otherId)).toEqual(first);
-          expect(yield* ask(otherId)).toEqual(first);
-          expect(yield* ask(questionId)).toEqual(first);
+          expect(yield* ask(otherId)).toEqual(again);
+          expect(yield* ask(questionId)).toEqual(again);
           expect(idsIn(place)).toEqual({ begun: [questionId], written: [otherId] });
         }),
       );
@@ -70,7 +72,7 @@ describe("a question that comes twice", () => {
             yield* isAsked;
             yield* goOn;
             const [one, other] = yield* Fiber.join(both);
-            expect(other).toEqual(one);
+            expect(other).toEqual({ ...one, wasThere: true });
           });
           yield* twice(questionId);
           expect(idsIn(place)).toEqual({ begun: [questionId], written: [] });
@@ -115,8 +117,8 @@ describe("a question that comes twice", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const ask = asking(server, workId);
-          expect(yield* ask(questionId)).toEqual({ chatId });
-          expect(yield* ask(otherId)).toEqual({ chatId });
+          expect(yield* ask(questionId)).toEqual({ chatId, wasThere: true });
+          expect(yield* ask(otherId)).toEqual({ chatId, wasThere: true });
           expect(idsIn(place)).toEqual({ begun: [questionId], written: [otherId] });
 
           place.agents.chatNames.delete(chatId);

@@ -82,6 +82,21 @@ it("asks to read every notice, command, instruction and change, each once and by
   );
 });
 
+it("asks to read what can work again, and that a run which was over goes on", () => {
+  const more = { toRun: ["build"], canRepeat: ["read"] };
+  const texts = (on: PressOfProposal["on"]) =>
+    toReadIn(same({ on, ...more, changes: [] })).map(({ text }) => text);
+  const again = "“Read how sending works” has begun already. A new loop can make it work again.";
+  expect(texts("run")).toEqual([again]);
+  expect(texts("afterEnd")).toEqual([
+    again,
+    "The run was over, and it goes on from there.",
+    "These work then: “Build the retry queue”.",
+  ]);
+  // What is no surprise has no place among them.
+  expect(toReadIn(same({ on: "run", toRun: ["build"], changes: [] }))).toEqual([]);
+});
+
 it("still asks for a command of a step that is not drawn, so that it never goes unseen", () => {
   const commands = [{ stepId: "gone", name: "", command: "rm notes", before: null }];
   expect(toReadIn(same({ commands }))).toContainEqual({ stepId: "command gone", text: "rm notes" });
