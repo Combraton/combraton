@@ -170,29 +170,20 @@ describe("the page of the whole workflow", () => {
     for (const name of ["draft", "done"]) {
       await using _screen = await liveExample(name).show({ page: "workflow" });
       await expect
-        .element(page.getByRole("heading", { name: "The chats of its steps" }))
+        .element(page.getByRole("textbox", { name: "To the whole workflow" }))
         .toBeVisible();
       await aMoment();
       expect(foot.elements()).toHaveLength(0);
     }
   });
 
-  it("says that nothing has run only where that is so", async () => {
-    const nothing = page.getByText("Nothing has run yet.", { exact: false });
-    {
-      await using _screen = await liveExample("draft").show({ page: "workflow" });
-      await expect.element(nothing).toBeVisible();
-    }
-    for (const [name, words] of [
-      ["running", "No agent has a chat yet. The chat of each one stands here once it begins."],
-      ["done", "No agent has a chat in this run."],
-    ] as const) {
-      const live = liveExample(name);
-      const without = (step: RunView["steps"][number]) => ({ ...step, chatId: null });
-      live.change((run) => ({ ...run, steps: run.steps.map(without) }));
-      await using _screen = await live.show({ page: "workflow" });
-      await expect.element(page.getByText(words)).toBeVisible();
-      expect(nothing.elements()).toHaveLength(0);
-    }
+  it("lists the chats of its steps only where an agent has one", async () => {
+    const chats = page.getByText(/^The chats of its steps/);
+    const live = liveExample("running");
+    await using _screen = await live.show({ page: "workflow" });
+    await expect.element(chats).toBeVisible();
+    const without = (step: RunView["steps"][number]) => ({ ...step, chatId: null });
+    live.change((run) => ({ ...run, steps: run.steps.map(without) }));
+    await expect.element(chats).not.toBeInTheDocument();
   });
 });

@@ -28,9 +28,16 @@ export const asSentence = (words: string): string =>
 export const listed = (names: readonly string[]): string =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-/** A text in quotes for the middle of a sentence. A very long one is cut. */
+/**
+ * A text in quotes for the middle of a sentence. A very long one is cut. Curly quotes in it become straight
+ * ones: a name with “ or ” could end ours and go on as if the rest were our own words.
+ */
 export function quoted(text: string): string {
-  const line = text.slice(0, 200).replace(/\s+/g, " ").trim();
+  const line = text
+    .slice(0, 200)
+    .replace(/[“”„‟]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
   return `“${line.length > 60 ? `${line.slice(0, 57)}...` : line}”`;
 }
 

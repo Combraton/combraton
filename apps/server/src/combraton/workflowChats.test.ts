@@ -19,6 +19,7 @@ const question = "How is it going?";
 /** The chat before its first words. */
 const chat = (folder: string) => ({
   chatId,
+  questionId: "first",
   projectId: "project",
   folder,
   title: "About: Mend the login",
@@ -107,9 +108,10 @@ it.live("goes on in the same chat, with another model when the person chose one"
       const chats = yield* WorkflowChats;
       yield* chats.begin(chat(folder));
       yield* after(1);
-      yield* chats.write({ chatId, text: "And now?", by: { agent: "codex", model: "another" } });
+      const by = { agent: "codex", model: "another", effort: "high" } as const;
+      yield* chats.write({ chatId, questionId: "second", text: "And now?", by });
       yield* after(2);
-      yield* chats.write({ chatId, text: "And now?", by: null });
+      yield* chats.write({ chatId, questionId: "third", text: "And now?", by: null });
       const { runs, messages } = yield* after(3);
       expect(texts).toEqual([question, "And now?", "And now?"]);
       const models = runs.toSorted((a, b) => a.ordinal - b.ordinal);
@@ -118,9 +120,42 @@ it.live("goes on in the same chat, with another model when the person chose one"
         "another",
         "another",
       ]);
+      const effort = [{ id: "reasoningEffort", value: "high" }];
+      expect(models.slice(1).map(({ modelSelection }) => modelSelection.options)).toEqual([
+        effort,
+        effort,
+      ]);
       // The person asked, and nobody else.
       const asked = messages.filter(({ role }) => role === "user");
       expect(asked.map(({ createdBy }) => createdBy)).toEqual(["user", "user", "user"]);
+    }),
+  ).pipe(Effect.scoped),
+);
+
+it.live("knows a question by its id, but only in its own chat", () =>
+  withTurns(
+    () => [() => Effect.never, () => Effect.never],
+    Effect.fnUntraced(function* (folder) {
+      const chats = yield* WorkflowChats;
+      const other = "workflow-chat:2";
+      yield* chats.begin(chat(folder));
+      yield* chats.begin({ ...chat(folder), chatId: other, questionId: "other" });
+      // It waits behind an answer that never ends, and has arrived all the same.
+      yield* chats.write({ chatId: other, questionId: "later", text: "And now?", by: null });
+      const known = Effect.fnUntraced(function* (id: string) {
+        return yield* Effect.forEach(["first", "other", "later"], (questionId) =>
+          chats.has({ chatId: id, questionId }),
+        );
+      });
+      expect(yield* known(chatId)).toEqual([true, false, false]);
+      expect(yield* known(other)).toEqual([false, true, true]);
+      const { messages, runs } = yield* recordsOf(other);
+      expect(runs.toSorted((a, b) => a.ordinal - b.ordinal)[1]?.status).toBe("queued");
+      const asked = messages.filter(({ role }) => role === "user").map(({ id }) => String(id));
+      expect(asked.toSorted()).toEqual([
+        "workflow-chat:2:other",
+        "workflow-question:workflow-chat:2:later",
+      ]);
     }),
   ).pipe(Effect.scoped),
 );
@@ -173,7 +208,7 @@ it.live("leaves a question and the permissions of every other chat to the person
       const asked = yield* Stream.runHead(runner.requests(handle));
       expect(Option.getOrThrow(asked)).toMatchObject({ kind: "permission", detail: "npm test" });
       // This comes after both, and by its end it is refused. So the others were passed by.
-      yield* chats.write({ chatId, text: "Push it", by: null });
+      yield* chats.write({ chatId, questionId: "push", text: "Push it", by: null });
       const { runtimeRequests } = yield* after(2);
       const states = runtimeRequests.map(({ kind, status }) => [kind, status]);
       expect(states.toSorted()).toEqual([
@@ -199,7 +234,8 @@ it.live("says that a deleted chat is gone", () =>
         threadId: ThreadId.make(chatId),
       });
       const read = yield* Effect.flip(chats.entriesOf(chatId));
-      const write = yield* Effect.flip(chats.write({ chatId, text: "Hello?", by: null }));
+      const hello = { chatId, questionId: "hello", text: "Hello?", by: null };
+      const write = yield* Effect.flip(chats.write(hello));
       expect([read.why, write.why]).toEqual(["notFound", "notFound"]);
     }),
   ).pipe(Effect.scoped),

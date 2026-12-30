@@ -5,7 +5,7 @@ import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
 import { askForChangeCalls } from "./ask-for-change.ts";
 import { type Call, operate, read, watch } from "./call.ts";
-import { RequestAnswer, StartFrom } from "./call-input.ts";
+import { FromNowOn, RequestAnswer, StartFrom } from "./call-input.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
@@ -98,13 +98,15 @@ export const calls = {
   /**
    * Writes the person's words into the chat about this whole workflow, and begins it at the first
    * ones. Its agent can read the work and propose a change of it. `by` is who answers from now on.
-   * `null` is the agent of this chat, and at first the one that drew.
+   * `null` is the agent of this chat, and at first the one that drew. A page that does not know whether
+   * its words arrived sends them again with the same `questionId`, and they are written only once.
    */
   askWorkflow: operate(
     {
       workId: text,
       words: text,
-      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+      by: FromNowOn,
+      questionId: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
     },
     Schema.Struct({ chatId: text }),
   ),
@@ -166,7 +168,6 @@ export const calls = {
   ),
   /**
    * `by` is who does the step of a "redo" this time, `null` the same agent, model and effort as before.
-   * Without `effort` the model takes its usual one.
    * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
    */
   branchFrom: operate(
@@ -175,9 +176,7 @@ export const calls = {
       stepId: text,
       kind: BranchKind,
       note: text,
-      by: Schema.NullOr(
-        Schema.Struct({ agent: AgentId, model: textOrNull, effort: Schema.optionalKey(text) }),
-      ),
+      by: FromNowOn,
       changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),

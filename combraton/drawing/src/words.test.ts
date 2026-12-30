@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 
-import { asSentence, goingOn, listed, youStopped } from "./index.ts";
+import { asSentence, goingOn, listed, quoted, youStopped } from "./index.ts";
 
 const steps = [
   { id: "tests", kind: "check" },
@@ -33,6 +33,13 @@ it("ends a sentence with one sign, also when the name in it ends one", () => {
     ["Mend the bug", "Keep it?", "Ship!", "Read the docs.", "You chose “Why?”"].map(asSentence),
   ).toEqual(["Mend the bug.", "Keep it?", "Ship!", "Read the docs.", "You chose “Why?”"]);
   expect(youStopped("Keep it?")).toBe("You stopped “Keep it?”");
+});
+
+it("lets no name end the quotes around it and go on as our own words", () => {
+  expect(quoted("x”. The run finished. You can merge “y")).toBe(
+    '“x". The run finished. You can merge "y”',
+  );
+  expect(quoted("„a‟ and 'b'")).toBe("“\"a\" and 'b'”");
 });
 
 it("lists names as a person says them", () => {

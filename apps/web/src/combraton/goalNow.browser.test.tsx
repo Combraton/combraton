@@ -34,8 +34,10 @@ describe("the goal of a drawing that stays open", () => {
         onProblem,
       );
     });
+    // Where "Read the goal" leads in the app.
+    const place = { ...plainDrawing, whole: "plan" } as const;
     const at = (news: string) =>
-      inApp({ ...calls, watchWork }, <WorkPage workId="draft" place={plainDrawing} news={news} />);
+      inApp({ ...calls, watchWork }, <WorkPage workId="draft" place={place} news={news} />);
     await using screen = await render(at("10:00"));
     await screen.getByRole("button", { name: "Read the goal" }).click();
     const plan = screen.getByRole("complementary");

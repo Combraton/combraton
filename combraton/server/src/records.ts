@@ -81,6 +81,8 @@ export const WorkflowChat = Schema.Struct({
    * it goes with the work into the archive.
    */
   copied: Schema.optionalKey(Schema.Struct({ from: Schema.String, until: Schema.String })),
+  /** It began before there was a drawing, and its agent was not told yet that one came. */
+  lacksDrawing: Schema.optionalKey(Schema.Literal(true)),
 });
 export type WorkflowChat = typeof WorkflowChat.Type;
 
@@ -285,16 +287,3 @@ export type RunRecord = typeof RunRecord.Type;
 /** The folder in which the files of a run are, or `null` when it never had one or has none any more. */
 export const folderNow = ({ folder, folderRemoved }: Pick<RunRecord, "folder" | "folderRemoved">) =>
   folderRemoved === null ? folder : null;
-
-/** What the person said about preparing the folders of a project. */
-export const SetupRecord = Schema.Struct({
-  projectId: Schema.String,
-  prepareCommand: ProjectSetup.fields.prepareCommand,
-  copyFiles: json(ProjectSetup.fields.copyFiles),
-}).pipe(
-  Schema.encodeKeys({
-    projectId: "project_id",
-    prepareCommand: "prepare_command",
-    copyFiles: "copy_files_json",
-  }),
-);

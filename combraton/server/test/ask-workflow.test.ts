@@ -55,7 +55,7 @@ describe("the chat about a whole workflow", () => {
           const again = yield* server.askWorkflow({ workId, words: "And now?", by: null });
           expect(again).toEqual({ chatId });
           expect(talk.begun).toHaveLength(1);
-          expect(talk.written).toEqual([{ chatId, text: "And now?", by: null }]);
+          expect(talk.written).toMatchObject([{ chatId, text: "And now?", by: null }]);
         }),
       );
     }).pipe(Effect.scoped, inFiles),
@@ -168,7 +168,7 @@ describe("the agent of the chat about a workflow", () => {
           const { chatId } = yield* server.askWorkflow({ workId, words, by: null });
           expect(talk.begun[0]).toMatchObject({ agent: "claude", model: "claude-haiku-5-5" });
           yield* server.askWorkflow({ workId, words, by: codex });
-          expect(talk.written).toEqual([{ chatId, text: words, by: codex }]);
+          expect(talk.written).toMatchObject([{ chatId, text: words, by: codex }]);
 
           const other = yield* createWork(server);
           yield* server.askWorkflow({ workId: other.workId, words, by: codex });

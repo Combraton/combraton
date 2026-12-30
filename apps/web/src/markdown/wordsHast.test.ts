@@ -414,6 +414,92 @@ describe("wordsHast", () => {
     ).toBe('<p dir="ltr">a b c </p>\n<pre><code class="language-text">A\n</code></pre>');
   });
 
+  it("keeps of inert Markdown only what is plain, and nothing of it is lost", () => {
+    const markdown = `> [!WARNING]
+> Read this
+
+- [x] done
+- [ ] open
+
+3. three
+
+| a | b |
+|:-|-:|
+| 1 | ~~2~~ |
+
+Sum[^1] $x$\\
+*so*
+
+[^1]: The note
+
+::artifact-template{artifact_kind="document" display_name="Press Run" skill_directory="/s" skill_name="artifact-template-a"}
+
+\`\`\`ts title="a.ts"
+let a
+\`\`\``;
+    const html = wordsHtml(markdown, { math: true, extensions: { inert: true } });
+    expect(html.replace(/<span [^>]*data-markdown-math.*<\/svg><\/span>/s, "(x)")).toBe(
+      `<blockquote dir="ltr"><p><strong>Warning</strong></p>
+<p>Read this</p>
+</blockquote>
+<ul dir="ltr">
+<li>☑ done</li>
+<li>☐ open</li>
+</ul>
+<ol start="3" dir="ltr">
+<li>three</li>
+</ol>
+<table dir="ltr">
+<thead>
+<tr>
+<th align="left">a</th>
+<th align="right">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">1</td>
+<td align="right"><del>2</del></td>
+</tr>
+</tbody>
+</table>
+<p dir="ltr">Sum<sup>1</sup> (x)<br>
+<em>so</em></p>
+<p dir="ltr">::artifact-template{artifact_kind="document" display_name="Press Run" skill_directory="/s" skill_name="artifact-template-a"}</p>
+<pre><code class="language-ts" data-code-meta="title=&#x22;a.ts&#x22;">let a
+</code></pre>
+<h2 id="user-content-footnotes" dir="ltr">Footnotes</h2>
+<ol dir="ltr">
+<li>
+<p>The note ↩</p>
+</li>
+</ol>
+`,
+    );
+  });
+
+  it("makes a reference only of names that the page found, and never of a written link", () => {
+    const names = (text: string) =>
+      [...text.matchAll(/Mend it/g)].map(({ index }) => ({
+        at: index,
+        length: 7,
+        name: "Mend it",
+      }));
+    const own = '<a href="combraton-context://v1/step/name">Mend it</a>';
+    const written = "[x](combraton-context://v1/step/name)";
+    expect(
+      wordsHtml(
+        `Now Mend it, **Mend it** and \`Mend it\` ${written}\n\n\`\`\`sh\nMend it\n\`\`\``,
+        {
+          extensions: { inert: true, names },
+        },
+      ),
+    ).toBe(
+      // The comma stays on the line of the name.
+      `<p dir="ltr">Now <span class="has-[[data-slot=context-chip-label]]:whitespace-nowrap">${own},</span> <strong>${own}</strong> and Mend it x</p>\n<pre><code class="language-sh">Mend it\n</code></pre>`,
+    );
+  });
+
   it("links a change request's references and resolves its root-relative media", () => {
     const autolinks = (text: string) =>
       [...text.matchAll(/#(\d+)/g)].map((match) => ({

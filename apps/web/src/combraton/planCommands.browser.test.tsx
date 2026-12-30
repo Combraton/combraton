@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { ends, isClear, linesOf } from "./clearSight";
-import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { aMoment, liveExample, openPlan, rememberPanel } from "./liveExample";
 import { aReading, untilRead } from "./pressRun";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
@@ -22,6 +22,7 @@ const isRead = (text: HTMLElement | null) =>
 describe("the commands in the Plan", () => {
   it("are all there, each on a line that does not count as read", async () => {
     await using _screen = await liveExample("edit-commands").show();
+    await openPlan();
     await expect
       .element(plan.getByRole("heading", { name: "2 commands that run on your computer" }))
       .toBeVisible();
@@ -60,6 +61,7 @@ describe("the commands in the Plan", () => {
     await using _screen = await liveExample("edit-commands").show();
     await expect.element(toRead).toBeVisible();
     const before = toRead.element().textContent;
+    await openPlan();
     await row("Run the notification tests").click();
     await expect.poll(() => isRead(inPlan("notify"))).toBe(true);
     await expect.poll(() => toRead.elements()[0]?.textContent).not.toBe(before);

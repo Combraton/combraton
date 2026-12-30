@@ -11,7 +11,7 @@ import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { setHidden, useHidden } from "./hidden.ts";
 import { useHeld } from "./use-held.ts";
 import { focusIn, useThen } from "./use-then.ts";
-import { tabsOf } from "./whole-tabs.ts";
+import { firstTab } from "./whole-tabs.ts";
 
 /** What stands beside the drawing, and every way to change that. */
 export interface Frame {
@@ -109,7 +109,7 @@ function useWays(
   const { runId, whole } = place;
   const then = useThen(box);
   // Named, it opens also where it would not come by itself.
-  const named = tab ?? tabsOf(work, shownRun(work, runId))[0]?.name ?? "plan";
+  const named = tab ?? firstTab(work, shownRun(work, runId))?.name ?? "plan";
   const toCard = () => {
     if (stepId !== null) then(() => focusCard(stepId, shownRun(work, runId)?.path));
   };

@@ -15,8 +15,8 @@ export function useWorkName({ environmentId, threadId }: ScopedThreadRef): strin
 }
 
 /**
- * `Chat | Drawing` in a chat's header. In a step's chat neither is on: "Chat" leads to the whole
- * workflow and "Drawing" to the step. The person's own chat leads to the drawing that was begun with
+ * `Chat | Drawing` in a chat's header. In a step's chat neither is on: "Chat" leads to the chat
+ * of the whole workflow and "Drawing" to the step. The person's own chat leads to the drawing that was begun with
  * it while that did not end, and else to one card.
  */
 export function ChatDrawingSwitch({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
@@ -26,8 +26,8 @@ export function ChatDrawingSwitch({ threadRef }: { readonly threadRef: ScopedThr
   const navigate = useNavigate();
   const go = (view: "chat" | "drawing") => {
     if (step) {
-      const place = view === "chat" ? { page: "workflow" as const } : { stepId: step.stepId };
-      return openWork(step.workId, place);
+      if (view === "drawing") return openWork(step.workId, { stepId: step.stepId });
+      return openWork(step.workId, { page: "workflow", whole: "chat" });
     }
     if (begun) return openWork(begun.workId);
     void navigate({

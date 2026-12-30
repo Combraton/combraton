@@ -10,11 +10,17 @@ import type { WorksWith } from "@combraton/drawing/views";
 
 import { useHost } from "../host.ts";
 
-/** Gives what a person reads for a model of an agent, by the lists that the app has. */
+/**
+ * Gives what a person reads for a model of an agent, by the lists that the app has. The agent stands
+ * beside it, so it is "Opus 5.6" also without a list, as when that agent is not signed in.
+ */
 export function useModelName(): (agent: AgentId, model: string) => string {
   const { agents } = useHost();
-  return (agent, model) =>
-    modelNameAmong(model, agents.find((one) => one.agent === agent)?.models ?? []);
+  return (agent, model) => {
+    const listed = agents.find((one) => one.agent === agent)?.models ?? [];
+    const name = modelNameAmong(model, listed);
+    return listed.some((one) => one.model === model) ? name : name.replace(/^Claude /, "");
+  };
 }
 
 /** Gives the model and the effort that a step of a project would get now: "Opus 5.6, High". */

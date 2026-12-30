@@ -11,6 +11,7 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 import type { CallError, PressOfProposal } from "@combraton/drawing/views";
+import { wordsOfPerson } from "@combraton/drawing/workflow-chat";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -33,7 +34,6 @@ import type { RunRecord } from "./records.ts";
 import { ShownDrawings } from "./shown-drawings.ts";
 import { Store } from "./store.ts";
 import { WorkflowChats } from "./workflow-chats.ts";
-import { wordsOfPerson } from "./workflow-prompt.ts";
 import { workOf } from "./workflow-reading.ts";
 
 /** What an agent wants to be different, and why, in its own words. */

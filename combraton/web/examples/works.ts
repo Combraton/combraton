@@ -1,6 +1,7 @@
 // Joins the examples of all lanes. Add yours to the file of your lane, not here.
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
+import { ask } from "./ask.ts";
 import { changedFiles } from "./changed-files.ts";
 import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
@@ -26,6 +27,7 @@ export const lanes: readonly Lane[] = [
   given,
   sharedCheck,
   changedFiles,
+  ask,
   large,
 ];
 
@@ -55,7 +57,7 @@ export const rowOf = (one: WorkView): WorkRow => {
       .map(({ runId }) => runId),
     now: run?.now ?? "",
     updatedAt: "2026-12-24T10:40:00.000Z",
-    archived: false,
+    archived: one.workId === "ask-archived",
     startedFromChat: one.startedFromChat?.chatId ?? null,
     chats: (run?.steps ?? []).flatMap(({ stepId, chatId, state, endedAt }) =>
       chatId === null

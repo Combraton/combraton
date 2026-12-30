@@ -5,7 +5,7 @@ import { page } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
 import { largeLetters } from "./clearSight";
-import { aMoment } from "./liveExample";
+import { aMoment, openPlan } from "./liveExample";
 import { aSecond, draftWith, goesBy, inPlan, press, startedNothing } from "./oneCommand";
 
 const command =
@@ -48,6 +48,7 @@ function copied(text: Element) {
 }
 
 async function opened() {
+  await openPlan();
   const plan = page.getByRole("complementary", { name: "The whole workflow" });
   await plan.getByRole("button", { name: /^Notification tests/ }).click();
   await expect.poll(inPlan).not.toBeNull();
