@@ -9,6 +9,7 @@ import { given } from "./given.ts";
 import type { Lane } from "./lane.ts";
 import { large } from "./large.ts";
 import { memory } from "./memory.ts";
+import { olderRuns } from "./older-runs.ts";
 import { projects } from "./projects.ts";
 import { publish } from "./publish.ts";
 import { results } from "./results.ts";
@@ -29,6 +30,7 @@ export const lanes: readonly Lane[] = [
   sharedCheck,
   changedFiles,
   results,
+  olderRuns,
   checks,
   large,
 ];

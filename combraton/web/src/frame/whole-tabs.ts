@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import type { ComponentType } from "react";
 
+import { RunsCount, RunsTab } from "../again/runs-tab.tsx";
 import { ChangesCount, ChangesTab } from "../files/changes-tab.tsx";
 import type { WholeTab, WorkPlace } from "../host.ts";
 import { PlanTab } from "../plan/plan-tab.tsx";
@@ -47,6 +48,7 @@ const lines: readonly TabLine[] = [
     Count: ChangesCount,
   },
   { name: "plan", label: "Plan", isThere: () => true, Body: PlanTab },
+  { name: "runs", label: "Runs", isThere: () => true, Body: RunsTab, Count: RunsCount },
 ];
 
 /** The tabs that this workflow has now. */

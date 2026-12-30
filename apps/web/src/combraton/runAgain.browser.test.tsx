@@ -34,6 +34,24 @@ describe("the way there and back", () => {
     expect(began).toHaveLength(0);
   });
 
+  it("has the ring of the keyboard on its title only for a person who came with the keyboard", async () => {
+    const title = question.getByRole("heading", { name: "Run it again" });
+    const hasRing = () => title.element().matches(":focus-visible");
+    const wayThere = page.getByRole("button", { name: /^Run it again/ });
+    await using _screen = await aQuestion().live.show({ whole: "result" });
+    await foot.getByRole("button", { name: "Start again" }).click();
+    await wayThere.click();
+    await expect.element(title).toHaveFocus();
+    expect(hasRing()).toBe(false);
+    await button("Cancel").click();
+    await foot.getByRole("button", { name: "Start again" }).click();
+    await expect.element(wayThere).toBeVisible();
+    wayThere.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(title).toHaveFocus();
+    expect(hasRing()).toBe(true);
+  });
+
   it.each([
     ["Escape", () => userEvent.keyboard("{Escape}")],
     ["Cancel", () => button("Cancel").click()],

@@ -4,17 +4,17 @@ import { ArrowRightIcon } from "lucide-react";
 
 import { useHost } from "../host.ts";
 import { SmallPicture } from "../parts/steps-picture.tsx";
-import { dots, type StateLook } from "../parts/state-word.tsx";
+import { dots, type StateLook, stepDot } from "../parts/state-word.tsx";
 import { dayWords } from "../sidebar/time-words.ts";
 import type { DrawnSmall } from "./drawn-small.ts";
 import type { ProjectCard } from "./project-cards.ts";
 
 /** The state in words with its dot. It is a ring where something ended and nothing was proved. */
 function CardState({ word, tone, isOver }: StateLook & Pick<ProjectCard, "isOver">) {
-  const dot = isOver && tone === "quiet" ? "border-2 border-line-loud" : dots[tone];
+  const dot = isOver ? stepDot(tone) : dots[tone];
   return (
     <p className="flex items-start gap-1.75 text-[0.8125rem] font-semibold">
-      <span aria-hidden className={`mt-[0.35em] size-2.25 shrink-0 rounded-full ${dot}`} />
+      <span aria-hidden className={`mt-[0.35em] size-2.25 shrink-0 ${dot}`} />
       <span className="min-w-0 wrap-anywhere">{word}</span>
     </p>
   );

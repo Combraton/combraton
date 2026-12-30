@@ -32,8 +32,8 @@ describe("beside the drawing", () => {
     await expect
       .element(workflow.getByRole("tab", { name: /^Changes/ }))
       .toHaveAttribute("aria-selected", "true");
-    // Only what has something to show is offered.
-    expect(workflow.getByRole("tab").elements()).toHaveLength(2);
+    // Only what has something to show is offered: Changes, Plan and Runs, and no Result yet.
+    expect(workflow.getByRole("tab").elements()).toHaveLength(3);
   });
 
   it("stands a step once its card is chosen, and one press leads back", async () => {

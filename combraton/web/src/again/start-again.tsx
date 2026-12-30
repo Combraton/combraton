@@ -6,6 +6,8 @@ import { ChevronDownIcon, XIcon } from "lucide-react";
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { floatingLook, useFloating } from "../parts/floating.ts";
+import { capital } from "../receipt/words.ts";
+import { isOldRun, newestName, useAllRuns } from "./all-runs.ts";
 import { openRunOf } from "./start-words.ts";
 import { Ways } from "./ways.tsx";
 
@@ -24,7 +26,11 @@ export interface StartAgainProps {
 
 /** The button, with its box over it. After a run that did not end well it is the main thing to do. */
 export function StartAgain(props: StartAgainProps) {
-  const { work, run } = props;
+  const { run } = props;
+  const all = useAllRuns();
+  // An old run is on the screen without the newest one, which can be at work.
+  const work = all.now ?? props.work;
+  const open = openRunOf(work);
   const { isOpen, close, ofButton, ofBox } = useFloating(524);
   return (
     <>
@@ -47,12 +53,13 @@ export function StartAgain(props: StartAgainProps) {
                 <XIcon aria-hidden />
               </Button>
             </header>
-            {openRunOf(work) === undefined ? (
-              <Ways {...props} close={close} />
+            {open === undefined ? (
+              <Ways {...props} work={work} close={close} />
             ) : (
               <p className="border-t px-4 py-3 text-[0.84375rem]">
-                The other path of this run is still open. Only one run can work at a time, so wait
-                until that path is over, or end it.
+                {isOldRun(all, run.runId)
+                  ? `${capital(newestName(all))} is not over yet. Only one run can work at a time, so wait until it is over, or end it.`
+                  : "The other path of this run is still open. Only one run can work at a time, so wait until that path is over, or end it."}
               </p>
             )}
             <p className="shrink-0 border-t bg-background px-4 py-2.75 text-[0.8125rem] text-muted-foreground">

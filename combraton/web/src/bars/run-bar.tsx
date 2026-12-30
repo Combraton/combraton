@@ -3,6 +3,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
+import { RunsBeside } from "../again/old-run.tsx";
 import { useCalls } from "../calls.ts";
 import { AtWorkPlace } from "../drawing/large-places.tsx";
 import { pausedWords, pausePlace, questionId } from "../errors/paused-at.ts";
@@ -169,6 +170,7 @@ function Buttons({ work, run, path, isBeside, onPlace }: RunBarProps) {
     <>
       {/* With a name of its own this bar stands beside that of the other path. */}
       {path === undefined ? <OtherPath work={work} run={run} /> : null}
+      {path === undefined ? <RunsBeside {...{ run, onPlace }} /> : null}
       {path === undefined ? <AtWorkPlace /> : null}
       {run.endedAt === null ? <StopButton key={workKey(run)} run={run} /> : null}
       {work.runs.length > 1 && isLast ? (

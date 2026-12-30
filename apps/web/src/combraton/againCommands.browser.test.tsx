@@ -7,6 +7,7 @@ import { fakeTimers } from "../../test/render";
 import { again, aQuestion, question, run } from "./againExample";
 import { ends, isClear } from "./clearSight";
 import { aSecond, goesBy, long, press } from "./oneCommand";
+import { aReading } from "./pressRun";
 
 const code = () => document.querySelector<HTMLElement>("aside [data-command] code");
 const isInSight = () => {
@@ -94,6 +95,23 @@ describe("a command that was read in this window", () => {
     expect(code()).toBeNull();
     await question.getByRole("button", { name: "Show it" }).click();
     expect(code()?.textContent).toBe("npm test -- notify");
+  });
+
+  it("does not count where only its first lines were in sight", async () => {
+    const { began, live, says: drawingSays } = aQuestion();
+    // Far more lines than the panel has room for.
+    drawingSays(Array.from({ length: 300 }, (_, at) => `npm test -- part-${at}`).join(" && "));
+    await using _screen = await live.show(again, 1152, 600);
+    await expect.element(question.getByText(/^1 command is not the same/)).toBeVisible();
+    code()!.closest("[data-command]")!.scrollIntoView();
+    await aReading();
+    await expect.element(run).toHaveAttribute("data-starts", "false");
+    await leaveAndComeBack();
+    await expect.element(run).toBeEnabled();
+    await saysNot(/You have read it/);
+    await run.click();
+    await says(asked);
+    expect(began).toHaveLength(0);
   });
 
   it("is still known after another page of this work", async () => {

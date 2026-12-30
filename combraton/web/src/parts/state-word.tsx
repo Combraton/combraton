@@ -2,8 +2,11 @@ import type { StepState, StepView, WorkState } from "@combraton/drawing/views";
 
 import { useLost } from "./lost.ts";
 
-/** How loud a state is. Only "proved" is green, and only a command that passed gives it. */
-export type Tone = "quiet" | "working" | "needsYou" | "failed" | "proved";
+/**
+ * How loud a state is. Only "proved" is green, and only a command that passed gives it. "stopped" is as
+ * quiet as "quiet", and its sign is a square: it did not come to its end.
+ */
+export type Tone = "quiet" | "stopped" | "working" | "needsYou" | "failed" | "proved";
 
 /** A state in the one word the whole app uses for it, with its colour. */
 export interface StateLook {
@@ -23,7 +26,7 @@ const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
   needsYou: { word: "Needs you", tone: "needsYou" },
   done: { word: "Finished", tone: "quiet" },
   failed: { word: "Failed", tone: "failed" },
-  stopped: { word: "Stopped", tone: "quiet" },
+  stopped: { word: "Stopped", tone: "stopped" },
 };
 
 /** The word and colour of a piece of work or a chat, never green: only a single step can be proved. */
@@ -43,26 +46,28 @@ export const stepLook = (
   return state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
 };
 
-/** The colour of the dot of each state. */
+/** The shape and the colour of the dot of each state. */
 export const dots: Readonly<Record<Tone, string>> = {
-  quiet: "bg-muted-foreground/50",
-  working: "bg-info",
-  needsYou: "bg-warning",
-  failed: "bg-error",
-  proved: "bg-success",
+  quiet: "rounded-full bg-muted-foreground/50",
+  stopped: "rounded-[2px] bg-line-loud",
+  working: "rounded-full bg-info",
+  needsYou: "rounded-full bg-warning",
+  failed: "rounded-full bg-error",
+  proved: "rounded-full bg-success",
 };
 
 /**
  * The dot of a step, on its card and in a row of all steps. It is filled and grey before the step has
- * begun (`null`), and an empty ring once it is over with nothing proved.
+ * begun (`null`), an empty ring once it is over with nothing proved, and a square where it was stopped.
  */
 export function stepDot(tone: Tone | null): string {
-  if (tone === null) return "bg-line-strong";
-  return tone === "quiet" ? "border-2 border-line-loud" : dots[tone];
+  if (tone === null) return "rounded-full bg-line-strong";
+  return tone === "quiet" ? "rounded-full border-2 border-line-loud" : dots[tone];
 }
 
 const words: Readonly<Record<Tone, string>> = {
   quiet: "text-muted-foreground",
+  stopped: "text-muted-foreground",
   working: "text-info-foreground",
   needsYou: "text-warning-foreground",
   failed: "text-error-foreground",
@@ -71,7 +76,7 @@ const words: Readonly<Record<Tone, string>> = {
 
 /** The dot of a state. Its word stands near it, because a colour alone says nothing to many people. */
 export const StateDot = ({ tone }: Pick<StateLook, "tone">) => (
-  <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+  <span aria-hidden className={`size-1.5 shrink-0 ${dots[tone]}`} />
 );
 
 /** A state as a dot and its word, or as the word alone where the dot stands apart from it. */

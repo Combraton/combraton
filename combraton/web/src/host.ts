@@ -25,7 +25,7 @@ export interface ReadyAgent {
 }
 
 /** The tabs that the whole workflow can have, by the names that stand in an address. */
-export const wholeTabs = ["result", "chat", "changes", "plan"] as const;
+export const wholeTabs = ["result", "chat", "changes", "plan", "runs"] as const;
 /** One tab of the whole workflow. */
 export type WholeTab = (typeof wholeTabs)[number];
 

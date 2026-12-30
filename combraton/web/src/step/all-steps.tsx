@@ -4,7 +4,7 @@ import { HandIcon, SquareTerminalIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { AgentMark } from "../parts/agent-mark.tsx";
-import { StateWord } from "../parts/state-word.tsx";
+import { StateWord, type Tone } from "../parts/state-word.tsx";
 import { ByItself } from "./allowed.tsx";
 import { type Span, type TimeRow, timelineOf } from "./timeline.ts";
 import { duration } from "./times.ts";
@@ -33,12 +33,13 @@ function Mark({ row }: { readonly row: TimeRow }) {
   );
 }
 
-const barLooks: Readonly<Record<string, string>> = {
+const barLooks: Readonly<Record<Tone, string>> = {
   needsYou: "bg-warning",
   failed: "bg-error",
   working: "bg-info",
   proved: "bg-success",
   quiet: "bg-muted-foreground/48",
+  stopped: "bg-muted-foreground/48",
 };
 
 // Waiting for the person is striped, so that it is told apart without its colour.

@@ -104,7 +104,7 @@ const restingChat: Partial<Record<StepState, StateLook>> = {
 function chatCard({ chatId, title, state, at }: ProjectChat): ProjectCard {
   const rests = state === "done" || state === "stopped" || state === "failed";
   const look = restingChat[state] ?? workLook(state);
-  const tone = look.tone === "quiet" ? null : look.tone;
+  const tone = look.tone === "quiet" || look.tone === "stopped" ? null : look.tone;
   return {
     key: `chat ${chatId}`,
     kind: "chat",
