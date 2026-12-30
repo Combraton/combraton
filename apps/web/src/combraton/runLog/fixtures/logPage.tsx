@@ -34,8 +34,14 @@ export function stateOf(
   return { ...EMPTY_ENVIRONMENT_THREAD_STATE, data, status: "live", ...change };
 }
 
+/**
+ * When the chats arrive: so many milliseconds after one another, the last first, or when the test calls
+ * what it is given for each, in their order.
+ */
+export type Slow = number | ((give: () => void) => void);
+
 /** Gives the app these chats, by their id. */
-function withChats(chats: Readonly<Record<string, State>>, slow?: number) {
+function withChats(chats: Readonly<Record<string, State>>, slow?: Slow) {
   // Without the option each one would ask the server, and there is none.
   const alone = { skipInitialRun: true };
   const initialValues = Object.entries(chats).map(([chatId, state]) => {
@@ -51,8 +57,9 @@ function withChats(chats: Readonly<Record<string, State>>, slow?: number) {
     const node = registry.ensureNode(initialValues[at]![0]);
     const put: unknown = Reflect.get(node, "setValue");
     if (slow === undefined || typeof put !== "function") return;
-    const turn = initialValues.length - at;
-    setTimeout(() => put.call(node, AsyncResult.success(state)), slow * turn);
+    const give = () => put.call(node, AsyncResult.success(state));
+    if (typeof slow === "function") slow(give);
+    else setTimeout(give, slow * (initialValues.length - at));
   });
   return (page: ReactNode) => (
     <RegistryContext.Provider value={registry}>{page}</RegistryContext.Provider>
@@ -70,8 +77,8 @@ export function logPage(
     host = {},
     slow,
   }: {
-    /** So many milliseconds after one another the chats arrive, the last first. Without it they are there. */
-    readonly slow?: number;
+    /** Without it the chats are there at once. */
+    readonly slow?: Slow;
     readonly chats?: Readonly<Record<string, State>>;
     readonly calls?: Partial<Calls>;
     readonly host?: Partial<Host>;

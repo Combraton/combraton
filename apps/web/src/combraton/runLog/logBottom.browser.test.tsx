@@ -3,13 +3,14 @@ import "../../index.css";
 
 import type { Receipt } from "@combraton/drawing/views";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import type { Screen } from "../../../test/render";
+import { act, fakeTimers, type Screen } from "../../../test/render";
 import { aMoment } from "../liveExample";
 import { runs, says, second } from "./fixtures/logExamples";
-import { after, logPage, stateOf } from "./fixtures/logPage";
+import { after, logPage, type Slow, stateOf } from "./fixtures/logPage";
+import { holdEnd } from "./useOpensAtEnd";
 
 const steps = { page: "steps" } as const;
 const log = (screen: Screen) => screen.getByRole("region", { name: "Log" });
@@ -36,12 +37,15 @@ async function allChats() {
   for (let times = 0; times < 4; times += 1) await aMoment();
 }
 
-/** Six checks that passed, in a receipt that comes so many milliseconds after it was asked for. */
-const lateReceipt = (late: number) => {
+/** So many milliseconds after it was asked for, or when the test says so. */
+type Late = number | Promise<void>;
+
+/** Six checks that passed, in a receipt that comes late. */
+const lateReceipt = (late: Late) => {
   const { receipt } = callsOf("done");
   return async (input: { readonly runId: string }): Promise<Receipt> => {
     const whole = await receipt(input);
-    await after(late);
+    await (typeof late === "number" ? after(late) : late);
     const [first] = whole.proved;
     const proved = Array.from({ length: 6 }, (_, at) => ({ ...first!, name: `Check ${at + 1}` }));
     return { ...whole, proved };
@@ -51,7 +55,7 @@ const lateReceipt = (late: number) => {
 const check = { type: "check", stepId: "tests", round: 1, exitCode: 0, milliseconds: 10 } as const;
 
 /** A finished run of 14 agents with a check after each, whose chats come one after the other. */
-function longRun({ late, slow, said }: { late: number; slow: number; said: number }) {
+function longRun({ late, slow, said }: { late: Late; slow: Slow; said: number }) {
   const parts = Array.from({ length: 14 }, (_, at) => ({ id: `done-chat-${at}`, at: at * 10 }));
   const saysOf = (id: string, at: number) =>
     Array.from({ length: said }, (_, more) => says(id, at + 1 + more, `Part ${more}`));
@@ -88,22 +92,99 @@ describe("the log of a finished run", () => {
   });
 
   it("leaves the person where they went while more comes", async () => {
-    await using screen = await longRun({ late: 1500, slow: 40, said: 1 }).show(steps);
+    const receipt = Promise.withResolvers<void>();
+    await using screen = await longRun({ late: receipt.promise, slow: 5, said: 1 }).show(steps);
     await expect.poll(() => listOf(screen).scrollTop).toBeGreaterThan(200);
-    await userEvent.wheel(listOf(screen), { delta: { y: -5000 } });
+    // The list itself has no name, and a name made of its lines is another one with the next line.
+    await userEvent.wheel(log(screen), { delta: { y: -5000 } });
+    await expect.poll(() => listOf(screen).scrollTop).toBeLessThan(100);
+    receipt.resolve();
     await expect.element(log(screen).getByText(/^Proved: Check 6\./)).toBeInTheDocument();
     await aMoment();
     expect(listOf(screen).scrollTop).toBeLessThan(100);
   });
 
-  it("lets go a while after the last line came, also of somebody without a wheel or a key", async () => {
-    await using screen = await longRun({ late: 0, slow: 5, said: 1 }).show(steps);
-    const goUp = () => {
-      const { scrollTop } = listOf(screen);
-      listOf(screen).scrollTo({ top: 0 });
-      return scrollTop;
+  it("leaves whoever only scrolls there from the first time on, however many lines come", async () => {
+    const chats: (() => void)[] = [];
+    const slow = (give: () => void) => void chats.push(give);
+    await using screen = await longRun({ late: 0, slow, said: 2 }).show(steps);
+    const next = () => act(() => chats.pop()?.());
+    for (let times = 0; times < 8; times += 1) await next();
+    await expect.poll(() => listOf(screen).scrollTop).toBeGreaterThan(200);
+    await aMoment();
+    expect(belowSight(screen)).toBeLessThan(2);
+    // As a screen reader or the search of the browser does it, without a wheel, a key or a press.
+    const isTold = new Promise((done) =>
+      listOf(screen).addEventListener("scroll", done, { once: true }),
+    );
+    listOf(screen).scrollTop = 0;
+    await isTold;
+    for (let times = 0; times < 5; times += 1) {
+      const before = listOf(screen).scrollHeight;
+      await next();
+      await expect.poll(() => listOf(screen).scrollHeight).toBeGreaterThan(before);
+      await aMoment();
+      expect(listOf(screen).scrollTop).toBeLessThan(100);
+    }
+  });
+});
+
+describe("the end of a box that grows", () => {
+  function growingBox() {
+    const box = document.createElement("div");
+    const lines = document.createElement("div");
+    box.style.cssText = "height: 100px; overflow: auto";
+    box.append(lines);
+    document.body.append(box);
+    let height = 0;
+    const grow = () => {
+      height += 200;
+      lines.style.height = `${height}px`;
     };
-    await expect.poll(goUp).toBeGreaterThan(200);
-    await expect.poll(goUp, { timeout: 10_000 }).toBe(0);
+    grow();
+    const below = () => Math.round(box.scrollHeight - box.scrollTop - box.clientHeight);
+    return { box, grow, below, [Symbol.dispose]: () => box.remove() };
+  }
+
+  it("is held for ten seconds and no longer, however often it grows", async () => {
+    using growing = growingBox();
+    const { box, grow, below } = growing;
+    {
+      using _time = fakeTimers();
+      const onLeave = vi.fn<() => void>();
+      holdEnd(box, { scrollTo: () => undefined }, onLeave);
+      for (let second = 1; second < 10; second += 1) {
+        vi.advanceTimersByTime(1000);
+        grow();
+        await expect.poll(below).toBe(0);
+      }
+      expect(onLeave).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(onLeave).toHaveBeenCalledOnce();
+    }
+    grow();
+    await aMoment();
+    expect(below()).toBe(200);
+  });
+
+  it("is not left for what the list itself wants, and is left for the first scroll up", async () => {
+    using growing = growingBox();
+    const { box, below } = growing;
+    const own = vi.fn<() => void>(() => {
+      box.scrollTop = 0;
+    });
+    const scroller = { scrollTo: own };
+    const onLeave = vi.fn<() => void>();
+    holdEnd(box, scroller, onLeave);
+    await expect.poll(below).toBe(0);
+    scroller.scrollTo();
+    await aMoment();
+    expect(below()).toBe(0);
+    expect(onLeave).not.toHaveBeenCalled();
+    box.scrollTop = 50;
+    await expect.poll(() => onLeave.mock.calls).toHaveLength(1);
+    expect(box.scrollTop).toBe(50);
+    // From here on the list goes where it wants again.
+    expect(scroller.scrollTo).toBe(own);
   });
 });
