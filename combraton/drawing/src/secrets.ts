@@ -87,6 +87,13 @@ export function keysHidden(text: string): string {
 }
 
 /**
+ * A text without what looks like a key itself. What stands behind a word such as "Token:" stays: for
+ * a question and its answers, which nobody could choose from without it.
+ */
+export const keyShapesHidden = (text: string): string =>
+  hideRuns(hideShapes(plain(text)).replace(login, `$1${hidden}`));
+
+/**
  * A cleaner for the texts of one report. It takes the person's name from `home`, their home folder,
  * and from all the texts, so that one text's path or author line hides the name in another.
  */

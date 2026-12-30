@@ -5,6 +5,7 @@ import { answerAt, MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@co
 import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
+import { logLineWithoutKeys } from "./keys-in-view.ts";
 import { shortFolder } from "./permissions-view.ts";
 import { planLineOf } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
@@ -178,7 +179,7 @@ export const linesOf = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
       before: events.slice(0, index),
       after: events.slice(index + 1),
     });
-    return line === null ? [] : [{ number, at, event: line }];
+    return line === null ? [] : [{ number, at, event: logLineWithoutKeys(line, event) }];
   });
 
 /** The chats in which the steps worked, each with its first start and its last end in this run. */
@@ -214,7 +215,7 @@ const noteLines = Effect.fnUntraced(function* (
   return notes.map(({ text }) => ({
     number,
     at,
-    event: { type: "note" as const, stepId: step.id, text },
+    event: logLineWithoutKeys({ type: "note", stepId: step.id, text }, event),
   }));
 });
 
