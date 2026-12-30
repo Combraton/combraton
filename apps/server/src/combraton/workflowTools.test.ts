@@ -52,6 +52,7 @@ const makeWork = (asked: unknown[]) => {
       stepChat: answer("stepChat"),
       drawing: answer("drawing"),
       files: answer("files"),
+      file: answer("file"),
     }),
     Layer.succeed(WorkflowProposing, {
       guide: (chatId) => answer("guide")(chatId, {}),
@@ -118,6 +119,8 @@ const calls = [
   ["workflow_step_chat", {}, "stepChat", {}],
   ["workflow_drawing", { part: 1 }, "drawing", { part: 1 }],
   ["workflow_files", { path: "first" }, "files", { path: "first" }],
+  ["workflow_file", { file: "src/a.ts", part: 2 }, "file", { file: "src/a.ts", part: 2 }],
+  ["workflow_file", {}, "file", {}],
 ] as const;
 
 it.effect.each(calls)("%s with %j reads the work of its own chat", ([name, input, read, how]) =>
@@ -139,6 +142,13 @@ it.effect.each(["thread-1", "drawing:1", "drawing-copy:1", "workflow-chat:anothe
     }),
 );
 
+/** What a tool takes, where it is not a step, a path of the run and a part. */
+const inputs: Readonly<Record<string, readonly string[]>> = {
+  propose_change: ["workflow", "why"],
+  // A path in the copy of the chat that calls. The tests of the reading try every way out of it.
+  workflow_file: ["file", "part"],
+};
+
 it.effect("no input can name another chat or another work", () =>
   Effect.gen(function* () {
     const asked: unknown[] = [];
@@ -146,7 +156,7 @@ it.effect("no input can name another chat or another work", () =>
     yield* Effect.exit(callFrom(ours, asked, "workflow_state", others));
     for (const one of asked) expect(one).toEqual(["state", ours, {}]);
     for (const { name: tool, parametersSchema } of Object.values(WorkflowChatToolkit.tools)) {
-      const known = tool === "propose_change" ? ["workflow", "why"] : ["step", "path", "part"];
+      const known = inputs[tool] ?? ["step", "path", "part"];
       const names = Object.keys(parametersSchema.fields);
       expect(names.filter((name) => !known.includes(name))).toEqual([]);
     }

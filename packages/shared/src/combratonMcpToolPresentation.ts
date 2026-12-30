@@ -500,6 +500,7 @@ const COMBRATON_MCP_TOOL_DEFINITIONS = {
   workflow_step: tool(["Look at", "Looking at", "Looked at", "a step"], "workflow-read"),
   workflow_step_chat: tool(["Read", "Reading", "Read", "the chat of a step"], "workflow-read"),
   workflow_drawing: tool(["Look at", "Looking at", "Looked at", "the drawing"], "workflow-read"),
+  workflow_file: tool(["Read", "Reading", "Read", "a file of the project"], "workflow-read"),
   workflow_files: tool(
     ["Look up", "Looking up", "Looked up", "the changed files"],
     "workflow-read",
