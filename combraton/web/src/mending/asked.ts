@@ -8,6 +8,7 @@ import type { Calls } from "../calls.ts";
 
 /** One question for a proposal. */
 interface Asked {
+  readonly questionId: string;
   /** The problem that it is about, by its key. */
   readonly about: string;
   readonly agent: AgentId;
@@ -20,20 +21,38 @@ type Server = Calls["askWorkflow"];
 const servers = new WeakMap<Server, Map<string, Asked>>();
 const told = new Set<() => void>();
 
-// The questions that went out and did not surely arrive.
-const tried = new WeakMap<Server, Map<string, string>>();
+type Tried = Pick<Asked, "questionId" | "turnBefore">;
 
-/**
- * The id for a question about this problem. After a failure the same one goes again, so that the server
- * writes it only once, whether it had arrived or not.
- */
-export function questionFor(server: Server, workId: string, about: string): string {
-  const ids = tried.get(server) ?? new Map<string, string>();
-  tried.set(server, ids);
+// The questions that went out and did not surely arrive.
+const tried = new WeakMap<Server, Map<string, Tried>>();
+
+// After a failure the first question about a problem goes again with its id, so that the server writes it
+// only once. It keeps the turn of then: if it had arrived, its answer came after that.
+function firstTry(
+  server: Server,
+  workId: string,
+  { about, turnBefore }: Omit<Asked, "questionId">,
+): Tried {
+  const all = tried.get(server) ?? new Map<string, Tried>();
+  tried.set(server, all);
   const key = `${workId} ${about}`;
-  const id = ids.get(key) ?? newQuestionId();
-  ids.set(key, id);
-  return id;
+  const question = all.get(key) ?? { questionId: newQuestionId(), turnBefore };
+  all.set(key, question);
+  return question;
+}
+
+/** Sends a question for a proposal, and keeps it once it surely arrived. */
+export async function askOnce(
+  server: Server,
+  workId: string,
+  words: string,
+  asked: Omit<Asked, "questionId">,
+): Promise<void> {
+  const { questionId, turnBefore } = firstTry(server, workId, asked);
+  const by = { agent: asked.agent, model: null };
+  const { wasThere } = await server({ workId, words, by, questionId });
+  // What had arrived at the first try can be answered already.
+  setAsked(server, workId, { ...asked, questionId, ...(wasThere && { turnBefore }) });
 }
 
 /** Keeps the question of a work on this server, or takes it away with `null`. */

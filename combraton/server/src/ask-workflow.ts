@@ -155,7 +155,7 @@ export const askWorkflow = Effect.fn("askWorkflow")(function* (input: CallInput<
       if (yield* has({ chatId, questionId }).pipe(Effect.catch(fromRunner))) {
         // The first try can have been cut off before the pages were told of its new chat.
         yield* (yield* Live).refresh(workId);
-        return { chatId };
+        return { chatId, wasThere: true as const };
       }
     }
     if (work.archived) {

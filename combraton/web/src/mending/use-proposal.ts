@@ -39,8 +39,14 @@ export interface ProposalNow {
 export const newsFor = ({ version, state, runs }: WorkView): string =>
   [version, state, ...runs.map((run) => `${run.plan} ${newsOf(run)}`)].join();
 
+const pressable: Readonly<Record<Way, Proposal["state"]>> = { apply: "open", takeBack: "applied" };
+
+// `can` of an applied proposal is the way back, and must never stand under "Apply".
+const forPress = (value: Proposal | null, way: Way): Proposal | null =>
+  value === null || value.state === pressable[way] ? value : { ...value, can: null, cannot: null };
+
 // Reads it again as often as a press on it may do something else.
-function useShown(work: WorkView, proposalId: string | null) {
+function useShown(work: WorkView, proposalId: string | null, way: Way) {
   const { showProposal } = useCalls();
   const [looks, setLooks] = useState(0);
   const ask = useCallback(
@@ -51,14 +57,18 @@ function useShown(work: WorkView, proposalId: string | null) {
     [showProposal, proposalId],
   );
   const answered = useAnswer(ask, `${newsFor(work)} ${looks}`);
-  return { ...answered, onAgain: () => setLooks((before) => before + 1) };
+  return {
+    ...answered,
+    value: forPress(answered.value, way),
+    onAgain: () => setLooks((before) => before + 1),
+  };
 }
 
 /** A proposal and the presses on it. Without an id it is none. */
 export function useProposal(work: WorkView, proposalId: string | null, way: Way): ProposalNow {
   const { applyProposal, takeBackProposal, dismissProposal } = useCalls();
   const edits = useDrawingEdits(work);
-  const { value, problem, onAgain } = useShown(work, proposalId);
+  const { value, problem, onAgain } = useShown(work, proposalId, way);
   const pressing = useSend(`${proposalId}`);
   const discarding = useSend(`${proposalId}`);
   const can = value?.can ?? null;

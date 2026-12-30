@@ -58,8 +58,9 @@ function liveTurn(first: ChatTurn) {
     told.add(tell);
     return () => void told.delete(tell);
   };
+  const now = () => turn;
   const ChatTurnOf: Host["ChatTurnOf"] = ({ children }) =>
-    children(useSyncExternalStore(listen, () => turn));
+    children(useSyncExternalStore(listen, now));
   const becomes = (next: ChatTurn) => {
     turn = next;
     for (const tell of told) tell();

@@ -78,7 +78,7 @@ export function Hindrance({
   return (
     <Banner title={say.refused}>
       <p>{refused}</p>
-      {cannot === null ? <p>{say.now}</p> : null}
+      {cannot === null && can !== null ? <p>{say.now}</p> : null}
       {cannot === null ? null : (
         <p>
           {cannot.message === refused ? null : `${cannot.message} `}

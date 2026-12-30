@@ -1,4 +1,5 @@
 // What a press on "Apply" would do, all of it: nothing that the person has to know is cut or left out.
+import { type Answer, givesUp, listed } from "@combraton/drawing";
 import type {
   CommandToRead,
   InstructionToRead,
@@ -87,6 +88,16 @@ const Instruction = ({
   </>
 );
 
+// Each answer, and which of them ends the work where another one lets it go on.
+function answerWords(answers: readonly Answer[]): string {
+  // Whole, where `quoted` would cut a long one.
+  const wordsOf = (some: readonly Answer[]) => some.map(({ say }) => `“${say}”`);
+  const all = `You can answer: ${wordsOf(answers).join(", ")}`;
+  const ends = answers.filter((one) => givesUp(answers, one));
+  if (ends.length === 0) return all;
+  return `${all}. ${listed(wordsOf(ends))} ${ends.length === 1 ? "ends" : "end"} the work.`;
+}
+
 function Row({
   stepId,
   what,
@@ -110,9 +121,7 @@ function Row({
         {asks === null ? null : (
           <>
             <Quoted>{asks.question}</Quoted>
-            <p className={`${small} wrap-anywhere`}>
-              You can answer: {asks.answers.map(({ say }) => `“${say}”`).join(", ")}
-            </p>
+            <p className={`${small} wrap-anywhere`}>{answerWords(asks.answers)}</p>
           </>
         )}
         {children}
@@ -121,7 +130,7 @@ function Row({
   );
 }
 
-const FactRow = ({ label, lines, idOf }: Fact & { readonly idOf?: (at: number) => string }) => (
+const FactRow = ({ label, lines, idOf }: Fact) => (
   <div className={`${beside} text-[0.8125rem] leading-4.5`}>
     <dt className="text-muted-foreground">{label}</dt>
     <dd className="flex min-w-0 flex-col gap-1">

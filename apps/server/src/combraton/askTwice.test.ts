@@ -63,9 +63,12 @@ it.live("a question that is sent again while the first one waits is asked once",
           // Twice at once, and once more when both are answered.
           const both = [ask("second", "And now?"), ask("second", "And now?")];
           const answers = yield* Effect.all(both, { concurrency: "unbounded" });
-          expect([...answers, yield* ask("second", "And now?")]).toEqual(
-            Array.from({ length: 3 }, () => ({ chatId })),
-          );
+          const wasThere = { chatId, wasThere: true };
+          expect([...answers, yield* ask("second", "And now?")]).toEqual([
+            { chatId },
+            wasThere,
+            wasThere,
+          ]);
 
           const { messages, runs } = yield* threads.getThreadRecords(ThreadId.make(chatId), [
             "messages",

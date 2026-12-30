@@ -16,7 +16,7 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { RunPressedContext } from "../work/use-start-run.ts";
-import { questionFor, setAsked, useAsked } from "./asked.ts";
+import { askOnce, setAsked, useAsked } from "./asked.ts";
 import { useOpenProposal } from "./open-proposal.tsx";
 
 // Nobody has checked yet that Gemini only reads in that chat, so the server refuses it there.
@@ -38,7 +38,9 @@ function Ask({ work, problem, turn }: MendingProps & { readonly turn: ChatTurn |
   const { agents } = useHost();
   const { askWorkflow } = useCalls();
   const { giveUp } = use(RunPressedContext);
-  const { off, send, problem: refused } = useSend();
+  // The button stays where the question that went out is answered already, and speaks of the next one.
+  const answered = useAsked(askWorkflow, work.workId);
+  const { off, send, problem: refused } = useSend(answered?.questionId);
   const edits = useDrawingEdits(work);
   const agent = whoProposes(work, agents);
   if (agent === null) {
@@ -54,13 +56,8 @@ function Ask({ work, problem, turn }: MendingProps & { readonly turn: ChatTurn |
   const { workId } = work;
   const ask = () => {
     giveUp();
-    const by = { agent, model: null };
-    const about = problemKey(problem);
-    void send(async () => {
-      const questionId = questionFor(askWorkflow, workId, about);
-      await askWorkflow({ workId, words: wordsFor(problem), by, questionId });
-      setAsked(askWorkflow, workId, { about, agent, turnBefore: turn?.id ?? null });
-    });
+    const question = { about: problemKey(problem), agent, turnBefore: turn?.id ?? null };
+    void send(() => askOnce(askWorkflow, workId, wordsFor(problem), question));
   };
   return (
     <>

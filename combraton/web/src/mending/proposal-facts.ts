@@ -10,6 +10,8 @@ import type { Way } from "./use-proposal.ts";
 export interface Fact {
   readonly label: string;
   readonly lines: readonly string[];
+  /** The place of each line, where all of them have to be seen before the press. */
+  readonly idOf?: (at: number) => string;
 }
 
 /** What has to be seen before the press gets its place on the page by these. */
@@ -18,7 +20,32 @@ export const placeIds = {
   change: (at: number) => `change ${at}`,
   command: (stepId: string) => `command ${stepId}`,
   instruction: (stepId: string, what: "brief" | "gives") => `${what} ${stepId}`,
+  again: (at: number) => `again ${at}`,
+  goesOn: (at: number) => `goesOn ${at}`,
 };
+
+const nameIn = ({ after }: PressOfProposal, id: string) =>
+  quoted(keysHidden(after.steps.find((step) => step.id === id)?.name ?? id));
+
+// Steps that have begun already and can work once more.
+function worksAgain(can: PressOfProposal): readonly string[] {
+  const { canRepeat } = can;
+  if (canRepeat.length === 0) return [];
+  const names = listed(canRepeat.map((id) => nameIn(can, id)));
+  const [has, it] = canRepeat.length === 1 ? ["has", "it"] : ["have", "them"];
+  return [`${names} ${has} begun already. A new loop can make ${it} work again.`];
+}
+
+// Work begins again that nobody expects any more, so its steps have their names.
+function goesOnAfterEnd(can: PressOfProposal): readonly string[] {
+  const { on, toRun } = can;
+  if (on !== "afterEnd") return [];
+  const names = listed(toRun.map((id) => nameIn(can, id)));
+  return [
+    "The run was over, and it goes on from there.",
+    ...(toRun.length === 0 ? [] : [`These work then: ${names}.`]),
+  ];
+}
 
 /** All that changes, without what stands word for word among the notices above it. */
 export const inAll = ({ changes, notice }: Pick<PressOfProposal, "changes" | "notice">) =>
@@ -47,6 +74,8 @@ export function toReadIn(can: PressOfProposal): readonly Command[] {
       ...can.notice.map(({ text }, at) => ({ stepId: placeIds.notice(at), text })),
       ...ofSteps.map(({ stepId, text }) => ({ stepId, text })),
       ...inAll(can).map((text, at) => ({ stepId: placeIds.change(at), text })),
+      ...worksAgain(can).map((text, at) => ({ stepId: placeIds.again(at), text })),
+      ...goesOnAfterEnd(can).map((text, at) => ({ stepId: placeIds.goesOn(at), text })),
     ]
       // Where a text was taken away there is nothing to read, and the box says "Nothing."
       .filter(({ text }) => text.trim() !== "")
@@ -64,9 +93,6 @@ function adds({ before, after, commands, instructions }: PressOfProposal): reado
   return all.length === 0 ? [] : [listed(all)];
 }
 
-const nameIn = ({ after }: PressOfProposal, id: string) =>
-  quoted(keysHidden(after.steps.find((step) => step.id === id)?.name ?? id));
-
 // What the press begins, and what it does not. A paused run stays paused.
 function afterPress(can: PressOfProposal, run: RunView | null): readonly string[] {
   const { on, toRun } = can;
@@ -79,11 +105,7 @@ function afterPress(can: PressOfProposal, run: RunView | null): readonly string[
     case "nextRun":
       return ["It starts nothing. Press “Run it again” when you want a run with it."];
     case "afterEnd":
-      // Here work begins again that nobody expects any more, so its steps have their names.
-      return [
-        "The run was over, and it goes on from there.",
-        ...(count === 0 ? [] : [`These work then: ${listed(toRun.map((id) => nameIn(can, id)))}.`]),
-      ];
+      return goesOnAfterEnd(can);
     case "run":
       return run?.state === "paused"
         ? ["The run stays paused until you press Continue.", ...come]
@@ -91,13 +113,11 @@ function afterPress(can: PressOfProposal, run: RunView | null): readonly string[
   }
 }
 
-function runsAgain(can: PressOfProposal): readonly string[] {
-  const { on, canRepeat } = can;
-  if (on === "draft" || on === "nextRun") return [];
-  if (canRepeat.length === 0) return ["Nothing. No step that has begun is touched."];
-  const names = listed(canRepeat.map((id) => nameIn(can, id)));
-  const [has, it] = canRepeat.length === 1 ? ["has", "it"] : ["have", "them"];
-  return [`${names} ${has} begun already. A new loop can make ${it} work again.`];
+function runsAgain(can: PressOfProposal): Omit<Fact, "label"> {
+  const lines = worksAgain(can);
+  if (lines.length > 0) return { lines, idOf: placeIds.again };
+  const isNoRun = can.on === "draft" || can.on === "nextRun";
+  return { lines: isNoRun ? [] : ["Nothing. No step that has begun is touched."] };
 }
 
 /** The facts of a press. `work` says which run it is for, when there are two. Empty ones are left out. */
@@ -113,10 +133,14 @@ export function factsOf(
     { label: "Adds", lines: adds(can) },
     { label: "Mends", lines: can.mends.map(({ text }) => text) },
     { label: "Still broken", lines: mustFix.map(({ text }) => text) },
-    { label: "Runs again", lines: runsAgain(can) },
-    { label: way === "apply" ? "After Apply" : "After that", lines: afterPress(can, run) },
+    { label: "Runs again", ...runsAgain(can) },
+    {
+      label: way === "apply" ? "After Apply" : "After that",
+      lines: afterPress(can, run),
+      ...(can.on === "afterEnd" && { idOf: placeIds.goesOn }),
+    },
   ];
   return all
     .filter(({ lines }) => lines.length > 0)
-    .map(({ label, lines }) => ({ label, lines: [...new Set(lines)] }));
+    .map((fact) => ({ ...fact, lines: [...new Set(fact.lines)] }));
 }

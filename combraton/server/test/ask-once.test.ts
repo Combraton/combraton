@@ -154,11 +154,11 @@ describe("a question that comes twice", () => {
           const { workId } = yield* createWork(server);
           const by = { agent: "claude", model: null } as const;
           const ask = server.askWorkflow({ workId, words, by, questionId });
-          const first = yield* ask;
+          const again = { ...(yield* ask), wasThere: true };
           place.agents.ready = [];
-          expect(yield* ask).toEqual(first);
+          expect(yield* ask).toEqual(again);
           yield* server.archiveWork({ workId, archived: true });
-          expect(yield* ask).toEqual(first);
+          expect(yield* ask).toEqual(again);
           expect(idsIn(place)).toEqual({ begun: [questionId], written: [] });
         }),
       );

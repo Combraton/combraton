@@ -48,6 +48,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **What the person writes in the chat about a workflow is a question and no more.** It is told to no step, allows nothing and is
   not remembered. Its agent reads only its own work, and each answer says what it left out.
 - **A question that comes twice is written once.** The page gives it an id and sends the same one again when it lost the answer.
+  The server then says that it had it (`wasThere`), so the page does not wait for an answer that is there already.
   The id of the message is made from the chat and that id (`messageIdsOf`), so the chat itself knows it, also after a restart.
   In the chat of another work, or in a new one after the old one was deleted, the same id counts for nothing.
 - **That agent can propose a change of the drawing, and only a person applies it** (`propose.ts`, `decide-proposal.ts`). The proposal

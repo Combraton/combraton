@@ -96,10 +96,10 @@ export const calls = {
   ...askForChangeCalls,
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
   /**
-   * Writes the person's words into the chat about this whole workflow, and begins it at the first
-   * ones. Its agent can read the work and propose a change of it. `by` is who answers from now on.
-   * `null` is the agent of this chat, and at first the one that drew. A page that does not know whether
-   * its words arrived sends them again with the same `questionId`, and they are written only once.
+   * Writes the person's words into the chat about this whole workflow. Its agent can read the work and
+   * propose a change of it. `by` is who answers from now on, and `null` the agent of this chat or the
+   * one that drew. After a lost answer they come again with the same `questionId` and are written only
+   * once. `wasThere` says that they had arrived before, so the answer to them can be there too.
    */
   askWorkflow: operate(
     {
@@ -108,7 +108,7 @@ export const calls = {
       by: FromNowOn,
       questionId: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
     },
-    Schema.Struct({ chatId: text }),
+    Schema.Struct({ chatId: text, wasThere: Schema.optionalKey(Schema.Literal(true)) }),
   ),
   ...proposalCalls,
 

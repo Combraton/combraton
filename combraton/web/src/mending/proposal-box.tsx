@@ -62,7 +62,7 @@ interface FrameProps {
 // All that a press would do, with the button for it at its end.
 function Box({ box, now, work, beside, children }: FrameProps) {
   const { way, value, problem, pressing, discarding } = now;
-  const can = value !== null && value.state !== "unknown" ? value.can : null;
+  const can = value?.can ?? null;
   return (
     <section
       ref={box}

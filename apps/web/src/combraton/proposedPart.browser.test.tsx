@@ -112,7 +112,7 @@ it("counts the words about steps that work again among those to read", async () 
   live.becomes(withCan({ on: "afterEnd", toRun: ["twice"], canRepeat: ["read"] }));
   await using _screen = await live.show(...inChat);
   await shown();
-  for (const id of ["again 0", "after 0", "after 1"]) {
+  for (const id of ["again 0", "goesOn 0", "goesOn 1"]) {
     expect(proposal.element().querySelector(`[data-proposed="${id}"] [data-text]`)).not.toBeNull();
   }
   click();
