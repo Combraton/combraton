@@ -134,7 +134,7 @@ it.live("goes on in the same chat, with another model when the person chose one"
 
 it.live("knows a question by its id, but only in its own chat", () =>
   withTurns(
-    () => [() => Effect.succeed(said), () => Effect.never, () => Effect.succeed(said)],
+    () => [() => Effect.never, () => Effect.never],
     Effect.fnUntraced(function* (folder) {
       const chats = yield* WorkflowChats;
       const other = "workflow-chat:2";
@@ -149,7 +149,8 @@ it.live("knows a question by its id, but only in its own chat", () =>
       });
       expect(yield* known(chatId)).toEqual([true, false, false]);
       expect(yield* known(other)).toEqual([false, true, true]);
-      const { messages } = yield* recordsOf(other);
+      const { messages, runs } = yield* recordsOf(other);
+      expect(runs.toSorted((a, b) => a.ordinal - b.ordinal)[1]?.status).toBe("queued");
       const asked = messages.filter(({ role }) => role === "user").map(({ id }) => String(id));
       expect(asked.toSorted()).toEqual([
         "workflow-chat:2:other",

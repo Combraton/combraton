@@ -9,7 +9,10 @@ import type { FoundName } from "./names.ts";
 export type LookedAt =
   | { readonly what: "state" | "drawing" | "files" }
   /** What a step was asked and gave, or what its agent said. Without a step it is the one that drew. */
-  | { readonly what: "step" | "chat"; readonly stepId: string | null };
+  | { readonly what: "step" | "chat"; readonly stepId: string | null }
+  | { readonly what: "file"; readonly path: string }
+  /** A file or a folder, the record does not say which. `null` is the top folder of the project. */
+  | { readonly what: "place"; readonly path: string | null };
 
 /** One line of the chat. `key` stays the same while its text grows. */
 export type AskLine = { readonly key: string; readonly at: string } & (

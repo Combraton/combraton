@@ -1,7 +1,7 @@
 // What our pages get of the chat about a workflow, made from what the app knows of it now.
 import type { EnvironmentThreadStatus } from "@combraton-base/client-runtime/state/threads";
 import { resolveActiveThreadRun } from "@combraton-base/client-runtime/state/thread-workflows";
-import type { OrchestrationV2ThreadProjection, ServerProvider } from "@combraton-base/contracts";
+import type { ServerProvider } from "@combraton-base/contracts";
 import { worksWithOf } from "@combraton-base/shared/stepModel";
 import type { AskChat } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
@@ -14,7 +14,7 @@ export interface KnownChat extends Pick<AskChat, "earlier" | "stop"> {
   readonly chatId: string;
   readonly status: EnvironmentThreadStatus;
   /** `null` until the app has read it. */
-  readonly record: (ChatRecord & Pick<OrchestrationV2ThreadProjection, "thread">) | null;
+  readonly record: ChatRecord | null;
   readonly providers: readonly ServerProvider[];
 }
 

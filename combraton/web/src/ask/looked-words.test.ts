@@ -39,6 +39,36 @@ describe("what an answer says that it looked at", () => {
     );
   });
 
+  it("names each file once, and counts them when they are many", () => {
+    const file = (path: string) => ({ what: "file", path }) as const;
+    const [a, b] = [file("src/login.ts"), file("README.md")];
+    expect(lookedWords([a, a], nameOf)).toBe("It looked at the file “src/login.ts”.");
+    expect(lookedWords([chat("read"), a, b], nameOf)).toBe(
+      "It looked at the chat of “Read the code” and the files “src/login.ts” and “README.md”.",
+    );
+    expect(lookedWords([a, b, file("a.ts"), file("b.ts")], nameOf)).toBe("It looked at 4 files.");
+  });
+
+  it("does not say whether it was a file or a folder when nobody knows", () => {
+    const place = (path: string | null) => ({ what: "place", path }) as const;
+    expect(lookedWords([place(null), place("src"), place("src/a.ts")], nameOf)).toBe(
+      "It looked at the top folder of the project, “src” and “src/a.ts”.",
+    );
+    expect(lookedWords(["a", "b", "c", "d"].map(place), nameOf)).toBe(
+      "It looked at 4 files or folders.",
+    );
+  });
+
+  it("hides keys and hidden signs in a path, and keeps the end of a long one", () => {
+    const words = (path: string) => lookedWords([{ what: "file", path }], nameOf);
+    const key = `sk-ant-api03-${"aB3dE5fG7h".repeat(5)}`;
+    expect(words(`notes/${key}.txt`)).not.toContain("aB3dE5fG7h");
+    expect(words("a\u202Eb.ts")).toBe("It looked at the file “a<U+202E>b.ts”.");
+    expect(words(`${"deep/".repeat(40)}login.ts`)).toBe(
+      `It looked at the file “…/${"deep/".repeat(10)}login.ts”.`,
+    );
+  });
+
   it("knows the chat of the agent that drew", () => {
     expect(lookedWords([chat(null)], nameOf)).toBe("It looked at the chat of the agent that drew.");
   });

@@ -12,7 +12,7 @@ import * as DateTime from "effect/DateTime";
 /** What is read of the record of a chat. */
 export type ChatRecord = Pick<
   OrchestrationV2ThreadProjection,
-  "messages" | "runs" | "visibleTurnItems"
+  "messages" | "runs" | "visibleTurnItems" | "thread"
 >;
 
 type Message = ChatRecord["messages"][number];
@@ -28,12 +28,39 @@ const personWords = (chatId: string, id: string, text: string) =>
 const fieldOf = (input: unknown, name: string): unknown =>
   typeof input === "object" && input !== null ? Reflect.get(input, name) : undefined;
 
+// Claude Code gives the whole path. Of one outside of its copy all is said, because it belongs elsewhere.
+function pathInCopy(path: string, copy: string | null): string {
+  const isInside = copy !== null && path.startsWith(copy) && /^[\\/]/.test(path.slice(copy.length));
+  return isInside ? path.slice(copy.length + 1) : path;
+}
+
+function placeOf(input: unknown, file: unknown): LookedAt | null {
+  // A long input comes cut, and without its fields. Then nobody knows what was asked for.
+  if (fieldOf(input, "truncated") === true) return null;
+  if (file === undefined) return { what: "place", path: null };
+  if (typeof file !== "string") return null;
+  const path = file.replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
+  return { what: "place", path: path === "" || path === "." ? null : path };
+}
+
 // Agents write the same tool with a different beginning, and some put what it was given one level deeper.
-function lookedAtBy({ toolName, input, status }: Item<"dynamic_tool">): LookedAt | null {
-  const name = /workflow_(state|drawing|files|step|step_chat)$/.exec(toolName ?? "")?.[1];
-  if (name === undefined || status !== "completed") return null;
+// A tool that is not known here is left out: its raw name says nothing to a person.
+function lookedAtBy(
+  { toolName, input, status }: Item<"dynamic_tool">,
+  copy: string | null,
+): LookedAt | null {
+  if (status !== "completed") return null;
+  if (toolName === "Read") {
+    const path = fieldOf(input, "file_path");
+    return typeof path === "string" ? { what: "file", path: pathInCopy(path, copy) } : null;
+  }
+  const name = /workflow_(state|drawing|files|file|step|step_chat)$/.exec(toolName ?? "")?.[1];
+  if (name === undefined) return null;
   if (name === "state" || name === "drawing" || name === "files") return { what: name };
-  const step = fieldOf(input, "step") ?? fieldOf(fieldOf(input, "arguments"), "step");
+  const given = (field: string) =>
+    fieldOf(input, field) ?? fieldOf(fieldOf(input, "arguments"), field);
+  if (name === "file") return placeOf(input, given("file"));
+  const step = given("step");
   const stepId = typeof step === "string" ? step : null;
   if (name === "step_chat") return { what: "chat", stepId };
   return stepId === null ? null : { what: "step", stepId };
@@ -53,7 +80,7 @@ function problemIn(item: OrchestrationV2TurnItem): string | null {
  * last words of an answer say what it looked at.
  */
 export function askLinesOf(
-  { messages, runs, visibleTurnItems }: ChatRecord,
+  { messages, runs, visibleTurnItems, thread }: ChatRecord,
   chatId: string,
   agentOf: (instanceId: string) => AgentId | null,
 ): readonly AskLine[] {
@@ -68,8 +95,8 @@ export function askLinesOf(
     const run = runOf(item.runId);
     if (lastWords.get(item.runId) !== item.id || run === undefined || !isOver(run)) return [];
     return items.flatMap((one) => {
-      const found = one.type === "dynamic_tool" && one.runId === run.id ? lookedAtBy(one) : null;
-      return found ? [found] : [];
+      if (one.type !== "dynamic_tool" || one.runId !== run.id) return [];
+      return lookedAtBy(one, thread.worktreePath) ?? [];
     });
   };
   const lineOf = (item: OrchestrationV2TurnItem): AskLine | null => {

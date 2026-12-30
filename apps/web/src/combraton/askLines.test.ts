@@ -28,6 +28,7 @@ const linesOf = (
     {
       visibleTurnItems,
       messages,
+      thread: { worktreePath: "/copies/1" },
       runs: runs ?? [{ id: "run", status: "completed", providerInstanceId: "claudeAgent" }],
     } as unknown as ChatRecord,
     chatId,
@@ -95,7 +96,7 @@ describe("an answer in a workflow's chat", () => {
       tool("a", "mcp__combraton__workflow_state"),
       tool("b", "combraton.workflow_step_chat", { arguments: { step: "build" } }),
       tool("c", "workflow_step", { step: "nowhere" }, "failed"),
-      tool("d", "Read", { file_path: "/a" }),
+      tool("d", "Read", { file_path: "/a" }, "failed"),
       // A tool of ours that this page does not know yet. Its raw name says nothing to a person.
       tool("f", "mcp__combraton__workflow_something", { file: "a.ts" }),
       tool("e", "workflow_step_chat"),
@@ -109,6 +110,31 @@ describe("an answer in a workflow's chat", () => {
           { what: "state" },
           { what: "chat", stepId: "build" },
           { what: "chat", stepId: null },
+        ],
+      },
+    ]);
+  });
+
+  it("knows the files it opened, by their place in its copy of the project", () => {
+    const lines = linesOf([
+      tool("a", "Read", { file_path: "/copies/1/src/login.ts" }),
+      tool("b", "Read", { file_path: "/copies/10/other.ts" }),
+      tool("c", "combraton.workflow_file", { file: "./src/" }),
+      tool("d", "mcp__combraton__workflow_file", { part: 2 }),
+      tool("e", "workflow_file", { arguments: { file: "README.md" } }),
+      // The app cuts a long input. Without its path it is not the top folder.
+      tool("f", "workflow_file", { summary: '{"file":"deep/deep', truncated: true }),
+      tool("g", "workflow_file", { file: ".git/config" }, "failed"),
+      said("last", "So."),
+    ]);
+    expect(lines).toMatchObject([
+      {
+        lookedAt: [
+          { what: "file", path: "src/login.ts" },
+          { what: "file", path: "/copies/10/other.ts" },
+          { what: "place", path: "src" },
+          { what: "place", path: null },
+          { what: "place", path: "README.md" },
         ],
       },
     ]);
