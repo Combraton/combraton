@@ -90,12 +90,22 @@ export function runLinesOf(run: RunView | null): readonly RunLine[] {
   return [begun, { key: "run-over", at: run.endedAt, said }];
 }
 
-type Line = AskLine | RunLine;
+/** What an agent proposed, where it did it. It stands above all lines when it is older than they are. */
+export interface ProposedLine {
+  readonly key: string;
+  readonly at: string;
+  readonly box: ReactNode;
+}
+
+type Line = AskLine | RunLine | ProposedLine;
 
 // The lines of the chat keep their order, because words that wait are older than the answer before them.
-function inOrder(lines: readonly AskLine[], ofRun: readonly RunLine[]): readonly Line[] {
+function inOrder(
+  lines: readonly AskLine[],
+  others: readonly (RunLine | ProposedLine)[],
+): readonly Line[] {
   const all: Line[] = [...lines];
-  for (const one of ofRun) {
+  for (const one of others) {
     const next = all.findIndex(({ at }) => Date.parse(at) > Date.parse(one.at));
     all.splice(next === -1 ? all.length : next, 0, one);
   }
@@ -117,6 +127,7 @@ function OneLine({
   readonly isFirst: boolean;
   readonly newest: ReactNode;
 }) {
+  if ("box" in line) return line.box;
   if (!("who" in line)) {
     return (
       <p className={small}>
@@ -150,22 +161,29 @@ function OneLine({
 export function AskLines({
   lines,
   ofRun,
+  proposed,
   newest,
 }: {
   readonly lines: readonly AskLine[];
   readonly ofRun: readonly RunLine[];
+  readonly proposed: ProposedLine | null;
   readonly newest: ReactNode;
 }) {
   // Only for the day, which can change while the page is open.
   const now = useNow(true, 60_000);
-  const all = inOrder(lines, ofRun);
+  const all = inOrder(lines, proposed === null ? ofRun : [...ofRun, proposed]);
+  // An answer goes on behind the box that came in the middle of it.
+  const others = all.filter((line) => line !== proposed);
   const last = lines.findLast(({ who }) => who === "person");
-  return all.map((line, at) => (
-    <OneLine
-      key={line.key}
-      {...{ line, now }}
-      isFirst={at === 0 || answersOf(all[at - 1]) !== answersOf(line)}
-      newest={line === last ? newest : null}
-    />
-  ));
+  return all.map((line) => {
+    const at = others.indexOf(line);
+    return (
+      <OneLine
+        key={line.key}
+        {...{ line, now }}
+        isFirst={at === 0 || answersOf(others[at - 1]) !== answersOf(line)}
+        newest={line === last ? newest : null}
+      />
+    );
+  });
 }

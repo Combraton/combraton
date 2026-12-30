@@ -1,0 +1,105 @@
+// What stands under the steps of a proposal: all that changes, what it adds, and what comes after "Apply".
+import { capital, keysHidden, listed, quoted, thePath } from "@combraton/drawing";
+import type { PressOfProposal, RunView, WorkView } from "@combraton/drawing/views";
+
+import type { Command } from "../bars/read-commands.ts";
+import { counted } from "../receipt/words.ts";
+
+/** A few lines with a word in front of them. */
+export interface Fact {
+  readonly label: string;
+  readonly lines: readonly string[];
+}
+
+/** What has to be seen before the press gets its place on the page by these. */
+export const placeIds = {
+  notice: (at: number) => `notice ${at}`,
+  change: (at: number) => `change ${at}`,
+  command: (stepId: string) => `command ${stepId}`,
+  instruction: (stepId: string, what: "brief" | "gives") => `${what} ${stepId}`,
+};
+
+/** All that the person has to see before "Apply" works, in the order in which it stands there. */
+export const toReadIn = (can: PressOfProposal): readonly Command[] =>
+  [
+    ...can.notice.map(({ text }, at) => ({ stepId: placeIds.notice(at), text })),
+    ...can.after.steps.flatMap(({ id }) => [
+      ...can.commands
+        .filter(({ stepId }) => stepId === id)
+        .map(({ command }) => ({ stepId: placeIds.command(id), text: command })),
+      ...can.instructions
+        .filter(({ stepId }) => stepId === id)
+        .map(({ what, text }) => ({ stepId: placeIds.instruction(id, what), text })),
+    ]),
+    ...can.changes.map((text, at) => ({ stepId: placeIds.change(at), text })),
+    // Where a text was taken away there is nothing to read, and the box says "Nothing."
+  ].filter(({ text }) => text.trim() !== "");
+
+function adds({ before, after, commands, instructions }: PressOfProposal): readonly string[] {
+  const isNew = ({ id }: { readonly id: string }) => !before.steps.some((step) => step.id === id);
+  const agents = after.steps.filter((step) => "agent" in step && isNew(step)).length;
+  const all = [
+    ...(agents === 0 ? [] : [counted(agents, "agent step")]),
+    ...(commands.length === 0 ? [] : [`${counted(commands.length, "command")} to read`]),
+    ...(instructions.length === 0 ? [] : [`${counted(instructions.length, "text")} for agents`]),
+  ];
+  return all.length === 0 ? [] : [listed(all)];
+}
+
+const nameIn = ({ after }: PressOfProposal, id: string) =>
+  quoted(keysHidden(after.steps.find((step) => step.id === id)?.name ?? id));
+
+// What the press begins, and what it does not. A paused run stays paused.
+function afterApply(can: PressOfProposal, run: RunView | null): readonly string[] {
+  const { on, toRun } = can;
+  const count = toRun.length;
+  const come =
+    count === 0 ? [] : [`${counted(count, "step")} ${count === 1 ? "is" : "are"} still to come.`];
+  switch (on) {
+    case "draft":
+      return ["It starts nothing, and Undo takes it back."];
+    case "nextRun":
+      return ["It starts nothing. Press “Run it again” when you want a run with it."];
+    case "afterEnd":
+      // Here work begins again that nobody expects any more, so its steps have their names.
+      return [
+        "The run was over, and it goes on from there.",
+        ...(count === 0 ? [] : [`These work then: ${listed(toRun.map((id) => nameIn(can, id)))}.`]),
+      ];
+    case "run":
+      return run?.state === "paused"
+        ? ["The run stays paused until you press Continue.", ...come]
+        : ["The run goes on with it.", ...come];
+  }
+}
+
+function runsAgain(can: PressOfProposal): readonly string[] {
+  const { on, canRepeat } = can;
+  if (on === "draft" || on === "nextRun") return [];
+  if (canRepeat.length === 0) return ["Nothing. No step that has begun is touched."];
+  const names = listed(canRepeat.map((id) => nameIn(can, id)));
+  const [has, it] = canRepeat.length === 1 ? ["has", "it"] : ["have", "them"];
+  return [`${names} ${has} begun already. A new loop can make ${it} work again.`];
+}
+
+/** The facts of a press. `work` says which run it is for, when there are two. Empty ones are left out. */
+export function factsOf(
+  can: PressOfProposal,
+  work: WorkView,
+  runId: string | null,
+): readonly Fact[] {
+  const run = work.runs.find((one) => one.runId === runId) ?? null;
+  const mustFix = can.stillWrong.filter(({ level }) => level === "mustFix");
+  const all: readonly Fact[] = [
+    { label: "For", lines: run && work.runs.length > 1 ? [capital(thePath[run.path])] : [] },
+    { label: "Adds", lines: adds(can) },
+    { label: "Left out", lines: can.left.map(({ why }) => why) },
+    { label: "Mends", lines: can.mends.map(({ text }) => text) },
+    { label: "Still broken", lines: mustFix.map(({ text }) => text) },
+    { label: "Runs again", lines: runsAgain(can) },
+    { label: "After Apply", lines: afterApply(can, run) },
+  ];
+  return all
+    .filter(({ lines }) => lines.length > 0)
+    .map(({ label, lines }) => ({ label, lines: [...new Set(lines)] }));
+}

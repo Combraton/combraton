@@ -179,8 +179,12 @@ step found, or what is still open. You can ask before a run, during it and after
 read the chat.
 
 - The box says **To the whole workflow**. The box of a step names its agent and its step, **and nobody else**.
-- **It answers and changes nothing.** It cannot answer a question that waits for you, allow something, merge or push. What
+- **It changes nothing by itself.** It cannot answer a question that waits for you, allow something, merge or push. What
   waits stands above the box as a line that leads to its place.
+- Say what should be different, and the agent can propose a change. A box in the chat then shows each step that is new,
+  changed or removed, with every command and every new instruction. **Only your press on Apply does it**, once all of it
+  was in sight for a moment. **Discard** leaves everything as it is. When the run has moved on, the box shows the part
+  that can still be done.
 - The agent reads the drawing, the run and a copy of the files. Under an answer stands what it looked at. A name of a
   step in an answer leads to its card.
 - In the box, beside the button that sends, stands who answers. Another agent or model answers from your next question

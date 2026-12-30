@@ -1,7 +1,13 @@
-// The one place where keys are taken out of the drawing and the goal of a work that has run. The server
-// leaves them whole, because its agents work from them.
+// The one place where keys are taken out of the drawing and the goal of a work that has run, and out of
+// what an agent proposed for it. The server leaves them whole, because its agents work from them.
 import { keyShapesHidden, keysHidden, type Step, type Workflow } from "@combraton/drawing";
-import type { BranchedFrom, RunView, WorkView } from "@combraton/drawing/views";
+import type {
+  BranchedFrom,
+  PressOfProposal,
+  Proposal,
+  RunView,
+  WorkView,
+} from "@combraton/drawing/views";
 import { createContext, use } from "react";
 
 // The command of a check stays whole, because the person has to see what runs.
@@ -38,6 +44,43 @@ const runWithoutKeys = (run: RunView): RunView => ({
   workflow: drawingWithoutKeys(run.workflow),
   branchedFrom: run.branchedFrom && branchedWithoutKeys(run.branchedFrom),
   ...(run.goal !== undefined && { goal: keysHidden(run.goal) }),
+});
+
+const allWithoutKeys = (texts: readonly string[]) => texts.map(keysHidden);
+
+const inText = <One extends { readonly text: string }>(one: One): One => ({
+  ...one,
+  text: keysHidden(one.text),
+});
+
+const pressWithoutKeys = (can: PressOfProposal): PressOfProposal => ({
+  ...can,
+  changes: allWithoutKeys(can.changes),
+  commands: can.commands.map((one) => ({ ...one, name: keysHidden(one.name) })),
+  instructions: can.instructions.map((one) => ({
+    ...inText(one),
+    name: keysHidden(one.name),
+    before: one.before && keysHidden(one.before),
+  })),
+  notice: can.notice.map(inText),
+  mends: can.mends.map(inText),
+  stillWrong: can.stillWrong.map(inText),
+  left: can.left.map((one) => ({ ...one, name: keysHidden(one.name), why: keysHidden(one.why) })),
+});
+
+/**
+ * A proposal as its box shows it. A command stays whole, because the person has to see what would run,
+ * and so do the two drawings, which the box compares.
+ */
+export const proposalWithoutKeys = (proposal: Proposal): Proposal => ({
+  ...proposal,
+  why: keysHidden(proposal.why),
+  asked: proposal.asked && keysHidden(proposal.asked),
+  can: proposal.can && pressWithoutKeys(proposal.can),
+  cannot: proposal.cannot && {
+    message: keysHidden(proposal.cannot.message),
+    nextAction: keysHidden(proposal.cannot.nextAction),
+  },
 });
 
 /** The work as the server sent it, over the page that shows it without keys. */

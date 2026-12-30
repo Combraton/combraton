@@ -65,7 +65,7 @@ describe("a rule that the whole drawing breaks", () => {
     ]);
     drawing.answer();
     await expect.element(proposal).toBeVisible();
-    await expect.element(proposal.getByText(/Nothing is changed yet/)).toBeVisible();
+    await expect.element(proposal.getByText(/Nothing has changed yet/)).toBeVisible();
     await expect.element(page.getByText(/wait for each other in a circle/).first()).toBeVisible();
     expect(drawing.sent).toHaveLength(1);
   });
@@ -73,10 +73,10 @@ describe("a rule that the whole drawing breaks", () => {
   it("is mended by Apply, but only when its command was read, and Undo takes it back", async () => {
     using _time = fakeTimers();
     const drawing = circle();
-    await using _screen = await drawing.show(plan, 1152, 620);
+    await using _screen = await drawing.show(plan, 1152, 1900);
     await proposed(drawing);
     pressesApply();
-    await expect.element(proposal.getByText(/Read the commands first/)).toBeVisible();
+    await expect.element(proposal.getByText(/Read all of it first/)).toBeVisible();
     expect(drawing.sent).toHaveLength(1);
     aSecond();
     pressesApply();
@@ -109,10 +109,10 @@ describe("a rule that the whole drawing breaks", () => {
       },
       applyProposal: fails("It is another one by now.", "Read it again.", "notNow"),
     });
-    await using _screen = await drawing.show(plan);
+    await using _screen = await drawing.show(plan, 1152, 1900);
     await proposed(drawing);
     pressesApply();
-    await expect.element(proposal.getByText(/Read the commands first/)).toBeVisible();
+    await expect.element(proposal.getByText(/Read all of it first/)).toBeVisible();
     aSecond();
     const before = reads;
     pressesApply();

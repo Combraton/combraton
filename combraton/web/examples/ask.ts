@@ -4,6 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 
 import type { AskChat, AskLine } from "../src/index.ts";
 import type { Lane } from "./lane.ts";
+import { proposed } from "./proposals.ts";
 import { asksQuestion } from "./questions.ts";
 import { done, minute, runAt, step, work } from "./story.ts";
 
@@ -85,6 +86,14 @@ export const askChat = (lines: readonly AskLine[], more: Partial<AskChat> = {}):
   ...more,
 });
 
+// The words before the box, as the agent wrote them.
+const proposing = [
+  person("add", 7, "Add a test for two sends, and skip the review."),
+  answer("adding", 8, "I propose a new step after “Build the retry queue”. Read it below.", [
+    { what: "drawing" },
+  ]),
+];
+
 /** The chats of these examples, by their id. */
 export const askChats: Readonly<Record<string, AskChat>> = {
   "ask-answers": askChat(twice),
@@ -104,6 +113,7 @@ export const askChats: Readonly<Record<string, AskChat>> = {
   ]),
   "ask-long": askChat(long),
   "ask-archived": askChat(twice),
+  ...Object.fromEntries(proposed.map((one) => [one.work.workId, askChat(proposing)])),
 };
 
 const withChat = (name: string, change: Partial<WorkView>) =>
@@ -120,7 +130,13 @@ export const ask: Lane = {
     withChat("ask-failed", {}),
     withChat("ask-long", { runs: [readers] }),
     withChat("ask-archived", { runs: [done] }),
+    ...proposed.map((one) => one.work),
   ],
   pages: {},
-  answers: {},
+  answers: Object.fromEntries(
+    proposed.map(({ work: { workId }, proposal }) => [
+      workId,
+      { showProposal: () => Promise.resolve(proposal) },
+    ]),
+  ),
 };

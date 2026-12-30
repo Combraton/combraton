@@ -2,6 +2,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { goToBox } from "../ask/go-to-box.ts";
 import { sortProblems } from "../bars/rule-list.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { templateOf } from "../drawing/two-paths.ts";
@@ -89,6 +90,10 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
   const problems = everyProblem(work, drawing);
   const { broken, missing, looks } = sortProblems(problems, drawing);
   const open = (stepId: string) => onPlace({ stepId });
+  const sayInChat = () => {
+    onPlace({ whole: "chat" });
+    goToBox();
+  };
   return (
     <>
       {canChange ? (
@@ -97,7 +102,11 @@ function Drawn({ work, run, drawing, onPlace }: PlanProps & { readonly drawing: 
           <Notices edits={edits} />
         </div>
       ) : null}
-      {canChange ? <ProposalBox work={work} /> : null}
+      {canChange ? (
+        <div className="pt-3.25 empty:hidden">
+          <ProposalBox work={work} onSay={sayInChat} />
+        </div>
+      ) : null}
       {canChange ? <PlanBroken {...{ work, drawing, broken, store }} onOpen={open} /> : null}
       {canChange && drawing.workflow.blanks.length > 0 ? (
         <PlanAnswers missing={missing.length}>

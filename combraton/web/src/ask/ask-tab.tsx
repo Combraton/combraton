@@ -1,23 +1,25 @@
 // The tab "Chat" of the whole workflow: one agent answers about all of its steps.
 import { agentNames } from "@combraton/drawing";
-import type { RunView } from "@combraton/drawing/views";
+import type { RunView, WorkView } from "@combraton/drawing/views";
 import { SquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Turning } from "../bars/turning.tsx";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
 import { useHost } from "../host.ts";
+import { ProposalBox } from "../mending/proposal-box.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import { useSend } from "../use-send.ts";
 import { type AskChat, isEmptyChat, isInChat } from "./ask-chat.ts";
-import { AskLines, PersonWords, runLinesOf } from "./ask-lines.tsx";
+import { AskLines, PersonWords, type ProposedLine, runLinesOf } from "./ask-lines.tsx";
 import { StillWaits } from "./ask-notices.tsx";
 import { type AtTheEnd, atTheEnd } from "./at-the-end.ts";
 import { useBox } from "./box-store.ts";
 import { FirstPage } from "./first-page.tsx";
+import { goToBox } from "./go-to-box.ts";
 import { StepsContext, useSteps } from "./step-names.tsx";
 import { useIsArchived } from "./use-is-archived.ts";
 
@@ -63,6 +65,15 @@ function useOlder(chat: AskChat, end: AtTheEnd) {
   };
 }
 
+const proposedIn = (work: WorkView, end: AtTheEnd): ProposedLine | null =>
+  work.proposal === undefined
+    ? null
+    : {
+        key: "proposal",
+        at: work.proposal.madeAt,
+        box: <ProposalBox work={work} onSay={goToBox} onShown={end.fromStart} />,
+      };
+
 function Lines({
   chat,
   work,
@@ -90,6 +101,7 @@ function Lines({
       <AskLines
         lines={lines}
         ofRun={runLinesOf(run).filter(isAfterFirst)}
+        proposed={proposedIn(work, end)}
         newest={isOnItsWay ? null : <StillWaits work={work} run={run} />}
       />
       {isOnItsWay ? (
@@ -136,8 +148,10 @@ function Inside({
       </p>
     );
   }
-  // A chat that was deleted is empty again, and its last words are not on their way any more.
-  if (isEmptyChat(chat) && (sent === null || sent.after !== null)) {
+  // A chat that was deleted is empty again, and its last words are not on their way any more. What it
+  // proposed still waits for the person.
+  const isEmpty = isEmptyChat(chat) && (sent === null || sent.after !== null);
+  if (isEmpty && work.proposal === undefined) {
     // Nobody answers in the archive, and the foot says so.
     return isArchived ? null : <FirstPage work={work} run={run} />;
   }
