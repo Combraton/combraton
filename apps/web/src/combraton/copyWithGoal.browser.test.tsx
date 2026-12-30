@@ -6,6 +6,7 @@ import { done } from "@combraton/web/examples/story.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { asking, box } from "./askExample";
 import { aMoment, liveExample } from "./liveExample";
 import { aReading } from "./pressRun";
 
@@ -180,6 +181,36 @@ describe("the copy", () => {
     await expect.poll(marked).toEqual(all.slice(2));
     await page.getByRole("button", { name: "Back to the whole workflow" }).click();
     await expect.element(plan.getByText("3 steps are still to be read")).toBeVisible();
+  });
+
+  it("leads to the chat, with words that the person sends or not", async () => {
+    const live = asking("copy");
+    await using _screen = await live.show({ whole: "plan" });
+    await expect
+      .element(plan.getByText("Read them, or ask the chat to change them."))
+      .toBeVisible();
+    await plan.getByRole("button", { name: "Ask the chat to change them" }).click();
+    await expect.element(box).toHaveFocus();
+    await expect
+      .element(box)
+      .toHaveValue(
+        "This work is a copy with a new goal, and its steps were written for the old one. Change what does not fit the new goal.",
+      );
+    expect(live.asked).toEqual([]);
+    await box.fill("");
+  });
+
+  it("takes the line from a step that an applied change of the chat wrote anew", async () => {
+    const live = copyOf();
+    await using _screen = await live.show({ whole: "plan" });
+    await expect.poll(marked).toEqual(all);
+    const lastChanged = { at: "2026-12-28T10:00:00.000Z", proposalId: "proposal-1" };
+    live.changeWork((work) => ({
+      ...told("Look at refunds.")(work),
+      version: work.version + 1,
+      lastChanged,
+    }));
+    await expect.poll(marked).toEqual(all.slice(1));
   });
 
   it("does not count a step as read before its last line was in sight", async () => {

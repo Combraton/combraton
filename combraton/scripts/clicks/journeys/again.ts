@@ -32,38 +32,30 @@ async function runOnce(page: Page): Promise<void> {
   await press(page, "Start again");
 }
 
-journey(
-  "a run is run again once its command was read, and the old one stays",
-  play,
-  async (all) => {
-    const { page } = all;
-    await runOnce(page);
-    await expect(way(page, /^Start from a step/)).toBeEnabled();
-    await expect(way(page, /^Copy with a new goal/)).toBeEnabled();
-    await way(page, /^Run it again/).click();
-    const question = page.getByRole("complementary", { name: "Run it again" });
-    await see(question, "All 2 steps run, from the first one");
-    // The window knows what was read in it before the first run. A new one knows nothing, so there the
-    // first press does nothing.
-    await page.reload();
-    await press(question, "Run");
-    await see(question, "Read this command first. Then press Run again.");
-    await see(page, "Nothing has started yet.");
-    await pressRun(page);
+journey("a run is run again, and the old one stays", play, async (all) => {
+  const { page } = all;
+  await runOnce(page);
+  await expect(way(page, /^Start from a step/)).toBeEnabled();
+  await expect(way(page, /^Copy with a new goal/)).toBeEnabled();
+  await way(page, /^Run it again/).click();
+  const question = page.getByRole("complementary", { name: "Run it again" });
+  await see(question, "All 2 steps run, from the first one");
+  // That a press before the command was read starts nothing is held by the test of the page
+  // `againCommands`. Here it would hang on how fast the machine is.
+  await pressRun(page);
 
-    await test.step("both runs are in the list, and the old one opens", async () => {
-      await page.getByRole("tab", { name: /^Runs/ }).click();
-      const rows = allRuns(page).getByRole("listitem");
-      await expect(rows).toHaveCount(2);
-      await see(rows.nth(0), "Run 2");
-      await see(page, finished);
-      await rows.nth(1).getByRole("button").click();
-      await see(page, "You are looking at an old run: run 1.");
-      await press(page, "Go to run 2");
-      await expect(page.getByText("You are looking at an old run: run 1.")).toBeHidden();
-    });
-  },
-);
+  await test.step("both runs are in the list, and the old one opens", async () => {
+    await page.getByRole("tab", { name: /^Runs/ }).click();
+    const rows = allRuns(page).getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await see(rows.nth(0), "Run 2");
+    await see(page, finished);
+    await rows.nth(1).getByRole("button").click();
+    await see(page, "You are looking at an old run: run 1.");
+    await press(page, "Go to run 2");
+    await expect(page.getByText("You are looking at an old run: run 1.")).toBeHidden();
+  });
+});
 
 journey(
   "a run from a step takes over what came before it, also after a reload",

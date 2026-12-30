@@ -4,6 +4,7 @@ import type { Calls } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { box } from "./askExample";
 import { aMoment, liveExample } from "./liveExample";
 import { untilRead } from "./pressRun";
 
@@ -59,6 +60,16 @@ const next = (work: WorkView): WorkView => ({
 });
 
 describe("choosing the step", () => {
+  it("has the chat of the workflow beside it", async () => {
+    const { live } = aStart();
+    await using _screen = await live.show({ whole: "result" });
+    await again.click();
+    await page.getByRole("button", { name: /^Start from a step/ }).click();
+    await workflow.getByRole("tab", { name: "Chat" }).click();
+    await expect.element(box).toBeVisible();
+    await expect.element(choosing).toBeVisible();
+  });
+
   it("leads from the Result to the drawing, and from a card to the question", async () => {
     const { began, live } = aStart();
     await using _screen = await live.show({ whole: "result" });

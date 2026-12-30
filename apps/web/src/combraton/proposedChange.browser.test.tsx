@@ -177,12 +177,29 @@ describe("what was not read yet", () => {
     await using _screen = await live.show(...inChat);
     await shown();
     aSecond();
-    live.becomes((one) => ({ ...withCan({ seen: "another order" })(one), hasMoved: true }));
+    live.becomes((one) => {
+      const before = { ...one.before, name: "Another name" };
+      return { ...withCan({ seen: "another order", before })(one), hasMoved: true };
+    });
     live.isHeard();
-    await expect.element(proposal.getByText(/The drawing has changed since/)).toBeVisible();
+    await expect.element(proposal.getByText(/^The drawing has changed since/)).toBeVisible();
     click();
     await expect.element(readFirst).toBeVisible();
     expect(live.sent).toEqual([]);
+  });
+
+  it("says that it can be the goal, where the drawing is still the one that the agent saw", async () => {
+    const live = deciding("ask-proposal-draft");
+    live.becomes((one) => ({
+      ...one,
+      hasMoved: true,
+      can: one.can && { ...one.can, before: one.before },
+    }));
+    await using _screen = await live.show(...inChat);
+    await shown();
+    await expect
+      .element(proposal.getByText(/^The drawing or its goal has changed since/))
+      .toBeVisible();
   });
 
   it("is also a change without any command", async () => {

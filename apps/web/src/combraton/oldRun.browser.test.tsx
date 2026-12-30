@@ -6,6 +6,7 @@ import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
+import { proposal, proposalOf } from "./proposedExample";
 import { listed, oldLine, radius, row, saysOld, tab, workflow } from "./runsExample";
 
 const card = (name: RegExp) => page.getByRole("button", { name });
@@ -121,6 +122,20 @@ it("never shows the newest run in its place while it is on its way", async () =>
   await expect.element(page.getByText("Looking at this run…")).toBeVisible();
   await expect.element(workflow).not.toBeInTheDocument();
   await expect.element(workflow.getByText("Run 3, failed at step 7")).toBeVisible();
+});
+
+it("never has a proposed change on its drawing, which only the newest run gets", async () => {
+  const open = proposalOf("ask-proposal");
+  const live = liveExample("runs", () => ({ showProposal: async () => open }));
+  live.changeWork((work) => ({ ...work, proposal: open }));
+  const newStep = page.getByRole("main").getByRole("button", { name: /^New\. Write a test/ });
+  await using _screen = await live.show({ runId: "runs-run-3", whole: "chat" });
+  await saysOld(3);
+  await expect.element(proposal).toBeVisible();
+  await expect.element(button("See it on the drawing")).not.toBeInTheDocument();
+  await expect.element(newStep).not.toBeInTheDocument();
+  await oldLine.getByRole("button", { name: "Go to run 5, at work" }).click();
+  await expect.element(newStep).toBeVisible();
 });
 
 it("becomes one under the eyes of the person when the next run begins", async () => {
