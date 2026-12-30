@@ -105,6 +105,9 @@ jobs:
             node apps/web/node_modules/playwright/cli.js install-deps chromium
           fi
       - run: node scripts/check-changed.ts origin/upstream-renamed --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
+        env:
+          # Before GitHub stops the job without a word: then the script says which test files had passed.
+          CHECK_CHANGED_TIMEOUT: "660"
 
   build:
     name: Build, addresses and data folder
