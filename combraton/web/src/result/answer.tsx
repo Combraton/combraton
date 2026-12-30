@@ -6,7 +6,7 @@ import { type ReactNode, type Ref, useId, useLayoutEffect, useRef, useState } fr
 
 import { useHost } from "../host.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
-import { Button } from "../parts/button.tsx";
+import { Button, breakButtons } from "../parts/button.tsx";
 import { stepDot, stepLook } from "../parts/state-word.tsx";
 import { momentOf } from "../step/times.ts";
 import { CopyAnswer } from "./copy-answer.tsx";
@@ -135,7 +135,7 @@ function Folded({
         </div>
       </blockquote>
       {isLong ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex max-w-full flex-wrap items-center gap-2 ${breakButtons}`}>
           <TurnButton {...{ id, isOpen, height, onTurn }} />
           {copy}
         </div>

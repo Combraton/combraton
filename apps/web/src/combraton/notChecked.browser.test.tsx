@@ -73,6 +73,10 @@ describe("a very long line of what nobody checked", () => {
     await using _screen = await noted("result").show({ whole: "result" }, 390, 844);
     await page.viewport(390, 844);
     using _letters = largeLetters();
+    // The button under the answer breaks its words, so that its end is in the window too.
+    const whole = page.getByRole("button", { name: /^Show the whole answer/ });
+    await expect.element(whole).toBeInTheDocument();
+    await expect.poll(() => whole.element().getBoundingClientRect().right).toBeLessThan(390);
     await page.getByRole("button", { name: "3 not checked" }).click();
     await expect.element(box).toHaveFocus();
     await expect.element(points.first()).toBeInViewport({ ratio: 1 });
