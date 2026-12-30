@@ -61,5 +61,5 @@ export function refuseTooLong(told: Told, message: string): Effect.Effect<void, 
   const why = whyTooLong(told, message);
   return why === null
     ? Effect.void
-    : Effect.fail(new RunnerError({ why: "agentFailed", message: why }));
+    : Effect.fail(new RunnerError({ why: "agentFailed", message: why, isTooLong: true }));
 }

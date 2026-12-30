@@ -75,7 +75,12 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "Redo it with a note that says what you want back.",
     ["*Redo with a note", "Continue", "End the run"],
   ],
-  ["too-long", "agentFailed", "The longest part that you can shorten", goesOn],
+  [
+    "too-long",
+    "agentFailed",
+    "Continue counts the letters again, and starts the step only when they fit.",
+    ["*Continue", "End the run"],
+  ],
   ["folder-gone", "folderMissing", "End the run and start the work again.", ["*End the run"]],
   [
     "prepare-failed",
@@ -117,6 +122,13 @@ describe("why a run stands still", () => {
     const facts = { agent: null, unproved: null, resetsAt: null, now: 0 };
     expect(nextSentence(pause, facts)).toBe("Continue goes on where it stopped.");
     expect(nextSentence({ ...pause, actions: ["end"] }, facts)).toBe(null);
+  });
+
+  it("says that a run goes on without a step that was too long and is taken out since", () => {
+    const facts = { agent: null, unproved: null, resetsAt: null, now: 0 };
+    expect(nextSentence({ ...paused("too-long").pause, stepId: null }, facts)).toBe(
+      "This step is not in the workflow any more. Continue goes on without it.",
+    );
   });
 
   it("asks for the key of MiniMax, which has no sign-in", () => {

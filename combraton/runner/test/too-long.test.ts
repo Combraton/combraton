@@ -34,7 +34,8 @@ describe("a step that would be told too much", () => {
           expect(starts).toEqual([]);
           // Without "stepStarting" too: only a step that has not begun can get another text.
           expect(events().map(({ type }) => type)).toEqual(["paused"]);
-          expect(pauseIn(events())).toMatchObject({ stepId: "a", why: "agentFailed" });
+          const what = { stepId: "a", why: "agentFailed", isTooLong: true };
+          expect(pauseIn(events())).toMatchObject(what);
           expect(pauseIn(events())).toHaveProperty(
             "text",
             expect.stringMatching(
@@ -103,7 +104,8 @@ describe("a step that would be told too much", () => {
           yield* (yield* DrawingRuns).start(input);
           yield* until("paused");
           expect(starts).toHaveLength(1);
-          expect(pauseIn(events())).toMatchObject({ stepId: "a", why: "agentFailed" });
+          const what = { stepId: "a", why: "agentFailed", isTooLong: true };
+          expect(pauseIn(events())).toMatchObject(what);
           expect(events().some(({ type }) => type === "agentRestarted")).toBe(false);
         }).pipe(Effect.provide(layer));
       }),

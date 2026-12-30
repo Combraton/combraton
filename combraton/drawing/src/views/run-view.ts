@@ -157,6 +157,8 @@ export const Pause = Schema.Struct({
   stepId: Schema.NullOr(Schema.String),
   why: Trouble,
   text: Schema.String,
+  /** The step did not start, because it would be told more than the app can send. */
+  isTooLong: Schema.optionalKey(Schema.Literal(true)),
   /** What the failed command printed. `null` when no command was the problem. */
   output: Schema.NullOr(Schema.String),
   /** How that command ended. `null` when none did. 127 means that it could not be found. */

@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { checkLine, isWriter, type Loop, stoppedHalfway } from "@combraton/drawing";
+import { checkLine, isWriter, type Loop, stoppedHalfway, tooLongLine } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -134,7 +134,8 @@ const stopLines: Readonly<Partial<Record<Pause["why"], string>>> = {
   runEnded: "Stopped.",
 };
 
-function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
+function paused(progress: Progress, event: EventOf<"paused">, at: string) {
+  const { stepId, why, text, isTooLong } = event;
   const ofCommand = why === "checkFailed" || why === "loopLimit" ? stepId : null;
   const output = ofCommand === null ? null : (progress.outputs.get(ofCommand) ?? null);
   const exitCode = ofCommand === null ? null : (progress.exitCodes.get(ofCommand) ?? null);
@@ -143,6 +144,7 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
     stepId,
     why,
     text,
+    ...(isTooLong && { isTooLong }),
     output,
     exitCode,
     ...(sides.length === 0 ? {} : { sides }),
@@ -157,6 +159,8 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
   } else if (stoppedHalfway(why)) {
     const line = stopLines[why] ?? text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
+  } else if (isTooLong) {
+    change(progress, stepId, { state: "failed", line: tooLongLine, endedAt: at });
   } else if (state !== "failed") {
     change(progress, stepId, { state: "failed", line: text, endedAt: at });
   }

@@ -75,6 +75,7 @@ const events: readonly RunEvent[] = [
   { type: "agentRestarted", ...inStep, chatId: "chat-1" },
   { type: "changesUndone", stepId: "build", files: ["a.ts"] },
   { type: "paused", stepId: null, why: "restarted", text: "The app was started again." },
+  { type: "paused", stepId: "build", why: "agentFailed", text: "Too long.", isTooLong: true },
   { type: "continued", stepId: "build", redo: true, note: "Without a cache." },
   { type: "finished" },
   { type: "ended" },
@@ -90,6 +91,38 @@ describe("a saved event", () => {
     const saved = { number: 1, at: "2026-12-24T10:00:00.000Z", event };
     expect(decode(encode(saved))).toEqual(saved);
     expect(isEvent({ ...saved, event: { ...event, type: "unknown" } })).toBe(false);
+  });
+});
+
+// What an app from before "isTooLong" knows of a pause.
+const OldPause = Schema.Struct({
+  type: Schema.Literal("paused"),
+  stepId: Schema.NullOr(Schema.String),
+  why: Schema.Literals(["restarted", "agentFailed"]),
+  text: Schema.String,
+});
+
+describe("a pause of a step that would be told too much", () => {
+  const paused = {
+    type: "paused",
+    stepId: "build",
+    why: "agentFailed",
+    text: "Too long.",
+  } as const;
+  const save = Schema.encodeSync(Schema.fromJsonString(NumberedRunEvent));
+
+  it("is read by an older app as the pause that it knows", () => {
+    const event: RunEvent = { ...paused, isTooLong: true };
+    const saved: unknown = JSON.parse(save({ number: 1, at: "2026-12-24T10:00:00.000Z", event }));
+    expect(saved).toHaveProperty("event.isTooLong", true);
+    const readBefore = Schema.decodeUnknownSync(Schema.Struct({ event: OldPause }));
+    expect(readBefore(saved)).toEqual({ event: paused });
+  });
+
+  it("says it only when it is so", () => {
+    const at = "2026-12-24T10:00:00.000Z";
+    expect(isEvent({ number: 1, at, event: paused })).toBe(true);
+    expect(isEvent({ number: 1, at, event: { ...paused, isTooLong: false } })).toBe(false);
   });
 });
 

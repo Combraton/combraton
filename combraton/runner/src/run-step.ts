@@ -22,7 +22,10 @@ import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
 export const pauseFor = (stepId: string, error: RunnerError) =>
-  ({ type: "paused", stepId, why: troubleOf(error), text: error.message }) as const;
+  ({
+    ...({ type: "paused", stepId, why: troubleOf(error), text: error.message } as const),
+    ...(error.isTooLong && { isTooLong: error.isTooLong }),
+  }) as const;
 
 /** An agent's step in the run it belongs to. */
 interface Place extends Found {

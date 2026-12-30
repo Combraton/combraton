@@ -61,6 +61,9 @@ export function countWords(text: string): number {
 export const stoppedHalfway = (why: Pause["why"]): boolean =>
   why === "youStopped" || why === "runEnded" || why === "restarted";
 
+/** The line of a step whose agent did not start, because it would be told more than the app can send. */
+export const tooLongLine = "It did not start. What it would be told is too long.";
+
 /** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
 export function goingOn(
   steps: readonly Pick<Step, "id" | "kind">[],

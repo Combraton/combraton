@@ -54,6 +54,7 @@ export {
   redoSentence,
   stoppedHalfway,
   thePath,
+  tooLongLine,
   youStopped,
   quoted,
 } from "./words.ts";

@@ -1,4 +1,4 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -81,6 +81,48 @@ describe("starting a second path", () => {
     const off = panel("folder-gone", "build");
     expect(off).toContain(' disabled=""');
     expect(off).toContain("The folder of this run is gone, so nothing can start from it.");
+  });
+
+  describe("from a step that would be told too much", () => {
+    const why = "This step did not start, because what it would be told was too long.";
+    const long = works.get("too-long")!;
+    const run = long.runs[0]!;
+    const page = (changed: Partial<RunView>) =>
+      renderToStaticMarkup(
+        <SecondPath
+          work={long}
+          run={{ ...run, ...changed }}
+          stepId="build"
+          onPlace={() => undefined}
+        />,
+      );
+    const buildIs = (changed: Partial<StepView>) =>
+      run.steps.map((step) => (step.stepId === "build" ? { ...step, ...changed } : step));
+
+    it("is off, also once the run is ended", () => {
+      for (const html of [page({}), page({ state: "ended", pause: null })]) {
+        expect(html).toContain(' disabled=""');
+        expect(html).toContain(why);
+      }
+    });
+
+    it("is there when the step had been told less before and was sent back", () => {
+      const html = page({ steps: buildIs({ chatId: "chat-build", round: 1 }) });
+      expect(html).not.toContain(' disabled=""');
+      expect(html).not.toContain(why);
+    });
+
+    it("is off when its agent had begun, and only what the person wrote made it too long", () => {
+      const startedAt = "2026-12-24T10:00:00.000Z";
+      expect(page({ steps: buildIs({ chatId: "chat-build", round: 1, startedAt }) })).toContain(
+        why,
+      );
+    });
+
+    it("is there after any other failure", () => {
+      const steps = buildIs({ line: "Codex ended with an error." });
+      expect(page({ steps })).not.toContain(' disabled=""');
+    });
   });
 
   it("stands in the panel of a step that has ended", () => {
