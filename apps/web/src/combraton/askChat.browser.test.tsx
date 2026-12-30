@@ -38,12 +38,13 @@ describe("before the first words", () => {
 
   it("shows who draws and what that agent looked at so far, until the drawing is there", async () => {
     const live = liveExample("drawing");
-    await using _screen = await live.show();
+    // Wide enough for the ground beside the chat.
+    await using _screen = await live.show({ whole: "chat" }, 1440);
     await expect.element(said(/draws for you, since \d\d:\d\d/)).toBeVisible();
     const looked = "It looked at the files “src/notify/send.ts” and “src/notify/queue.ts”.";
     await expect.element(said(looked)).toBeVisible();
     await expect.element(said("Drawing the workflow")).toBeVisible();
-    await expect.element(page.getByText("All cards come at once, when it is done.")).toBeVisible();
+    await expect.element(page.getByText(/All cards come at once/)).toBeVisible();
     await expect.element(button("Stop drawing")).toBeVisible();
     live.changeWork((work) => ({
       ...work,

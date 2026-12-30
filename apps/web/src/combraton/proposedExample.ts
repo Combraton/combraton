@@ -37,8 +37,8 @@ export const proposalOf = (name: string): Proposal =>
   all.find(({ work }) => work.workId === name)!.proposal;
 
 /** An example with a proposal that the test can change, and the decisions that reached the server. */
-export function deciding(name: string, calls: Partial<Calls> = {}) {
-  let now = proposalOf(name);
+export function deciding(name: string, calls: Partial<Calls> = {}, first = proposalOf(name)) {
+  let now = first;
   const sent: { readonly call: string; readonly input: unknown }[] = [];
   let reads = 0;
   const keep = (call: string) => async (input: unknown) => {

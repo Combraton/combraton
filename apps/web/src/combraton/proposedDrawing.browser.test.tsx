@@ -87,10 +87,9 @@ describe("the drawing beside the box of a proposal", () => {
   it("says which path it is for where two are at work, and shows only that one", async () => {
     const both = works.get("paths-both-work")!;
     const { runId } = both.runs[1]!;
-    const { agent, madeAt, changes, commands, proposalId } = proposalOf("ask-proposal");
-    const live = deciding("paths-both-work", {
-      showProposal: async () => ({ ...proposalOf("ask-proposal"), runId }),
-    });
+    const own = { ...proposalOf("ask-proposal"), runId };
+    const { agent, madeAt, changes, commands, proposalId } = own;
+    const live = deciding("paths-both-work", {}, own);
     live.changeWork((work) => ({
       ...work,
       workflowChatId: "ask-proposal",
@@ -100,9 +99,8 @@ describe("the drawing beside the box of a proposal", () => {
     await lineSays().toMatch(/^You see a proposed change to the new path\. 1 new/);
     await expect.element(proposal.getByText("The new path", { exact: true })).toBeVisible();
     await expect.element(newCard).toBeVisible();
-    expect(drawing.getByRole("button", { name: /^Build the retry queue/ }).elements()).toHaveLength(
-      1,
-    );
+    const build = drawing.getByRole("button", { name: /(^|path\. )Build the retry queue\. / });
+    expect(build.elements()).toHaveLength(1);
   });
 
   it("is the real one again when the proposal is gone", async () => {
