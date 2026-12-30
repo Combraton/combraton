@@ -3,9 +3,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { fakeTimers } from "../../test/render";
 import { ends, isClear } from "./clearSight";
 import { ground, keptSteps, opener, showDrawing, steps } from "./drawnExample";
-import { aMoment, liveExample } from "./liveExample";
+import { liveExample } from "./liveExample";
+import { aSecond } from "./oneCommand";
 import { aReading, pressRun } from "./pressRun";
 import { listed, row } from "./runsExample";
 
@@ -128,16 +130,21 @@ describe("after its run", () => {
 });
 
 it("a copy leads through its eleven steps for agents, one by one", async () => {
+  // Eleven real seconds of reading are too much for one test on a slow computer.
+  using _time = fakeTimers();
   await using _screen = await liveExample("twenty-copy").show({ whole: "plan" });
   const marked = () =>
     cards().filter((one) => one.textContent.includes("Written for the old goal")).length;
   await expect.poll(marked).toBe(11);
   await plan.getByRole("button", { name: "Read them one by one" }).click();
   for (let left = 10; left >= 0; left -= 1) {
-    // A step counts as read after a second.
-    await expect.poll(marked, { timeout: 5000 }).toBe(left);
+    // A step counts as read after a second in clear sight, and that begins only once it is there.
+    const afterASecond = () => {
+      aSecond();
+      return marked();
+    };
+    await expect.poll(afterASecond, { timeout: 5000 }).toBe(left);
     if (left > 0) await button("Next step").click();
   }
-  await aMoment();
-  expect(marked()).toBe(0);
+  await expect.element(button("Next step")).not.toBeInTheDocument();
 });
