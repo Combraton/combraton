@@ -79,7 +79,7 @@ export const fiveRuns: readonly RunInList[] = [
   entry(finished, 4, "inYourFolder"),
   entry(failed, 3, "notInYourFolder", { dueAt: day(23, "09:00") }),
   entry(stopped, 2, "notInYourFolder", {
-    from: { runId: first.runId, number: 1, stepId: "build" },
+    from: { runId: first.runId, number: 1, stepId: "build", stepName: "Build the retry queue" },
   }),
   entry(first, 1, "nothingChanged", { dueAt: day(18, "09:00") }),
 ];

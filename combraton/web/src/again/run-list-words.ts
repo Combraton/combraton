@@ -1,5 +1,5 @@
 // What the list of runs, the head and the line over an old run say of one run.
-import { stepOrder } from "@combraton/drawing";
+import { quoted, stepOrder } from "@combraton/drawing";
 import type { PathInList, RunInList, RunView } from "@combraton/drawing/views";
 
 import { type StateLook, workLook } from "../parts/state-word.tsx";
@@ -40,12 +40,14 @@ export function runLook(
 
 /**
  * Who started it, where the server knows it. Only a person starts from a step, and only the schedule
- * has a due time. Everything else can have been the person or a program, so nothing is said. The list
- * does not have the name that the step had in that run, and it can have another one now.
+ * has a due time. Everything else can have been the person or a program, so nothing is said. The step
+ * is named as it was in that run, where the server says so: it can have another name now.
  */
 export function startedWords({ from, dueAt }: Pick<RunInList, "from" | "dueAt">): string | null {
   if (dueAt !== undefined) return "Started on schedule";
-  return from === undefined ? null : `Started by you, from a step of run ${from.number}`;
+  if (from === undefined) return null;
+  const name = from.stepName?.trim() ?? "";
+  return `Started by you, from ${name === "" ? "a step" : quoted(name)} of run ${from.number}`;
 }
 
 /** Whether its changes are in the person's folder. */

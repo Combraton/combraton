@@ -26,7 +26,7 @@ describe("the list", () => {
       /^Run 3 Failed .*“Notification tests” failed with exit code 1\. Started on schedule · Not in your folder$/,
     );
     expect(rows()[3]).toMatch(
-      /^Run 2 Stopped .* You ended it while “Build the retry queue” was at work\. Started by you, from a step of run 1 · Not in your folder$/,
+      /^Run 2 Stopped .* You ended it while “Build the retry queue” was at work\. Started by you, from “Build the retry queue” of run 1 · Not in your folder$/,
     );
     expect(rows()[4]).toMatch(/^Run 1 Finished .*Started on schedule · Nothing to merge$/);
     await expect.element(row(5)).toHaveAttribute("aria-current", "true");
