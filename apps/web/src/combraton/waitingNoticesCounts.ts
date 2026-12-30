@@ -6,10 +6,14 @@ import { waitingForYou } from "@combraton/web";
 
 import type { PlacedRow } from "./sidebarRows";
 
-/** `atWork` runs go on by themselves or wait for an answer. `waiting` is what asks the person. */
+/**
+ * `atWork` runs go on by themselves or wait for an answer. `waiting` is what asks the person.
+ * `scheduled` works would start by themselves.
+ */
 export interface WorkCounts {
   readonly atWork: number;
   readonly waiting: number;
+  readonly scheduled: number;
 }
 
 /** What the desktop app offers the page for this. A browser has nothing of the sort. */
@@ -31,17 +35,18 @@ export interface Servers {
 }
 
 /**
- * The counts over all work. Work at work counts on this computer only, as a quit of the app touches
- * no other. What waits counts where it can be answered: a lost server keeps its last rows.
+ * The counts over all work. Work at work and schedules count on this computer only, as a quit of the
+ * app touches no other. What waits counts where it can be answered: a lost server keeps its last rows.
  */
 export function workCounts(placed: readonly PlacedRow[], { own, connected }: Servers): WorkCounts {
-  const here = placed.filter(({ environmentId }) => environmentId === own);
+  const here = placed.flatMap(({ environmentId, row }) =>
+    environmentId === own && !row.archived ? [row] : [],
+  );
   const reached = placed.filter(({ environmentId }) => connected.has(environmentId));
   return {
-    atWork: here.filter(
-      ({ row: { state, archived } }) => !archived && (state === "running" || state === "needsYou"),
-    ).length,
+    atWork: here.filter(({ state }) => state === "running" || state === "needsYou").length,
     waiting: waitingForYou(reached.map(({ row }) => row))?.count ?? 0,
+    scheduled: here.filter(({ schedule }) => schedule?.paused === null).length,
   };
 }
 
@@ -50,7 +55,7 @@ export function countReporter(app: DesktopCounts | undefined): (counts: WorkCoun
   let told = "";
   return (counts) => {
     if (app === undefined) return;
-    const next = `${counts.atWork}:${counts.waiting}`;
+    const next = `${counts.atWork}:${counts.waiting}:${counts.scheduled}`;
     if (next === told) return;
     told = next;
     void app.setWorkCounts(counts).catch(() => undefined);

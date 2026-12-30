@@ -2,8 +2,9 @@ import type { DueTime } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
 import { asksQuestion } from "../../examples/questions.ts";
+import { scheduleOn } from "../../examples/schedules.ts";
 import { done } from "../../examples/story.ts";
-import { lineOf } from "./last-times.ts";
+import { lineOf, originWords } from "./last-times.ts";
 
 // A Tuesday, 21:30 in India.
 const now = Date.parse("2026-12-29T16:00:00Z");
@@ -26,6 +27,40 @@ const run = (state: "done" | "ended" | "needsYou" | "running" | "paused") => ({
 });
 const line = (change: Partial<DueTime>, live?: typeof done) =>
   lineOf(time(change), live, { now, zone: india });
+
+describe("what a question says of the schedule", () => {
+  const said = (skipped: number, lastTimes: readonly DueTime[], runIds = ["run-1"]) =>
+    originWords({ ...scheduleOn, zone: india, skipped, lastTimes }, runIds, now, india);
+  const start = time({ run: run("needsYou") });
+
+  it("says when it started the run that asks, and how much it skipped since then", () => {
+    expect(said(0, [start])).toBe("The schedule started this run: today, 09:00.");
+    expect(said(1, [start])).toBe(
+      "The schedule started this run: today, 09:00. It skipped 1 time since then, because this run is still open.",
+    );
+    expect(said(3, [time({ state: "skipped", run: run("needsYou") }), start])).toBe(
+      "The schedule started this run: today, 09:00. It skipped 3 times since then, because this run is still open.",
+    );
+    // Also when it is the new path of that run that asks.
+    expect(said(0, [start], ["run-2", "run-1"])).toMatch(/^The schedule started/);
+  });
+
+  it("names the zone where the reader's clock shows another time", () => {
+    const schedule = { ...scheduleOn, zone: india, lastTimes: [start] };
+    expect(originWords(schedule, ["run-1"], now, "Europe/Berlin")).toBe(
+      "The schedule started this run: today, 09:00 (Asia/Kolkata).",
+    );
+  });
+
+  it("does not say that it started a run of the person, but that it waits for it", () => {
+    const skipped = time({ state: "skipped", run: run("needsYou") });
+    expect(said(2, [skipped])).toBe(
+      "The schedule skipped 2 times, because this run is still open.",
+    );
+    expect(said(0, [])).toBeNull();
+    expect(said(0, [start], ["run-7"])).toBeNull();
+  });
+});
 
 describe("a time that started a run", () => {
   it("asks what the run asks, and leads to the answer", () => {

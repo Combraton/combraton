@@ -7,7 +7,7 @@ import { AppClock } from "./app-clock.ts";
 import { numberedRuns } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import type { ScheduleRecord, TimeRecord } from "./schedule-records.ts";
-import { scheduleOf, skippedBecauseOf, timesOf } from "./schedule-store.ts";
+import { scheduleOf, skippedBecauseOf, startOf, timesOf } from "./schedule-store.ts";
 import { afterLimit } from "./words.ts";
 
 const MOST_TIMES = 5;
@@ -44,6 +44,15 @@ function dueTimeOf({ workId: _workId, runId, ...time }: TimeRecord, runs: readon
   return dueTime;
 }
 
+// The last due times. The one that started a run that is still open is always among them, however many
+// were skipped since: without it no page could say where the question of that run comes from.
+const lastTimesOf = Effect.fnUntraced(function* (workId: string, open: readonly string[]) {
+  const last = yield* timesOf(workId, MOST_TIMES);
+  const [start] = yield* startOf(workId, open);
+  if (start === undefined || last.some(({ dueAt }) => dueAt === start.dueAt)) return last;
+  return [...last.slice(0, MOST_TIMES - 1), start];
+});
+
 /** The schedule of a work, or `null` when it has none. `runs` are all runs of this work. */
 export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   workId: string,
@@ -55,7 +64,7 @@ export const scheduleViewOf = Effect.fn("scheduleViewOf")(function* (
   const next = yield* nextOf(record);
   const nextAt = paused === null ? next(momentOf(handledUntil)) : null;
   const open = runs.filter(({ endedAt }) => endedAt === null).map(({ runId }) => runId);
-  const lastTimes = yield* timesOf(workId, MOST_TIMES);
+  const lastTimes = yield* lastTimesOf(workId, open);
   const view: ScheduleView = {
     times,
     zone: yield* (yield* AppClock).zone,

@@ -1,4 +1,5 @@
-import { quitWithRunsAtWork } from "./runsAtWork.ts";
+import type { DesktopWorkCounts } from "./DesktopState.ts";
+import { quitWithRunsAtWork, quitWithSchedules } from "./runsAtWork.ts";
 
 // Up to three places by name. One without a name is only counted.
 function notSaved(places: readonly string[]): string {
@@ -22,19 +23,33 @@ export const leaveQuestion = (places: readonly string[]) => ({
   cancelId: 1,
 });
 
+type Counts = Pick<DesktopWorkCounts, "atWork" | "scheduled">;
+
+/** Whether a quit would lose, stop or hold back anything that the person should hear of first. */
+export const needsQuitQuestion = ({ atWork, scheduled }: Counts, places: readonly string[]) =>
+  atWork > 0 || scheduled > 0 || places.length > 0;
+
 /**
- * The one question before a quit, for runs at work, unsaved changes, or both. Enter quits only when
- * nothing would be lost.
+ * The one question before a quit, for unsaved changes, runs at work, schedules that are on, or all of
+ * them. Enter quits only when nothing would be lost.
  */
-export const quitQuestion = (atWork: number, places: readonly string[]) => ({
-  type: "question" as const,
-  ...(places.length > 0
-    ? {
-        message: notSaved(places),
-        ...(atWork > 0 ? { detail: quitWithRunsAtWork(atWork) } : {}),
-        buttons: ["Quit without saving", "Cancel"],
-        defaultId: 1,
-      }
-    : { message: quitWithRunsAtWork(atWork), buttons: ["Quit", "Cancel"], defaultId: 0 }),
-  cancelId: 1,
-});
+export function quitQuestion({ atWork, scheduled }: Counts, places: readonly string[]) {
+  const [closed, missed] = quitWithSchedules(scheduled);
+  const isUnsaved = places.length > 0;
+  const said = [
+    ...(isUnsaved ? [notSaved(places)] : []),
+    ...(atWork > 0 ? [quitWithRunsAtWork(atWork)] : []),
+  ];
+  // Alone, its first sentence is the question. Below another one it is a line of its own.
+  const schedules =
+    scheduled === 0 ? [] : said.length === 0 ? [closed, missed] : [`${closed} ${missed}`];
+  const [message = "", ...details] = [...said, ...schedules];
+  return {
+    type: "question" as const,
+    message,
+    ...(details.length > 0 && { detail: details.join("\n") }),
+    buttons: [isUnsaved ? "Quit without saving" : "Quit", "Cancel"],
+    defaultId: isUnsaved ? 1 : 0,
+    cancelId: 1,
+  };
+}

@@ -249,7 +249,11 @@ describe("the last times", () => {
     ).toEqual(words.map(() => true));
     await expect.element(card.getByText(/^1 time was skipped because of/)).toBeVisible();
     await whole.getByRole("button", { name: "Answer", exact: true }).click();
-    await expect.element(page.getByRole("complementary", { name: /Needs you/i })).toBeVisible();
+    const waits = page.getByRole("complementary", { name: /Needs you/i });
+    // The person was not there when this run began, so its question says where it comes from.
+    const from = /^The schedule started this run: .*, 09:00\. It skipped 1 time since then/;
+    await expect.element(waits.getByText(from)).toBeVisible();
+    expect(waits.getByText(/^The schedule/).elements()).toHaveLength(1);
   });
 
   it("have a run that starts while the person looks", async () => {

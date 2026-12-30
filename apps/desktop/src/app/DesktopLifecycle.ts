@@ -24,7 +24,7 @@ import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
-import { quitQuestion } from "./unsavedChanges.ts";
+import { needsQuitQuestion, quitQuestion } from "./unsavedChanges.ts";
 
 export class DesktopLifecycleRelaunchError extends Schema.TaggedError<DesktopLifecycleRelaunchError>()(
   "DesktopLifecycleRelaunchError",
@@ -165,9 +165,9 @@ const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
 const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
   quit.systemEnds === 0 &&
   quit.question !== "agreed" &&
-  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved).length > 0);
+  needsQuitQuestion(Ref.getUnsafe(state.workCounts), Ref.getUnsafe(state.unsaved));
 
-/** Asks whether to quit on runs at work and unsaved changes. A yes quits again, and that one goes through. */
+/** Asks whether to quit on all that a quit would touch. A yes quits again, and that one goes through. */
 const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
   const electronDialog = yield* ElectronDialog.ElectronDialog;
   const state = yield* DesktopState.DesktopState;
@@ -177,9 +177,7 @@ const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (qu
   yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
   const { response } = yield* (
     electronDialog
-      .showMessageBox(
-        quitQuestion((yield* Ref.get(state.workCounts)).atWork, yield* Ref.get(state.unsaved)),
-      )
+      .showMessageBox(quitQuestion(yield* Ref.get(state.workCounts), yield* Ref.get(state.unsaved)))
       // A question that cannot be shown must not keep the app from quitting.
       .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
   );

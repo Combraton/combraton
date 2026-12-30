@@ -95,6 +95,8 @@ journey(
     await see(page, "Which owl?");
     await page.getByRole("tab", { name: "Schedule", exact: true }).click();
     await see(whole, "Run 1 asks: “Which owl?”");
+    await press(whole, "Answer");
+    await see(page, /^The schedule started this run: .*09:00\.$/);
     await page
       .getByRole("group", { name: "The drawing" })
       .getByRole("button", { name: "Snowy owl" })

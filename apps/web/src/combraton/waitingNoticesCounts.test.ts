@@ -1,5 +1,6 @@
 import { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkState } from "@combraton/drawing/views";
+import { scheduleOn } from "@combraton/web/examples/schedules.ts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlacedRow } from "./sidebarRows";
@@ -64,7 +65,7 @@ describe("what the desktop app is told", () => {
       placed("needsYou", 5, true),
     ];
 
-    expect(workCounts(rows, servers)).toEqual({ atWork: 2, waiting: 2 });
+    expect(workCounts(rows, servers)).toEqual({ atWork: 2, waiting: 2, scheduled: 0 });
   });
 
   // A quit here neither stops nor continues the work of another computer.
@@ -73,6 +74,26 @@ describe("what the desktop app is told", () => {
 
     expect(workCounts(rows, servers).atWork).toBe(0);
     expect(workCounts([placed("running")], { ...servers, own: null }).atWork).toBe(0);
+  });
+
+  // A paused one starts nothing anyway, and another computer goes on without this app.
+  it("counts the schedules that a quit here keeps from starting", () => {
+    const on = (one: PlacedRow, schedule = scheduleOn) => ({
+      ...one,
+      row: { ...one.row, schedule },
+    });
+    const at = "2026-12-24T11:00:00.000Z";
+    const paused = { ...scheduleOn, nextAt: null, paused: { why: "you" as const, text: "", at } };
+    const rows = [
+      on(placed("draft")),
+      on(placed("running")),
+      placed("done"),
+      on(placed("done"), paused),
+      on(placed("done", 0, true)),
+      on(placed("done", 0, false, far)),
+    ];
+
+    expect(workCounts(rows, servers).scheduled).toBe(2);
   });
 
   // Nobody can answer what a server without a connection asked last.
@@ -86,15 +107,17 @@ describe("what the desktop app is told", () => {
     const desktop = app();
     const report = countReporter(desktop);
 
-    report({ atWork: 1, waiting: 0 });
-    report({ atWork: 1, waiting: 0 });
-    report({ atWork: 1, waiting: 1 });
-    report({ atWork: 0, waiting: 0 });
+    report({ atWork: 1, waiting: 0, scheduled: 0 });
+    report({ atWork: 1, waiting: 0, scheduled: 0 });
+    report({ atWork: 1, waiting: 1, scheduled: 0 });
+    report({ atWork: 1, waiting: 1, scheduled: 1 });
+    report({ atWork: 0, waiting: 0, scheduled: 0 });
 
     expect(desktop.told).toEqual([
-      { atWork: 1, waiting: 0 },
-      { atWork: 1, waiting: 1 },
-      { atWork: 0, waiting: 0 },
+      { atWork: 1, waiting: 0, scheduled: 0 },
+      { atWork: 1, waiting: 1, scheduled: 0 },
+      { atWork: 1, waiting: 1, scheduled: 1 },
+      { atWork: 0, waiting: 0, scheduled: 0 },
     ]);
   });
 
@@ -116,6 +139,6 @@ describe("what the desktop app is told", () => {
 
   it("is nothing in a browser", () => {
     expect(() => unsavedReporter(undefined)(["Here"])).not.toThrow();
-    expect(() => countReporter(undefined)({ atWork: 1, waiting: 0 })).not.toThrow();
+    expect(() => countReporter(undefined)({ atWork: 1, waiting: 0, scheduled: 0 })).not.toThrow();
   });
 });

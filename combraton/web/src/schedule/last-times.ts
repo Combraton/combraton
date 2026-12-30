@@ -1,10 +1,11 @@
-// What a line under "The last times" says. The reason is always the sentence of the server: the page
-// does not know why nothing started.
+// What a line under "The last times" says, and what a question says of them. The reason is always the
+// sentence of the server: the page does not know why nothing started.
 import { capital } from "@combraton/drawing";
-import type { DueTime, RunView } from "@combraton/drawing/views";
+import type { DueTime, RunView, ScheduleView } from "@combraton/drawing/views";
 
 import { type StateLook, workLook } from "../parts/state-word.tsx";
-import { momentWords } from "./schedule-words.ts";
+import { counted } from "../receipt/words.ts";
+import { momentWords, zoneWords } from "./schedule-words.ts";
 
 /** One due time that is over, in words. */
 export interface TimeLine {
@@ -43,6 +44,27 @@ function textOf(time: DueTime, live: RunView | undefined, { now, zone }: Clock):
   const said = `Run ${run.number}. ${text}`;
   if (live?.state !== "done") return said;
   return `${said} ${live.mergedAt === null ? "Not in your folder." : "In your folder."}`;
+}
+
+/**
+ * Where a question comes from, for somebody who was not there when its run began, and what the schedule
+ * leaves out meanwhile. `runIds` are the paths of that run. `null` when the schedule has no part in it.
+ */
+export function originWords(
+  { lastTimes, skipped, zone }: ScheduleView,
+  runIds: readonly string[],
+  now: number,
+  own?: string,
+): string | null {
+  const start = lastTimes.find(
+    ({ state, run }) => state === "started" && run !== null && runIds.includes(run.runId),
+  );
+  const times = `skipped ${counted(skipped, "time")}`;
+  const why = "because this run is still open.";
+  if (start === undefined) return skipped === 0 ? null : `The schedule ${times}, ${why}`;
+  const when = `${momentWords(start.dueAt, now, zone)}${zoneWords(zone, now, own)}`;
+  const started = `The schedule started this run: ${when}.`;
+  return skipped === 0 ? started : `${started} It ${times} since then, ${why}`;
 }
 
 /** `live` is its run as the page follows it. An older run is not on the page, so nothing leads there. */

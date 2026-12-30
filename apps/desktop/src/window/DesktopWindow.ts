@@ -29,7 +29,7 @@ import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import { getDesktopOrigin, getDesktopUrl } from "../electron/ElectronProtocol.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { closedWithRunsAtWork } from "../app/runsAtWork.ts";
-import { leaveQuestion } from "../app/unsavedChanges.ts";
+import { leaveQuestion, needsQuitQuestion } from "../app/unsavedChanges.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -1083,8 +1083,8 @@ export const make = Effect.gen(function* () {
       if (Ref.getUnsafe(desktopState.quitting)) return;
       if (environment.platform !== "darwin") {
         // Here a close ends the app, so the one question of a quit comes before the window goes.
-        const { atWork } = Ref.getUnsafe(desktopState.workCounts);
-        if (atWork === 0 && Ref.getUnsafe(desktopState.unsaved).length === 0) return;
+        const counts = Ref.getUnsafe(desktopState.workCounts);
+        if (!needsQuitQuestion(counts, Ref.getUnsafe(desktopState.unsaved))) return;
         event.preventDefault();
         void runPromise(electronApp.quit);
         return;

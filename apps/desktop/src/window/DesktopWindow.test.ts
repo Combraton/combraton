@@ -706,7 +706,7 @@ describe("DesktopWindow", () => {
         assert.equal(fake.hide.mock.calls.length, 1);
         assert.deepEqual(said, []);
 
-        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 0 });
+        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 0, scheduled: 0 });
         assert.isTrue(close(fake));
         yield* Effect.yieldNow;
         // The window stays until the words are read.
@@ -778,10 +778,12 @@ describe("DesktopWindow", () => {
     { platform: "linux" as const, atWork: 1, unsaved: [], quits: 1 },
     { platform: "win32" as const, atWork: 1, unsaved: [], quits: 1 },
     { platform: "linux" as const, atWork: 0, unsaved: [], quits: 0 },
-    { platform: "darwin" as const, atWork: 1, unsaved: ["Here"], quits: 0 },
+    { platform: "linux" as const, atWork: 0, scheduled: 1, unsaved: [], quits: 1 },
+    { platform: "win32" as const, atWork: 0, scheduled: 1, unsaved: [], quits: 1 },
+    { platform: "darwin" as const, atWork: 1, scheduled: 1, unsaved: ["Here"], quits: 0 },
   ])(
-    "on $platform turns the close of the window into $quits quits with $atWork at work, unsaved in $unsaved",
-    ({ platform, atWork, unsaved, quits }) =>
+    "on $platform turns the close of the window into $quits quits with $atWork at work, $scheduled on a schedule, unsaved in $unsaved",
+    ({ platform, atWork, scheduled = 0, unsaved, quits }) =>
       Effect.gen(function* () {
         const fake = makeFakeBrowserWindow();
         const createCount = yield* Ref.make(0);
@@ -792,7 +794,7 @@ describe("DesktopWindow", () => {
           const windows = yield* DesktopWindow.DesktopWindow;
           const state = yield* DesktopState.DesktopState;
           yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
-          yield* Ref.set(state.workCounts, { atWork, waiting: 0 });
+          yield* Ref.set(state.workCounts, { atWork, waiting: 0, scheduled });
           yield* Ref.set(state.unsaved, unsaved);
 
           // The quit asks. Until it is answered the window stays.
@@ -866,13 +868,14 @@ describe("DesktopWindow", () => {
         const windows = yield* DesktopWindow.DesktopWindow;
         const state = yield* DesktopState.DesktopState;
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
-        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 1 });
+        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 1, scheduled: 1 });
         yield* Ref.set(state.unsaved, ["Here"]);
 
         fake.webContentsListeners.get(event)!(...args);
         yield* Effect.yieldNow;
 
-        assert.deepEqual(yield* Ref.get(state.workCounts), { atWork: 0, waiting: 0 });
+        const nothing = { atWork: 0, waiting: 0, scheduled: 0 };
+        assert.deepEqual(yield* Ref.get(state.workCounts), nothing);
         assert.deepEqual(yield* Ref.get(state.unsaved), []);
       }).pipe(Effect.provide(layerTest({ window: fake.window, createCount, mainWindow })));
     }),

@@ -1,6 +1,7 @@
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
+import { scheduleOn } from "../../examples/schedules.ts";
 import { rows } from "../../examples/works.ts";
 import { noticeFor, seenOf, stillHolds, wordsForMany, wordsInApp } from "./notices.ts";
 
@@ -97,6 +98,21 @@ describe("telling a person who looks elsewhere", () => {
     // its row says now may be an agent's words.
     expect(noticeFor(before, now, "fernpost")).toEqual({ about, title, body: "" });
     expect(noticeFor(seenOf(now), now, "fernpost")).toBeNull();
+  });
+
+  it("says that nobody was there when the schedule started what waits", () => {
+    const startedByIt = (now: WorkRow, state: "started" | "skipped" = "started") => {
+      const dueAt = at("09:00:00");
+      const run = { runId: "run-1", number: 1, state: now.state === "paused" ? now.state : asked };
+      const line = { dueAt, since: dueAt, count: 1, state, text: "", run };
+      return { ...now, schedule: { ...scheduleOn, lastTimes: [line] } };
+    };
+    const asked = "needsYou" as const;
+    const title = (now: WorkRow) => noticeFor(before, now, "fernpost")?.title;
+    expect(title(startedByIt(asks))).toBe("fernpost: a scheduled workflow needs you");
+    expect(title(startedByIt(paused))).toBe("fernpost: a scheduled workflow is paused");
+    // The person started this one, and the schedule waits for it.
+    expect(title(startedByIt(asks, "skipped"))).toBe("fernpost: a workflow needs you");
   });
 
   it("speaks of a workflow when the project has no name here yet", () => {
