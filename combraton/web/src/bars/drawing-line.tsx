@@ -18,6 +18,7 @@ import { breakButtons, Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { shortNext, timesWords } from "../schedule/schedule-words.ts";
+import { useNextAt } from "../schedule/use-next-at.ts";
 import { shownRun } from "../work/reading.ts";
 import { rulesWords, sortProblems } from "./rule-list.ts";
 
@@ -141,8 +142,9 @@ function OfSchedule({
   readonly isPanelGone: boolean;
 }) {
   const now = useNow(schedule !== undefined, 60_000);
+  const nextAt = useNextAt(schedule?.nextAt ?? null, now);
   if (schedule === undefined) return null;
-  const { times, nextAt, paused, zone } = schedule;
+  const { times, paused, zone } = schedule;
   const isWarning = paused !== null && paused.why !== "you";
   const onPress = () => frame.toWorkflow("schedule");
   return (

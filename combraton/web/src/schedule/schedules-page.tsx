@@ -14,7 +14,7 @@ import { lineOf } from "./last-times.ts";
 import { PauseButton } from "./pause-button.tsx";
 import { PausedButton, PausedWords } from "./paused-help.tsx";
 import { inOrder, type OneSchedule } from "./schedule-rows.ts";
-import { awakeWords, nextWords, openWords, timesWords } from "./schedule-words.ts";
+import { awakeWords, nextWords, openWords, stillAhead, timesWords } from "./schedule-words.ts";
 
 const small = "text-[0.8125rem] leading-4.75 text-muted-foreground";
 
@@ -48,7 +48,8 @@ function Name({ one: { key, title, project, computer }, onOpen }: Omit<LineProps
 
 // Nobody here knows what a computer does that is not connected, so no next time is named for it.
 function When({ one: { schedule, connected }, now }: Omit<LineProps, "onOpen">) {
-  const { times, nextAt, zone, paused } = schedule;
+  const { times, zone, paused } = schedule;
+  const nextAt = stillAhead(schedule.nextAt, now);
   return (
     <div className="min-w-0 text-sm">
       <p className="wrap-anywhere">{timesWords(times)}</p>

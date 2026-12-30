@@ -94,6 +94,10 @@ const ownZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const zoneWords = (zone: string, now: number, own = ownZone()): string =>
   isSameClock(zone, own, now) ? "" : ` (${zone})`;
 
+/** This time, or `null` once it is over: what became of it is not known here yet. */
+export const stillAhead = (at: string | null, now: number): string | null =>
+  at === null || Date.parse(at) < now ? null : at;
+
 /** "Next: tomorrow, 09:00." */
 export const nextWords = (at: string, now: number, zone: string, own = ownZone()): string =>
   `Next: ${momentWords(at, now, zone)}${zoneWords(zone, now, own)}.`;

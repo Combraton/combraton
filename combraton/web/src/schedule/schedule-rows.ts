@@ -5,7 +5,7 @@ import type { Calls } from "../calls.ts";
 import type { StateLook } from "../parts/state-word.tsx";
 import { rowLook } from "../sidebar/rows.ts";
 import { timeLook } from "./last-times.ts";
-import { momentWords, zoneWords } from "./schedule-words.ts";
+import { momentWords, stillAhead, zoneWords } from "./schedule-words.ts";
 
 /** One schedule of any computer, as the page of all of them wants it. */
 export interface OneSchedule {
@@ -38,9 +38,10 @@ export interface RestLine {
   readonly words: string;
 }
 
-function wordsOf({ paused, nextAt, zone }: ScheduleView, now: number): string | null {
+function wordsOf({ paused, nextAt: at, zone }: ScheduleView, now: number): string | null {
   if (paused !== null) return pausedWords[paused.why];
-  if (nextAt === null || Date.parse(nextAt) < now) return null;
+  const nextAt = stillAhead(at, now);
+  if (nextAt === null) return null;
   return `Next: ${momentWords(nextAt, now, zone)}${zoneWords(zone, now)}`;
 }
 

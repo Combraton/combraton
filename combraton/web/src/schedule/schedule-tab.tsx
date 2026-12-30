@@ -23,22 +23,25 @@ import {
   timesWords,
   zoneWords,
 } from "./schedule-words.ts";
+import { useNextAt } from "./use-next-at.ts";
 
 const aMinute = 60_000;
 const small = "text-[0.8125rem] leading-4.75 text-muted-foreground";
 
 // The next time, and what can hold it back: only one run of a work is open at a time.
 function Next({ work, schedule }: { readonly work: WorkView; readonly schedule: ScheduleView }) {
-  const { nextAt, zone, skipped } = schedule;
+  const { zone, skipped } = schedule;
   const now = useNow(true, aMinute);
-  if (nextAt === null) return null;
+  const nextAt = useNextAt(schedule.nextAt, now);
   const isOpen = work.runs.some(({ endedAt }) => endedAt === null);
   return (
     <>
-      <p className="text-sm">
-        {nextWords(nextAt, now, zone)}
-        {isOpen ? " It starts only if the open run is over by then." : ""}
-      </p>
+      {nextAt === null ? null : (
+        <p className="text-sm">
+          {nextWords(nextAt, now, zone)}
+          {isOpen ? " It starts only if the open run is over by then." : ""}
+        </p>
+      )}
       {skipped === 0 ? null : (
         <p className="text-sm">
           {counted(skipped, "time was", "times were")} skipped because of the run that is open now.

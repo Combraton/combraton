@@ -7,12 +7,14 @@ import { Button } from "../parts/button.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { PlanPart } from "../plan/plan-part.tsx";
 import { nextWords, timesWords } from "./schedule-words.ts";
+import { useNextAt } from "./use-next-at.ts";
 
 const aMinute = 60_000;
 
 function State({ schedule }: { readonly schedule: ScheduleView }) {
-  const { times, zone, nextAt, paused } = schedule;
+  const { times, zone, paused } = schedule;
   const now = useNow(true, aMinute);
+  const nextAt = useNextAt(schedule.nextAt, now);
   return (
     <>
       <span className="font-semibold text-foreground">{timesWords(times)}.</span>{" "}
