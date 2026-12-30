@@ -68,7 +68,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   the agent, and it cannot change the goal of a work. Another agent, model or effort, and an agent that may now change files, are
   marked in it (`notice`), because nobody but the person knows whether they asked for that.
 - **What waits for less stands first.** A step that no longer waits for the person's answer, a check or a review, or that a loop no
-  longer covers, is told before all other changes and has its own mark in `notice` (`waits`, `loop`).
+  longer covers, is told before all other changes and stands in `notice` (`waits`, `loop`). One sentence names all of these steps.
 - **"Take it back" is one more change.** It puts back what is still as the proposal left it, and leaves what was changed since. It
   is refused for a step that has begun, after the end of a run, where it would start the run again, and for a drawing that has run since.
 - **The line of an "Apply" is never written over.** Taking it back is saved beside it (`takenBack`): when, what went back, and what

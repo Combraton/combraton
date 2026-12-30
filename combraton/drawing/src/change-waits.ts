@@ -1,9 +1,9 @@
 // What becomes less looked at: a step that no longer waits for a question, a check or a review, and one that
 // a loop no longer covers. These sentences come first. An arrow is small, and what runs without the
 // person's yes is not.
-import { type Drawings, pairSteps, type Said } from "./change-words.ts";
+import { type Drawings, pairSteps, type Said, stepCalled } from "./change-words.ts";
 import { isGuard, stepsBefore, type StepsBefore } from "./order.ts";
-import { asSentence, listed, quoted } from "./words.ts";
+import { asSentence, capital, listed, quoted } from "./words.ts";
 import type { AgentStep, Loop, Step, Workflow } from "./workflow.ts";
 
 type Guard = Exclude<Step, AgentStep>;
@@ -13,16 +13,29 @@ interface Lost {
   readonly about: "waits" | "loop";
   readonly steps: readonly Step[];
   readonly weight: number;
-  /** How the sentence begins and goes on, for these steps. */
-  readonly say: (steps: readonly Step[]) => string;
+  /** The sentence, with every one of these steps in it. */
+  readonly words: string;
   /** Another sentence says why already: the guard is gone, or its loop is another one. */
   readonly follows: boolean;
 }
 
 const weights = { question: 130, check: 120, review: 110 } as const;
 const nouns = { question: "your answer to", check: "the check", review: "the review" } as const;
+const unnamed = {
+  question: "your answer to a question without a name",
+  check: "a check without a name",
+  review: "a review without a name",
+} as const;
 
-const namesOf = (steps: readonly Step[]) => listed(steps.map(({ name }) => quoted(name)));
+const isUnnamed = ({ name }: Step) => name.trim() === "";
+
+/** All of them, those without a name only as how many they are. */
+function namesOf(steps: readonly Step[]): string {
+  const names = steps.filter((step) => !isUnnamed(step)).map(({ name }) => quoted(name));
+  const others = steps.length - names.length;
+  const rest = others === 1 ? "a step without a name" : `${others} steps without a name`;
+  return listed(others === 0 ? names : [...names, rest]);
+}
 
 /** The steps that are there before and after, also one that was given to somebody of another kind. */
 const survivors = ({ before, after, pairs }: Drawings): Drawings["pairs"] => {
@@ -34,8 +47,11 @@ const survivors = ({ before, after, pairs }: Drawings): Drawings["pairs"] => {
   return [...pairs, ...others];
 };
 
-const waitsFor = (guard: Guard) => (steps: readonly Step[]) =>
-  `${namesOf(steps)} no longer ${steps.length === 1 ? "waits" : "wait"} for ${nouns[guard.kind]} ${quoted(guard.name)}`;
+const waitsFor = (guard: Guard, steps: readonly Step[]): string => {
+  const { kind, name } = guard;
+  const which = isUnnamed(guard) ? unnamed[kind] : `${nouns[kind]} ${quoted(name)}`;
+  return `${capital(namesOf(steps))} no longer ${steps.length === 1 ? "waits" : "wait"} for ${which}`;
+};
 
 /** What no longer comes before some steps, however far before it was. */
 function lostWaits(drawings: Drawings): readonly Lost[] {
@@ -51,7 +67,7 @@ function lostWaits(drawings: Drawings): readonly Lost[] {
     const guard = next !== undefined && isGuard(next) ? next : old;
     const weight = weights[guard.kind];
     const follows = next === undefined;
-    return { about: "waits", steps, weight, say: waitsFor(guard), follows };
+    return { about: "waits", steps, weight, words: waitsFor(guard, steps), follows };
   });
 }
 
@@ -79,10 +95,9 @@ function lostLoops(drawings: Drawings): readonly Lost[] {
       .filter(([one, step]) => covered.has(one.id) && !still.has(step.id))
       .map(([, step]) => step);
     const follows = had.some((loop) => !has.some(({ backTo }) => backTo === newId(loop.backTo)));
-    const say = (some: readonly Step[]) =>
-      `The loop of ${quoted(guard.name)} no longer covers ${namesOf(some)}`;
+    const words = `The loop of ${stepCalled(guard)} no longer covers ${namesOf(steps)}`;
     // Less than that nothing proves the result any more, and more than all the rest.
-    return [{ about: "loop", steps, weight: follows ? 54 : 95, say, follows }];
+    return [{ about: "loop", steps, weight: follows ? 54 : 95, words, follows }];
   });
 }
 
@@ -93,14 +108,11 @@ const allLost = (drawings: Drawings): readonly Lost[] =>
 
 /** One sentence for each question, check, review and loop that some steps are without from now on. */
 export const describeWaits = (drawings: Drawings): readonly Said[] =>
-  allLost(drawings).map(({ weight, say, steps, follows }) => ({
-    weight,
-    sentence: say(steps),
-    follows,
-  }));
+  allLost(drawings).map(({ weight, words, follows }) => ({ weight, sentence: words, follows }));
 
-/** The same for each step by itself, so that a page can mark it. */
+/** The same sentences, as what a person must not overlook. `stepId` is the first of the steps in each. */
 export const describeLostGuards = (before: Workflow, after: Workflow) =>
-  allLost({ before, after, pairs: pairSteps(before, after) }).flatMap(({ about, steps, say }) =>
-    steps.map((step) => ({ stepId: step.id, about, text: asSentence(say([step])) })),
+  allLost({ before, after, pairs: pairSteps(before, after) }).flatMap(
+    ({ about, steps: [first], words }) =>
+      first === undefined ? [] : [{ stepId: first.id, about, text: asSentence(words) }],
   );
