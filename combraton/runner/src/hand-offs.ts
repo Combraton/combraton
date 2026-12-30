@@ -7,14 +7,19 @@ import type { RunInput, SaidBefore } from "./runs.ts";
 
 /** Longer texts of earlier steps are cut, so that the agent's own task stays in sight. */
 const MOST_OF_A_TEXT = 4000;
+// The app refuses a message of more than 120,000 characters. Beside these there is room for the longest
+// goal, the longest output of a failed command and the notes from memory. 12 whole texts fit.
+const MOST_OF_ALL = 50_000;
+/** Of the oldest texts at least the beginning stays, because it says what came out. */
+const LEAST_OF_A_TEXT = 200;
 
 /** The start of a text that can be long. */
-export const keepStart = (text: string) =>
-  text.length <= MOST_OF_A_TEXT ? text : `${text.slice(0, MOST_OF_A_TEXT)}\n[cut here]`;
+export const keepStart = (text: string, most = MOST_OF_A_TEXT) =>
+  text.length <= most ? text : `${text.slice(0, most)}\n[cut here]`;
 
 /** The end of an output says what went wrong. */
-const keepEnd = (text: string) =>
-  text.length <= MOST_OF_A_TEXT ? text : `[cut here]\n${text.slice(-MOST_OF_A_TEXT)}`;
+const keepEnd = (text: string, most: number) =>
+  text.length <= most ? text : `[cut here]\n${text.slice(-most)}`;
 
 /** The texts that are not empty, one under the other. */
 export const lines = (...texts: readonly string[]) =>
@@ -31,7 +36,11 @@ export interface HandOff {
   readonly isTaken: boolean;
 }
 
-const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step" | "isTaken"> => {
+const resultOf = (
+  step: Step,
+  finished: Finished,
+  most: number,
+): Omit<HandOff, "step" | "isTaken"> => {
   switch (finished.kind) {
     case "reused":
       // The answers of a question are in the drawing, so nobody else has said them.
@@ -40,20 +49,20 @@ const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step" | "isTak
         return { ours, theirs: "" };
       }
       if (step.kind === "check") {
-        return { ours: "", theirs: lines(finished.result, keepEnd(finished.said)) };
+        return { ours: "", theirs: lines(finished.result, keepEnd(finished.said, most)) };
       }
-      return { ours: "", theirs: keepStart(lines(finished.result, finished.said)) };
+      return { ours: "", theirs: keepStart(lines(finished.result, finished.said), most) };
     case "check": {
       const how = finished.exitCode === 0 ? "passed" : "did not pass";
       const ours = `The command "${finished.command}" ${how}.`;
-      return { ours, theirs: keepEnd(finished.output.trim()) };
+      return { ours, theirs: keepEnd(finished.output.trim(), most) };
     }
     case "question":
       return { ours: "", theirs: "" };
     case "agent": {
       const { result, said } = finished.end;
       const beside = besideResult(finished.end);
-      const theirs = keepStart(lines(result, beside, said === result ? "" : said));
+      const theirs = keepStart(lines(result, beside, said === result ? "" : said), most);
       return { ours: "", theirs };
     }
   }
@@ -65,21 +74,27 @@ const isSaid = (id: string, finished: Finished, said: readonly SaidBefore[]) =>
   (finished.kind === "reused" &&
     said.some(({ answerOf, text }) => answerOf === id && text === finished.result));
 
-/** What all steps before this one hand on to it, in the order of the drawing. */
+/**
+ * What all steps before this one hand on to it, in the order of the drawing. When that is too much
+ * together, the oldest are cut first, but never a step with an arrow straight to this one.
+ */
 export function handOffs(input: RunInput, step: Step, history: RunHistory): readonly HandOff[] {
-  const { steps } = input.workflow;
+  const byId = new Map(input.workflow.steps.map((one) => [one.id, one]));
+  // The nearest first. A set also goes through what is added on the way.
   const before = new Set(step.after);
-  // From the end, so that a step's own arrows are known before the steps they come from.
-  for (let size = 0; size !== before.size;) {
-    size = before.size;
-    for (const { id, after } of steps) if (before.has(id)) for (const one of after) before.add(one);
+  for (const id of before) for (const one of byId.get(id)?.after ?? []) before.add(one);
+  const handed = new Map<string, HandOff>();
+  let room = MOST_OF_ALL;
+  for (const id of before) {
+    const earlier = byId.get(id);
+    const finished = history.steps.get(id)?.finished;
+    if (!earlier || finished == null || isSaid(id, finished, history.said)) continue;
+    const most = step.after.includes(id)
+      ? MOST_OF_A_TEXT
+      : Math.min(MOST_OF_A_TEXT, Math.max(LEAST_OF_A_TEXT, room));
+    const result = resultOf(earlier, finished, most);
+    room -= result.theirs.length;
+    handed.set(id, { step: earlier, isTaken: finished.kind === "reused", ...result });
   }
-  return steps
-    .filter(({ id }) => before.has(id))
-    .flatMap((earlier) => {
-      const finished = history.steps.get(earlier.id)?.finished;
-      if (finished == null || isSaid(earlier.id, finished, history.said)) return [];
-      const isTaken = finished.kind === "reused";
-      return [{ step: earlier, isTaken, ...resultOf(earlier, finished) }];
-    });
+  return input.workflow.steps.flatMap(({ id }) => handed.get(id) ?? []);
 }
