@@ -116,6 +116,7 @@ const aboutMoreRuns = (server: EnvironmentId) => ({
   startPlaces: ask(server, "startPlaces"),
   startFromStep: ask(server, "startFromStep"),
   copyWork: ask(server, "copyWork"),
+  changeCopyGoal: ask(server, "changeCopyGoal"),
   toSchedule: ask(server, "toSchedule"),
   saveSchedule: ask(server, "saveSchedule"),
   pauseSchedule: ask(server, "pauseSchedule"),

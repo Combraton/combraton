@@ -27,6 +27,7 @@ export const callers = {
   runAgain: "person",
   startFromStep: "person",
   copyWork: "person",
+  changeCopyGoal: "person",
   // It starts work again and again while nobody looks. Pausing is one too: an agent could hide by it
   // that nothing runs any more.
   saveSchedule: "person",

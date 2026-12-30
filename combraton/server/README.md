@@ -290,6 +290,9 @@ run or of one step. Both work while the agents do, and nothing of it is saved.
   mix of two runs that nothing was checked on. The refusal names "Keep as a branch" when that is possible now. What one of them took over knows the notes and the words of the run that did it, up to that place.
 - `copyWork` makes a new draft from the drawing of the work with its blanks and answers, never from the filled one of a run. Its
   commands are read by the person anew.
+- **Until its first run, the person can give a copy another goal** (`changeCopyGoal`). It is written where the old one stood, and the
+  drawing gets the next number with it. So a Run of a window with the old goal is refused, the agent in the chat reads anew, an open
+  proposal is read anew before it is applied, and a schedule pauses. "You changed the goal." stands behind the sentence about the last change.
 
 ## Two paths
 

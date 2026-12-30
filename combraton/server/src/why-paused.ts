@@ -4,6 +4,7 @@ import type { AgreedTo, WhyPaused } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
+import { goalOf } from "./goal.ts";
 import { asInRun } from "./new-run.ts";
 import { folderMoved, savedSetup } from "./project-setup.ts";
 import { Projects } from "./projects.ts";
@@ -23,7 +24,11 @@ const drawingChanged = Effect.fnUntraced(function* (work: WorkRecord, agreed: Sc
   const { workflow, values } = work;
   const now = workflow && fillBlanks(workflow, values);
   if (now === null) return "There is no drawing any more.";
-  if (Equal.equals(now, agreed.workflow)) return "The drawing was changed, and changed back.";
+  if (Equal.equals(now, agreed.workflow)) {
+    // In a drawing of a chat the goal is what the chat says, and new words there pause nothing.
+    const isOther = work.origin.kind !== "chat" && goalOf(work) !== agreed.agreed.goal;
+    return isOther ? "The goal has changed." : "The drawing was changed, and changed back.";
+  }
   const said = describeChange(agreed.workflow, now) ?? "The words of the drawing have changed.";
   const runs = yield* (yield* Store).runsOf(work.workId);
   const run = runs.findLast(

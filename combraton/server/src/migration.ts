@@ -217,6 +217,11 @@ const schedules = Effect.gen(function* () {
   `;
 });
 
+const goalsOfProposals = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE proposals ADD COLUMN goal TEXT`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -232,4 +237,5 @@ export const migrations = {
   "0011_chats_about_workflows": chatsAboutWorkflows,
   "0012_schedules": schedules,
   "0013_proposals": proposedChanges,
+  "0014_goals_of_proposals": goalsOfProposals,
 };

@@ -6,6 +6,8 @@ import * as Schema from "effect/Schema";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 import { notFound } from "./errors.ts";
+import { typedGoalOf } from "./goal.ts";
+import type { WorkRecord } from "./records.ts";
 import { type Answer, cannotRead, cannotSave, inOneGo, readEach } from "./store-rows.ts";
 
 const textOrNull = Schema.NullOr(Schema.String);
@@ -63,6 +65,8 @@ export const ProposalRecord = Schema.Struct({
   /** The drawing that the agent saw. */
   before: json(Workflow),
   workflow: json(Workflow),
+  /** The goal that the person had typed by then. `null` for the drawing of a run, and in an old one. */
+  goal: textOrNull,
   /**
    * What the runner was last asked to do for it. It is saved before the runner hears of it. Only the
    * log of the run tells whether it was done, also after a stop of the app in between.
@@ -83,6 +87,10 @@ export const ProposalRecord = Schema.Struct({
   }),
 );
 export type ProposalRecord = typeof ProposalRecord.Type;
+
+/** Whether the person typed another goal since the agent looked. Of an old proposal nobody knows it. */
+export const hasOtherGoal = ({ goal }: ProposalRecord, work: WorkRecord) =>
+  goal !== null && goal !== typedGoalOf(work);
 
 /** The part of the store that knows the proposals. */
 export interface ProposalRows {

@@ -45,6 +45,9 @@ export const describeChanges = (before: Workflow, after: Workflow): readonly str
   ...describeTextChanges(before, after),
 ];
 
+/** Stands behind the sentence about the last change of a drawing when the goal was changed after it. */
+export const goalChanged = "You changed the goal.";
+
 /**
  * What an edit changes for the person, in one plain sentence such as "Codex now checks before Claude
  * builds." With more changes, the most important comes first and the others are counted. `null` when

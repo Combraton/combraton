@@ -25,6 +25,18 @@ export const writtenAtStart = (work: Omit<Work, "written">, at: string): readonl
   ...answersIn(work, at),
 ];
 
+/** The same after the person typed another goal. They took the old one back, so it is not in it. */
+export function writtenWithGoal(
+  { goal: old, written }: Pick<Work, "goal" | "written">,
+  goal: string,
+  at: string,
+): readonly Written[] | null {
+  if (written === null) return null;
+  const isOld = ({ blank, text }: Written) => blank === undefined && text === old;
+  const place = written.findIndex(isOld);
+  return [...written.filter((_, index) => index !== place), { text: goal, at }];
+}
+
 /** A drawing without who does each step, and how hard they think. */
 const bare = ({ steps, ...rest }: Workflow) => ({
   ...rest,
