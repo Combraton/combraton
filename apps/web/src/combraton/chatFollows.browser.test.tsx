@@ -4,6 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import type { AskLine } from "@combraton/web";
 import { askChat } from "@combraton/web/examples/ask.ts";
 import { changeAskChat } from "@combraton/web/examples/fake-workflow-chat.tsx";
+import { flushSync } from "react-dom";
 import { describe, expect, it } from "vite-plus/test";
 
 import { box, chat, person, said } from "./askExample";
@@ -24,12 +25,15 @@ const answer = (paragraphs: number): AskLine => ({
 const says = (name: string, paragraphs: number) =>
   changeAskChat(name, askChat([asked, answer(paragraphs)]));
 
-/** The page has gone to its new end, and the browser has not told it yet that it scrolled. */
-const beforeTheScrollIsHeard = (then: () => void) =>
-  new ResizeObserver((_sizes, observer) => {
-    observer.disconnect();
-    then();
-  }).observe(chat.element().firstElementChild!);
+/**
+ * The chat goes to its new end after `first`, and `then` comes before the browser has told of that
+ * scroll: it does so only with its next picture, and all of this happens before that.
+ */
+function bothAtOnce(first: () => void, then: () => void) {
+  flushSync(first);
+  window.dispatchEvent(new Event("resize"));
+  flushSync(then);
+}
 
 const fromEnd = () => {
   const { scrollHeight, scrollTop, clientHeight } = chat.element();
@@ -42,8 +46,10 @@ it("follows an answer of which two large pieces come at once", async () => {
   await using _screen = await liveExample("ask-answers").show(...inLowWindow);
   says("ask-answers", 20);
   await expect.element(said("Paragraph 20.")).toBeInViewport();
-  says("ask-answers", 30);
-  beforeTheScrollIsHeard(() => says("ask-answers", 60));
+  bothAtOnce(
+    () => says("ask-answers", 30),
+    () => says("ask-answers", 60),
+  );
   await expect.element(said("Paragraph 60.")).toBeInTheDocument();
   await aMoment();
   expect(fromEnd()).toBe(0);
@@ -68,8 +74,10 @@ it("shows a proposed change from its start when it comes behind a large piece", 
   await expect.element(box).toBeVisible();
   says("ask-proposal", 20);
   await aMoment();
-  live.changeWork((work) => ({ ...work, ...(proposed && { proposal: proposed }) }));
-  beforeTheScrollIsHeard(() => says("ask-proposal", 30));
+  bothAtOnce(
+    () => live.changeWork((work) => ({ ...work, ...(proposed && { proposal: proposed }) })),
+    () => says("ask-proposal", 30),
+  );
   await shown();
   const top = () =>
     Math.round(

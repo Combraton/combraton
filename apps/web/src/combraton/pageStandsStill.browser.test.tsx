@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-// The page loads late, and its first transform takes longer than a test may.
+// The pages load late, and their first transform takes longer than a test may.
+import "../components/ChatView";
 import "./pages";
 import type { FakeDriver } from "../../test/fakeEnvironment";
 import { answerRpc, threadWithHistory } from "../../test/fakeEnvironment";
