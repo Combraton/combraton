@@ -59,18 +59,19 @@ export function lookedWords(
   const stepsOf = (wanted: "step" | "chat") => [
     ...new Set(all.flatMap((one) => (one.what === wanted && "stepId" in one ? [one.stepId] : []))),
   ];
-  const ofSteps = (one: string, many: string, ids: readonly (string | null)[]) => {
+  const ofSteps = (one: string, many: string, ids: readonly (string | null)[], counts = many) => {
     // An agent can ask for a step that never was, and not every record says that we refused it. So of
     // an id that is not in the drawing nothing is said.
     const names = ids.flatMap((id) => (id === null ? [] : (nameOf(id) ?? [])));
-    return named(names, one, many, `${many}${counted(names.length, "step")}`);
+    return named(names, one, many, `${counts}${counted(names.length, "step")}`);
   };
   const chats = stepsOf("chat");
   const parts = [
     ...(["state", "drawing"] as const).flatMap((what) =>
       all.some((one) => one.what === what) ? [plain[what]] : [],
     ),
-    ...ofSteps("what came out of ", "what came out of ", stepsOf("step")),
+    // Not "what came out of" it: nothing is saved of whether it had begun when the agent looked.
+    ...ofSteps("the step ", "the steps ", stepsOf("step"), ""),
     ...ofSteps("the chat of ", "the chats of ", chats),
     ...(chats.includes(null) ? ["the chat of the agent that drew"] : []),
     ...(all.some(({ what }) => what === "files") ? [plain.files] : []),

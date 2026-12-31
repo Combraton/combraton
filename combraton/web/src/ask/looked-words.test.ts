@@ -23,8 +23,17 @@ describe("what an answer says that it looked at", () => {
       "It looked at where the work is, the drawing and the chat of “Read the code”.",
     );
     expect(lookedWords([step("build"), chat("read"), chat("errors")], nameOf)).toBe(
-      "It looked at what came out of “Build it” and the chats of “Read the code” and “Look at the errors”.",
+      "It looked at the step “Build it” and the chats of “Read the code” and “Look at the errors”.",
     );
+  });
+
+  it("claims no result of a step, because it can have looked before the step began", () => {
+    expect(lookedWords([step("build")], nameOf)).toBe("It looked at the step “Build it”.");
+    expect(lookedWords([step("build"), step("read")], nameOf)).toBe(
+      "It looked at the steps “Build it” and “Read the code”.",
+    );
+    const all = ["read", "errors", "build", "review"].map(step);
+    expect(lookedWords(all, nameOf)).toBe("It looked at 4 steps.");
   });
 
   it("counts the steps when they are many", () => {
