@@ -237,6 +237,23 @@ describe("words whose answer was lost with the connection", () => {
     await sendsAgain(live);
   });
 
+  it("say who answers them when another agent is chosen before they go again", async () => {
+    const live = losing();
+    await using _screen = await live.show();
+    await box.fill("Why?");
+    await send.click();
+    live.fails();
+    await expect.element(again).toBeVisible();
+    const who = page.getByText("If they arrived before, Claude Code answers them, not Codex.");
+    await expect.element(who).not.toBeInTheDocument();
+    await page.getByRole("button", { name: /Opus 5\.6/ }).click();
+    await page.getByRole("combobox", { name: "Who answers" }).selectOptions("Codex");
+    await expect.element(who).toBeVisible();
+    await box.fill("Another question");
+    await expect.element(who).not.toBeInTheDocument();
+    await box.fill("");
+  });
+
   it("wait for the chat, also when nothing was sent yet", async () => {
     await using _screen = await losing().show();
     await box.fill("Why?");

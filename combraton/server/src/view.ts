@@ -1,4 +1,4 @@
-import type { Workflow } from "@combraton/drawing";
+import { withoutAWord, type Workflow } from "@combraton/drawing";
 import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/drawing/views";
 import type { NumberedRunEvent } from "@combraton/runner";
 
@@ -38,10 +38,11 @@ export type RunFacts = Pick<
   | "seen"
 >;
 
-// Nothing can be done again when no step was at work, and a lost folder has nothing to go on in.
-const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["actions"] => {
+// Nothing can be done again when no step was at work, and a lost folder has nothing to go on in. A note
+// would only make a message longer that is too long already.
+const actionsFor = ({ why, stepId, isTooLong }: Omit<Pause, "actions">): Pause["actions"] => {
   if (why === "folderMissing") return ["end"];
-  return stepId === null ? ["continue", "end"] : ["continue", "redo", "end"];
+  return stepId === null || isTooLong ? ["continue", "end"] : ["continue", "redo", "end"];
 };
 
 const lastEndOf = (events: readonly NumberedRunEvent[], stepId: string) =>
@@ -137,9 +138,6 @@ function warnAboutChats(
     steps.set(stepId, { ...step, warning: [step.warning, warning].filter(Boolean).join(" ") });
   }
 }
-
-/** The line of a step that said nothing about what it did. */
-export const withoutAWord = "Finished without a word about it";
 
 // What it changed so far is known only from a question on, until none of the step is open any more.
 function changedFilesOf(progress: Progress, { stepId, state, reused }: StepView, seen: Seen) {

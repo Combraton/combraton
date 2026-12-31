@@ -298,6 +298,7 @@ example when the review wants more than your goal says. Then you decide.
 | The app could not go on, at no step             | **Try again**                                                                   |
 | An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue**                 |
 | A usage limit is reached                        | **Continue** when the limit is reset                                            |
+| A step would be told more than 120,000 letters  | Shorten what the sentence there names, then **Continue**                        |
 | The run's folder is gone                        | Only **End the run**                                                            |
 
 While a check works, its panel shows what the command prints, at most the last 200 lines. Scroll up and the

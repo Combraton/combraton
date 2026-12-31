@@ -3,9 +3,9 @@ import type { ScheduleView, WhyPaused, WorkRow, WorkState } from "@combraton/dra
 
 import type { Calls } from "../calls.ts";
 import type { StateLook } from "../parts/state-word.tsx";
-import { rowLook } from "../sidebar/rows.ts";
+import { rowLook, waitsForPerson } from "../sidebar/rows.ts";
 import { timeLook } from "./last-times.ts";
-import { momentWords, stillAhead, zoneWords } from "./schedule-words.ts";
+import { isStuck, momentWords, stillAhead, zoneWords } from "./schedule-words.ts";
 
 /** One schedule of any computer, as the page of all of them wants it. */
 export interface OneSchedule {
@@ -19,6 +19,8 @@ export interface OneSchedule {
   readonly connected: boolean;
   /** Of the work: whether it ran yet, and whether a run is open. */
   readonly state: WorkState;
+  /** What its open run says while it waits for the person: see `needsOf`. */
+  readonly needs: string | null;
   readonly schedule: ScheduleView;
   /** The calls of its own server. */
   readonly calls: Calls;
@@ -64,10 +66,20 @@ export function restLine(row: WorkRow, now: number): RestLine | null {
   return words === null ? null : { look: wentWrong(row, schedule), words };
 }
 
-const rankOf = ({ paused }: ScheduleView): number =>
-  paused === null ? 1 : paused.why === "you" ? 2 : 0;
+/**
+ * The words of a run that is open and stands still until the person does something, else `null`. It
+ * is more urgent than what became of a due time, and one that is skipped because of it is no news.
+ */
+export const needsOf = (row: WorkRow): string | null =>
+  waitsForPerson(row) && (row.state === "needsYou" || row.state === "paused") ? row.now : null;
 
-/** First what paused itself, then what starts next, and at the end what the person paused. */
+function rankOf(schedule: ScheduleView): number {
+  const { paused } = schedule;
+  if (paused === null) return isStuck(schedule) ? 0 : 1;
+  return paused.why === "you" ? 2 : 0;
+}
+
+/** First what starts nothing by itself, then what starts next, and at the end what the person paused. */
 export const inOrder = <One extends { readonly schedule: ScheduleView }>(
   all: readonly One[],
 ): readonly One[] =>

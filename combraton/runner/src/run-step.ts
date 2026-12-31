@@ -17,11 +17,15 @@ import { withWords } from "./said.ts";
 import { type Found, NotAnyMore, saveDecided } from "./save-move.ts";
 import { type PersonSaid, type StepEnd, StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
+import { refuseAfterCrash, refuseTooLong } from "./too-long.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
 export const pauseFor = (stepId: string, error: RunnerError) =>
-  ({ type: "paused", stepId, why: troubleOf(error), text: error.message }) as const;
+  ({
+    ...({ type: "paused", stepId, why: troubleOf(error), text: error.message } as const),
+    ...(error.isTooLong && { isTooLong: error.isTooLong }),
+  }) as const;
 
 /** An agent's step in the run it belongs to. */
 interface Place extends Found {
@@ -58,14 +62,14 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const about = { stepId: step.id, round };
-  // The first agent is gone. When was the app closed since it began?
+  // When was the app closed since the agents at work began? With `again` the first one here is gone.
   const { openedAt } = place.shared;
   const wasClosed = Effect.map(log.read(runId), (events) =>
-    appClosedSaid(events, step.id, { openedAt, isGone: true }),
+    appClosedSaid(events, step.id, { openedAt, isGone: again }),
   );
   const starting = {
     ...({ type: "stepStarting", ...about, again, filesBefore, chatId } as const),
-    ...(again && (yield* wasClosed)),
+    ...(yield* wasClosed),
   };
   // The second agent goes on with a round that has begun, so a changed drawing is nothing to it.
   const announced =
@@ -158,10 +162,12 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
 });
 
 const begin = Effect.fn("runStep.begin")(function* (place: Place) {
-  const { rounds, starting } = historyOf(place);
+  const { rounds, starting, begun } = historyOf(place);
   const round = rounds + 1;
   const key = keyOf(place.input.runId, place.step.id, round, false);
   const brief = yield* makeBrief(place, round, key);
+  // The agent of an announced start may be at work already, with the message of then.
+  if (starting === null) yield* refuseTooLong({ ...place, begun }, brief);
   const chatId = starting === null ? yield* chatToGoOnIn(place, key) : starting.chatId;
   const inNew = start(place, { round, brief, again: false, chatId: null });
   const handle = yield* chatId === null
@@ -254,6 +260,7 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
     }
   }
   const briefAgain = yield* briefAfterCrash(place, work, earlier);
+  if (!isAnnounced) yield* refuseAfterCrash(step, briefAgain, earlier.length > 0);
   const second = yield* start(place, { round, brief: briefAgain, again: true, chatId: null });
   const end = yield* waitForAgent(place, second);
   return { ...about, chatId: second.chatId, end: withEarlierWords(earlier, end) };

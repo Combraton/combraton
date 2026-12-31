@@ -25,7 +25,7 @@ function Changed({ of, name }: { readonly of: Difference; readonly name: string 
   );
 }
 
-// One text that is to be read, under what it is. `use-reading.ts` finds it by its name.
+// One text that is to be read, under what it is. `use-make-schedule.ts` finds it by its name.
 const ToRead = ({
   title,
   name,

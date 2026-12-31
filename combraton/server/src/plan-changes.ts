@@ -39,11 +39,27 @@ export function takePlan(run: RunRecord, event: RunEvent): RunRecord {
   };
 }
 
+// The server's sentence says how to make its message shorter. Once the workflow is another one, nobody
+// knows whether that is done, until Continue counts again. One that had begun stays as it was.
+function adviceIsOver({ steps, workflow }: Progress, stepId: string): string | null {
+  const wasTooLong = "did not start, because what it would be told was too long.";
+  const step = steps.get(stepId);
+  if (step === undefined) return `A step ${wasTooLong}`;
+  if (step.chatId !== null) return null;
+  const name = workflow.steps.find(({ id }) => id === stepId)?.name ?? "";
+  return `“${name}” ${wasTooLong} The workflow was changed since then.`;
+}
+
 /** A pause can name a step that is gone since. Then it is the run that waits, and no step. */
 export function planChanged(progress: Progress, { type }: PlanEvent): void {
   const { pause } = progress;
-  if (pause?.stepId != null && !progress.steps.has(pause.stepId)) {
-    progress.pause = { ...pause, stepId: null };
+  if (pause?.stepId != null) {
+    const { stepId, isTooLong, text } = pause;
+    progress.pause = {
+      ...pause,
+      stepId: progress.steps.has(stepId) ? stepId : null,
+      text: (isTooLong && adviceIsOver(progress, stepId)) || text,
+    };
   }
   if (type === "planChanged") return;
   progress.state = "running";

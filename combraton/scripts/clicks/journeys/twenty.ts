@@ -60,7 +60,10 @@ const drawing = {
   loops: [{ from: "tests", backTo: "build", max: 1 }],
 };
 
-const reads: readonly Move[] = [{ do: "handIn", result: "Read it" }];
+const reads: readonly Move[] = [
+  { do: "say", text: "I read it." },
+  { do: "handIn", result: "Read it" },
+];
 const writes = (part: string): readonly Move[] => [
   { do: "write", file: fileOf(part), text: `Part ${part}\n` },
   { do: "handIn", result: `Wrote part ${part}` },
@@ -77,13 +80,41 @@ async function readCommands(page: Page): Promise<void> {
   });
 }
 
+/** Reads the log from its end to its beginning. It draws only what is in sight, and every step has a line. */
+async function readLog(page: Page): Promise<void> {
+  await test.step("read the log", async () => {
+    const log = page.getByRole("region", { name: "Log" });
+    await see(log, "Proved: Run the tests.");
+    // It opens at its end, also below a high box.
+    await expect(log.getByRole("button", { name: "See the receipt" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Scroll to end" })).toHaveCount(0);
+    await see(log, "Round 2, sent back because this failed");
+    // The list hides its lines until it has found its place.
+    const above = log.getByText(/^Round 2, sent back/);
+    const canBeSeen = (line: Element) => line.checkVisibility({ opacityProperty: true });
+    await expect.poll(() => above.evaluate(canBeSeen)).toBe(true);
+    const seen = new Set<string>();
+    await log.hover();
+    await expect(async () => {
+      const lines = (await log.innerText()).split("\n");
+      for (const { name } of steps) if (lines.includes(name)) seen.add(name);
+      await page.mouse.wheel(0, -400);
+      expect(steps.filter(({ name }) => !seen.has(name))).toEqual([]);
+    }).toPass();
+    await expect(log.getByText("I read it.").first()).toBeVisible();
+    await expect(log.getByText("Handed in: Seven parts")).toBeVisible();
+    await expect(log.getByText(/^Handed in/)).toHaveCount(1);
+  });
+}
+
 journey(
   "a workflow of twenty steps runs to its end",
   {
     drawing: [drawThis(drawing)],
     "Read the list": [reads],
     "Read the test": [reads],
-    "Plan the parts": [reads],
+    // It says and does nothing else, so the log tells what it handed in.
+    "Plan the parts": [[{ do: "handIn", result: "Seven parts" }]],
     ...Object.fromEntries(parts.map((part) => [`Write part ${part}`, [writes(part)]])),
     "Review the parts": [approve],
     "Add the bird": [buildWrongBird, buildOwl],
@@ -97,6 +128,7 @@ journey(
     await expect(card(page, "Add the bird. Claude Code. Its check passed.")).toBeAttached();
     expect(asked()).toHaveLength(1 + 3 + parts.length + 2);
     await press(page, "All steps");
+    await readLog(page);
     await press(page, "Times");
     const all = page.getByRole("region", { name: "All steps" });
     await expect(all.getByRole("listitem")).toHaveCount(20);

@@ -1,9 +1,7 @@
 // A proposal of the agent in the chat about a workflow, with the real runner, real commands and a real
 // repository: no command of it runs before the person pressed "Apply", and then each one runs once.
-import { ReadyAgents, WorkflowChats } from "@combraton/server";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the test looks into the folder of a run
 import * as NodeFS from "node:fs";
 
@@ -20,7 +18,7 @@ import {
   startWork,
   writes,
 } from "./drawingPathsTestkit.ts";
-import { workflowChatId } from "./workflowChatIds.ts";
+import { layerSomebodyAsks } from "./noAgentsTestkit.ts";
 
 const slow = 60_000;
 const agents = { "The build": writes("built.txt", () => "all") };
@@ -29,27 +27,6 @@ const drawn = [
   checkStep("check", "built.txt", ["build"]),
   questionStep("question", ["check"]),
 ];
-
-/** Claude is ready and answers. The person asked for one more command. */
-const layerSomebodyAsks = Layer.merge(
-  Layer.succeed(ReadyAgents, {
-    list: Effect.succeed(["claude"] as const),
-    offers: () => Effect.succeed(true),
-    worksWith: () => Effect.succeed(null),
-    isOfAnother: () => Effect.succeed(false),
-    modelsOf: () => Effect.succeed({ models: [], isWhole: false }),
-  }),
-  Layer.succeed(WorkflowChats, {
-    idOf: workflowChatId,
-    begin: () => Effect.void,
-    write: () => Effect.void,
-    has: () => Effect.succeed(false),
-    entriesOf: () =>
-      Effect.succeed([
-        { at: "2026-12-29T10:00:00.000Z", who: "person", text: "Count the lines too." },
-      ]),
-  }),
-);
 
 const askFor = ({ server }: OpenApp, workId: string) =>
   Effect.map(server.askWorkflow({ workId, words: "Count them", by: null }), ({ chatId }) => chatId);
@@ -91,7 +68,7 @@ it.live(
   "runs its commands only after the press, once, before and after the end of a run",
   () =>
     Effect.gen(function* () {
-      const { told, open } = yield* makePlace(agents, layerSomebodyAsks);
+      const { told, open } = yield* makePlace(agents, layerSomebodyAsks("Count the lines too."));
       yield* open((app) =>
         Effect.gen(function* () {
           const { server, until } = app;

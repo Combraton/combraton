@@ -82,6 +82,20 @@ describe("the page of all schedules", () => {
       .toBeVisible();
   });
 
+  it("says that a run needs the person, and not that a time was skipped because of it", async () => {
+    const schedules = exampleSchedules("schedules");
+    await using screen = await open({ schedules });
+    const waits = row("Find out why orders arrive twice");
+    const { needs } = schedules.find(({ key }) => key === "schedule-waits")!;
+    expect(needs).toMatch(/^Waiting for your answer: /);
+    await expect.element(waits.getByText("Needs you")).toBeVisible();
+    await expect.element(waits.getByText(needs!)).toBeVisible();
+    expect(waits.getByText("Skipped").elements()).toHaveLength(0);
+    await screen.news(schedules.map((one) => ({ ...one, needs: null })));
+    await expect.element(waits.getByText("Skipped")).toBeVisible();
+    expect(waits.getByText("Needs you").elements()).toHaveLength(0);
+  });
+
   it("pauses on the server of the row, and says so only when the news say it", async () => {
     const { sent, schedules } = withServers();
     await using screen = await open({ schedules });
@@ -102,6 +116,28 @@ describe("the page of all schedules", () => {
     );
     await expect.element(row(links).getByText("You paused it.")).toBeVisible();
     await expect.element(row(links).getByText("Pausing…")).not.toBeInTheDocument();
+  });
+
+  it("says of one whose saved time cannot be read that it starts nothing, and what to press", async () => {
+    const schedules = exampleSchedules("schedules").map((one) =>
+      one.key === "schedule-on" ? { ...one, schedule: { ...one.schedule, nextAt: null } } : one,
+    );
+    await using screen = await open({ schedules });
+    await expect
+      .element(
+        row(links).getByText(/^Nobody knows its next time, so nothing starts\. Press “Change”/),
+      )
+      .toBeVisible();
+    // Nothing would be paused by it.
+    expect(
+      row(links)
+        .getByRole("button", { name: /^Pause:/ })
+        .elements(),
+    ).toHaveLength(0);
+    await row(links)
+      .getByRole("button", { name: `Change: ${links}` })
+      .click();
+    expect(screen.props.onOpen).toHaveBeenLastCalledWith("schedule-on", { page: "schedule" });
   });
 
   it("leads from a name to the tab, and from a pause to the page of the yes", async () => {

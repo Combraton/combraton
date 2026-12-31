@@ -14,7 +14,7 @@ import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import type { ScheduleRecord } from "./schedule-records.ts";
 import { removeRecord, saveRecord, scheduleOf } from "./schedule-store.ts";
-import { momentOf } from "./schedule-view.ts";
+import { canBeCounted, isReadable, momentOf } from "./schedule-view.ts";
 import { checkProject, goalToRun, workToRun } from "./start-run.ts";
 
 const press = "switch the schedule on";
@@ -34,16 +34,17 @@ const toAgree = Effect.fnUntraced(function* (workId: string) {
 
 /**
  * The first due time from now on, and the schedule of this work, if it has these times already. One
- * that counts hours then goes on from where it began.
+ * that counts hours then goes on from where it began, or begins anew when nobody can read that.
  */
 const firstTime = Effect.fnUntraced(function* (workId: string, times: ScheduleTimes) {
   const clock = yield* AppClock;
   const before = yield* scheduleOf(workId);
   const same = before !== null && Equal.equals(before.times, times) ? before : null;
-  const first = same === null || same.first === null ? null : momentOf(same.first);
-  const next = clock.next(times, yield* clock.now, first);
+  const saved = same?.first ?? null;
+  const first = saved !== null && isReadable(saved) ? saved : null;
+  const next = clock.next(times, yield* clock.now, first === null ? null : momentOf(first));
   if (next === null) return yield* wrongInput("This time never comes.", "Pick another time.");
-  return { same, nextAt: DateTime.formatIso(next) };
+  return { same, first, nextAt: DateTime.formatIso(next) };
 });
 
 /** What the person reads before they switch a schedule on, and what is new in it. It saves nothing. */
@@ -64,7 +65,10 @@ const recordFrom = Effect.fnUntraced(function* (
   agreedTo: Pick<ScheduleRecord, "workflow" | "fromChat">,
 ) {
   const now = DateTime.formatIso(yield* (yield* AppClock).now);
-  const { same, nextAt } = yield* firstTime(workId, times);
+  const { same, first, nextAt } = yield* firstTime(workId, times);
+  // What was due while it was paused is not missed, and nothing from before may start now. The same
+  // holds where nobody can read how far it was.
+  const goesOn = same !== null && same.paused === null && canBeCounted(same) ? same : null;
   const record: ScheduleRecord = {
     workId,
     times,
@@ -72,11 +76,10 @@ const recordFrom = Effect.fnUntraced(function* (
     agreed: agree,
     ...agreedTo,
     agreedAt: now,
-    first: times.kind === "days" ? null : (same?.first ?? nextAt),
+    first: times.kind === "days" ? null : (first ?? nextAt),
     paused: null,
-    // What was due while it was paused is not missed, and nothing from before may start now.
-    handledUntil: same !== null && same.paused === null ? same.handledUntil : now,
-    zone: same !== null && same.paused === null ? same.zone : yield* (yield* AppClock).zone,
+    handledUntil: goesOn?.handledUntil ?? now,
+    zone: goesOn?.zone ?? (yield* (yield* AppClock).zone),
   };
   return record;
 });

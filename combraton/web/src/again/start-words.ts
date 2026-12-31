@@ -1,8 +1,14 @@
 // What each way to start again does, in sentences that hold for this work and this run.
-import { capital, describeChanges, fillBlanks, listed, type Step } from "@combraton/drawing";
+import {
+  capital,
+  describeChanges,
+  fillBlanks,
+  listed,
+  type Step,
+  stepOrder,
+} from "@combraton/drawing";
 import type { RunView, StartPlace, WorkView } from "@combraton/drawing/views";
 
-import { stepOrder } from "../drawing/places.ts";
 import { stepName } from "../work/reading.ts";
 
 /** A step where a new run can start. */

@@ -3,6 +3,7 @@ import type { RunLogEvent } from "@combraton/drawing/views";
 import {
   BookmarkIcon,
   CheckIcon,
+  FileTextIcon,
   HandIcon,
   PauseIcon,
   PlayIcon,
@@ -79,6 +80,11 @@ const icons = {
   continued: <PlayIcon />,
   ended: <HandIcon />,
 } as const;
+
+/** What an agent handed in that said and did nothing else. */
+export const HandedInLine = ({ children }: { readonly children: string }) => (
+  <Small icon={<FileTextIcon />}>{children}</Small>
+);
 
 /** What a line of the run says. A round is a divider and has none. */
 export function EventLine({ event }: { readonly event: Exclude<RunLogEvent, { type: "round" }> }) {

@@ -23,6 +23,35 @@ const branch = { stepId: "tests", kind: "branch", note: "", by: null } as const;
 
 describe("the list of runs", () => {
   onServer(
+    "names the step that a run began from as it was called in the older run, without keys",
+    Effect.fnUntraced(function* (place, server) {
+      const failed = [...reviewed, started("tests"), checked(1), givenUp];
+      const { workId, runId } = yield* firstRun(place, server, failed);
+      const named = (name: string) => ({
+        ...workflow,
+        steps: workflow.steps.map((step) => (step.id === "tests" ? { ...step, name } : step)),
+      });
+      const secret = "abcdefgh12345678";
+      const drawing = named(`Test with API_TOKEN=${secret}`);
+      yield* server.changeWorkflow({ workId, basedOn: 1, workflow: drawing, values: {} });
+      const two = yield* server.startFromStep({ runId, stepId: "tests", seen: 2, number: 2 });
+      yield* pushWithFiles(place, two.runId, [started("tests"), checked(1), givenUp]);
+      yield* untilRunIs(server, workId, two.runId, "ended");
+      yield* server.changeWorkflow({ workId, basedOn: 2, workflow: named(" "), values: {} });
+      yield* server.changeWorkflow({ workId, basedOn: 3, workflow: named("Prove it"), values: {} });
+      yield* server.startFromStep({ ...two, stepId: "tests", seen: 4, number: 3 });
+
+      const { runs } = yield* server.listRuns({ workId });
+      const [third, second, first] = runs.map(({ from }) => from);
+      expect(first).toBeUndefined();
+      expect(second).toEqual({ runId, number: 1, stepId: "tests", stepName: "Login tests" });
+      expect(third).toMatchObject({ runId: two.runId, number: 2 });
+      expect(third?.stepName).toContain("Test with");
+      expect(JSON.stringify(runs)).not.toContain(secret);
+    }),
+  );
+
+  onServer(
     "has every run, the newest first, with its result and where its changes are",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId: one } = yield* firstRun(place, server);

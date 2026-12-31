@@ -26,7 +26,7 @@ export const arrows: Rule = {
         .map((id) =>
           at(
             step,
-            `${called(step, steps)} waits for a step that does not exist: ${quoted(id)}.`,
+            `${called(step, workflow)} waits for a step that does not exist: ${quoted(id)}.`,
             () => removeArrow(workflow, step, id),
           ),
         ),
@@ -45,7 +45,7 @@ export const noCircles: Rule = {
     return inCircle.flatMap((step, index) => {
       const circle = inCircle.filter((other) => isBefore(step, other) && isBefore(other, step));
       if (inCircle.slice(0, index).some((earlier) => circle.includes(earlier))) return [];
-      const names = circle.map((other) => called(other, workflow.steps));
+      const names = circle.map((other) => called(other, workflow));
       const text =
         names.length === 1
           ? `${names[0]} waits for itself, so it can never start.`
@@ -86,7 +86,7 @@ export const loopGoesBack: Rule = {
           { stepId: from?.id ?? to?.id ?? null, text, mends: [() => removeLoop(workflow, loop)] },
         ];
       }
-      const name = called(from, steps);
+      const name = called(from, workflow);
       if (from.kind !== "review" && from.kind !== "check") {
         return [at(from, `${name} sends the work back, but only a review or a check can do that.`)];
       }
@@ -107,7 +107,7 @@ export const loopEnds: Rule = {
       .filter(({ max }) => !Number.isInteger(max) || max < 1 || max > 5)
       .map((loop) => {
         const from = workflow.steps.find(({ id }) => id === loop.from);
-        const name = from ? called(from, workflow.steps) : "A loop";
+        const name = from ? called(from, workflow) : "A loop";
         return {
           stepId: from?.id ?? null,
           text: `${name} needs a limit for how often it sends the work back, from 1 to 5.`,
@@ -131,7 +131,7 @@ export const oneWriterAtATime: Rule = {
           (first) => !before.get(first.id)?.has(second.id) && !before.get(second.id)?.has(first.id),
         )
         .map((first) => {
-          const names = `${called(first, workflow.steps)} and ${called(second, workflow.steps)}`;
+          const names = `${called(first, workflow)} and ${called(second, workflow)}`;
           return at(
             second,
             `${names} could change files at the same time.`,
@@ -158,7 +158,7 @@ export const changesAreChecked: Rule = {
         const last = lastChangeAfter(workflow, step, before);
         return at(
           step,
-          asSentence(`Nothing checks the work of ${called(step, steps)}`),
+          asSentence(`Nothing checks the work of ${called(step, workflow)}`),
           () => checkAgain(workflow, last),
           () => reviewAfter(workflow, last),
           () => reviewAfter(workflow, step),

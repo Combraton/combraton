@@ -3,6 +3,9 @@
 import type { CallError, Proposal, WorkView } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
+import type { Command } from "../bars/read-commands.ts";
+import { useReadFirst, type WasRead } from "../bars/use-read-first.ts";
+import { readableAt } from "../bars/use-to-read.ts";
 import { useCalls } from "../calls.ts";
 import { whyNotSent } from "../edit/saving-words.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
@@ -11,7 +14,6 @@ import { useAnswer } from "../use-answer.ts";
 import { type Sending, useSend } from "../use-send.ts";
 import { proposalWithoutKeys } from "../work/work-without-keys.ts";
 import { toReadIn } from "./proposal-facts.ts";
-import { useReadFirst, type WasRead } from "./use-read-first.ts";
 
 /** What the main press does: "Apply" for an open proposal, "Take it back" for one that was applied. */
 export type Way = "apply" | "takeBack";
@@ -64,6 +66,15 @@ function useShown(work: WorkView, proposalId: string | null, way: Way) {
   };
 }
 
+// In the box of this press. Another box can have the same steps in it.
+const placeIn = (name: string) => (page: Element, text: Command) =>
+  readableAt(
+    page.querySelector(
+      `[data-press="${CSS.escape(name)}"] [data-proposed="${CSS.escape(text.stepId)}"] :is(code, [data-text])`,
+    ),
+    text,
+  );
+
 /** A proposal and the presses on it. Without an id it is none. */
 export function useProposal(work: WorkView, proposalId: string | null, way: Way): ProposalNow {
   const { applyProposal, takeBackProposal, dismissProposal } = useCalls();
@@ -73,7 +84,11 @@ export function useProposal(work: WorkView, proposalId: string | null, way: Way)
   const discarding = useSend(`${proposalId}`);
   const can = value?.can ?? null;
   const seen = can?.seen ?? "nothing";
-  const { isRead, ask: askFirst } = useReadFirst(can === null ? [] : toReadIn(can), seen);
+  const { isRead, ask: askFirst } = useReadFirst(can === null ? [] : toReadIn(can), {
+    name: seen,
+    placeOf: placeIn(seen),
+    toTop: true,
+  });
   const [last, setLast] = useState<{ readonly of: string; readonly was: WasRead } | null>(null);
   const send = async () => {
     if (proposalId === null || can === null) return;

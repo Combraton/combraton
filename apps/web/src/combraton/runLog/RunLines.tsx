@@ -22,6 +22,7 @@ import { createLogRows, type LogRow } from "./logRows";
 import { ClosedChat, HeldLines } from "./MissingLines";
 import { useLogChats } from "./useLogChats";
 import { useNewLines } from "./useNewLines";
+import { useOpensAtEnd } from "./useOpensAtEnd";
 
 // What works now stands at the end of the log, so no line of a chat shows that it works.
 const quiet: TimelineRowActivityState = {
@@ -162,6 +163,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
     onImage,
   };
   useGoTo(list, rows, goTo);
+  const { onReady } = useOpensAtEnd(list, goTo !== null);
   const { onLoad, isFixed } = useNewLines(list, rows);
   return (
     <>
@@ -175,6 +177,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
         recycleItems={false}
         estimatedItemSize={30}
         initialScrollAtEnd
+        onLoad={onReady}
         maintainScrollAtEnd={followsEnd}
         maintainScrollAtEndThreshold={0.1}
         maintainVisibleContentPosition={{ data: true, size: true, shouldRestorePosition: isFixed }}

@@ -56,15 +56,27 @@ export function inSight({ order, cards }: Placed, part: Box): InSight {
   return { seen, hidden };
 }
 
-/** What you see: "steps 9 to 15 of 20". Where some between them are missing it only counts them. */
-export function seenWords(seen: readonly number[], all: number): string {
+/**
+ * What you see: "steps 9 to 15 of 20". Where some between them are missing it only counts them. With two
+ * paths in sight a step can stand there twice and has no one number, so it counts cards.
+ */
+export function seenWords(
+  seen: readonly number[],
+  all: number,
+  what: "step" | "card" = "step",
+): string {
   const [first, last] = [seen[0], seen.at(-1)];
-  if (first === undefined || last === undefined) return `none of the ${all} steps`;
-  if (seen.length === all) return `all ${all} steps`;
+  if (first === undefined || last === undefined) return `none of the ${all} ${what}s`;
+  if (seen.length === all) return `all ${all} ${what}s`;
+  const isInOne = last - first === seen.length - 1;
+  if (what === "card" || !isInOne) return `${seen.length} of ${all} ${what}s`;
   if (first === last) return `step ${first} of ${all}`;
-  if (last - first !== seen.length - 1) return `${seen.length} of ${all} steps`;
   return `steps ${first} ${seen.length === 2 ? "and" : "to"} ${last} of ${all}`;
 }
+
+/** Whether a card is not in this part of a drawing. */
+export const hidesOne = ({ cards }: Placed, part: Box): boolean =>
+  cards.size > 1 && [...cards.values()].some((card) => wayTo(card, part) !== null);
 
 /** The box around some cards, or `null` around none. */
 export function boxAround(cards: Placed["cards"], ids: readonly string[]): Box | null {

@@ -1050,6 +1050,9 @@ importers:
 
   combraton/runner:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@combraton-base/shared':
         specifier: workspace:*
         version: link:../../packages/shared

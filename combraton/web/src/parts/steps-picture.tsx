@@ -1,6 +1,5 @@
-import type { Step, Workflow } from "@combraton/drawing";
+import { columnsOf, type Step, type Workflow } from "@combraton/drawing";
 
-import { columnsOf } from "../drawing/places.ts";
 import type { DrawnSmall, SmallStep } from "../project/drawn-small.ts";
 
 // One step is a small box, and a command a diamond.

@@ -20,7 +20,7 @@ const timesText = (times: ScheduleTimes) => {
   return `${every}, counted from ${times.firstAt} of its first day`;
 };
 
-/** "Tue, 29 Dec 2026, 09:00", as the clock on the wall of that zone shows it. */
+/** "Tue, 29 Dec 2026, 09:00", as the clock on the wall of that zone shows it, where it can be read. */
 const momentIn = (zone: string) => {
   const words = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -31,7 +31,10 @@ const momentIn = (zone: string) => {
     hour: "2-digit",
     minute: "2-digit",
   });
-  return (at: string) => words.format(Date.parse(at));
+  return (at: string) => {
+    const moment = Date.parse(at);
+    return Number.isNaN(moment) ? "a time that is not known" : words.format(moment);
+  };
 };
 
 const became: Readonly<Record<DueTime["state"], string>> = {
@@ -54,7 +57,10 @@ export function scheduleText(schedule: ScheduleView | null): string {
     return "# Its schedule\nIt has none: it starts only when the person does it.";
   const { times, zone, minutes, openRunMinutes, nextAt, paused, lastTimes, skipped } = schedule;
   const moment = momentIn(zone);
-  const next = nextAt === null ? "Nobody knows its next time." : `Next time: ${moment(nextAt)}.`;
+  const next =
+    nextAt === null
+      ? "Nobody knows its next time, so it starts nothing until the person switches it on again."
+      : `Next time: ${moment(nextAt)}.`;
   const state =
     paused === null
       ? next

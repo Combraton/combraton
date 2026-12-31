@@ -12,9 +12,10 @@ const isEmpty = (text: string) => text.trim() === "";
 export const complete: Rule = {
   number: 1,
   sentence: "Every step has an id, a name, a kind, and a clear brief, command or question.",
-  check: ({ name, steps }) => {
+  check: (workflow) => {
+    const { name, steps } = workflow;
     const lacks = (step: Step, text: string, says: string) =>
-      isEmpty(text) ? [at(step, `${called(step, steps)} ${says}.`)] : [];
+      isEmpty(text) ? [at(step, `${called(step, workflow)} ${says}.`)] : [];
     const task = (step: Step) => {
       if (step.kind === "check") return lacks(step, step.command, "has no command");
       if (step.kind === "question") return lacks(step, step.question, "has no question");
@@ -41,7 +42,12 @@ export const unique: Rule = {
       steps.slice(0, index).some((earlier) => key(earlier) === key(steps[index] ?? earlier));
     return steps.flatMap((step, index) => [
       ...(!isEmpty(step.id) && isSecond(index, ({ id }) => id)
-        ? [at(step, `${called(step, steps)} has the same id as another step: ${quoted(step.id)}.`)]
+        ? [
+            at(
+              step,
+              `${called(step, workflow)} has the same id as another step: ${quoted(step.id)}.`,
+            ),
+          ]
         : []),
       ...(!isEmpty(step.name) && isSecond(index, ({ name }) => name.trim().toLowerCase())
         ? [
@@ -59,11 +65,11 @@ export const realQuestions: Rule = {
   number: 10,
   sentence:
     'A question has at least two answers. "then" is "continue" or "end". At least one answer continues, unless the question is the last step. There "continue" keeps the work and "end" gives it up. The person can always send the work back with a note, so do not add an answer for that.',
-  check: ({ steps }) =>
-    steps.flatMap((step) => {
+  check: (workflow) =>
+    workflow.steps.flatMap((step) => {
       if (step.kind !== "question") return [];
-      const name = called(step, steps);
-      const isLast = !steps.some((other) => other.after.includes(step.id));
+      const name = called(step, workflow);
+      const isLast = !workflow.steps.some((other) => other.after.includes(step.id));
       return [
         ...(step.answers.length < 2 ? [at(step, `${name} needs at least two answers.`)] : []),
         ...(step.answers.some(({ say }) => isEmpty(say))
@@ -101,7 +107,7 @@ export const blanksFit: Rule = {
         [...new Set(notBlanksIn(taskOf(step)))].map((odd) =>
           at(
             step,
-            `${called(step, steps)} has ${quoted(odd)} in its text, but that is no blank. The name of a blank is one word.`,
+            `${called(step, workflow)} has ${quoted(odd)} in its text, but that is no blank. The name of a blank is one word.`,
           ),
         ),
       ),
@@ -113,7 +119,7 @@ export const blanksFit: Rule = {
         unknown(blanksOfStep(step)).map((blank) =>
           at(
             step,
-            `${called(step, steps)} uses the blank ${blank}, but the drawing does not list it.`,
+            `${called(step, workflow)} uses the blank ${blank}, but the drawing does not list it.`,
           ),
         ),
       ),

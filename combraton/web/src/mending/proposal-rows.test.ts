@@ -24,6 +24,15 @@ describe("the steps of a proposed change", () => {
     expect(rowsAfter(pickupWorkflow)).toEqual([]);
   });
 
+  it("count one without a name where it stands in the drawing", () => {
+    const [first] = pickupWorkflow.steps;
+    const start: Step = { ...first!, id: "one", name: "", after: [] };
+    const last: Step = { ...start, id: "two", after: ["one"] };
+    const rows = rowsAfter({ ...pickupWorkflow, loops: [], steps: [last, start] });
+    expect(rows.find(({ stepId }) => stepId === "one")?.name).toBe("Step 1");
+    expect(rows.find(({ stepId }) => stepId === "two")?.name).toBe("Step 2");
+  });
+
   it("say of a new one who does it, and after what", () => {
     const after = ["review"];
     const [first] = pickupWorkflow.steps;

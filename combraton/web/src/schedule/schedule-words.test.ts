@@ -7,6 +7,7 @@ import {
   momentWords,
   nextWords,
   openWords,
+  shortNext,
   timesWords,
 } from "./schedule-words.ts";
 
@@ -42,6 +43,13 @@ describe("the next time", () => {
     ["2026-12-23T03:30:00Z", "Wednesday, 09:00"],
     ["2026-12-22T03:30:00Z", "Tuesday, 22 December, 09:00"],
   ])("%s is %s there", (at, words) => expect(momentWords(at, now, india)).toBe(words));
+
+  it("is said to be not known when it cannot be read, and takes no page away", () => {
+    expect(momentWords("soon", now, india)).toBe("a time that is not known");
+    expect(nextWords("soon", now, india, india)).toBe("Next: a time that is not known.");
+    expect(shortNext(days([1]), "soon", now, india)).toBe("Next: a time that is not known");
+    expect(jumpNote(days([1]), "soon", india)).toBeNull();
+  });
 
   it("is counted by the days of the computer that starts it, not by those of the reader", () => {
     // In London it is still Tuesday, and in India it is Wednesday in an hour.

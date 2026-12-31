@@ -1,11 +1,11 @@
 // Whose answer is the result of a run.
-import type { Step, Workflow } from "@combraton/drawing";
+import { type Step, withoutAWord, type Workflow } from "@combraton/drawing";
 import type { StepState } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { resultOf } from "../src/project-work.ts";
 import { takenEvents } from "../src/from-first-path.ts";
-import { runView, withoutAWord } from "../src/view.ts";
+import { runView } from "../src/view.ts";
 import { checked, ended, numbered, runRecord, started, workflow } from "./examples.ts";
 
 const agent = (id: string, files: "changes" | "reads", after: readonly string[]): Step => ({

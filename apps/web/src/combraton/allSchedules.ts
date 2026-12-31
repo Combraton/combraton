@@ -1,5 +1,5 @@
 // The schedules of every computer: for their page, and for the line of the sidebar that leads there.
-import type { OneSchedule } from "@combraton/web";
+import { needsOf, type OneSchedule } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
 
 import { useProjects } from "../state/entities";
@@ -51,6 +51,7 @@ export function useAllSchedules(): {
         computer: isElsewhere ? (computer ?? null) : null,
         connected: servers.get(environmentId)?.connection.phase === "connected",
         state,
+        needs: needsOf(row),
         schedule,
         calls: callsFor(environmentId),
       },

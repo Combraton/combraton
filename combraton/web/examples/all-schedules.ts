@@ -1,27 +1,31 @@
 // The schedules of all projects, as the page of all of them gets them.
 import type { ScheduleView, WhyPaused } from "@combraton/drawing/views";
 
-import type { OneSchedule } from "../src/index.ts";
+import { needsOf, type OneSchedule } from "../src/schedule/schedule-rows.ts";
 import { callsOf } from "./fake-server.ts";
 import { nextStart, scheduleOn } from "./schedules.ts";
-import { works } from "./works.ts";
+import { rowOf, works } from "./works.ts";
 
 const one = (
   workId: string,
   title: string,
   project: string,
   change: Partial<ScheduleView> = {},
-): OneSchedule => ({
-  key: workId,
-  workId,
-  title,
-  project,
-  computer: null,
-  connected: true,
-  state: works.get(workId)?.state ?? "draft",
-  schedule: { ...scheduleOn, ...works.get(workId)?.schedule, ...change },
-  calls: callsOf(workId),
-});
+): OneSchedule => {
+  const work = works.get(workId);
+  return {
+    key: workId,
+    workId,
+    title,
+    project,
+    computer: null,
+    connected: true,
+    state: work?.state ?? "draft",
+    needs: work ? needsOf(rowOf(work)) : null,
+    schedule: { ...scheduleOn, ...work?.schedule, ...change },
+    calls: callsOf(workId),
+  };
+};
 
 const pausedBy = (why: WhyPaused, text: string): Partial<ScheduleView> => ({
   nextAt: null,

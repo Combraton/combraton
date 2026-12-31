@@ -119,7 +119,8 @@ interface ReadStep {
 }
 
 function readStep(input: unknown, index: number): ReadStep {
-  const place = `Step ${index + 1}`;
+  // Nothing of this is drawn, so there is no other place to count than the list itself.
+  const place = `Step ${index + 1} of the list`;
   if (!isFields(input)) {
     const text = `${place} is not written as a step.`;
     return { step: null, problems: [{ rule: 1, stepId: null, text }] };

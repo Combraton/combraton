@@ -31,11 +31,14 @@ export type PathInList = typeof PathInList.Type;
 
 /**
  * One run of a piece of work, with the new path beside it if there is one. The first run has the
- * number 1. Without `from` it began at the first step.
+ * number 1. Without `from` it began at the first step. `stepName` is what the step was called in that
+ * older run, without keys. Missing when it had no name, or the server cannot tell.
  */
 export const RunInList = Schema.Struct({
   number: Schema.Int,
-  from: Schema.optionalKey(BegunFrom),
+  from: Schema.optionalKey(
+    Schema.Struct({ ...BegunFrom.fields, stepName: Schema.optionalKey(Schema.String) }),
+  ),
   /** The due time for which the schedule started it. Missing when a person or a program did. */
   dueAt: Schema.optionalKey(Schema.String),
   paths: Schema.Array(PathInList),

@@ -25,7 +25,7 @@ import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
 import { WorkflowCopies } from "./workflow-copies.ts";
 import { writtenAfter, writtenAtStart } from "./written.ts";
-import { isWritingStep, withWordsTaken } from "./written-step.ts";
+import { isWritingStep, withWordsTaken, wordsDecided } from "./written-step.ts";
 
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
@@ -141,8 +141,10 @@ const edited = Effect.fnUntraced(function* (
       "Look at it again, then make your change once more.",
     );
   }
-  const { workflow, values, updatedAt, lastChange, proposal } = changed;
+  const { workflow, values, updatedAt, proposal } = changed;
   const isOther = !isSameDrawing(work, { workflow, values });
+  const ofWords = proposal === null ? wordsDecided(work, { ...work, workflow }) : null;
+  const lastChange = changed.lastChange ?? ofWords;
   const next: WorkRecord = {
     ...work,
     workflow,

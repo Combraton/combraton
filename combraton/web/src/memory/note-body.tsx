@@ -5,10 +5,17 @@ import { TriangleAlertIcon } from "lucide-react";
 import { useHost } from "../host.ts";
 import { AgentMark, Button } from "../parts/index.ts";
 import { shownLines } from "../receipt/shown.ts";
+import { momentOf } from "../step/times.ts";
 import { type Place, placeName, usesByPlace, usesLine, writerInSentence } from "./memory-words.ts";
 import { YouSaid } from "./you-said.tsx";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
+
+// `null` where the time cannot be read. Then the page says nothing of it.
+function dayOf(at: string): string | null {
+  const moment = momentOf(at);
+  return moment === null ? null : day.format(moment);
+}
 
 /** The place where something happened, as a link when the person can go there. */
 function PlaceLink({
@@ -58,7 +65,7 @@ function Uses({ memory, rows }: { readonly memory: MemoryRow; readonly rows: rea
                 in <PlaceLink place={use} rows={rows} />
               </span>
             )}
-            <span>on {day.format(Date.parse(use.at))}</span>
+            {dayOf(use.at) === null ? null : <span>on {dayOf(use.at)}</span>}
           </li>
         ))}
       </ul>
@@ -105,6 +112,7 @@ function Facts({
 }) {
   const { by, files, source } = memory;
   const hasPlace = placeName(source, rows) !== null;
+  const savedOn = dayOf(memory.savedAt);
   return (
     <div className="mt-0.5 flex flex-col gap-0.5 text-[0.8125rem] text-muted-foreground">
       <div className="flex flex-wrap items-start gap-x-1.5 text-soft">
@@ -118,14 +126,15 @@ function Facts({
       <p>
         {hasPlace ? (
           <>
-            From <PlaceLink place={source} runId={source.runId} rows={rows} /> ·{" "}
+            From <PlaceLink place={source} runId={source.runId} rows={rows} />
+            {savedOn === null ? null : " · "}
           </>
         ) : null}
-        {day.format(Date.parse(memory.savedAt))}
+        {savedOn}
         {files.length === 0 ? null : (
           <>
-            {" "}
-            · About <Files files={files} />
+            {hasPlace || savedOn !== null ? " · " : null}
+            About <Files files={files} />
           </>
         )}
       </p>

@@ -187,6 +187,8 @@ export const RunEvent = Schema.Union([
     stepId: stepOrNull,
     why: Trouble,
     text: Schema.String,
+    /** The step would be told more than the app can send. No reason of its own: an older app reads it too. */
+    isTooLong: Schema.optionalKey(Schema.Literal(true)),
     appClosed,
   }),
   /** `note` is what the person wants different, for the brief of the step that runs again. */

@@ -6,7 +6,7 @@ import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { PlanPart } from "../plan/plan-part.tsx";
-import { nextWords, timesWords } from "./schedule-words.ts";
+import { isStuck, nextWords, stuckWords, timesWords } from "./schedule-words.ts";
 import { useNextAt } from "./use-next-at.ts";
 
 const aMinute = 60_000;
@@ -20,6 +20,7 @@ function State({ schedule }: { readonly schedule: ScheduleView }) {
       <span className="font-semibold text-foreground">{timesWords(times)}.</span>{" "}
       {paused === null ? null : `Paused, so nothing starts by itself. ${paused.text}`}
       {paused === null && nextAt !== null ? nextWords(nextAt, now, zone) : null}
+      {isStuck(schedule) ? stuckWords : null}
     </>
   );
 }

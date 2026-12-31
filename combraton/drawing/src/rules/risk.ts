@@ -69,7 +69,7 @@ export const askBeforeRisk: Rule = {
     return steps.flatMap((step) => {
       const what = riskOf(step, examples);
       if (what === null) return [];
-      const name = `${called(step, steps)} ${what}`;
+      const name = `${called(step, workflow)} ${what}`;
       const mend = () => askBefore(workflow, step);
       const asked = step.after.flatMap((id) => questions.get(id) ?? []);
       if (asked.length === 0 || asked.length < step.after.length) {

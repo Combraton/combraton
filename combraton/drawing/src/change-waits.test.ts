@@ -55,6 +55,43 @@ describe("a step that no longer waits", () => {
     );
   });
 
+  it("is told once for a review that is gone, with every step that waited for it", () => {
+    const rest = ["tests", "types", "style"];
+    const drawn = (first: string) =>
+      drawing([
+        build,
+        ...(first === "review" ? [looks] : []),
+        agent("clean", [first]),
+        ...rest.map((id) => check(id, ["clean"])),
+        question("decide", rest),
+      ]);
+    const [before, after] = [drawn("review"), drawn("build")];
+    const text =
+      "“clean”, “tests”, “types”, “style” and “decide” no longer wait for the review “review”.";
+    expect(describeLostGuards(before, after)).toEqual([{ stepId: "clean", about: "waits", text }]);
+    expect(describeChanges(before, after)[0]).toBe(text);
+  });
+
+  it("is told of steps and guards without a name, without empty quotes", () => {
+    const bare = (step: Step): Step => ({ ...step, name: " " });
+    const from = drawing([
+      build,
+      bare(looks),
+      bare(check("one", ["review"])),
+      check("two", ["review"]),
+      bare(check("three", ["review"])),
+    ]);
+    const to = drawing(from.steps.map((step) => ({ ...step, after: [] })));
+    expect(describeLostGuards(from, to).map(({ text }) => text)).toEqual([
+      "“two” and 2 steps without a name no longer wait for a review without a name.",
+    ]);
+    const single = drawing([build, looks, bare(check("one", ["review"]))]);
+    const alone = drawing([build, looks, bare(check("one", ["build"]))]);
+    expect(describeLostGuards(single, alone).map(({ text }) => text)).toEqual([
+      "A step without a name no longer waits for the review “review”.",
+    ]);
+  });
+
   it("is told when the question is gone, and the short form does not say it twice", () => {
     const to = drawing([build, looks, tests, check("sync", ["tests"])]);
     expect(describeChanges(now, to)).toEqual([

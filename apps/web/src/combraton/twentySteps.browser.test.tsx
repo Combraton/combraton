@@ -1,5 +1,6 @@
 // The largest drawing, with twenty steps and eight commands: all of it can be seen, moved and read, and
 // every page that lists its steps or its commands has all of them.
+import { twenty } from "@combraton/web/examples/twenty.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -9,7 +10,10 @@ import { ground, keptSteps, opener, showDrawing, steps } from "./drawnExample";
 import { liveExample } from "./liveExample";
 import { aSecond } from "./oneCommand";
 import { aReading, pressRun } from "./pressRun";
+import { click, deciding, proposal, readFirst, shown } from "./proposedExample";
 import { listed, row } from "./runsExample";
+
+const proposed = () => twenty.answers!["twenty-proposed"]!.showProposal!({} as never);
 
 const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const plan = page.getByRole("complementary", { name: "The whole workflow" });
@@ -64,6 +68,26 @@ describe("the drawing", () => {
     await says(/^New\. Write down the rules/);
     await says(/^Changed\. Run the card tests/);
     await says(/^Removed\. Look at the old fields/);
+  });
+
+  it("warns once of a review that goes, with every step after it, and Apply waits for that", async () => {
+    using _time = fakeTimers();
+    const live = deciding("twenty-proposed", {}, await proposed());
+    await using _screen = await live.show({ whole: "chat" }, 390, 700);
+    await shown();
+    const warning = proposal.getByText(
+      "“Clean up the old code”, “Run all the tests”, “Check the types”, “Check the style” and “Decide what happens” no longer wait for the review “Look at the old fields”.",
+    );
+    await expect.element(warning).toBeInTheDocument();
+    // Neither among the warnings nor below is it said once more.
+    expect(proposal.element().textContent.split(/no longer waits? for/)).toHaveLength(2);
+    // Out of sight it is not read, so one press is not enough.
+    proposal.getByText("After Apply").element().scrollIntoView();
+    expect(isClear(ends(warning.element())[0]!, warning.element())).toBe(false);
+    aSecond();
+    click();
+    await expect.element(readFirst).toBeVisible();
+    expect(live.sent).toEqual([]);
   });
 });
 

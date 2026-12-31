@@ -1,5 +1,6 @@
 // The chat itself shows whether the person's last words arrived, also after a lost answer. The server
 // writes them only once, also when they are sent again.
+import { type AgentId, agentNames } from "@combraton/drawing";
 import { useEffect } from "react";
 
 import { useLost } from "../parts/lost.ts";
@@ -29,6 +30,23 @@ export function UnsureNote({ isOld }: { readonly isOld: boolean }) {
     ? "Send is off until the chat above is up to date. It comes back by itself."
     : "Your words are not in the chat above yet. Send them again: they arrive only once.";
   return <ProblemNote problem={{ message, nextAction }} />;
+}
+
+/**
+ * Who answers the words in the box if an earlier try of them arrived, when that is not the agent of now.
+ * The server has them from that try, and what goes out again changes nothing.
+ */
+export function firstAnswerer(
+  { tried, words }: Pick<ReturnType<typeof useBox>, "tried" | "words">,
+  now: AgentId | null,
+): string | null {
+  // Other words are a new question.
+  if (tried === null || now === null || tried.text !== words.trim()) return null;
+  const [first, ...others] = new Set(tried.agents);
+  if (first === undefined || (first === now && others.length === 0)) return null;
+  const who = others.length === 0 ? agentNames[first] : "the agent that you had chosen then";
+  const not = others.length === 0 ? `, not ${agentNames[now]}` : "";
+  return `If they arrived before, ${who} answers them${not}.`;
 }
 
 /** Why Send is off while the page has its connection, but the app cannot read this chat. */

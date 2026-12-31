@@ -21,7 +21,7 @@ import {
   scheduleMarks,
   scheduleOf,
 } from "./schedule-store.ts";
-import { momentOf, nextOf } from "./schedule-view.ts";
+import { canBeCounted, momentOf, nextOf } from "./schedule-view.ts";
 import { startWhenDue } from "./start-when-due.ts";
 import { Store } from "./store.ts";
 import { type Before, whyMissed } from "./why-missed.ts";
@@ -30,6 +30,8 @@ import { stillPaused, whyPaused } from "./why-paused.ts";
 const MINUTE = 60_000;
 // Longer than any look should take, and shorter than it takes a person to wonder.
 const PATIENCE = "4 seconds";
+// Its saved time cannot be read, so it starts nothing until the person says yes again.
+const unreadable = "unreadable" as const;
 
 /** A paused schedule starts nothing. But why it is paused is said anew when more has changed. */
 const toSayAnew = Effect.fnUntraced(function* (
@@ -46,6 +48,7 @@ const whatIsDue = Effect.fnUntraced(function* (workId: string) {
   const record = yield* scheduleOf(workId);
   if (record === null) return { restsUntil: Infinity };
   if (record.paused !== null) return yield* toSayAnew(record, record.paused);
+  if (!canBeCounted(record)) return { restsUntil: unreadable };
   const clock = yield* AppClock;
   const now = yield* clock.now;
   const zone = yield* clock.zone;
@@ -110,7 +113,10 @@ const handle = Effect.fnUntraced(function* (workId: string, before: () => Before
   if (starts !== null) yield* startWhenDue(next, starts);
 });
 
-/** Looks closely at one work. It gives until when nothing is due, or `null` when something was. */
+/**
+ * Looks closely at one work. It gives until when nothing is due, `null` when something was, or that its
+ * time cannot be read.
+ */
 const lookAtWork = Effect.fn("lookAtWork")(function* (workId: string, before: () => Before) {
   // Most of the time nothing is due, and then no click has to wait for this.
   const { restsUntil } = yield* whatIsDue(workId);
@@ -141,9 +147,19 @@ const makeLooks = (openSince: DateTime.Utc) => {
 /** Remembers which works need no closer look for now. */
 const makeCloseLooks = (before: () => Before) => {
   const resting: RestingSchedules = new Map();
+  // The log says it once of each, and not at every look.
+  const saidUnreadable = new Set<string>();
   const lookClosely = Effect.fnUntraced(function* (workId: string, mark: string, now: number) {
     resting.delete(workId);
-    const until = yield* lookAtWork(workId, before);
+    const found = yield* lookAtWork(workId, before);
+    if (found !== unreadable) saidUnreadable.delete(workId);
+    else if (!saidUnreadable.has(workId)) {
+      saidUnreadable.add(workId);
+      yield* Effect.logWarning("A schedule has a time that cannot be read, so it starts nothing", {
+        workId,
+      });
+    }
+    const until = found === unreadable ? Infinity : found;
     if (until !== null) resting.set(workId, { mark, lookedAt: now, until });
   });
   /** A closer look for each work that may have something to do at this moment. */

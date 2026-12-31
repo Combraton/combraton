@@ -75,7 +75,7 @@ export function BothCanvas(props: BothCanvasProps) {
   const cards = keyedCards(both);
   const signs = useSigns(both);
   return (
-    <Ground {...{ ground, root, layout, text, seen, covered, cards }}>
+    <Ground {...{ ground, root, layout, text, seen, covered, cards }} counts="card">
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
       <Heads layout={layout} goal={goal} says={pathSays(runs)} />
       <SaidLoops both={both} whoseOf={whoseOf} />

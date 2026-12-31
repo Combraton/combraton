@@ -43,14 +43,10 @@ const buttons = (page: string) =>
 
 // Beside each of these its row says what it does: go on without the proof, and end the run.
 const rows = ["Go on", "End"];
+const goesOn = ["*Continue", "Redo with a note", "End the run"];
 
 const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string[]]> = [
-  [
-    "stopped",
-    "youStopped",
-    "Continue goes on where it stopped.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
+  ["stopped", "youStopped", "Continue goes on where it stopped.", goesOn],
   [
     "stopped-check",
     "youStopped",
@@ -69,35 +65,21 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "Sign in to Codex in the settings, then press Continue.",
     ["*Sign in", "Continue", "Redo with a note", "End the run"],
   ],
-  [
-    "limit-reached",
-    "limitReached",
-    "The limit is reset at",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "crashed",
-    "crashed",
-    "It was started again once by itself and broke off again.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "restarted",
-    "restarted",
-    "Continue goes on where the agent was.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
-  [
-    "agent-failed",
-    "agentFailed",
-    "Continue tries again.",
-    ["*Continue", "Redo with a note", "End the run"],
-  ],
+  ["limit-reached", "limitReached", "The limit is reset at", goesOn],
+  ["crashed", "crashed", "It was started again once by itself and broke off again.", goesOn],
+  ["restarted", "restarted", "Continue goes on where the agent was.", goesOn],
+  ["agent-failed", "agentFailed", "Continue tries again.", goesOn],
   [
     "no-result",
     "noResult",
     "Redo it with a note that says what you want back.",
     ["*Redo with a note", "Continue", "End the run"],
+  ],
+  [
+    "too-long",
+    "agentFailed",
+    "Continue counts the letters again, and starts the step only when they fit.",
+    ["*Continue", "End the run"],
   ],
   ["folder-gone", "folderMissing", "End the run and start the work again.", ["*End the run"]],
   [
@@ -140,6 +122,13 @@ describe("why a run stands still", () => {
     const facts = { agent: null, unproved: null, resetsAt: null, now: 0 };
     expect(nextSentence(pause, facts)).toBe("Continue goes on where it stopped.");
     expect(nextSentence({ ...pause, actions: ["end"] }, facts)).toBe(null);
+  });
+
+  it("says that a run goes on without a step that was too long and is taken out since", () => {
+    const facts = { agent: null, unproved: null, resetsAt: null, now: 0 };
+    expect(nextSentence({ ...paused("too-long").pause, stepId: null }, facts)).toBe(
+      "This step is not in the workflow any more. Continue goes on without it.",
+    );
   });
 
   it("asks for the key of MiniMax, which has no sign-in", () => {

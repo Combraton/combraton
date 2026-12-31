@@ -35,22 +35,23 @@ export function PathLine({
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
   const { branchedFrom, workflow } = shownRun(second);
   return (
-    <div className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-        <Choice
-          label="Which path this drawing shows"
-          options={options}
-          value={shown}
-          onChange={onShow}
-        />
-        {children}
-      </div>
+    <>
+      <Choice
+        label="Which path this drawing shows"
+        options={options}
+        value={shown}
+        onChange={onShow}
+      />
+      {children}
       {branchedFrom && shown !== "first" ? (
-        // A long note is whole on the receipt and in the tip. Here it leaves the drawing its room.
+        // A long note is whole on the receipt and in the tip. Here it leaves the drawing its room. It has a
+        // row of its own at the end, so that the buttons of the line stand beside the switch.
         <WholeName name={branchWords(branchedFrom, workflow)}>
-          <p className="line-clamp-2 wrap-anywhere">{branchWords(branchedFrom, workflow)}</p>
+          <p className="order-last line-clamp-2 basis-full wrap-anywhere">
+            {branchWords(branchedFrom, workflow)}
+          </p>
         </WholeName>
       ) : null}
-    </div>
+    </>
   );
 }

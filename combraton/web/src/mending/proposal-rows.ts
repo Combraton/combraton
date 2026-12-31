@@ -12,6 +12,7 @@ import {
   quoted,
   type Step,
   type StepChange,
+  stepOrder,
   type Workflow,
 } from "@combraton/drawing";
 import type { PressOfProposal } from "@combraton/drawing/views";
@@ -76,9 +77,9 @@ export function stepRowsOf(
 ): readonly StepRow[] {
   const { before, after, commands, instructions } = can;
   const nameIn = (workflow: Workflow) => (id: string) => {
-    const place = workflow.steps.findIndex((step) => step.id === id);
-    const name = keysHidden(filled(workflow.steps[place]?.name ?? "", workflow, values)).trim();
-    return name === "" ? `Step ${place + 1}` : name;
+    const step = workflow.steps.find((one) => one.id === id);
+    const name = keysHidden(filled(step?.name ?? "", workflow, values)).trim();
+    return name === "" ? `Step ${stepOrder(workflow).indexOf(id) + 1}` : name;
   };
   const asksOf = (step: Step): StepRow["asks"] =>
     step.kind !== "question"

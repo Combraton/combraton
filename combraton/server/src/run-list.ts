@@ -1,6 +1,7 @@
 // All runs of a piece of work as a list, and one of them as a page shows it, also an old one.
-import { stepsAfter } from "@combraton/drawing";
+import { keysHidden, stepsAfter } from "@combraton/drawing";
 import type {
+  BegunFrom,
   ChangesNow,
   PathInList,
   RunInList,
@@ -26,12 +27,15 @@ export const failedStepOf = ({ workflow, steps }: RunView): StepView | undefined
     return state === "failed" && steps.every((one) => !after.has(one.stepId) || one.round === 0);
   });
 
+// What a step was called in that run, without keys, or `undefined` for one without a name.
+const nameIn = ({ workflow }: RunView, stepId: string): string | undefined =>
+  keysHidden(workflow.steps.find(({ id }) => id === stepId)?.name ?? "").trim() || undefined;
+
 /** Its result, or what came of it, in one line. */
 function lineOf(run: RunRecord, view: RunView): string {
   if (view.state === "done") return resultOf(view)?.line ?? view.now;
   if (view.state !== "ended" || run.seen.endedUnread) return view.now;
-  const nameOf = ({ stepId }: StepView) =>
-    view.workflow.steps.find(({ id }) => id === stepId)?.name ?? "a step";
+  const nameOf = ({ stepId }: StepView) => nameIn(view, stepId) ?? "a step";
   const failed = failedStepOf(view);
   if (failed) return `“${nameOf(failed)}”: ${failed.line}`;
   const stopped = view.steps.findLast(({ state }) => state === "stopped");
@@ -64,13 +68,23 @@ const pathInList = (run: RunRecord): PathInList => {
   };
 };
 
+// The step from which a run began, with the name that it had in that older run: it can have another now.
+function fromIn(runs: readonly RunRecord[], from: BegunFrom): NonNullable<RunInList["from"]> {
+  const old = runs.find(({ runId }) => runId === from.runId);
+  const stepName = old && nameIn(shownRun(old, old.plan.goal), from.stepId);
+  return { ...from, ...(stepName !== undefined && { stepName }) };
+}
+
 /** Every run of these, the oldest first. */
 export const inList = (runs: readonly RunRecord[]): readonly RunInList[] =>
   numberedRuns(runs).map(({ run, number }) => {
     const second = runs.findLast(({ branchedFrom }) => branchedFrom?.runId === run.runId);
     const { begunFrom, dueAt } = run.plan;
     const paths = [run, ...(second ? [second] : [])].map(pathInList);
-    const begun = { ...(begunFrom && { from: begunFrom }), ...(dueAt && { dueAt }) };
+    const begun = {
+      ...(begunFrom && { from: fromIn(runs, begunFrom) }),
+      ...(dueAt && { dueAt }),
+    };
     return { number, ...begun, paths };
   });
 

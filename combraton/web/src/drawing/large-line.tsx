@@ -27,6 +27,8 @@ export interface LargeProps {
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
   readonly cards: readonly LargeCard[];
+  /** What the line counts: cards, where two paths stand side by side. */
+  readonly counts?: "step" | "card";
 }
 
 const ways: readonly (readonly [Way, string, ReactNode])[] = [
@@ -106,7 +108,7 @@ const lineLook =
   "flex items-center gap-x-3.5 gap-y-1 text-[0.8125rem] outline-none @max-xs/large:flex-col @max-xs/large:items-start";
 
 /** The line, and in the bar the button that brings who is at work into sight. */
-export function LargeLine({ ground, layout, seen, covered, cards }: LargeProps) {
+export function LargeLine({ ground, layout, seen, covered, cards, counts }: LargeProps) {
   const places = useLargePlaces();
   const kept = useKeyboardKept<HTMLDivElement>();
   const isLost = useLost() !== null;
@@ -132,7 +134,7 @@ export function LargeLine({ ground, layout, seen, covered, cards }: LargeProps) 
         {/* A narrow line only speaks these two words, so that all four ways fit beside the numbers. */}
         <span className="@max-[25rem]/large:sr-only">You see </span>
         <span className="@max-[25rem]/large:inline-block @max-[25rem]/large:first-letter:uppercase">
-          {seenWords(now.seen, layout.order.length)}
+          {seenWords(now.seen, layout.order.length, counts)}
         </span>
       </p>
       <AtWork working={working} onShow={show} />

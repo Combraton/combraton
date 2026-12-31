@@ -1,6 +1,12 @@
 // Starting a second path from a finished step: two buttons, what each does, and a note.
-import type { Step } from "@combraton/drawing";
-import type { BranchedFrom, BranchKind, RunView, WorkView } from "@combraton/drawing/views";
+import { type Step, tooLongLine } from "@combraton/drawing";
+import type {
+  BranchedFrom,
+  BranchKind,
+  RunView,
+  StepView,
+  WorkView,
+} from "@combraton/drawing/views";
 import { GitBranchIcon, RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -105,7 +111,14 @@ const whyClosed = ({ mergedAt, folderRemoved, pause }: RunView): string | null =
     : null;
 };
 
-// The server would turn every way down, so they are off, and a sentence says why.
+// A new path tells the step the same, and a note makes it longer. It helps only where the step was
+// sent back and had not begun again: what sent it back is not told on a new path.
+const whyTooLong = ({ line, chatId }: StepView): string | null =>
+  line === tooLongLine && chatId === null
+    ? "This step did not start, because what it would be told was too long."
+    : null;
+
+// The server would turn every way down, or none would help, so they are off, and a sentence says why.
 function Closed({ kinds, beside, why }: Pick<WaysProps, "kinds" | "beside"> & { why: string }) {
   const ways = kinds.map((kind) => (
     <Button key={kind} size="small" disabled>
@@ -141,16 +154,16 @@ export function SecondPath({
   const step = run.workflow.steps.find((one) => one.id === stepId);
   const view = run.steps.find((one) => one.stepId === stepId);
   const state = view?.state;
-  if (!step || (state !== "done" && state !== "failed" && state !== "stopped")) {
+  if (!step || !view || (state !== "done" && state !== "failed" && state !== "stopped")) {
     return <PanelRow {...beside} />;
   }
   const isBegun = work.runs.length > 1;
   const hasNext = run.workflow.steps.some((one) => one.after.includes(stepId));
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
-  const why = isBegun ? null : whyClosed(run);
+  const why = isBegun ? null : (whyClosed(run) ?? whyTooLong(view));
   if (why !== null) return <Closed {...{ kinds, beside, why }} />;
   if (isOld) return <FromOldRun {...{ stepId, onPlace }} runId={run.runId} {...beside} />;
-  const isFromOlder = begunFrom && view && takenFrom(work, run, view) === sourceOf(run);
+  const isFromOlder = begunFrom && takenFrom(work, run, view) === sourceOf(run);
   return (
     <ProjectContext value={work.projectId}>
       <Ways

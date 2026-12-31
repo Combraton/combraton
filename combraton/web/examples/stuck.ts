@@ -1,4 +1,5 @@
 // Runs that stand still: stopped by the person, not prepared, and tests that fail too often.
+import { tooLongLine } from "@combraton/drawing";
 import type { Pause, Trouble } from "@combraton/drawing/views";
 
 import { loops, runAt, step } from "./story.ts";
@@ -159,6 +160,11 @@ function atBuild(
   });
 }
 
+const tooLong =
+  "“Build the retry queue” did not start. What it would be told has 137,412 letters, and at most 120,000 fit. The longest part that you can shorten is its own text, with 64,208 letters. Ask for a shorter one in the chat of this workflow, press Apply, and then Continue.";
+
+const notBegun = { line: tooLongLine, round: 0, chatId: null, startedAt: null };
+
 /** One run for each other reason a run can stand still, by the name of its example. */
 export const otherTroubles = {
   "loop-disagrees": disagree,
@@ -176,6 +182,18 @@ export const otherTroubles = {
     "stopped",
   ),
   "agent-failed": atBuild("agentFailed", "Codex ended with an error."),
+  "too-long": runAt(tooLong, [step("build", "failed", notBegun)], {
+    state: "paused",
+    pause: {
+      stepId: "build",
+      why: "agentFailed",
+      text: tooLong,
+      isTooLong: true,
+      output: null,
+      exitCode: null,
+      actions: ["continue", "end"],
+    },
+  }),
   "no-result": atBuild("noResult", "The agent ended without a result."),
   "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
   "check-not-run": runAt(

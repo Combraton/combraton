@@ -265,3 +265,9 @@
 .workflow-box [data-slot="composer-host"]::after {
   border-top-color: var(--box-line);
 }
+
+/* A formula can ask for any size. One that is higher than this scrolls in its place, also in a table. */
+.chat-markdown [data-markdown-math] {
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+}

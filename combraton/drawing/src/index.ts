@@ -40,6 +40,7 @@ export { rules } from "./rules.ts";
 export { cleanerOf, holdsKey, keyShapesHidden, keysHidden, withoutSecrets } from "./secrets.ts";
 export { hidden } from "./secrets-values.ts";
 export { linesOf, oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
+export { columnsOf, stepOrder } from "./step-order.ts";
 export * from "./templates.ts";
 export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";
 export {
@@ -53,6 +54,8 @@ export {
   redoSentence,
   stoppedHalfway,
   thePath,
+  tooLongLine,
+  withoutAWord,
   youStopped,
   quoted,
 } from "./words.ts";

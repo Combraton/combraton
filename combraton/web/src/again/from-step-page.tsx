@@ -1,13 +1,12 @@
 // "Start from a step": the person chooses the step on the drawing, and then reads what the new run
 // takes over, what it does anew, and what it does not get.
-import { keysHidden } from "@combraton/drawing";
+import { keysHidden, stepOrder } from "@combraton/drawing";
 import type { RunView, StartPlaces, WorkView } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
 import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { useCalls } from "../calls.ts";
 import type { CardModel } from "../drawing/cards.ts";
-import { stepOrder } from "../drawing/places.ts";
 import type { Frame } from "../frame/use-frame.ts";
 import { DrawnProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";

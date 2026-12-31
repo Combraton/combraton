@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { act } from "../../test/render";
-import { nextMorning, panel, scheduleExample, tuesday } from "./scheduleExample";
+import { nextMorning, panel, scheduleExample, switchOn, tuesday } from "./scheduleExample";
 
 const whole = page.getByRole("complementary", { name: "The whole workflow" });
 const card = whole.getByRole("region", { name: "This schedule" });
@@ -158,6 +158,33 @@ describe("a schedule that is paused", () => {
     );
     await panel.getByRole("button", { name: "Back to the schedule" }).click();
     await expect.element(tab).toHaveFocus();
+  });
+});
+
+describe("a schedule whose saved time cannot be read", () => {
+  const stuck = /Nobody knows its next time, so nothing starts\. Press “Change” and switch it on/;
+
+  it("does not say that it is on, and its button leads to a new yes", async () => {
+    using _time = tuesday();
+    const example = slowServer();
+    example.isKnown({ nextAt: null });
+    await using _screen = await example.show({ whole: "schedule" });
+    await expect.element(card.getByText(stuck)).toBeVisible();
+    await expect.element(card.getByText("Starts nothing", { exact: true })).toBeVisible();
+    expect(card.getByText("On", { exact: true }).elements()).toHaveLength(0);
+    expect(card.getByText(/It can start only while/).elements()).toHaveLength(0);
+    await button("Change").click();
+    await expect.element(switchOn).toHaveTextContent("Switch on the schedule");
+  });
+
+  it("says the same in the Plan and in the line over the drawing", async () => {
+    using _time = tuesday();
+    const example = slowServer();
+    example.isKnown({ nextAt: null });
+    await using _screen = await example.show({ whole: "plan" });
+    await expect.element(whole.getByText(stuck)).toBeVisible();
+    const line = page.getByRole("button", { name: /^Every weekday at 09:00/ });
+    await expect.element(line).toHaveTextContent("Every weekday at 09:00, starts nothing");
   });
 });
 
