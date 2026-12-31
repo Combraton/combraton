@@ -51,6 +51,14 @@ const partNames: Readonly<Record<PartOf<Step>, string>> = {
   after: "what it waits for",
 };
 
+// "Its instructions are different", also when that is all.
+const plural: ReadonlySet<string> = new Set([partNames.brief, partNames.answers]);
+
+const differentWords = (parts: readonly string[]): string => {
+  const areMany = parts.length > 1 || parts.some((part) => plural.has(part));
+  return `${capital(listed(parts))} ${areMany ? "are" : "is"} different.`;
+};
+
 function differentParts(old: Step, step: Step, { before, after }: Both): readonly string[] {
   const [was, is] = [old, step].map((one) => new Map<string, unknown>(Object.entries(one)));
   const parts = Object.entries(partNames)
@@ -107,8 +115,8 @@ export function stepRowsOf(
       ...instructions.filter((one) => one.stepId === stepId).map((one) => partNames[one.what]),
     ];
     const parts = [...new Set([...filledAnew, ...differentParts(old, step, can)])];
-    const says = `${capital(listed(parts))} ${parts.length === 1 ? "is" : "are"} different.`;
     const isAskedAnew = parts.includes(partNames.question) || parts.includes(partNames.answers);
-    return { stepId, what, name, says, asks: isAskedAnew ? asksOf(step) : null };
+    const asks = isAskedAnew ? asksOf(step) : null;
+    return { stepId, what, name, says: differentWords(parts), asks };
   });
 }
