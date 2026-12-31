@@ -56,21 +56,22 @@ export function holdEnd(box: HTMLElement, scroller: Scroller, onLeave: () => voi
 }
 
 /**
- * Holds the end of the list in sight while it opens. `isAskedFor` says that a line was asked for instead.
+ * Holds the end of the list in sight while it opens. `isElsewhere` says that the person went to another
+ * line, or asked for one.
  * The list has to tell `onReady` once it shows its lines: a scroll before that would leave them hidden.
  */
-export function useOpensAtEnd(list: { current: LegendListRef | null }, isAskedFor: boolean) {
+export function useOpensAtEnd(list: { current: LegendListRef | null }, isElsewhere: boolean) {
   const isOver = useRef(false);
   const [isReady, setIsReady] = useState(false);
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- watches the height of the list, which only the browser knows
   useEffect(() => {
     const box = list.current?.getScrollableNode();
     const scroller = list.current?.getNativeScrollRef();
-    if (isAskedFor) isOver.current = true;
+    if (isElsewhere) isOver.current = true;
     if (!box || !scroller || isOver.current || !isReady) return;
     return holdEnd(box, scroller, () => {
       isOver.current = true;
     });
-  }, [list, isAskedFor, isReady]);
+  }, [list, isElsewhere, isReady]);
   return { onReady: () => setIsReady(true) };
 }

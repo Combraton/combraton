@@ -20,6 +20,7 @@ import { ChatLine, type LineSettings } from "./ChatLine";
 import { lookedThrough } from "./chatLogRows";
 import { createLogRows, type LogRow } from "./logRows";
 import { ClosedChat, HeldLines } from "./MissingLines";
+import { useFollowsEnd } from "./useFollowsEnd";
 import { useLogChats } from "./useLogChats";
 import { useNewLines } from "./useNewLines";
 import { useOpensAtEnd } from "./useOpensAtEnd";
@@ -163,7 +164,8 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
     onImage,
   };
   useGoTo(list, rows, goTo);
-  const { onReady } = useOpensAtEnd(list, goTo !== null);
+  const follows = useFollowsEnd(list);
+  const { onReady } = useOpensAtEnd(list, goTo !== null || !follows);
   const { onLoad, isFixed } = useNewLines(list, rows);
   return (
     <>
@@ -178,7 +180,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
         estimatedItemSize={30}
         initialScrollAtEnd
         onLoad={onReady}
-        maintainScrollAtEnd={followsEnd}
+        maintainScrollAtEnd={follows && followsEnd}
         maintainScrollAtEndThreshold={0.1}
         maintainVisibleContentPosition={{ data: true, size: true, shouldRestorePosition: isFixed }}
         onScroll={() => setIsAtEnd(list.current?.getState().isAtEnd ?? true)}

@@ -95,37 +95,76 @@ describe("the log of a finished run", () => {
     const receipt = Promise.withResolvers<void>();
     await using screen = await longRun({ late: receipt.promise, slow: 5, said: 1 }).show(steps);
     await expect.poll(() => listOf(screen).scrollTop).toBeGreaterThan(200);
+    await allChats();
     // The list itself has no name, and a name made of its lines is another one with the next line.
     await userEvent.wheel(log(screen), { delta: { y: -5000 } });
-    await expect.poll(() => listOf(screen).scrollTop).toBeLessThan(100);
+    await expect.poll(() => belowSight(screen)).toBeGreaterThan(100);
     receipt.resolve();
     await expect.element(log(screen).getByText(/^Proved: Check 6\./)).toBeInTheDocument();
     await aMoment();
-    expect(listOf(screen).scrollTop).toBeLessThan(100);
+    expect(belowSight(screen)).toBeGreaterThan(100);
   });
 
-  it("leaves whoever only scrolls there from the first time on, however many lines come", async () => {
+  /** A log whose chats come when the test says so, and what brings the next one. */
+  function chatsByHand() {
     const chats: (() => void)[] = [];
     const slow = (give: () => void) => void chats.push(give);
-    await using screen = await longRun({ late: 0, slow, said: 2 }).show(steps);
     const next = () => act(() => chats.pop()?.());
-    for (let times = 0; times < 8; times += 1) await next();
+    return { page: longRun({ late: 0, slow, said: 2 }), next };
+  }
+
+  /** Enough chats for a high list that stands at its end. A press ends the hold of the first seconds. */
+  async function standsAtEnd(screen: Screen, next: () => Promise<void>, isHeld: boolean) {
+    for (let times = 0; times < 7; times += 1) await next();
     await expect.poll(() => listOf(screen).scrollTop).toBeGreaterThan(200);
     await aMoment();
+    if (!isHeld) listOf(screen).dispatchEvent(new PointerEvent("pointerdown"));
     expect(belowSight(screen)).toBeLessThan(2);
-    // As a screen reader or the search of the browser does it, without a wheel, a key or a press.
-    const isTold = new Promise((done) =>
-      listOf(screen).addEventListener("scroll", done, { once: true }),
-    );
-    listOf(screen).scrollTop = 0;
-    await isTold;
-    for (let times = 0; times < 5; times += 1) {
+  }
+
+  // As a screen reader or the search of the browser scrolls, without a wheel, a key or a press. The next
+  // line comes straight behind it, before or after the page is told of the scroll.
+  it.each([
+    { isHeld: true, isTold: true },
+    { isHeld: true, isTold: false },
+    { isHeld: false, isTold: true },
+    { isHeld: false, isTold: false },
+  ])("leaves whoever only scrolls there from the first time on %o", async ({ isHeld, isTold }) => {
+    const { page, next } = chatsByHand();
+    await using screen = await page.show(steps);
+    await standsAtEnd(screen, next, isHeld);
+    const box = listOf(screen);
+    const told = new Promise((done) => box.addEventListener("scroll", done, { once: true }));
+    box.scrollTop = 0;
+    if (isTold) await told;
+    for (let times = 0; times < 4; times += 1) {
+      const before = box.scrollHeight;
+      await next();
+      await expect.poll(() => box.scrollHeight).toBeGreaterThan(before);
+      await aMoment();
+      expect(belowSight(screen)).toBeGreaterThan(100);
+    }
+  });
+
+  it("follows its end without the hold, and again for whoever comes back to it", async () => {
+    const { page, next } = chatsByHand();
+    await using screen = await page.show(steps);
+    await standsAtEnd(screen, next, false);
+    const isFollowed = async () => {
       const before = listOf(screen).scrollHeight;
       await next();
       await expect.poll(() => listOf(screen).scrollHeight).toBeGreaterThan(before);
       await aMoment();
-      expect(listOf(screen).scrollTop).toBeLessThan(100);
-    }
+      expect(belowSight(screen)).toBeLessThan(2);
+    };
+    for (let times = 0; times < 3; times += 1) await isFollowed();
+    listOf(screen).scrollTop = 0;
+    await aMoment();
+    await next();
+    await screen.getByRole("button", { name: "Scroll to end" }).click();
+    // The button itself stops a few pixels above the end.
+    await expect.poll(() => belowSight(screen)).toBeLessThan(10);
+    for (let times = 0; times < 2; times += 1) await isFollowed();
   });
 });
 
