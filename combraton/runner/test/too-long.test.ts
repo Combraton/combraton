@@ -91,7 +91,8 @@ describe("a step that would be told too much", () => {
       Effect.gen(function* () {
         // Room for all that stands around its own text, and none for what the command prints.
         const long = told("w".repeat(108_000));
-        const prints = check("t", ["a"], "head -c 19000 /dev/zero | tr '\\0' p; exit 1");
+        const command = "process.stdout.write('p'.repeat(19000)); process.exitCode = 1";
+        const prints = check("t", ["a"], `"${process.execPath}" -e "${command}"`);
         const run = yield* makeRun([long, prints], {}, [{ from: "t", backTo: "a", max: 2 }]);
         yield* Effect.gen(function* () {
           yield* (yield* DrawingRuns).start(run.input);
