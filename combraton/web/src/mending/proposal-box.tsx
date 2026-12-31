@@ -102,10 +102,12 @@ function Box({ box, now, work, beside, children }: FrameProps) {
               by={way === "apply" ? agentNames[value.agent] : null}
             />
           ) : null}
-          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.75">
-            {can ? <PressButton {...{ now, can, work }} /> : null}
-            {children}
-          </div>
+          {can || children ? (
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.75">
+              {can ? <PressButton {...{ now, can, work }} /> : null}
+              {children}
+            </div>
+          ) : null}
         </>
       )}
     </section>

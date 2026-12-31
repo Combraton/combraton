@@ -21,6 +21,31 @@ async function opened(name: string, change: (work: WorkView) => WorkView = (work
   return screen;
 }
 
+/** The buttons of the foot that have the look of "Start again". */
+function alikeNow(): readonly (string | null)[] {
+  const colour = (one: Element) => getComputedStyle(one).backgroundColor;
+  const all = [...foot.element().querySelectorAll("button")];
+  return all
+    .filter((one) => colour(one) === colour(button.element()))
+    .map((one) => one.textContent);
+}
+
+describe("after a run that ended before its last step", () => {
+  it("is the one main button, beside the merge", async () => {
+    await using _screen = await liveExample("result-failed").show({ whole: "result" });
+    await expect.element(foot.getByText("Merge into your folder")).toBeVisible();
+    expect(alikeNow()).toEqual(["Start again"]);
+  });
+
+  it("is the one main button, beside an answer to copy", async () => {
+    const live = liveExample("result-no-files");
+    live.change((run) => ({ ...run, state: "ended" }));
+    await using _screen = await live.show({ whole: "result" });
+    await expect.element(foot.getByText("Copy the answer")).toBeVisible();
+    expect(alikeNow()).toEqual(["Start again"]);
+  });
+});
+
 describe("after a good end", () => {
   it("shows all three ways with what each one does, and recommends none", async () => {
     await using _screen = await opened("result");

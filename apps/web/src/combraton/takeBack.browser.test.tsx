@@ -131,6 +131,9 @@ describe("an applied proposal", () => {
     await back.click();
     await expect.element(way.getByText("This cannot be taken back.")).toBeVisible();
     expect(inWay.elements()).toHaveLength(0);
+    // Nor an empty line where the button would be.
+    const parts = [...way.element().children].map((part) => part.textContent);
+    expect(parts).not.toContain("");
   });
 
   it("can be taken back when the chat was deleted", async () => {
