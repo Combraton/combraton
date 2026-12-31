@@ -37,6 +37,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 
 - `host.tsx` hands `combraton/web` what it needs from the app: diffs, the chat of a step, tooltips.
   `WorkflowChat.tsx` reads the chat of a whole workflow for the page, and `askLines.ts` makes its lines.
+  `chatsOnScreen.ts` knows that it is on the page, so that no message of the app speaks of it over it.
   `StepChat.tsx` and the `chat*.ts` files are the chat of a step. A long output is not in the chat, so
   `lineReader.ts` reads it from the server when the person searches. `RoundLine.tsx` asks the server where
   a round begins, because a person can write the same words. `ChatPageHead.tsx` is above the chat on its page.
