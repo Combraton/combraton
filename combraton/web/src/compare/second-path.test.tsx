@@ -112,11 +112,12 @@ describe("starting a second path", () => {
       expect(html).not.toContain(why);
     });
 
-    it("is off when its agent had begun, and only what the person wrote made it too long", () => {
+    it("is there when its agent had begun: a new path is not told what the person wrote in its chat", () => {
+      const line = "“Build the retry queue” broke off and did not go on.";
       const startedAt = "2026-12-24T10:00:00.000Z";
-      expect(page({ steps: buildIs({ chatId: "chat-build", round: 1, startedAt }) })).toContain(
-        why,
-      );
+      const html = page({ steps: buildIs({ chatId: "chat-build", round: 1, startedAt, line }) });
+      expect(html).not.toContain(' disabled=""');
+      expect(html).not.toContain(why);
     });
 
     it("is there after any other failure", () => {

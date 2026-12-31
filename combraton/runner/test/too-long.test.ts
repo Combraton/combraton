@@ -86,30 +86,46 @@ describe("a step that would be told too much", () => {
     ),
   );
 
-  live("waits too when only the second agent after a crash would be told too much", () =>
-    provided(
-      Effect.gen(function* () {
-        const crashes: FakeAgent = (_, chat) =>
-          Effect.andThen(chat.personSays("p".repeat(125_000)), Effect.die("crash"));
-        const {
-          input,
-          layer,
-          told: starts,
-          events,
-          until,
-        } = yield* makeRun([agent("a")], {
-          a: crashes,
-        });
-        yield* Effect.gen(function* () {
-          yield* (yield* DrawingRuns).start(input);
-          yield* until("paused");
-          expect(starts).toHaveLength(1);
-          const what = { stepId: "a", why: "agentFailed", isTooLong: true };
-          expect(pauseIn(events())).toMatchObject(what);
-          expect(events().some(({ type }) => type === "agentRestarted")).toBe(false);
-        }).pipe(Effect.provide(layer));
-      }),
-    ),
+  // Both ways on that the person has there: Continue, and "Redo with a note".
+  it.live.each([
+    { redo: false, note: "", chat: "the old one" },
+    { redo: true, note: "Be brief", chat: "a new one" },
+  ])(
+    "had begun when it crashed, and waits too: what the person wrote is too long, and $chat goes on",
+    ({ redo, note }) =>
+      provided(
+        Effect.gen(function* () {
+          const words = "p".repeat(125_000);
+          let tries = 0;
+          const crashesOnce: FakeAgent = (_, chat) =>
+            ++tries === 1
+              ? Effect.andThen(chat.personSays(words), Effect.die("crash"))
+              : Effect.succeed({ result: "Did it" });
+          const run = yield* makeRun([agent("a"), agent("b", ["a"])], { a: crashesOnce });
+          yield* Effect.gen(function* () {
+            const runs = yield* DrawingRuns;
+            yield* runs.start(run.input);
+            yield* run.until("paused");
+            expect(run.told).toHaveLength(1);
+            expect(pauseIn(run.events())).toMatchObject({ stepId: "a", why: "agentFailed" });
+            // It is no step that did not start: a new path of it fits, and so does a note.
+            expect(pauseIn(run.events())).not.toHaveProperty("isTooLong");
+            expect(pauseIn(run.events())).toHaveProperty(
+              "text",
+              expect.stringMatching(
+                /^“a” broke off and did not go on\. With what you wrote in its chat, a new agent would be told 12\d,\d{3} letters, and at most 120,000 fit\. Continue goes on in its old chat, if that works\. The later steps are not told what you wrote there\.$/,
+              ),
+            );
+            expect(run.events().some(({ type }) => type === "agentRestarted")).toBe(false);
+            yield* runs.continueRun({ runId: run.input.runId, redo, note });
+            yield* run.until("finished");
+            const [, second, last] = run.told;
+            expect(run.told.map(({ title }) => title)).toEqual(["a", "a", "b"]);
+            expect(second?.chatId === undefined).toBe(redo);
+            expect(last?.brief).not.toContain("ppp");
+          }).pipe(Effect.provide(run.layer));
+        }),
+      ),
   );
 });
 

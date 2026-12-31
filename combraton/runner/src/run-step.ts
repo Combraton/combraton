@@ -17,7 +17,7 @@ import { withWords } from "./said.ts";
 import { type Found, NotAnyMore, saveDecided } from "./save-move.ts";
 import { type PersonSaid, type StepEnd, StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
-import { refuseTooLong } from "./too-long.ts";
+import { refuseAfterCrash, refuseTooLong } from "./too-long.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
 
 /** What a failed call of the runner means for the run: it pauses there and says why. */
@@ -260,7 +260,7 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
     }
   }
   const briefAgain = yield* briefAfterCrash(place, work, earlier);
-  if (!isAnnounced) yield* refuseTooLong({ input, step, begun: true }, briefAgain);
+  if (!isAnnounced) yield* refuseAfterCrash(step, briefAgain, earlier.length > 0);
   const second = yield* start(place, { round, brief: briefAgain, again: true, chatId: null });
   const end = yield* waitForAgent(place, second);
   return { ...about, chatId: second.chatId, end: withEarlierWords(earlier, end) };

@@ -56,6 +56,27 @@ export function whyTooLong(told: Told, message: string): string | null {
   return `${what} ${wayOut(told, over)}`;
 }
 
+/**
+ * Fails before a second agent starts for one that crashed, when the app would not take its message. The
+ * step has begun, so this is a pause like that of any agent that failed: Continue takes the old chat, and
+ * a new round or a new path has a shorter message. `hasWords` says that the person wrote to the first one.
+ */
+export function refuseAfterCrash(
+  { name }: Pick<Told["step"], "name">,
+  message: string,
+  hasWords: boolean,
+): Effect.Effect<void, RunnerError> {
+  const letters = lettersOf(message);
+  if (letters <= PROVIDER_SEND_TURN_MAX_INPUT_CHARS) return Effect.void;
+  const fits = `${written(letters)} letters, and at most ${written(PROVIDER_SEND_TURN_MAX_INPUT_CHARS)} fit.`;
+  const what = hasWords
+    ? `With what you wrote in its chat, a new agent would be told ${fits}`
+    : `A new agent would be told ${fits}`;
+  const lost = hasWords ? " The later steps are not told what you wrote there." : "";
+  const text = `“${name}” broke off and did not go on. ${what} Continue goes on in its old chat, if that works.${lost}`;
+  return Effect.fail(new RunnerError({ why: "agentFailed", message: text }));
+}
+
 /** Fails before an agent starts with a message that the app would not take. */
 export function refuseTooLong(told: Told, message: string): Effect.Effect<void, RunnerError> {
   const why = whyTooLong(told, message);

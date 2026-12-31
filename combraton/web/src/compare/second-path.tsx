@@ -113,8 +113,8 @@ const whyClosed = ({ mergedAt, folderRemoved, pause }: RunView): string | null =
 
 // A new path tells the step the same, and a note makes it longer. It helps only where the step was
 // sent back and had not begun again: what sent it back is not told on a new path.
-const whyTooLong = ({ line, chatId, startedAt }: StepView): string | null =>
-  line === tooLongLine && (chatId === null || startedAt !== null)
+const whyTooLong = ({ line, chatId }: StepView): string | null =>
+  line === tooLongLine && chatId === null
     ? "This step did not start, because what it would be told was too long."
     : null;
 
