@@ -60,19 +60,18 @@ describe("the line over a drawing that nobody has moved", () => {
     expect(line.elements()).toHaveLength(0);
   });
 
-  // So long, because it opens the page in 32 windows and waits until each stands still.
-  const slow = { timeout: 60_000 };
-  const names = ["running", "draft", "done"];
-  it.each(names)("never forgets a card, at any size: %s", slow, async (name) => {
+  const widths = [340, 360, 390, 430, 520, 700, 820, 1000];
+  const windows = ["running", "draft", "done"].flatMap((name) =>
+    widths.map((width) => ({ name, width })),
+  );
+  it.each(windows)("never forgets a card: $name, $width px wide", async ({ name, width }) => {
     const wrong: string[] = [];
-    for (const width of [340, 360, 390, 430, 520, 700, 820, 1000]) {
-      // Not lower: on a very low ground the line gives its room to the drawing.
-      for (const height of [700, 760, 820, 880]) {
-        await using _screen = await opened(name, width, height);
-        const hidden = outOfSight();
-        const isThere = line.query() !== null;
-        if (hidden.length > 0 && !isThere) wrong.push(`${width} x ${height}: ${hidden.join(", ")}`);
-      }
+    // Not lower: on a very low ground the line gives its room to the drawing.
+    for (const height of [700, 760, 820, 880]) {
+      await using _screen = await opened(name, width, height);
+      const hidden = outOfSight();
+      const isThere = line.query() !== null;
+      if (hidden.length > 0 && !isThere) wrong.push(`${height} px high: ${hidden.join(", ")}`);
     }
     expect(wrong).toEqual([]);
   });

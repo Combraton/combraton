@@ -20,7 +20,6 @@ import {
 } from "./drawingPathsTestkit.ts";
 import { layerSomebodyAsks } from "./noAgentsTestkit.ts";
 
-const slow = 60_000;
 const agents = { "The build": writes("built.txt", () => "all") };
 const drawn = (brief: string): readonly Step[] => [
   agentStep("build", { brief }),
@@ -95,41 +94,37 @@ it.live(
         }),
       );
     }).pipe(onThisComputer),
-  slow,
 );
 
-it.live(
-  "begins in a copy with a shorter goal, after the end of the run",
-  () =>
-    Effect.gen(function* () {
-      const { told, open } = yield* makePlace(agents);
-      yield* open((app) =>
-        Effect.gen(function* () {
-          const { server, until } = app;
-          const goal = "g".repeat(130_000);
-          const { workId, runId } = yield* startWork(
-            app,
-            drawn("Build it."),
-            [],
-            null,
-            undefined,
-            goal,
-          );
-          yield* waits(
-            app,
-            workId,
-            "The longest part that you can shorten is the goal, with 130,000 letters. It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.",
-          );
-          yield* server.endRun({ runId });
-          yield* until(workId, "first", isOver);
-          const shorter = "A window that opens";
-          const copy = yield* server.copyWork({ workId, seen: 1, goal: shorter });
-          yield* server.startRun({ workId: copy.workId, seen: 1 });
-          yield* sayYes(app, copy.workId, "first");
-          expect((yield* until(copy.workId, "first", isOver)).state).toBe("done");
-          expect(told.map(({ brief }) => brief.includes(shorter))).toEqual([true]);
-        }),
-      );
-    }).pipe(onThisComputer),
-  slow,
+it.live("begins in a copy with a shorter goal, after the end of the run", () =>
+  Effect.gen(function* () {
+    const { told, open } = yield* makePlace(agents);
+    yield* open((app) =>
+      Effect.gen(function* () {
+        const { server, until } = app;
+        const goal = "g".repeat(130_000);
+        const { workId, runId } = yield* startWork(
+          app,
+          drawn("Build it."),
+          [],
+          null,
+          undefined,
+          goal,
+        );
+        yield* waits(
+          app,
+          workId,
+          "The longest part that you can shorten is the goal, with 130,000 letters. It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.",
+        );
+        yield* server.endRun({ runId });
+        yield* until(workId, "first", isOver);
+        const shorter = "A window that opens";
+        const copy = yield* server.copyWork({ workId, seen: 1, goal: shorter });
+        yield* server.startRun({ workId: copy.workId, seen: 1 });
+        yield* sayYes(app, copy.workId, "first");
+        expect((yield* until(copy.workId, "first", isOver)).state).toBe("done");
+        expect(told.map(({ brief }) => brief.includes(shorter))).toEqual([true]);
+      }),
+    );
+  }).pipe(onThisComputer),
 );
