@@ -6,8 +6,8 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import { doingWords, filesRead, readingWords } from "./doingWords.ts";
-import { cannot } from "./stepChats.ts";
+import { doingWords, filesRead, readingWords, withoutOwnFolder } from "./doingWords.ts";
+import { cannot, chatOf } from "./stepChats.ts";
 
 type Item = OrchestrationV2TurnItem;
 
@@ -115,6 +115,7 @@ export const doingIn = (chatId: string) =>
     Effect.gen(function* () {
       const threads = yield* ThreadManagement.ThreadManagementService;
       const threadId = ThreadId.make(chatId);
+      const { worktreePath } = yield* chatOf(chatId);
       const failed = cannot("What the agent does could not be read.");
       const afterSequence = yield* threads
         .getThreadEventSequence(threadId)
@@ -125,7 +126,7 @@ export const doingIn = (chatId: string) =>
           Stream.mapError(failed),
           Stream.map(({ event }) => event),
           Stream.filter((event) => event.type === "turn-item.updated"),
-          Stream.map(({ payload }) => payload),
+          Stream.map(({ payload }) => withoutOwnFolder(payload, worktreePath)),
           doingOf,
         );
     }),

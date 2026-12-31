@@ -61,6 +61,25 @@ export const readingWords = (paths: readonly string[]): string | null => {
 const searching = (label: string | undefined) =>
   label === undefined ? "Searching the files" : oneLine(label.replace(/^Searched/, "Searching"));
 
+// The change into a folder with which many agents begin a command, and that folder, quoted or not.
+const INTO_FOLDER = /^cd\s+(?:"([^"$`\\]+)"|'([^']+)'|((?:\\.|[^\s\\;&|"'$`()<>])+))\s*&&\s*(?=\S)/;
+
+/**
+ * The same action without the way into the folder that its agent works in anyway: a card has room for
+ * few words, and that path would take them all. A command in any other folder says so still.
+ */
+export function withoutOwnFolder(item: Item, own: string | null): Item {
+  if (item.type !== "command_execution" || own === null) return item;
+  const input = commandDisplayText(item.input);
+  const [start = "", double, single, bare] = INTO_FOLDER.exec(input) ?? [];
+  const folder = double ?? single ?? bare?.replace(/\\(.)/g, "$1");
+  return folder?.replace(/(?<=.)\/$/, "") === own
+    ? { ...item, input: input.slice(start.length) }
+    : item;
+}
+
+// The words are the command itself, also where the agent gives it a name: what runs is what counts, and a
+// name such as "Run the tests" can leave out half of it.
 function wordsOf(item: Item): string | null {
   switch (item.type) {
     case "command_execution":
