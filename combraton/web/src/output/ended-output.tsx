@@ -2,6 +2,7 @@ import type { StepDetails } from "@combraton/drawing/views";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { shownOutput } from "./output-lines.ts";
 import { OutputBox, OutputHead, OutputLines } from "./what-it-prints.tsx";
 
@@ -26,7 +27,7 @@ function useIsAway(
 
 function goTo(line: HTMLElement | null) {
   line?.focus({ preventScroll: true });
-  line?.scrollIntoView({ block: "center" });
+  scrollIntoSight(line, { block: "center" });
 }
 
 /** What a command has printed: the end of it, with the failing line in sight, or all that was saved. */

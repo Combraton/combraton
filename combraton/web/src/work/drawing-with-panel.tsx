@@ -81,7 +81,7 @@ interface BothProps extends Props {
 
 // With very large letters the line over the drawing can be higher than its room. Under a panel it must
 // not reach over the line at the bottom.
-const mainLook = "flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-hidden";
+const mainLook = "flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-clip";
 
 // The panel to which the keyboard goes. What opened the page of the schedule is gone, so that one takes
 // it also beside the drawing.

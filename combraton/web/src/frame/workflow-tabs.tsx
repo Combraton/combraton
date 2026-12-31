@@ -77,11 +77,13 @@ function useOpenTab({ work, run }: WholeTabProps, tab: WholeTab | null) {
 
 // The tab with its foot. Whoever writes in the foot is on this tab as much as somebody who reads. Where
 // the foot leaves too little room, both scroll as one, and the tabs over them stay.
-const around = "flex min-h-0 flex-1 flex-col data-[crowded=here]:overflow-auto";
+// Whatever scrolls is `relative`: else the words for a screen reader stay behind when it scrolls, and make
+// the page itself longer than the window.
+const around = "relative flex min-h-0 flex-1 flex-col data-[crowded=here]:overflow-auto";
 
 // In a low panel all of it scrolls, with the head and the tabs. So does a page in a low window.
 const body =
-  "flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none in-data-[crowded=here]:shrink-0 in-data-[crowded=here]:basis-auto in-data-[crowded=here]:overflow-visible [@container_panel_(max-height:24rem)]:overflow-visible";
+  "relative flex min-h-0 flex-1 flex-col overflow-auto bg-background outline-none in-data-[crowded=here]:shrink-0 in-data-[crowded=here]:basis-auto in-data-[crowded=here]:overflow-visible [@container_panel_(max-height:24rem)]:overflow-visible";
 
 // The box of the chat stays in sight, also where all of the panel scrolls.
 const below = "has-data-ask-foot:sticky has-data-ask-foot:bottom-0 has-data-ask-foot:bg-background";

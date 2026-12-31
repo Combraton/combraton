@@ -1,0 +1,126 @@
+// The chat about the whole workflow stays at its end while an answer comes, however large its pieces are,
+// and stays where the person reads once they scroll up.
+import type { WorkView } from "@combraton/drawing/views";
+import type { AskLine } from "@combraton/web";
+import { askChat } from "@combraton/web/examples/ask.ts";
+import { changeAskChat } from "@combraton/web/examples/fake-workflow-chat.tsx";
+import { describe, expect, it } from "vite-plus/test";
+
+import { box, chat, person, said } from "./askExample";
+import { aMoment, liveExample } from "./liveExample";
+import { deciding, proposal, proposalOf, shown } from "./proposedExample";
+
+const asked = person("asked", "What happens now?");
+const answer = (paragraphs: number): AskLine => ({
+  key: "answer",
+  at: "2026-12-24T10:12:05.000Z",
+  who: "agent",
+  agent: "claude",
+  text: Array.from({ length: paragraphs }, (_, at) => `Paragraph ${at + 1}.`).join("\n\n"),
+  answers: "asked",
+  lookedAt: [],
+});
+
+const says = (name: string, paragraphs: number) =>
+  changeAskChat(name, askChat([asked, answer(paragraphs)]));
+
+/** The page has gone to its new end, and the browser has not told it yet that it scrolled. */
+const beforeTheScrollIsHeard = (then: () => void) =>
+  new ResizeObserver((_sizes, observer) => {
+    observer.disconnect();
+    then();
+  }).observe(chat.element().firstElementChild!);
+
+const fromEnd = () => {
+  const { scrollHeight, scrollTop, clientHeight } = chat.element();
+  return Math.round(scrollHeight - scrollTop - clientHeight);
+};
+
+const inLowWindow = [{ whole: "chat" }, 1152, 620] as const;
+
+it("follows an answer of which two large pieces come at once", async () => {
+  await using _screen = await liveExample("ask-answers").show(...inLowWindow);
+  says("ask-answers", 20);
+  await expect.element(said("Paragraph 20.")).toBeInViewport();
+  says("ask-answers", 30);
+  beforeTheScrollIsHeard(() => says("ask-answers", 60));
+  await expect.element(said("Paragraph 60.")).toBeInTheDocument();
+  await aMoment();
+  expect(fromEnd()).toBe(0);
+  await expect.element(said("Paragraph 60.")).toBeInViewport();
+});
+
+it("shows a proposed change from its start when it comes behind a large piece", async () => {
+  // The box stands there first without its words, which the page has to ask for.
+  const showProposal = async () => {
+    await aMoment();
+    return proposalOf("ask-proposal");
+  };
+  const live = deciding("ask-proposal", { showProposal });
+  const { proposal: proposed } = await new Promise<WorkView>((resolve) =>
+    live.changeWork((work) => {
+      resolve(work);
+      const { proposal: _later, ...before } = work;
+      return before;
+    }),
+  );
+  await using _screen = await live.show(...inLowWindow);
+  await expect.element(box).toBeVisible();
+  says("ask-proposal", 20);
+  await aMoment();
+  live.changeWork((work) => ({ ...work, ...(proposed && { proposal: proposed }) }));
+  beforeTheScrollIsHeard(() => says("ask-proposal", 30));
+  await shown();
+  const top = () =>
+    Math.round(
+      proposal.element().getBoundingClientRect().top - chat.element().getBoundingClientRect().top,
+    );
+  await aMoment();
+  expect(top()).toBe(12);
+  // The rest of the answer stands above the box, and does not push it away.
+  says("ask-proposal", 40);
+  await aMoment();
+  expect(top()).toBe(12);
+});
+
+describe("whoever scrolls up while the answer goes on", () => {
+  // A little at a time, as a slow finger does.
+  const up = () => {
+    chat.element().scrollTop -= 20;
+  };
+
+  it.each([
+    ["before the browser tells it", () => Promise.resolve()],
+    ["after the browser told it", aMoment],
+  ])("stays there when more comes %s", async (_when, wait) => {
+    await using _screen = await liveExample("ask-answers").show(...inLowWindow);
+    says("ask-answers", 40);
+    await expect.element(said("Paragraph 40.")).toBeInViewport();
+    await aMoment();
+    up();
+    const { scrollTop } = chat.element();
+    await wait();
+    says("ask-answers", 41);
+    await aMoment();
+    says("ask-answers", 60);
+    await aMoment();
+    expect(chat.element().scrollTop).toBe(scrollTop);
+  });
+
+  it("follows again from the end on", async () => {
+    await using _screen = await liveExample("ask-answers").show(...inLowWindow);
+    says("ask-answers", 40);
+    await expect.element(said("Paragraph 40.")).toBeInViewport();
+    chat.element().scrollTop -= 300;
+    await aMoment();
+    says("ask-answers", 50);
+    await aMoment();
+    expect(fromEnd()).toBeGreaterThan(300);
+    // Near is enough: the last line is in sight there.
+    chat.element().scrollTop = chat.element().scrollHeight - chat.element().clientHeight - 30;
+    await aMoment();
+    says("ask-answers", 60);
+    await aMoment();
+    expect(fromEnd()).toBe(0);
+  });
+});

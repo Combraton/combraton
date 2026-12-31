@@ -47,7 +47,7 @@ const smallScrolls =
   "flex min-h-0 flex-1 flex-col [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:block [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:overflow-auto";
 const boxes = {
   plain: `${smallScrolls} [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mt-11 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:border-t`,
-  sheet: `${smallScrolls} overflow-hidden mx-2.5 rounded-t-[14px] border border-b-0 border-input bg-card shadow-card [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mx-0`,
+  sheet: `${smallScrolls} relative overflow-clip mx-2.5 rounded-t-[14px] border border-b-0 border-input bg-card shadow-card [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mx-0`,
 };
 
 interface PanelProps {

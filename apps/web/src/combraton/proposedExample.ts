@@ -24,6 +24,11 @@ export const apply = () => button(/^Apply/);
 export const click = (detail = 1, on = apply()) =>
   on.element().dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
 
+const nextPicture = requestAnimationFrame;
+/** The browser tells of a scroll with its next picture, also while the timers of the page stand still. */
+export const aScrollIsHeard = () =>
+  new Promise((resolve) => nextPicture(() => nextPicture(() => resolve(undefined))));
+
 /** Waits for the box with its button. */
 export const shown = () => expect.element(apply()).toBeVisible();
 

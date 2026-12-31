@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
 } from "react";
 
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { hidesOne, isLarger } from "./in-sight.ts";
 import { type LargeCard, LargeLine } from "./large-line.tsx";
 import type { Layout } from "./places.ts";
@@ -151,6 +152,6 @@ export function useOpenInSight(
   useLayoutEffect(() => {
     if (openId === null || width === 0) return;
     const card = root.current?.querySelector(`[data-step="${CSS.escape(openId)}"]`);
-    card?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    scrollIntoSight(card, { block: "nearest", inline: "nearest" });
   }, [root, openId, width]);
 }

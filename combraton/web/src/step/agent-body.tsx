@@ -5,6 +5,7 @@ import { type ChatShow, useHost } from "../host.ts";
 import type { LineCommentsProps } from "../line-comments.ts";
 import { chatBeside } from "../keys/words.ts";
 import { breakButtons } from "../parts/button.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { ChatTools } from "./chat-tools.tsx";
 import { ChangesTab, useStepDetails, Waiting } from "./details.tsx";
 import { OpenChanged } from "./open-changed.tsx";
@@ -130,7 +131,7 @@ function ChatLines({
   useEffect(() => {
     if (!go || shown.current === asked) return;
     shown.current = asked;
-    lines.current?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(lines.current);
     lines.current?.focus();
   }, [go, asked]);
   return (

@@ -15,6 +15,7 @@ import {
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { Hindrance, isRefusal, isUntouched } from "./hindrance.tsx";
 import { OpenProposalContext, type OpenProposalNow } from "./open-proposal.tsx";
@@ -119,7 +120,7 @@ function useWanted(
 ) {
   const lead = useEffectEvent((stepId: string) => {
     const row = box.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(stepId)}"]`);
-    row?.scrollIntoView({ block: "start", behavior: "instant" });
+    scrollIntoSight(row, { block: "start" });
     row?.focus({ preventScroll: true });
     onLed();
   });

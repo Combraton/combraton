@@ -33,7 +33,7 @@ export function WorkflowPage({
     // In a low window, such as over a keyboard on the screen, all of it scrolls.
     <main
       data-level="workflow"
-      className="@container flex min-h-0 flex-1 flex-col bg-card scrollbar-gutter-both [@media(max-height:36rem)]:block [@media(max-height:36rem)]:overflow-auto"
+      className="@container relative flex min-h-0 flex-1 flex-col bg-card scrollbar-gutter-both [@media(max-height:36rem)]:block [@media(max-height:36rem)]:overflow-auto"
     >
       <div className="mx-auto w-full max-w-190">
         <WorkflowHead work={withEdits(work, run, drawing)} run={run}>
