@@ -163,6 +163,12 @@ it.effect("no input can name another chat or another work", () =>
   }),
 );
 
+it("the tool that proposes says who chooses a model and an effort: the person alone", () => {
+  const says = WorkflowChatToolkit.tools.propose_change.description;
+  expect(says).toContain('A new step has no "model" and no "effort", unless the person named one');
+  expect(says).toContain("A step that is there keeps its agent, model and effort");
+});
+
 it.effect("a proposal names its agent by the key of the chat, and only one that we know", () =>
   Effect.gen(function* () {
     const asked: unknown[] = [];
