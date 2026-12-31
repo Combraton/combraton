@@ -168,6 +168,15 @@ describe("the box", () => {
       .toBeVisible();
   });
 
+  it("offers the efforts of the usual model, as a step does", async () => {
+    await using _screen = await asking("ask-answers").show();
+    await page.getByRole("button", { name: /Opus 5\.6/ }).click();
+    const effort = page.getByRole("combobox", { name: "Effort" });
+    await expect.element(effort).toBeEnabled();
+    await effort.selectOptions("High");
+    await expect.element(page.getByRole("button", { name: "Opus 5.6 High" })).toBeVisible();
+  });
+
   it("says that steps of other agents go on only while one is at work", async () => {
     const live = asking("ask-signed-out", { host: claudeSignedOut });
     await using _screen = await live.show();
