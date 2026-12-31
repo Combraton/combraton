@@ -82,6 +82,9 @@ it.live(
           // Apply alone starts nothing: the run waits for the person.
           const changed = yield* until(workId, "first", (run) => isBuildToo(run, shorter));
           expect(changed.state).toBe("paused");
+          expect(changed.pause?.text).toMatch(
+            / was too long\. The workflow was changed since then\.$/,
+          );
           expect(told).toEqual([]);
           yield* goOn(app, runId);
           yield* sayYes(app, workId, "first");

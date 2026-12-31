@@ -10,7 +10,16 @@ import { newProgress } from "../src/progress.ts";
 import { inputOf } from "../src/records.ts";
 import { linesOf } from "../src/run-log.ts";
 import { runView } from "../src/view.ts";
-import { numbered, paused, proved, runRecord, started, workflow } from "./examples.ts";
+import {
+  failedOnce,
+  numbered,
+  paused,
+  proved,
+  runRecord,
+  sentBack,
+  started,
+  workflow,
+} from "./examples.ts";
 import { type Chance, madeUpRun } from "./made-up-run.ts";
 import { drawingWith, lint, withLint } from "./plans.ts";
 
@@ -48,6 +57,42 @@ describe("a run whose drawing changed", () => {
     const { run, events } = after([...proved, paused("signedOut", "decide"), drawn("planChanged")]);
     const { pause } = runView(run, events);
     expect(pause).toMatchObject({ stepId: null, actions: ["continue", "end"] });
+  });
+
+  describe("while it waits at a step that would be told too much", () => {
+    const text =
+      "“Mend the login” did not start. Ask for a shorter one, press Apply, and Continue.";
+    const what = { type: "paused", why: "agentFailed", text, isTooLong: true } as const;
+    const pauseOf = (events: readonly RunEvent[]) => {
+      const { run, events: all } = after(events);
+      return runView(run, all).pause;
+    };
+
+    it("has no advice any more that the person may have followed already", () => {
+      expect(pauseOf([{ ...what, stepId: "build" }, drawn("planChanged")])).toMatchObject({
+        stepId: "build",
+        isTooLong: true,
+        text: "“Mend the login” did not start, because what it would be told was too long. The workflow was changed since then.",
+      });
+    });
+
+    it("says it of no step by name that is gone", () => {
+      expect(pauseOf([{ ...what, stepId: "decide" }, drawn("planChanged")])).toMatchObject({
+        stepId: null,
+        text: "A step did not start, because what it would be told was too long.",
+      });
+    });
+
+    it("keeps the advice for one that was sent back: nobody can change its text any more", () => {
+      const events = [...failedOnce, sentBack("tests", 2), { ...what, stepId: "build" }];
+      expect(pauseOf([...events, drawn("planChanged")])).toMatchObject({ stepId: "build", text });
+    });
+
+    it("has the advice again when Continue counts too many letters once more", () => {
+      const again = { type: "continued", stepId: "build", redo: false, note: "" } as const;
+      const long = { ...what, stepId: "build" };
+      expect(pauseOf([long, drawn("planChanged"), again, long])).toMatchObject({ text });
+    });
   });
 
   it("stays marked as not read, because its log can hold more than the change", () => {

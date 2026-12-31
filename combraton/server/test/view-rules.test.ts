@@ -99,7 +99,8 @@ describe("a step that would be told too much", () => {
   const text = "“Mend the login” did not start. What it would be told has 130,000 letters.";
   const before: RunEvent = { type: "paused", stepId: "build", why: "agentFailed", text };
   const tooLong: RunEvent = { ...before, isTooLong: true };
-  const line = "It did not start. What it would be told is too long.";
+  // Not "is": the card stays so when the person has made it shorter and not pressed Continue yet.
+  const line = "It did not start. What it would be told was too long.";
   const buildOf = ({ steps }: RunView) => steps.find(({ stepId }) => stepId === "build");
 
   it("offers no note, which would make it longer, and its card is short", () => {

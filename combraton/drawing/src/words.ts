@@ -62,7 +62,7 @@ export const stoppedHalfway = (why: Pause["why"]): boolean =>
   why === "youStopped" || why === "runEnded" || why === "restarted";
 
 /** The line of a step whose agent did not start, because it would be told more than the app can send. */
-export const tooLongLine = "It did not start. What it would be told is too long.";
+export const tooLongLine = "It did not start. What it would be told was too long.";
 
 /** The line of a step that said nothing about what it did. */
 export const withoutAWord = "Finished without a word about it";
