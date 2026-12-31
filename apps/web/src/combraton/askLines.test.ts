@@ -86,6 +86,14 @@ describe("the person's words in a workflow's chat", () => {
       isWaiting: true,
     });
   });
+
+  it("keep the time at which they were sent when their turn comes later", () => {
+    const createdAt = DateTime.makeUnsafe("2026-12-24T09:55:00.000Z");
+    const messages = [{ id: "next-words", text: "And who reads it?", createdAt }];
+    expect(linesOf([written("next-words", "And who reads it?")], { messages })).toMatchObject([
+      { key: "next-words", at: "2026-12-24T09:55:00.000Z", isWaiting: false },
+    ]);
+  });
 });
 
 describe("an answer in a workflow's chat", () => {

@@ -135,13 +135,9 @@ function Lines({
         lines={lines}
         ofRun={runLinesOf(run).filter(isAfterFirst)}
         proposed={proposed}
-        newest={isOnItsWay ? null : <StillWaits work={work} run={run} />}
+        renderNewest={(at) => (isOnItsWay ? null : <StillWaits {...{ work, run }} saidAt={at} />)}
       />
-      {isOnItsWay ? (
-        <PersonWords text={sent.text}>
-          <StillWaits work={work} run={run} />
-        </PersonWords>
-      ) : null}
+      {isOnItsWay ? <PersonWords text={sent.text} /> : null}
       {chat.answersSince === null ? null : (
         // Each answer has a Stop of its own: the one that was pressed stays off.
         <Answering
