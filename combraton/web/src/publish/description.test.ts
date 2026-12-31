@@ -58,7 +58,7 @@ A command proves only what it looks at.
 
 ### Cost and time
 
-$1.24, without Codex, which did not report it. It took 31 minutes.`);
+$1.24, without Codex, whose cost the app does not know. It took 31 minutes.`);
   });
 
   it("never holds a folder of this computer, the name of a chat or a note of the memory", () => {

@@ -352,7 +352,7 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 When a run is over, press **Receipt**. It begins with the **Result**: the last answer of an agent, the changed
 files, and files outside of the project that agents told of. Then comes what was **Not proved**, each line with
 who says so, and what was **Proved** by a command. Below stand what was **Asked** and **Done**, your
-**Decisions**, notes from the agents, and cost and time. An agent that reports no cost is named.
+**Decisions**, notes from the agents, and cost and time. The app does not read the cost of an agent yet, and says so there.
 
 Read **Not proved** before you merge: it lists what an agent did not check, steps that did not finish and
 changes that no command checked. Its first lines stand beside the button that merges too, here and in

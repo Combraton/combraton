@@ -275,11 +275,11 @@ describe("the table", () => {
     expect(html).toContain(`<p class="whitespace-pre-line">${approach}</p>`);
   });
 
-  it("says that a cost was not reported, never that it was nothing", async () => {
+  it("says that a cost is not known, never that it was nothing", async () => {
     const html = await page("no-cost");
-    expect(html.match(/No agent reported its cost\./g)).toHaveLength(2);
+    expect(html.match(/The app does not know what the agents cost\./g)).toHaveLength(2);
     expect(html).not.toContain("$0");
-    expect(await page("two-paths")).toContain("without Codex, which did not report it");
+    expect(await page("two-paths")).toContain("without Codex, whose cost the app does not know");
     expect(storyPaths[0].cost).toBe(1.24);
   });
 

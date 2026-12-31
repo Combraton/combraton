@@ -33,15 +33,18 @@ function fileLines(files: readonly string[]): readonly string[] {
   return [["Changed files:", ...lines].join("\n  ")];
 }
 
-/** What it cost, as one sentence. What no agent reported is never shown as nothing or as zero. */
+/**
+ * What it cost, as one sentence. What the app does not know is never shown as nothing or as zero, nor as
+ * the fault of the agent: some of them say it, and it does not reach a run.
+ */
 export function costLine({ cost, costMissingFor }: Pick<Receipt, "cost" | "costMissingFor">) {
   if (cost === null) {
     return costMissingFor.length === 0
       ? "No agent finished a step here, so there is no cost."
-      : "No agent reported its cost.";
+      : "The app does not know what the agents cost.";
   }
   const missing = listed(costMissingFor.map((agent) => agentNames[agent]));
-  const without = missing === "" ? "" : `, without ${missing}, which did not report it`;
+  const without = missing === "" ? "" : `, without ${missing}, whose cost the app does not know`;
   return `${cost > 0 && cost < 0.01 ? "Less than $0.01" : `$${cost.toFixed(2)}`}${without}.`;
 }
 

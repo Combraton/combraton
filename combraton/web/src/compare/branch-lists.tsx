@@ -37,7 +37,7 @@ export function costAgain(run: RunView, again: readonly Step[]): string {
   const ran = steps.filter(({ hasRun }) => hasRun);
   if (ran.length === 0) return "No agent has done these steps yet, so nobody knows their cost.";
   const known = ran.flatMap(({ cost }) => (cost === null ? [] : [cost]));
-  if (known.length === 0) return "No agent reported what these steps cost the last time.";
+  if (known.length === 0) return "The app does not know what these steps cost the last time.";
   const cost = known.reduce((sum, one) => sum + one, 0);
   const costMissingFor = [...new Set(ran.flatMap((one) => (one.cost === null ? [one.agent] : [])))];
   const sum = `The last time these steps cost: ${costLine({ cost, costMissingFor })}`;
