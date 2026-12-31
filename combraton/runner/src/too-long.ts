@@ -26,16 +26,26 @@ const SHORTER_HERE =
 const SHORTER_IN_A_COPY =
   "It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.";
 
-/** What the person can make shorter, and where. `over` is how many letters are too many. */
+// A step that was sent back fitted before, and a new path is not told what sent it back. The runner does
+// not know whether the work has its second path already, where that button is not there.
+const AS_AT_FIRST =
+  "Press “Redo this step” in its panel. That begins a second path, where it is told only what it was told at first. If this work has two paths already:";
+const BOTH_IN_A_COPY =
+  "End the run, choose “Copy with a new goal”, and shorten the goal or the text of the step there.";
+const AGAIN = "End the run and start the work again.";
+
+/** What helps, and where. `over` is how many letters are too many. */
 function wayOut({ input, step, begun }: Told, over: number): string {
   const now = newTexts(input, step.id);
   const text = lettersOf(now.brief === undefined ? step.brief : (now.brief ?? ""));
   const goal = lettersOf(now.goal === undefined ? input.goal : (now.goal ?? ""));
-  if (text + goal <= over) {
-    return "A shorter text of the step and a shorter goal are not enough for that. End the run and start the work again.";
+  const isNotEnough = text + goal <= over;
+  if (begun) return `${AS_AT_FIRST} ${isNotEnough ? AGAIN : BOTH_IN_A_COPY}`;
+  if (isNotEnough) {
+    return `A shorter text of the step and a shorter goal are not enough for that. ${AGAIN}`;
   }
   const longest = "The longest part that you can shorten is";
-  if (!begun && text > over) {
+  if (text > over) {
     const which =
       text >= goal
         ? `${longest} its own text, with ${written(text)} letters.`

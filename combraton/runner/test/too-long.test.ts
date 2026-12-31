@@ -86,6 +86,32 @@ describe("a step that would be told too much", () => {
     ),
   );
 
+  live("fitted at first and not when it is sent back, and then a new path is what helps", () =>
+    provided(
+      Effect.gen(function* () {
+        // Room for all that stands around its own text, and none for what the command prints.
+        const long = told("w".repeat(117_000));
+        const prints = check(
+          "t",
+          ["a"],
+          `node -e "console.log('p'.repeat(9000)); process.exit(1)"`,
+        );
+        const run = yield* makeRun([long, prints], {}, [{ from: "t", backTo: "a", max: 2 }]);
+        yield* Effect.gen(function* () {
+          yield* (yield* DrawingRuns).start(run.input);
+          yield* run.until("paused");
+          expect(run.told).toHaveLength(1);
+          const pause = pauseIn(run.events());
+          expect(pause).toMatchObject({ stepId: "a", isTooLong: true });
+          expect(pause).toHaveProperty(
+            "text",
+            expect.stringContaining("at most 120,000 fit. Press “Redo this step” in its panel."),
+          );
+        }).pipe(Effect.provide(run.layer));
+      }),
+    ),
+  );
+
   // Both ways on that the person has there: Continue, and "Redo with a note".
   it.live.each([
     { redo: false, note: "", chat: "the old one" },
@@ -172,9 +198,14 @@ describe("what a person is told about it", () => {
       "The longest part that you can shorten is the goal, with 19,000 letters. It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.",
     ],
     [
-      "its own text when the step has begun, because nobody can change it any more",
+      "a new path first when the step was sent back, because at first its message did fit",
+      { text: "t".repeat(2000), begun: true },
+      "Press “Redo this step” in its panel. That begins a second path, where it is told only what it was told at first. If this work has two paths already: End the run and start the work again.",
+    ],
+    [
+      "a copy after that when its text or the goal is long, because nobody can change them any more",
       { text: "t".repeat(30_000), begun: true },
-      "The longest part that you can shorten is its own text, with 30,000 letters. It stays as it is in this run. End the run, choose “Copy with a new goal”, and shorten it there.",
+      "Press “Redo this step” in its panel. That begins a second path, where it is told only what it was told at first. If this work has two paths already: End the run, choose “Copy with a new goal”, and shorten the goal or the text of the step there.",
     ],
     [
       "its own text when that is enough, also beside a longer goal: only that can change here",
