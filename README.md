@@ -27,7 +27,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/drawing-dark.png">
-  <img src="combraton/docs/drawing.png" alt="A drawing at work: two agents have read the code, one has planned, you chose 6 hours, and Codex builds. A review and the tests come next, each with an arrow back">
+  <img src="combraton/docs/drawing.png" alt="A drawing at work: two agents have read the code, one has planned, you chose 6 hours, and Codex builds. A review and the tests come next, each with an arrow back. Beside it, the chat of the whole workflow answers a question">
 </picture>
 
 > [!WARNING]
@@ -70,21 +70,21 @@ honest receipt.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/compare-dark.png">
-  <img src="combraton/docs/compare.png" alt="The page Compare: what each path tried, that the tests passed in both, and what you leave out when you take one">
+  <img src="combraton/docs/compare.png" alt="The page Compare: what each path tried, that the tests passed in both, what nobody checked, and what you leave out when you take one">
 </picture>
 
 **The receipt at the end:**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/receipt-dark.png">
-  <img src="combraton/docs/receipt.png" alt="A receipt: what was asked, done, proved and not proved, what you decided, and a note of an agent to keep or drop">
+  <img src="combraton/docs/receipt.png" alt="A receipt: the result with its files, what was not proved and who says so, what a command proved, and what was asked and done">
 </picture>
 
 **A normal chat, which can grow into a drawing:**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="combraton/docs/chat-dark.png">
-  <img src="combraton/docs/chat.png" alt="A chat: the message, the answer, the file that changed, and that nothing was proved because no check ran">
+  <img src="combraton/docs/chat.png" alt="A chat: the message, the answer, and that nothing was proved because no check ran. Beside it, the changed file line by line">
 </picture>
 
 In all pictures, made up agents work on a made up project.
