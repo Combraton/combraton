@@ -9,7 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { box, chat, person, said } from "./askExample";
 import { aMoment, liveExample } from "./liveExample";
-import { deciding, proposal, proposalOf, shown } from "./proposedExample";
+import { aScrollIsHeard, deciding, proposal, proposalOf, shown } from "./proposedExample";
 
 const asked = person("asked", "What happens now?");
 const answer = (paragraphs: number): AskLine => ({
@@ -54,6 +54,37 @@ it("follows an answer of which two large pieces come at once", async () => {
   await aMoment();
   expect(fromEnd()).toBe(0);
   await expect.element(said("Paragraph 60.")).toBeInViewport();
+});
+
+// The browser tells whole heights, but the end is at a part of a pixel then. These stand over one pixel away.
+it.each([
+  { zoom: "1.1", fontSize: "15.1px", heights: [1505.6, 1506.8, 1507.6] },
+  { zoom: "0.9", fontSize: "16.7px", heights: [1501.6, 1503.6, 1504.8] },
+])("goes on at the end of a text that got shorter, at zoom $zoom", async ({ heights, ...look }) => {
+  await using _screen = await liveExample("ask-answers").show(...inLowWindow);
+  says("ask-answers", 20);
+  await expect.element(said("Paragraph 20.")).toBeInViewport();
+  const scroller = chat.element();
+  const lines = scroller.querySelector<HTMLElement>(":scope > div > :last-child")!;
+  const isHigh = (height: number) => (lines.style.minHeight = `${height}px`);
+  const { style } = document.documentElement;
+  try {
+    // More text comes in the same picture, and the browser moves the place by part of a pixel for it.
+    Object.assign(style, look);
+    for (const height of heights) {
+      isHigh(2000);
+      await aMoment();
+      isHigh(height);
+      // Whoever asks now lets the browser go up with the end, before the chat looks.
+      void scroller.scrollTop;
+      await aScrollIsHeard();
+      isHigh(3000);
+      await aScrollIsHeard();
+      expect(fromEnd()).toBeLessThan(3);
+    }
+  } finally {
+    Object.assign(style, { zoom: "", fontSize: "" });
+  }
 });
 
 it("shows a proposed change from its start when it comes behind a large piece", async () => {
@@ -113,6 +144,27 @@ describe("whoever scrolls up while the answer goes on", () => {
     says("ask-answers", 60);
     await aMoment();
     expect(chat.element().scrollTop).toBe(scrollTop);
+  });
+
+  // The smallest step of a slow finger is a pixel of the screen, and zoomed that is less than one of the page.
+  it.each([1, 1.25])("stays there too when they go up slowly, at zoom %d", async (zoom) => {
+    await using _screen = await liveExample("ask-answers").show(...inLowWindow);
+    document.documentElement.style.zoom = `${zoom}`;
+    try {
+      says("ask-answers", 40);
+      await expect.element(said("Paragraph 40.")).toBeInViewport();
+      await aMoment();
+      const end = chat.element().scrollTop;
+      for (let steps = 0; steps < 10; steps += 1) {
+        chat.element().scrollTop -= 1 / zoom;
+        await aScrollIsHeard();
+      }
+      says("ask-answers", 60);
+      await aMoment();
+      expect(chat.element().scrollTop).toBeCloseTo(end - 10 / zoom, 1);
+    } finally {
+      document.documentElement.style.zoom = "";
+    }
   });
 
   it("follows again from the end on", async () => {

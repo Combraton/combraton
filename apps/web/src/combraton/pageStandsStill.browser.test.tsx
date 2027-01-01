@@ -14,6 +14,7 @@ import type { FakeDriver } from "../../test/fakeEnvironment";
 import { answerRpc, threadWithHistory } from "../../test/fakeEnvironment";
 import { fakeTimers } from "../../test/render";
 import { chat, said } from "./askExample";
+import { largeLetters } from "./clearSight";
 import { aMoment, liveExample } from "./liveExample";
 import { aSecond } from "./oneCommand";
 import { aScrollIsHeard, click, readFirst, shown } from "./proposedExample";
@@ -62,28 +63,47 @@ it.each([
   },
 );
 
-it("moves nothing around the panel that nobody can scroll back", async () => {
-  // The window ends before the page does, as with something in it that is too high.
-  const around = (shown: ReactNode) => (
-    <div className="h-80 overflow-hidden" data-testid="cut">
-      {shown}
-    </div>
-  );
-  using _time = fakeTimers();
-  const live = liveExample("ask-proposal", () => ({}), { around });
-  await using _screen = await live.show({ whole: "chat" }, 1152, 900);
-  await shown();
-  const cut = page.getByTestId("cut").element();
-  expect(cut.scrollHeight).toBeGreaterThan(cut.clientHeight);
-  for (let presses = 1; presses < 6; presses += 1) {
-    click(1);
-    expect(slid()).toEqual([]);
-    await aScrollIsHeard();
-    aSecond();
-  }
-  // It led on all the same.
-  expect(chat.element().scrollTop).toBeGreaterThan(400);
-});
+// Each ends before what is in it does, as with something that is too high.
+const tooShort = {
+  box: {
+    around: (shown: ReactNode) => (
+      <div className="h-80 overflow-hidden" data-testid="cut">
+        {shown}
+      </div>
+    ),
+    itself: () => page.getByTestId("cut").element(),
+  },
+  // `body` is `hidden`, and the browser hands that on to the window.
+  window: {
+    around: (shown: ReactNode) => (
+      <>
+        {shown}
+        <p className="absolute top-[3000px]">Far below</p>
+      </>
+    ),
+    itself: () => document.documentElement,
+  },
+};
+
+it.each(["box", "window"] as const)(
+  "does not move a %s that nobody can scroll back",
+  async (name) => {
+    const { around, itself } = tooShort[name];
+    using _time = fakeTimers();
+    const live = liveExample("ask-proposal", () => ({}), { around });
+    await using _screen = await live.show({ whole: "chat" }, 1152, 900);
+    await shown();
+    expect(itself().scrollHeight).toBeGreaterThan(itself().clientHeight);
+    for (let presses = 1; presses < 6; presses += 1) {
+      click(1);
+      expect(slid()).toEqual([]);
+      await aScrollIsHeard();
+      aSecond();
+    }
+    // It led on all the same.
+    expect(chat.element().scrollTop).toBeGreaterThan(400);
+  },
+);
 
 it("keeps the line at the top in the whole app, whatever moves the page", async () => {
   const { showProposal } = callsOf("ask-proposal");
@@ -100,9 +120,12 @@ it("keeps the line at the top in the whole app, whatever moves the page", async 
   await expect.element(readFirst).toBeInTheDocument();
   await aMoment();
   expect(slid()).toEqual([]);
-  // Such as the browser itself, for what gets the keyboard.
+  await expect.element(page.getByText("Templates", { exact: true })).toBeInViewport();
+  // In a low window with large letters the page is higher than its room.
+  using _letters = largeLetters();
+  await page.viewport(640, 200);
   const room = document.querySelector<HTMLElement>("[data-slot=sidebar-inset]")!;
+  expect(room.scrollHeight).toBeGreaterThan(room.clientHeight);
   room.scrollTop = 100;
   expect(room.scrollTop).toBe(0);
-  await expect.element(page.getByText("Templates", { exact: true })).toBeInViewport();
 });

@@ -1,10 +1,18 @@
+// The style that says whether a person can scroll this box. What `body` says counts for the whole window, and
+// then it is `html` that moves, unless that says something itself.
+function scrollStyleOf(box: Element): CSSStyleDeclaration {
+  const own = getComputedStyle(box);
+  const isWindow = box === document.documentElement && own.overflowY === "visible";
+  return isWindow ? getComputedStyle(document.body) : own;
+}
+
 // Remembers where the boxes stand that nobody can scroll, and gives the way to put them back.
 function holdStill(part: Element): () => void {
   const back: (() => void)[] = [];
   for (let up = part.parentElement; up; up = up.parentElement) {
     const box = up;
     const { scrollTop, scrollLeft } = box;
-    const { overflowX, overflowY } = getComputedStyle(box);
+    const { overflowX, overflowY } = scrollStyleOf(box);
     if (overflowY === "hidden") back.push(() => void (box.scrollTop = scrollTop));
     if (overflowX === "hidden") back.push(() => void (box.scrollLeft = scrollLeft));
   }
