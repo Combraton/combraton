@@ -55,6 +55,16 @@ describe("the steps of a proposed change", () => {
     expect(says(effort)).toEqual([["Changed", "Review the change", "Its effort is different."]]);
   });
 
+  it("say “are” of the instructions and of the answers alone", () => {
+    const brief = changed("review", (step) => ({ ...step, brief: "Look twice." }) as Step);
+    expect(says(brief)).toEqual([
+      ["Changed", "Review the change", "Its instructions are different."],
+    ]);
+    const answers = [{ say: "Yes", then: "continue" as const }];
+    const other = changed("window", (step) => ({ ...step, answers }) as Step);
+    expect(says(other)).toEqual([["Changed", "How long to try", "Its answers are different."]]);
+  });
+
   it("also show one whose loop alone is different", () => {
     const loops = pickupWorkflow.loops.filter(({ from }) => from !== "review");
     expect(says({ ...pickupWorkflow, loops })).toEqual([

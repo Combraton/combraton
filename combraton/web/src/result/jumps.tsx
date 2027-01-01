@@ -1,27 +1,15 @@
 // The ways through a long result, in a line that stays in sight while it scrolls.
 import { many } from "../files/file-words.ts";
 import { useOpen } from "../files/kept-open.ts";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { type ResultPart, useKeptResult } from "./kept-result.ts";
-
-const scrolls = (box: Element) =>
-  /auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight;
-
-// Moves only what a person can scroll back. `scrollIntoView` moves all that is around it too, and with
-// large letters it pushed the head of the page out of the window for good.
-function scrollTo(part: Element) {
-  let box = part.parentElement;
-  while (box && !scrolls(box)) box = box.parentElement;
-  if (!box) return;
-  const margin = Number.parseFloat(getComputedStyle(part).scrollMarginTop) || 0;
-  box.scrollTop += part.getBoundingClientRect().top - box.getBoundingClientRect().top - margin;
-}
 
 // Brings a part of the page into sight once it is drawn, with the keyboard on it.
 const goTo = (level: Element | null, selector: string) =>
   requestAnimationFrame(() => {
     const part = level?.querySelector(selector);
     if (!(part instanceof HTMLElement)) return;
-    scrollTo(part);
+    scrollIntoSight(part, { block: "start" });
     if (part.tabIndex < 0) part.tabIndex = -1;
     part.focus({ preventScroll: true });
   });

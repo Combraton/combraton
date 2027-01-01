@@ -29,7 +29,7 @@ Notes from the agents
 - Turned down: A cache hides the bug. (by Codex, not confirmed)
 
 Cost and time
-$0.40, without Gemini, which did not report it. It took 1 minute.`);
+$0.40, without Gemini, whose cost the app does not know. It took 1 minute.`);
   });
 
   it("says what a command proves also when nothing else is open", () => {
@@ -58,7 +58,9 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     expect(text).toContain("Not proved\nNo command checked this work.\n");
     expect(text).toContain("Decisions\nNone.\n");
     expect(text).toContain("Notes from the agents\nNo agent wrote a note.\n");
-    expect(text).toMatch(/No agent reported its cost\. It took less than a minute\.$/);
+    expect(text).toMatch(
+      /The app does not know what the agents cost\. It took less than a minute\.$/,
+    );
   });
 
   it("gives the person's own words behind a note", () => {
@@ -154,15 +156,15 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
 });
 
 describe("costLine", () => {
-  it("never shows as nothing what was not reported, and says when no agent ran", () => {
+  it("says that the app does not know it, and not that an agent kept it back", () => {
     expect(costLine({ cost: null, costMissingFor: ["claude"] })).toBe(
-      "No agent reported its cost.",
+      "The app does not know what the agents cost.",
     );
     expect(costLine({ cost: null, costMissingFor: [] })).toBe(
       "No agent finished a step here, so there is no cost.",
     );
     expect(costLine({ cost: 1, costMissingFor: ["claude", "codex", "gemini"] })).toBe(
-      "$1.00, without Claude Code, Codex and Gemini, which did not report it.",
+      "$1.00, without Claude Code, Codex and Gemini, whose cost the app does not know.",
     );
   });
 });

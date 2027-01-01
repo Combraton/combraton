@@ -15,6 +15,7 @@ import {
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { Hindrance, isRefusal, isUntouched } from "./hindrance.tsx";
 import { OpenProposalContext, type OpenProposalNow } from "./open-proposal.tsx";
@@ -101,10 +102,12 @@ function Box({ box, now, work, beside, children }: FrameProps) {
               by={way === "apply" ? agentNames[value.agent] : null}
             />
           ) : null}
-          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.75">
-            {can ? <PressButton {...{ now, can, work }} /> : null}
-            {children}
-          </div>
+          {can || children ? (
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.75">
+              {can ? <PressButton {...{ now, can, work }} /> : null}
+              {children}
+            </div>
+          ) : null}
         </>
       )}
     </section>
@@ -119,7 +122,7 @@ function useWanted(
 ) {
   const lead = useEffectEvent((stepId: string) => {
     const row = box.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(stepId)}"]`);
-    row?.scrollIntoView({ block: "start", behavior: "instant" });
+    scrollIntoSight(row, { block: "start" });
     row?.focus({ preventScroll: true });
     onLed();
   });

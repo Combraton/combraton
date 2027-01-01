@@ -106,15 +106,26 @@ export function WaitsNotice({
   );
 }
 
-/** Under the newest words of the person, while something waits: they can have been meant for that. */
+// Whether it surely waited already when these words were sent. A question of the drawing is asked when its
+// step starts. When an agent asked something nobody has saved, so of that nothing is said here.
+function waitedAt(saidAt: string, { run, request }: Waits): boolean {
+  if (request.kind !== "question") return false;
+  const { startedAt } = run.steps.find(({ stepId }) => stepId === request.stepId) ?? {};
+  return typeof startedAt === "string" && Date.parse(startedAt) <= Date.parse(saidAt);
+}
+
+/** Under the newest words of the person, for what waited already then: they can have been meant for it. */
 export function StillWaits({
   work,
   run,
+  saidAt,
 }: {
   readonly work: WorkView;
   readonly run: RunView | null;
+  /** When the person sent these words. */
+  readonly saidAt: string;
 }) {
-  const waiting = waitingIn(work, run);
+  const waiting = waitingIn(work, run).filter((one) => waitedAt(saidAt, one));
   const [first] = waiting;
   if (first === undefined) return null;
   const look = "text-end text-[0.8125rem] leading-5.5 text-muted-foreground";

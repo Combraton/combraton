@@ -5,6 +5,7 @@ import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { keepClear } from "../parts/keep-clear.ts";
 import { ModelPicker } from "../parts/model-picker.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -135,7 +136,7 @@ function Chosen({
   // the keyboard is not scrolled away from them: Tab leads to the field.
   useEffect(() => {
     if (document.activeElement?.matches(":focus-visible")) return;
-    form.current?.querySelector("input")?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(form.current?.querySelector("input"));
   }, []);
   return (
     <form

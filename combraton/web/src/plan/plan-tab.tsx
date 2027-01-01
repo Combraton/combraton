@@ -14,6 +14,7 @@ import type { Drawing } from "../edit/drawing-store.ts";
 import { Notices } from "../edit/notices.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import type { WorkPlace } from "../host.ts";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { PlanSchedule } from "../schedule/plan-schedule.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { useSavedWork } from "../work/work-without-keys.ts";
@@ -39,7 +40,7 @@ function useFirstThing() {
       box.current?.querySelector<HTMLElement>("[data-needs-answer]") ??
       box.current?.querySelector<HTMLElement>("ul[aria-label^='To fix'] button");
     first?.focus({ preventScroll: true });
-    first?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(first);
   }, []);
   return box;
 }

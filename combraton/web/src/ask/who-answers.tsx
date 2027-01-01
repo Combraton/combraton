@@ -4,7 +4,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { ChevronDownIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { type ReadyAgent, useHost } from "../host.ts";
+import { ProjectContext, type ReadyAgent, useHost } from "../host.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { EffortSelect } from "../parts/effort-select.tsx";
 import { Field, fieldLook, FieldOfButton } from "../parts/field.tsx";
@@ -184,7 +184,10 @@ export function WhoAnswers({
           // Over all of the message box, which goes on saying whom the words are for.
           className="absolute end-0 bottom-full z-10 mb-2 flex max-h-[50dvh] w-72 max-w-[80vw] flex-col gap-2.5 overflow-auto rounded-xl border bg-popover p-3 shadow-lg"
         >
-          <Choices who={who} onChoose={onChoose} />
+          {/* The lists look there for what is the usual one. */}
+          <ProjectContext value={projectId}>
+            <Choices who={who} onChoose={onChoose} />
+          </ProjectContext>
         </div>
       ) : null}
     </div>

@@ -22,6 +22,7 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { askChatOf } from "./askChatOf";
 import { problemOfWatch } from "./callProblem";
 import { historyControlsOf } from "./chatHistory";
+import { useChatOnScreen } from "./chatsOnScreen";
 
 type Props = ComponentProps<Host["WorkflowChat"]>;
 
@@ -32,6 +33,7 @@ function OneChat({
   children,
 }: Pick<Props, "children"> & { readonly threadRef: ScopedThreadRef }) {
   const { environmentId, threadId } = threadRef;
+  useChatOnScreen(threadRef);
   const status = useThreadStatus(threadRef);
   const hasFailed = useThreadError(threadRef) !== null;
   const record = useThreadProjection(threadRef)?.projection ?? null;

@@ -456,7 +456,7 @@ reviewer or a result taken over from the first path.
 ## Receipt
 
 Asked, Done, Proved (command and result), Not proved, Decisions, notes from the agents, and cost and time.
-Cost is shown where the agent reports it.
+Cost is shown where the app knows it. Where it does not, it says that, and blames no agent for it.
 Merging with something not proved is allowed after a clear warning that lists it.
 
 ## When things break

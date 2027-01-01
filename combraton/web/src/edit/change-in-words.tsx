@@ -8,6 +8,7 @@ import { Strip, stripRow } from "../bars/strip.tsx";
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { smallFieldLook } from "../parts/field.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { useLost } from "../parts/lost.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -100,7 +101,7 @@ function useAsk(work: WorkView, held: string | null, words: string, onSent: () =
 }
 
 // The field can stand at the lower edge of the Plan, and a refusal under it would not be seen.
-const intoSight = (note: HTMLElement | null) => note?.scrollIntoView({ block: "nearest" });
+const intoSight = (note: HTMLElement | null) => scrollIntoSight(note);
 
 /** The field, and why nothing can be sent now. While an agent is asked it is off. */
 export function ChangeInWords({ work }: { readonly work: WorkView }) {

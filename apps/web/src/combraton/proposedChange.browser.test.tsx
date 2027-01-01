@@ -8,6 +8,7 @@ import { box, button } from "./askExample";
 import { aSecond, goesBy } from "./oneCommand";
 import {
   apply,
+  aScrollIsHeard,
   click,
   command,
   deciding,
@@ -17,11 +18,6 @@ import {
   shown,
   withCan,
 } from "./proposedExample";
-
-// The browser tells of a scroll with its next picture, also while the timers of the page stand still.
-const nextPicture = requestAnimationFrame;
-const aScrollIsHeard = () =>
-  new Promise((resolve) => nextPicture(() => nextPicture(() => resolve(undefined))));
 
 const [place, width] = inChat;
 

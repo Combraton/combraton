@@ -1,6 +1,8 @@
 // One part of the Plan under its own heading, and the way to it from elsewhere on the page.
 import type { ReactNode } from "react";
 
+import { scrollIntoSight } from "../parts/into-sight.ts";
+
 /** The parts of the Plan that something else on the page leads to. */
 export type PlanPartName =
   | "answers"
@@ -48,7 +50,7 @@ export function goToPart(name: PlanPartName): boolean {
   const missing = part?.querySelector<HTMLElement>("[data-needs-answer]");
   const at = missing ?? part?.querySelector<HTMLElement>("h3");
   if (!part || !at) return false;
-  part.scrollIntoView({ block: "start", behavior: "instant" });
+  scrollIntoSight(part, { block: "start" });
   at.focus({ preventScroll: true });
   return document.activeElement === at;
 }

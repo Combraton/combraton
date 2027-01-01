@@ -109,7 +109,7 @@ const FileTool = reads(
 
 const ProposeTool = Tool.make("propose_change", {
   description:
-    'Propose another drawing for the work of this chat, when the person asks for other steps here. It saves a proposal and changes nothing: only the person can apply it, at the drawing. Read all of workflow_drawing first: with the "path" of the run while that run is open or can go on, else without a "path", for the first or the next run. Call this without "workflow" once to read the format, the rules and the agents that are ready. Write another agent, a model or an effort only when the person asked for it.',
+    'Propose another drawing for the work of this chat, when the person asks for other steps here. It saves a proposal and changes nothing: only the person can apply it, at the drawing. Read all of workflow_drawing first: with the "path" of the run while that run is open or can go on, else without a "path", for the first or the next run. Call this without "workflow" once to read the format, the rules and the agents that are ready. A new step has no "model" and no "effort", unless the person named one for it in this chat: without them it gets what the person usually takes. How hard or how important its work is, is no reason for one. A step that is there keeps its agent, model and effort: leave these fields out, unless the person asked for another.',
   parameters: Schema.Struct({
     workflow: Schema.optionalKey(
       Schema.Record(Schema.String, Schema.Unknown).annotate({

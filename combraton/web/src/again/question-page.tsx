@@ -77,7 +77,7 @@ export function QuestionPage(props: PageProps) {
   const title = other ? "Another run has begun" : `${name}, not started`;
   return (
     <div ref={box} className="@container/work relative flex min-h-0 flex-1">
-      <main inert={isOver} className="flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-hidden">
+      <main inert={isOver} className="flex min-h-0 min-w-0 flex-1 flex-col inert:overflow-clip">
         <KeysRestContext value={isOver}>
           <StillDrawing
             {...{ work, ...cards, onOpen }}

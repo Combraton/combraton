@@ -168,6 +168,19 @@ describe("the box", () => {
       .toBeVisible();
   });
 
+  it("offers the efforts of the usual model, as a step does", async () => {
+    await using _screen = await asking("ask-answers").show();
+    await page.getByRole("button", { name: /Opus 5\.6/ }).click();
+    // An agent that is chosen anew takes its usual model. This chat had one by its name.
+    const who = page.getByRole("combobox", { name: "Who answers" });
+    await who.selectOptions("Codex");
+    await who.selectOptions("Claude Code");
+    const effort = page.getByRole("combobox", { name: "Effort" });
+    await expect.element(effort).toBeEnabled();
+    await effort.selectOptions("High");
+    await expect.element(page.getByRole("button", { name: /Opus 5\.6 High/ })).toBeVisible();
+  });
+
   it("says that steps of other agents go on only while one is at work", async () => {
     const live = asking("ask-signed-out", { host: claudeSignedOut });
     await using _screen = await live.show();

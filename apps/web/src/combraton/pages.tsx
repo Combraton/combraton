@@ -42,10 +42,12 @@ function NoServer() {
   );
 }
 
+// `clip` and not `hidden`: a hidden box still moves when the browser brings something in it into sight, and
+// nobody could scroll the top line back.
 const Room = ({ children }: { readonly children: ReactNode }) => (
   <SidebarInset
     {...workspaceAreaProps("work", 1)}
-    className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+    className="h-dvh min-h-0 overflow-clip overscroll-y-none"
   >
     {children}
   </SidebarInset>

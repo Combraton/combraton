@@ -3,6 +3,7 @@
 // pointer goes through some of them. What else lies over it, the browser says.
 import type { Box } from "../drawing/geometry.ts";
 import { readable } from "../drawing/view.ts";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import type { Line, Spot } from "./read-commands.ts";
 import { isField, linesOfField } from "./typed-text.ts";
 
@@ -194,14 +195,14 @@ export function bringIntoSight(text: HTMLElement, page: Element, { line, side }:
   const behavior = "instant";
   const scroller = scrollerOf(text);
   if (line === 0) {
-    text.closest("li, [data-step]")?.scrollIntoView({ block: "nearest", behavior });
-    text.scrollIntoView({ block: "nearest", behavior });
+    scrollIntoSight(text.closest("li, [data-step]"));
+    scrollIntoSight(text);
   }
   const [first, next] = [linesOf(text)[0], linesOf(text)[line]];
   if (!first || !next) return;
   // Only where it stands matters: scrolling takes nothing away that lies over the page.
   if (!isReadable(text) || !linesWithin(linesOf(text), freeAround(text, page))[line]?.[side]) {
-    text.scrollIntoView({ block: "start", behavior });
+    scrollIntoSight(text, { block: "start" });
     scroller?.scrollBy({ top: next.top - first.top, behavior });
   }
   if (!text.closest("[data-step]")) return;

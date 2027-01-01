@@ -7,7 +7,7 @@ import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { floatingLook, useFloating } from "../parts/floating.ts";
 import { capital } from "../receipt/words.ts";
-import { isOldRun, newestName, useAllRuns } from "./all-runs.ts";
+import { isOldRun, newestName, useAllRuns, useIsOld } from "./all-runs.ts";
 import { openRunOf } from "./start-words.ts";
 import { openCopyWindow } from "./typed-goals.ts";
 import { Ways } from "./ways.tsx";
@@ -46,11 +46,16 @@ const Head = ({ close }: { readonly close: () => void }) => (
 );
 
 /**
- * The button, with its box over it. After a newest run that did not end well it is the main thing to
- * do. In an old run it never is.
+ * Whether to start again is the main thing to do: after a newest run that did not end well, and never in
+ * an old one. Then no other button beside it is the main one.
  */
+export const useStartsFirst = ({ runId, state }: RunView): boolean =>
+  !useIsOld(runId) && state === "ended";
+
+/** The button, with its box over it. */
 export function StartAgain(props: StartAgainProps) {
   const { run } = props;
+  const startsFirst = useStartsFirst(run);
   const all = useAllRuns();
   // An old run is on the screen without the newest one, which can be at work.
   const work = all.now ?? props.work;
@@ -63,11 +68,7 @@ export function StartAgain(props: StartAgainProps) {
   };
   return (
     <>
-      <Button
-        {...ofButton}
-        data-start-again
-        look={run.state === "ended" && !isOld ? "main" : "normal"}
-      >
+      <Button {...ofButton} data-start-again look={startsFirst ? "main" : "normal"}>
         {label}
         <ChevronDownIcon aria-hidden />
       </Button>

@@ -12,6 +12,10 @@ function scrollerOf(place: HTMLElement): HTMLElement | null {
 // So near to the end a person still sees the last line.
 const near = 48;
 
+// The browser tells heights in whole pixels, but not where a box stands. Zoomed, its own end can be more than
+// one pixel away by these numbers.
+const rounded = 2;
+
 // What stays free over something that is shown from its start.
 const air = 12;
 
@@ -43,6 +47,16 @@ function listen(place: HTMLElement, onScroll: (event: Event) => void, onSize: ()
   };
 }
 
+// Whether the person is at the end after this scroll. The browser tells of a scroll only with its next
+// picture, and by then more can stand below: how far away the end is says nothing about the person. Only
+// a way up is theirs, because nothing here scrolls up without setting `last`. The browser does go up for a
+// shorter text, but stands at the end then, and by part of a pixel when the page is zoomed.
+function isAtEndAfter(scroller: HTMLElement, last: number, wasAtEnd: boolean): boolean {
+  if (fromEnd(scroller) <= rounded) return true;
+  if (scroller.scrollTop <= last - 1) return false;
+  return wasAtEnd || (scroller.scrollTop > last && fromEnd(scroller) < near);
+}
+
 /** The place around the lines of a chat. */
 export interface AtTheEnd {
   readonly ref: (place: HTMLElement | null) => (() => void) | undefined;
@@ -58,6 +72,8 @@ export interface AtTheEnd {
 export function atTheEnd(): AtTheEnd {
   let around: HTMLElement | null = null;
   let isAtEnd = true;
+  // Where it stood when this last looked.
+  let last = 0;
   // How far from the end the person was when older lines were asked for.
   let kept: number | null = null;
   const follow = () => {
@@ -66,6 +82,7 @@ export function atTheEnd(): AtTheEnd {
     if (isAtEnd) scroller.scrollTop = scroller.scrollHeight;
     else if (kept !== null) scroller.scrollTop += fromEnd(scroller) - kept;
     kept = null;
+    last = scroller.scrollTop;
   };
   return {
     toEnd: () => {
@@ -75,7 +92,9 @@ export function atTheEnd(): AtTheEnd {
     fromStart: (place) => {
       const scroller = around && scrollerOf(around);
       // Whoever scrolled up reads something else.
-      if (scroller && isAtEnd) isAtEnd = !scrollsToStart(scroller, place);
+      if (!scroller || !isAtEnd) return;
+      isAtEnd = !scrollsToStart(scroller, place);
+      last = scroller.scrollTop;
     },
     keep: () => {
       const scroller = around && scrollerOf(around);
@@ -87,7 +106,11 @@ export function atTheEnd(): AtTheEnd {
       if (place === null) return undefined;
       const onScroll = ({ target }: Event) => {
         if (target instanceof HTMLElement && target === scrollerOf(place)) {
-          isAtEnd = fromEnd(target) < near;
+          isAtEnd = isAtEndAfter(target, last, isAtEnd);
+          // A way up that is too small to tell whose it is counts from where it began: a slow finger goes one
+          // pixel with each picture.
+          if (!isAtEnd || fromEnd(target) <= rounded) last = target.scrollTop;
+          else last = Math.max(last, target.scrollTop);
         }
       };
       follow();

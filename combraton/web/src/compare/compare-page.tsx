@@ -36,7 +36,7 @@ interface Read {
 }
 
 // The comparison and both receipts, asked again when either run has news. The receipts have the
-// commands' proofs, what is not proved, and which agent did not report its cost. The last reading
+// commands' proofs, what is not proved, and of which agent the cost is not known. The last reading
 // stays until a new one is here, also when that one fails.
 function useComparison(workId: string, runs: Runs) {
   const { compare, receipt } = useCalls();

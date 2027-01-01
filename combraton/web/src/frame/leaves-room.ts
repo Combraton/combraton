@@ -1,3 +1,5 @@
+import { scrollIntoSight } from "../parts/into-sight.ts";
+
 // So much of the room stays for what is read over a foot, in pixels and as a part of it.
 const least = 160;
 const leastPart = 0.4;
@@ -21,7 +23,7 @@ export function leavesRoom(foot: HTMLElement | null) {
     else delete around.dataset["crowded"];
     foot.style.position = isCrowded ? "static" : "";
     // The box can grow while somebody writes in it, and must not go from under their hands.
-    if (foot.contains(document.activeElement)) foot.scrollIntoView({ block: "nearest" });
+    if (foot.contains(document.activeElement)) scrollIntoSight(foot);
   };
   const sizes = new ResizeObserver(look);
   for (const one of [foot, around, outside]) sizes.observe(one);

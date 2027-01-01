@@ -1,7 +1,7 @@
 // What stays in sight under the result: what nobody checked, and beside it what can be done now.
 import { useState } from "react";
 
-import { StartAgain, type StartAgainProps } from "../again/start-again.tsx";
+import { StartAgain, type StartAgainProps, useStartsFirst } from "../again/start-again.tsx";
 import { AskAbout } from "../ask/ask-about.tsx";
 import { folderSentence, notInFolder } from "../drawing/run-end-words.ts";
 import type { WholeTabProps } from "../frame/whole-tabs.ts";
@@ -18,6 +18,8 @@ function Foot({ work, run, onPlace }: StartAgainProps) {
   const { value: result, problem } = useResult(run);
   const files = useRunFiles(run).value?.files.map(({ path }) => path);
   const [merged, setMerged] = useState<Merged | null>(null);
+  // One button is the main one. A run that was ended can have an answer, but is not merged from here.
+  const copyLook = useStartsFirst(run) ? "normal" : "main";
   // Nothing is offered here before the page knows what nobody checked.
   if (result === null) return null;
   const paths = work.runs.length;
@@ -41,7 +43,7 @@ function Foot({ work, run, onPlace }: StartAgainProps) {
         {canMerge ? (
           <TakePath key={run.runId} run={run} paths={paths} onTaken={setMerged} />
         ) : hasOnlyAnswer && result.answer ? (
-          <CopyAnswer answer={result.answer} isMain />
+          <CopyAnswer answer={result.answer} inFoot={copyLook} />
         ) : null}
         <AskAbout work={work} runId={run.runId} words="About the result: ">
           Ask about it

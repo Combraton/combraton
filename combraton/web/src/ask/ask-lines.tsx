@@ -168,17 +168,17 @@ function OneLine({
   );
 }
 
-/** The lines, the oldest first. `newest` stands under the last words of the person. */
+/** The lines, the oldest first. `renderNewest` is for under the last words of the person, sent at that time. */
 export function AskLines({
   lines,
   ofRun,
   proposed,
-  newest,
+  renderNewest,
 }: {
   readonly lines: readonly AskLine[];
   readonly ofRun: readonly RunLine[];
   readonly proposed: readonly ProposedLine[];
-  readonly newest: ReactNode;
+  readonly renderNewest: (at: string) => ReactNode;
 }) {
   // Only for the day, which can change while the page is open.
   const now = useNow(true, 60_000);
@@ -193,7 +193,7 @@ export function AskLines({
         key={line.key}
         {...{ line, now }}
         isFirst={at === 0 || answersOf(others[at - 1]) !== answersOf(line)}
-        newest={line === last ? newest : null}
+        newest={line === last ? renderNewest(line.at) : null}
       />
     );
   });

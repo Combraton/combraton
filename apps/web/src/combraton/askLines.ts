@@ -114,7 +114,10 @@ export function askLinesOf(
       // What another agent or the app sent is not the person's.
       if (item.createdBy !== "user") return null;
       const text = personWords(chatId, item.messageId, textOf(item));
-      return { ...line, key: item.messageId, who: "person", text, isWaiting: false };
+      // Words that waited for an answer before them were sent earlier than this item began.
+      const sentAt = messages.find(({ id }) => id === item.messageId)?.createdAt;
+      const at = sentAt === undefined ? line.at : DateTime.formatIso(sentAt);
+      return { key: item.messageId, at, who: "person", text, isWaiting: false };
     }
     if (item.type === "assistant_message") {
       const text = textOf(item);

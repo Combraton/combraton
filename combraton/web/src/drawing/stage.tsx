@@ -99,10 +99,7 @@ export function Stage({
   const list = useRef<HTMLDivElement>(null);
   const covered = useCovered(above, below, list);
   return (
-    <div
-      ref={place}
-      className="@container relative isolate min-h-0 flex-1 overflow-hidden bg-ground"
-    >
+    <div ref={place} className="@container relative isolate min-h-0 flex-1 overflow-clip bg-ground">
       <div
         ref={above}
         className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 px-3 pt-2.5 *:pointer-events-auto"

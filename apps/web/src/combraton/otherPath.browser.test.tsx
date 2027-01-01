@@ -70,7 +70,10 @@ describe("the path that is not on the screen", () => {
       // What stands behind the panel is higher than its room, and is cut there. It covered this line.
       const behind = document.querySelector("main")!;
       expect(behind.scrollHeight).toBeGreaterThan(behind.clientHeight);
-      expect(getComputedStyle(behind).overflowY).toBe("hidden");
+      // Nothing moves it: not a person, and not the browser when it brings something in there into sight.
+      behind.scrollTop = 100;
+      expect(behind.scrollTop).toBe(0);
+      await expect.element(foot.getByRole("button", { name: "Stop" })).toBeInViewport({ ratio: 1 });
     } finally {
       document.documentElement.style.fontSize = "";
     }

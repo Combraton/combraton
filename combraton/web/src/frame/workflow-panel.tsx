@@ -15,7 +15,7 @@ import { WorkflowTabs } from "./workflow-tabs.tsx";
 
 // Where the head and the tabs would leave no room below them, all of it scrolls.
 const lowScrolls =
-  "flex min-h-0 flex-1 flex-col [@container_panel_(max-height:24rem)]:block [@container_panel_(max-height:24rem)]:overflow-auto";
+  "relative flex min-h-0 flex-1 flex-col [@container_panel_(max-height:24rem)]:block [@container_panel_(max-height:24rem)]:overflow-auto";
 
 /** What stands beside a drawing while no card is chosen. */
 export function WorkflowPanel({

@@ -9,7 +9,8 @@ export function CopyButton({
   text,
   label,
   denied,
-  isMain = false,
+  look = "normal",
+  size = "small",
   children,
 }: {
   readonly text: () => string;
@@ -17,7 +18,8 @@ export function CopyButton({
   readonly label?: string;
   /** What to do when the browser does not allow it. */
   readonly denied: string;
-  readonly isMain?: boolean;
+  readonly look?: "main" | "normal";
+  readonly size?: "normal" | "small";
   readonly children?: ReactNode;
 }) {
   const { copyText } = useHost();
@@ -29,12 +31,7 @@ export function CopyButton({
     );
   return (
     <>
-      <Button
-        look={isMain ? "main" : "normal"}
-        size={isMain ? "normal" : "small"}
-        aria-label={label}
-        onClick={copy}
-      >
+      <Button look={look} size={size} aria-label={label} onClick={copy}>
         <CopyIcon aria-hidden />
         {children}
       </Button>

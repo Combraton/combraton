@@ -2,6 +2,7 @@
 // stood in clear sight for a second, in one go. "Apply" and the yes to a schedule both ask here.
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import {
   type Command,
   isBeingRead,
@@ -80,7 +81,7 @@ export function useReadFirst(
     if (!first) return "read";
     const place = placeOf(element, first);
     if (place) {
-      if (toTop) place.scrollIntoView({ block: "start", behavior: "instant" });
+      if (toTop) scrollIntoSight(place, { block: "start" });
       goTo(place, element, null, first, now);
     }
     return cannotBeRead ? "tooLow" : "unread";

@@ -4,6 +4,7 @@ import { type KeyboardEvent, use, useId, useState } from "react";
 
 import { ProjectContext, useHost } from "../host.ts";
 import { floatingLook, useFloating } from "./floating.ts";
+import { scrollIntoSight } from "./into-sight.ts";
 import { useModelName } from "./model-name.ts";
 import { SearchField } from "./search-field.tsx";
 import { WholeName } from "./whole-name.tsx";
@@ -77,7 +78,7 @@ function useSearch({ choices, chosen, onPick }: ListProps) {
     }
     const next = Math.max(0, Math.min(shown.length - 1, at + move));
     setAt(next);
-    document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(document.getElementById(optionId(next)));
   };
   return { typed, type, at, setAt, listId, optionId, shown, onKeyDown };
 }

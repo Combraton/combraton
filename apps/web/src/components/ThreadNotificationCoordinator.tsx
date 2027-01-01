@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { placedRowsAtom } from "../combraton/allWork";
+import { chatsOnScreen } from "../combraton/chatsOnScreen";
 import { isStepChat } from "../combraton/stepChats";
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
@@ -223,6 +224,7 @@ export function startThreadNotifications(
       inAppNotificationsEnabled &&
       document.visibilityState === "visible" &&
       document.hasFocus() &&
+      !chatsOnScreen.has(threadRef) &&
       // The main window has only a placeholder for a popped-out thread.
       (active.environmentId !== environmentId ||
         active.threadId !== thread.id ||
@@ -553,6 +555,9 @@ export function startThreadNotifications(
     registry.subscribe(environmentThreadShells.threadRefsAtom, closeHiddenPending),
   ];
   const unsubscribeRoute = router.subscribe("onResolved", closeOpenedThreadToasts);
+  const unsubscribeOnScreen = chatsOnScreen.follow(() =>
+    closeToasts((key) => chatsOnScreen.has(parseThreadKey(key))),
+  );
   onSettings();
 
   return () => {
@@ -562,6 +567,7 @@ export function startThreadNotifications(
     unsubscribeEnvironmentIds();
     for (const unsubscribe of unsubscribeHidden) unsubscribe();
     unsubscribeRoute();
+    unsubscribeOnScreen();
     for (const entry of watched.values()) entry.unsubscribe();
     watched.clear();
     stopModeListeners();
