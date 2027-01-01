@@ -9,6 +9,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { PRODUCT_VERSION } from "../brand/product.ts";
+import { buildersFolders, filesThatName, rustFlagsWithout } from "./private-paths.ts";
 
 const root = NodePath.join(import.meta.dirname, "../..");
 // git ignores `release/`.
@@ -95,6 +96,7 @@ function buildEnvironment(tools: string): NodeJS.ProcessEnv {
     ),
     // The build script looks for the resource monitor here, wherever Cargo is set to build.
     CARGO_TARGET_DIR: NodePath.join(root, "native/resource-monitor/target"),
+    CARGO_ENCODED_RUSTFLAGS: rustFlagsWithout(buildersFolders(root, NodeOS.homedir())),
   };
   // The packager keeps its downloads in ~/Library/Caches and does not read XDG_CACHE_HOME itself.
   const cache = process.env.XDG_CACHE_HOME;
@@ -123,6 +125,21 @@ export function keepDownload(folder: string, version: string): string {
   return name;
 }
 
+/**
+ * Whether the app in `folder` names no folder of the person who built it; says where it does. It
+ * looks into the archive that is made beside the disk image, since both hold the same app.
+ */
+function namesNobody(folder: string, tools: string): boolean {
+  const archive = NodePath.join(folder, `Combraton-${PRODUCT_VERSION}-arm64.zip`);
+  const unpacked = NodePath.join(tools, "app");
+  NodeChildProcess.execFileSync("/usr/bin/ditto", ["-x", "-k", archive, unpacked]);
+  const found = filesThatName(unpacked, buildersFolders(root, NodeOS.homedir()));
+  if (found.length === 0) return true;
+  console.error(`These files name a folder of this computer:\n${found.slice(0, 10).join("\n")}`);
+  console.error(`${found.length} in all. Set TMPDIR to a folder whose path names nobody.`);
+  return false;
+}
+
 function build(folder: string, target: "dir" | "dmg"): number {
   const tools = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "combraton-desktop-build-"));
   try {
@@ -135,8 +152,10 @@ function build(folder: string, target: "dir" | "dmg"): number {
       { cwd: root, env: buildEnvironment(tools), stdio: "inherit" },
     );
     const status = result.status ?? 1;
-    if (status === 0 && target === "dmg") keepDownload(folder, PRODUCT_VERSION);
-    return status;
+    if (status !== 0 || target === "dir") return status;
+    if (!namesNobody(folder, tools)) return 1;
+    keepDownload(folder, PRODUCT_VERSION);
+    return 0;
   } finally {
     NodeFS.rmSync(tools, { recursive: true, force: true });
   }

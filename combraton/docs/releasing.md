@@ -29,12 +29,16 @@ Mac with an Apple chip. Pushing a tag starts nothing.
    ```
 
    It leaves two files in `release/download/`: `Combraton-<version>-mac-arm64.dmg` and the same name with `.sha256`.
+   The script refuses when the app names your home folder or your drive. The path of the temporary folder ends up in the
+   app, so `TMPDIR` must not hold a name. The usual one of macOS does not.
+
    Never call a file of a release `SHA256SUMS`: the app looks for that name when it sets up another computer, and would
    take our list for one of archives that we do not publish.
 
 6. **Look at the app before anybody else does.**
    - `codesign --verify --deep --strict --verbose=2 Combraton.app` says "valid on disk".
-   - No name, mail address, key or folder of the computer that built it is inside, also not in `app.asar`.
+   - No name, mail address or key of the person who built it is inside, also not in `app.asar`. The script looks only for
+     the folders.
    - Start it with an empty data folder, and then with a copy of real data from the version before.
    - Download it with a browser, so that macOS treats it as it will for others, and open it as
      [mac-app.md](mac-app.md) says.
