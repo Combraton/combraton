@@ -5,12 +5,14 @@ import "../index.css";
 import { createBrowserHistory, createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
+  type OrchestrationV2ShellStreamItem,
   type OrchestrationV2ThreadStreamItem,
 } from "@combraton-base/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts/settings";
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 import type { Calls } from "@combraton/web";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
@@ -144,15 +146,35 @@ function serverOf(
   ];
 }
 
-/** Lets the made up server send a chat again, as it is now, while its page is open. */
-export async function chatThatGoesOn() {
-  const method = ORCHESTRATION_V2_WS_METHODS.subscribeThread;
-  type Follow = (input: object) => Stream.Stream<OrchestrationV2ThreadStreamItem>;
+/** What the made up server sends whoever follows `method`. */
+async function streamOf<Item>(method: string) {
+  type Follow = (input: object) => Stream.Stream<Item>;
   const { session } = await Effect.runPromise(
     Effect.scoped(fakeDriver.connect({ target: {} } as never)),
   );
   // oxlint-disable-next-line combraton/no-rpc-permission-bypass -- the made up server's own answer, which has no permissions; the compiler knows only the calls of the real one
-  const follow = (session.client as unknown as Record<string, Follow>)[method]!;
+  return (session.client as unknown as Record<string, Follow>)[method]!;
+}
+
+/** Lets the made up server say with every chat in its list that the last answer was over at `time`. */
+export async function answersOverAt(time: () => DateTime.Utc) {
+  const method = ORCHESTRATION_V2_WS_METHODS.subscribeShell;
+  const follow = await streamOf<OrchestrationV2ShellStreamItem>(method);
+  const withTime = (item: OrchestrationV2ShellStreamItem): OrchestrationV2ShellStreamItem => {
+    if (item.kind !== "snapshot") return item;
+    const threads = item.snapshot.threads.map((chat) => ({
+      ...chat,
+      latestRunCompletedAt: time(),
+    }));
+    return { ...item, snapshot: { ...item.snapshot, threads } };
+  };
+  return answerRpc(method, (input: object) => follow(input).pipe(Stream.map(withTime)));
+}
+
+/** Lets the made up server send a chat again, as it is now, while its page is open. */
+export async function chatThatGoesOn() {
+  const method = ORCHESTRATION_V2_WS_METHODS.subscribeThread;
+  const follow = await streamOf<OrchestrationV2ThreadStreamItem>(method);
   const news = Effect.runSync(Queue.unbounded<OrchestrationV2ThreadStreamItem>());
   const answer = answerRpc(method, (input: object) =>
     Stream.merge(follow(input), Stream.fromQueue(news)),

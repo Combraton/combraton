@@ -17,7 +17,7 @@ import {
 import { startThreadNotifications } from "../components/ThreadNotificationCoordinator";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { aMoment } from "./liveExample";
-import { addressOf, wholeApp } from "./wholeAppExample";
+import { addressOf, answersOverAt, wholeApp } from "./wholeAppExample";
 
 // oxlint-disable-next-line combraton/no-mock-soup-in-tests -- the socket is the only thing replaced, as in the tests of ChatView; the messages are the real app's
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
@@ -29,63 +29,80 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-/** The chat after so many answers, each of which came later than the one before. */
-function chatAfter(name: string, answers: number): FakeThread {
-  const chat = threadWithHistory(name, answers);
-  const runs = chat.runs.map((run, index) => ({
-    ...run,
-    completedAt: DateTime.makeUnsafe(`2026-03-17T20:0${index}:00.000Z`),
-  }));
-  return { ...chat, id: ThreadId.make(name), title: "Retry messages", runs };
-}
+const ofWorkflow = "The chat of the workflow";
+const another = "Another chat";
 
-/** The app on this tab of a workflow whose chat is `name`, with its messages started. */
-async function onTab(tab: "chat" | "plan", name: string) {
+const chatAfter = (name: string, title: string, answers: number): FakeThread => ({
+  ...threadWithHistory(name, answers),
+  id: ThreadId.make(name),
+  title,
+});
+
+// When the newest answers were over. One clock for all tests, since the app stays connected between them.
+let minute = 0;
+
+/** The app on this tab of a workflow whose chat is `name`, with its messages started, and other chats. */
+async function onTab(tab: "chat" | "plan", name: string, others: readonly string[] = []) {
+  let answers = 1;
+  const chats = () => [
+    chatAfter(name, ofWorkflow, answers),
+    ...others.map((title) => chatAfter(title, title, answers)),
+  ];
+  const times = await answersOverAt(() => DateTime.makeUnsafe(`2026-03-17T20:0${minute}:00.000Z`));
   const screen = await wholeApp(`${addressOf.work("ask-answers")}?whole=${tab}`, {
-    threads: [chatAfter(name, 1)],
+    threads: chats(),
     works: ["ask-answers"],
     row: { heldChatIds: [name] },
   });
+  // The app speaks in the page only while its window has the keyboard, which a test never gets.
+  const focus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
   const stop = startThreadNotifications(appAtomRegistry, screen.router);
   await expect.element(page.getByRole("tab", { name: "Chat", exact: true })).toBeVisible();
-  let answers = 1;
+  // What the app hears first of a chat is old, and no message.
+  await aMoment();
   const close = screen[Symbol.asyncDispose].bind(screen);
   return Object.assign(screen, {
-    /** Its agent has answered once more. */
+    /** The agent of each chat has answered once more. */
     answered: () => {
       answers += 1;
-      installFakeEnvironment([chatAfter(name, answers)], { acceptCommands: true });
+      minute += 1;
+      installFakeEnvironment(chats(), { acceptCommands: true });
     },
     [Symbol.asyncDispose]: async () => {
       stop();
+      focus.mockRestore();
       await close();
+      times[Symbol.dispose]();
     },
   });
 }
 
-const completed = page.getByText("Chat completed", { exact: true });
+const notes = page.getByRole("region", { name: "Notifications" });
+const noteOf = (chat: string) => notes.getByText(chat, { exact: true });
 const openTab = (name: string) => page.getByRole("tab", { name, exact: true }).click();
 
 it("does not cover the chat of a workflow that is on the screen, and stays on another tab", async () => {
-  await using screen = await onTab("chat", "ask-answers");
+  await using screen = await onTab("chat", "ask-answers", [another]);
   screen.answered();
-  await aMoment();
-  await expect.element(completed).not.toBeInTheDocument();
+  // That one is told after the other, so nothing is still on its way.
+  await expect.element(noteOf(another)).toBeInTheDocument();
+  expect(noteOf(ofWorkflow).elements()).toHaveLength(0);
 
   await openTab("Plan");
   await expect.element(page.getByRole("tabpanel", { name: "Plan" })).toBeVisible();
   screen.answered();
-  await expect.element(completed).toBeVisible();
-  // Whoever opens the chat now has seen it.
+  await expect.element(noteOf(ofWorkflow)).toBeInTheDocument();
+  // Whoever opens the chat now has seen it. By itself a note goes only after five seconds.
   await openTab("Chat");
-  await expect.element(completed).not.toBeInTheDocument();
+  await expect.poll(() => noteOf(ofWorkflow).elements(), { timeout: 2500 }).toHaveLength(0);
 });
 
 it("leads to the workflow and its chat, not to a page of the chat", async () => {
   await using screen = await onTab("plan", "workflow-chat:3");
   screen.answered();
-  await expect.element(completed).toBeVisible();
-  await page.getByRole("button", { name: "Open chat", exact: true }).click();
+  await expect.element(noteOf(ofWorkflow)).toBeInTheDocument();
+  // As it stands in the code. A person reads "Open chat".
+  await notes.getByRole("button", { name: "Open thread", exact: true }).click();
   await expect
     .poll(() => screen.router.state.location.pathname)
     .toBe(addressOf.work("ask-answers"));
