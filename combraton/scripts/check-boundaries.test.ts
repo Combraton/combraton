@@ -37,6 +37,7 @@ describe("findBoundaryProblems", () => {
     ["combraton/scripts/a.ts", "../upstream/seams.ts"],
     ["apps/web/vite.config.ts", "../../combraton/brand/product"],
     ["apps/server/vite.config.ts", "../../combraton/brand/product.ts"],
+    ["apps/server/src/provider/providerCompatibility.ts", "../../../../combraton/brand/product.ts"],
   ])("lets %s import %s", (path, module) => {
     expect(problemsIn(path, from(module))).toEqual([]);
   });

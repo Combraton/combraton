@@ -1,7 +1,9 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A plain script with no Effect runtime.
-// Builds Combraton.app for a Mac with an Apple chip, unsigned, and says where it is:
-// `pnpm combraton:desktop`. It drives the build script we took over.
+// Builds Combraton.app for a Mac with an Apple chip, not signed by Apple, and says where it is:
+// `pnpm combraton:desktop`. With `--dmg` it makes the file that a release offers, and its checksum.
+// It drives the build script we took over.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -11,9 +13,10 @@ import { PRODUCT_VERSION } from "../brand/product.ts";
 const root = NodePath.join(import.meta.dirname, "../..");
 // git ignores `release/`.
 const output = NodePath.join(root, "release/desktop");
+const downloads = NodePath.join(root, "release/download");
 
-// The build script makes an update feed from these, which GitHub sets for every job. Nothing is
-// published for the app to update from, so it gets none.
+// The build script makes an update feed from these, which GitHub sets for every job. The app does
+// not update itself, so it gets none.
 const UPDATE_SOURCES = ["GITHUB_REPOSITORY", "COMBRATON_DESKTOP_UPDATE_REPOSITORY"];
 
 /** A running program: its command line, and a way to ask for the folder it was started in. */
@@ -102,18 +105,38 @@ function buildEnvironment(tools: string): NodeJS.ProcessEnv {
   return env;
 }
 
-function build(folder: string): number {
+/**
+ * Leaves in `folder` only what a release offers: the disk image under a name that says for which
+ * computer it is, and a file with its SHA-256, as `shasum --check` reads it. Gives the image's name.
+ * The checksum is never called `SHA256SUMS`: an app that sets up another computer would take it for
+ * the list of archives that we do not publish.
+ */
+export function keepDownload(folder: string, version: string): string {
+  const name = `Combraton-${version}-mac-arm64.dmg`;
+  const image = NodeFS.readFileSync(NodePath.join(folder, `Combraton-${version}-arm64.dmg`));
+  for (const made of NodeFS.readdirSync(folder)) {
+    NodeFS.rmSync(NodePath.join(folder, made), { recursive: true });
+  }
+  NodeFS.writeFileSync(NodePath.join(folder, name), image);
+  const sum = NodeCrypto.createHash("sha256").update(image).digest("hex");
+  NodeFS.writeFileSync(NodePath.join(folder, `${name}.sha256`), `${sum}  ${name}\n`);
+  return name;
+}
+
+function build(folder: string, target: "dir" | "dmg"): number {
   const tools = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "combraton-desktop-build-"));
   try {
     writePnpmLauncher(tools);
-    const flags = ["--platform", "mac", "--target", "dir", "--arch", "arm64"];
+    const flags = ["--platform", "mac", "--target", target, "--arch", "arm64"];
     flags.push("--build-version", PRODUCT_VERSION, "--output-dir", folder);
     const result = NodeChildProcess.spawnSync(
       process.execPath,
       ["scripts/build-desktop-artifact.ts", ...flags],
       { cwd: root, env: buildEnvironment(tools), stdio: "inherit" },
     );
-    return result.status ?? 1;
+    const status = result.status ?? 1;
+    if (status === 0 && target === "dmg") keepDownload(folder, PRODUCT_VERSION);
+    return status;
   } finally {
     NodeFS.rmSync(tools, { recursive: true, force: true });
   }
@@ -129,9 +152,15 @@ function main(): number {
     console.error("Combraton is running from this folder, so stop it and then build again.");
     return 1;
   }
-  const status = buildBeside(output, build);
+  const forRelease = process.argv.includes("--dmg");
+  const status = forRelease
+    ? buildBeside(downloads, (folder) => build(folder, "dmg"))
+    : buildBeside(output, (folder) => build(folder, "dir"));
   if (status === 0) {
-    console.log(`\nCombraton.app is at ${NodePath.join(output, "mac-arm64/Combraton.app")}`);
+    const place = forRelease
+      ? `The files of the release are in ${downloads}`
+      : `Combraton.app is at ${NodePath.join(output, "mac-arm64/Combraton.app")}`;
+    console.log(`\n${place}`);
   }
   return status;
 }

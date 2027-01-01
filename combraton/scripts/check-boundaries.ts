@@ -31,6 +31,8 @@ const allowedImports: Readonly<Record<string, ReadonlyArray<string>>> = {
   "combraton/scripts": ["brand", "upstream"],
   "apps/web/vite.config.ts": ["brand"],
   "apps/server/vite.config.ts": ["brand"],
+  // Its list of fitting agents counts in the version of T3 Code we are built on.
+  "apps/server/src/provider/providerCompatibility.ts": ["brand"],
   "packages/contracts": ["drawing"],
 };
 

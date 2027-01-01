@@ -99,8 +99,9 @@ company, a phone app or a service of T3.
 
 ## Write down the new release
 
-Search for the old version number and change it, for example in `combraton/brand/credit.ts`, `README.md`,
-`AGENTS.md` and `combraton/docs/design.md`. Leave the lines that record a past decision or say which release
+Change `UPSTREAM_VERSION` in `combraton/brand/product.ts` first: the server picks with it which versions of each agent
+fit. Then search for the old version number and change it, for example in `README.md`, `AGENTS.md` and
+`combraton/docs/design.md`. Leave the lines that record a past decision or say which release
 something was tested on.
 
 ```sh
