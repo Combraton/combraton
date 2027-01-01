@@ -18,8 +18,8 @@ function Foot({ work, run, onPlace }: StartAgainProps) {
   const { value: result, problem } = useResult(run);
   const files = useRunFiles(run).value?.files.map(({ path }) => path);
   const [merged, setMerged] = useState<Merged | null>(null);
-  // One button is the main one.
-  const look = useStartsFirst(run) ? "normal" : "main";
+  // One button is the main one. A run that was ended can have an answer, but is not merged from here.
+  const copyLook = useStartsFirst(run) ? "normal" : "main";
   // Nothing is offered here before the page knows what nobody checked.
   if (result === null) return null;
   const paths = work.runs.length;
@@ -41,9 +41,9 @@ function Foot({ work, run, onPlace }: StartAgainProps) {
       <NotChecked runId={run.runId} points={openPoints(run, result)} {...{ problem, canMerge }} />
       <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
         {canMerge ? (
-          <TakePath key={run.runId} {...{ run, paths, look }} onTaken={setMerged} />
+          <TakePath key={run.runId} run={run} paths={paths} onTaken={setMerged} />
         ) : hasOnlyAnswer && result.answer ? (
-          <CopyAnswer answer={result.answer} inFoot={look} />
+          <CopyAnswer answer={result.answer} inFoot={copyLook} />
         ) : null}
         <AskAbout work={work} runId={run.runId} words="About the result: ">
           Ask about it

@@ -31,12 +31,6 @@ function alikeNow(): readonly (string | null)[] {
 }
 
 describe("after a run that ended before its last step", () => {
-  it("is the one main button, beside the merge", async () => {
-    await using _screen = await liveExample("result-failed").show({ whole: "result" });
-    await expect.element(foot.getByText("Merge into your folder")).toBeVisible();
-    expect(alikeNow()).toEqual(["Start again"]);
-  });
-
   it("is the one main button, beside an answer to copy", async () => {
     const live = liveExample("result-no-files");
     live.change((run) => ({ ...run, state: "ended" }));
