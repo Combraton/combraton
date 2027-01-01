@@ -35,7 +35,7 @@ it.live("a chat tells the newest command, also when its agent does 50 things at 
             return threads.streamStoredEventsFrom(input);
           },
         }),
-        Stream.takeUntil((now) => now === "Running echo 49"),
+        Stream.takeUntil((now) => now?.endsWith("echo 49") === true),
         Stream.runCollect,
       );
       // One that is over before it is told can be left out. The app's own work on the folder, which

@@ -67,6 +67,19 @@ describe("the words of one action", () => {
     },
   );
 
+  it.each([
+    ['cd "C:\\work\\run 1" && npm test', "npm test"],
+    ["cd 'C:\\work\\run 1' && npm test", "npm test"],
+    ['cd "C:\\work\\run 2" && npm test', 'cd "C:\\work\\run 2" && npm test'],
+    // A shell reads these as another folder than the one that is written there.
+    ['cd "C:\\work\\run 1\\" && npm test', 'cd "C:\\work\\run 1\\" && npm test'],
+    ['cd "C:\\\\work\\run 1" && npm test', 'cd "C:\\\\work\\run 1" && npm test'],
+  ])("know the own folder on Windows: %s", (input, words) => {
+    expect(doingWords(withoutOwnFolder(command(input), "C:\\work\\run 1"))).toBe(
+      `Running ${words}`,
+    );
+  });
+
   it("are the command itself, also when the agent gives it a name", () => {
     const named = item("c", {
       type: "command_execution",
