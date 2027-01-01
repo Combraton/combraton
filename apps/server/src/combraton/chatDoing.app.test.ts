@@ -10,13 +10,15 @@ import { doingIn } from "./chatDoing.ts";
 import { step, withTurns } from "./stepRunnerTestkit.ts";
 
 it.live("a chat tells the newest command, also when its agent does 50 things at once", () => {
-  const listens = Deferred.makeUnsafe<void>();
+  // The folder of the chat, once somebody listens.
+  const listens = Deferred.makeUnsafe<string>();
   return withTurns(
     () => [
       ({ runs }) =>
         Effect.gen(function* () {
-          yield* Deferred.await(listens);
-          for (let at = 0; at < 50; at += 1) yield* runs(`echo ${at}`);
+          const own = yield* Deferred.await(listens);
+          // The way into its own folder takes no room on the card.
+          for (let at = 0; at < 50; at += 1) yield* runs(`cd "${own}" && echo ${at}`);
           return yield* Effect.never;
         }),
     ],
@@ -29,7 +31,7 @@ it.live("a chat tells the newest command, also when its agent does 50 things at 
           ...threads,
           // From here on it gets every event, also those that come before it has subscribed.
           streamStoredEventsFrom: (input) => {
-            Deferred.doneUnsafe(listens, Effect.void);
+            Deferred.doneUnsafe(listens, Effect.succeed(folder));
             return threads.streamStoredEventsFrom(input);
           },
         }),
