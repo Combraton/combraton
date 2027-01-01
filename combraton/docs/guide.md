@@ -14,7 +14,9 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
   not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
   It runs several lines one after the other. A block over several lines does not run: write it on one line.
 - We tried real agents with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made
-  up services so far.
+  up services so far. [Status](../../README.md#status) says when.
+- When an agent opens a web page in the app for the first time, the app first downloads a small Chrome of about
+  200 MB into its data folder. That first try can fail, and the next one works.
 - An agent works in a separate folder for each run but is not locked in: a command can change other files. It
   can also run the app's own commands, such as the one that takes a project out of the app.
 - The steps of a drawing do not ask before each command. They use the [Auto
@@ -61,7 +63,8 @@ the project first. A chat with an agent that no drawing knows cannot either.
 ## The panel beside the drawing
 
 Beside a drawing stands **The whole workflow**: its name, where it is, the tab **Chat** to ask about all of it, and
-the tab **Plan** with everything about the drawing. A drawing that cannot run yet opens on the Plan. A click on a card opens that step in the same place. **Back to the whole workflow** or Escape leads
+the tab **Plan** with everything about the drawing. **Runs** lists every run, and **Changes**, **Result** and **Schedule**
+come when there is something in them. A drawing that cannot run yet opens on the Plan. A click on a card opens that step in the same place. **Back to the whole workflow** or Escape leads
 back. The button at the top right hides the panel, and **Show the whole workflow** brings it back. The app remembers
 this in your browser. In a small window the panel lies over the drawing, and **Show the drawing** closes it.
 
@@ -346,6 +349,28 @@ Then nothing in your folder is touched, and the app names the files. Put your ow
 on a git branch, and take the path again. Or copy what you want by hand.
 
 Files that git ignores, such as `.env` or `node_modules`, are not compared, and a merge does not bring them.
+
+## Run it again
+
+When a run is over, press **Start again**. The old run stays as it is, and **Runs** beside the drawing lists them all.
+Only one run of a workflow can be open at a time.
+
+- **Run it again** takes the drawing and the goal as they are now, and begins at the first step.
+- **Start from a step** is a new run too. The steps before it keep their results and do not run again. You press the
+  card where it is to begin, and read what is taken over and what is not. After a failed step, that one is offered first.
+- **Copy with a new goal** makes a new draft with the same steps. You read it first, and no result is taken over.
+
+**A schedule** starts the same workflow by itself. Open the **Plan** and press **Make a schedule**: on every weekday, on
+days you choose, or every few hours, with the longest time that a run may work. You read its goal and commands, then
+press **Switch on the schedule**. It never merges and never answers for you. [Your projects](#your-projects) says where
+all schedules stand.
+
+## The files that change
+
+In a normal chat, press the line under an answer, such as **2 files changed**. In a workflow, open **Changes** beside the
+drawing, which has the files of all steps and says which step changed each, or **Changes** of one step. Open a file to
+read it line by line, also while the agents work. A changed picture is shown as a picture. **Open at line** opens the
+file in your editor, at the first line that changed. You choose the editor beside **Open the folder**.
 
 ## The receipt
 

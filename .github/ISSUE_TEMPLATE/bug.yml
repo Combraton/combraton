@@ -41,8 +41,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Which commit?
-      description: The answer of `git rev-parse --short HEAD` in the folder of Combraton.
+      label: Which version?
+      description: Such as 0.1.0. If you built it from the source, the answer of `git rev-parse --short HEAD` in the folder of Combraton.
     validations:
       required: true
   - type: textarea

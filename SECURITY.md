@@ -5,11 +5,12 @@ Report a vulnerability in private, with GitHub's
 Do not put details in a public issue. If that page shows no form, open an issue that only asks
 for a private way to reach us, with no details.
 
-Combraton is in beta and has no release yet, so we mend problems only on `main`. Say which commit you used.
+Combraton is in beta. We mend problems on `main`, and they reach people with the next release. Older releases get
+no fixes. Say which version or commit you used.
 
 The rest of this file is for agents and maintainers auditing Combraton or triaging reports. Where it
 says Connect, relay or guest link, it does not apply: Connect is switched off, and guest links need it.
-We have the server, the web app and a Mac app that you build yourself, and no phone app. Where it says
+We have the server, the web app and a Mac app that Apple has not signed, and no phone app. Where it says
 `combraton <command>`, run `node apps/server/dist/bin.mjs <command>`.
 
 It defines who is trusted with what, which boundaries a real finding

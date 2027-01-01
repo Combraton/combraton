@@ -16,9 +16,12 @@ easily.** What makes it harder to read does not come in.
 - [x] **Receipt and templates.** What was asked, done, proved and not proved, and drawings to use again
 - [x] **Bring it home.** Keep a run as a git branch or open a pull request
 - [x] **Telegram.** Questions and news in your own bot
-- [x] **A Mac app** that you build yourself
+- [x] **A chat about the whole workflow,** which can propose a change that you apply
+- [x] **Changed files, line by line,** while the agents work
+- [x] **Run it again,** from any step that is done, as a copy, or at set times
+- [x] **0.1.0, the first release:** a version with [notes on what changed](CHANGELOG.md), and a Mac app to download
 
-## Now: the beta
+## Now: use 0.1.0
 
 - [ ] Use it on real work every day, and mend what breaks
 - [ ] Test Gemini and Telegram with the real services
@@ -26,13 +29,13 @@ easily.** What makes it harder to read does not come in.
 - [ ] Use it by hand on Windows and Linux
 - [ ] Watch somebody who has never seen it try it without help
 
-## Next: the first release, 0.1.0
+## Next: an easier start
 
-- [ ] Start it with one command, with nothing to clone or build
-- [ ] Versions with notes on what changed, and a safe way to update
-- [ ] A Mac app to download
+- [ ] A Mac app that Apple has checked, so that macOS opens it without a warning
+- [ ] Start it with one command on the other computers, with nothing to clone or build
+- [ ] The app says when a newer version is there, and a safe way to update
 
-## After the first release
+## After that
 
 - [ ] Two agents that change files at the same time. Today only one does, so that nothing clashes
 - [ ] Change a template in words, as you can change a drawing

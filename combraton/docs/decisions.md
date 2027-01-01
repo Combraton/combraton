@@ -322,3 +322,10 @@ A check of ten minutes showed nothing until it ended.
 
 - **The run counts before an agent starts, and never cuts for it.** The app refuses more than 120,000 letters, and said only "The agent could not be started." Now the run waits there and names what the person can shorten. The step has not begun then, so its text can still be changed in that run. The goal cannot, so the sentence leads to a copy.
 - **The runner uses `@combraton-base/contracts`**, a package of this repository. The limit and the way to count stand in the code that refuses the message. A number of our own could be another one after an update.
+
+## 2 January 2027: the first release
+
+- **Two numbers, both in `combraton/brand/product.ts`.** Ours is what people see. The list of agent versions that fit counts in the versions of T3 Code, and the built app had compared it with ours. So 0.1.0 counted as a very old T3 Code, and old versions of Gemini's program were called good.
+- **Only a Mac app, as one file to download.** It is the one way without building anything that we can make and look at on the computer we have. We have no account with Apple, so macOS stops it once. The pages name only Apple's own way to open it, and no command that turns off a protection.
+- **Nothing in the app looks for our releases.** A release without an update feed cannot break an app that is already installed. The price is that people have to look for a newer version themselves. The app still installs nothing on another computer.
+- **The checksum has the name of the download,** and not `SHA256SUMS`. The app asks for a file of that name when it sets up another computer.

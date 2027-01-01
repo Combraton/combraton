@@ -1,6 +1,7 @@
 # Release Runbook
 
-> Combraton has no releases, and the workflows named here are not in this repository. Do not follow this page.
+> Do not follow this page. It is about the app that Combraton is built on, and the workflows named here are not in this repository.
+> [Releasing Combraton](../../combraton/docs/releasing.md) says how we do it.
 
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 

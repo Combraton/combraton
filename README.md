@@ -47,15 +47,20 @@ honest receipt.
 
 ## What it does
 
-- **Draws the work from your goal.** Write what you want, and an agent draws the steps. Or start from a template:
-  "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". You can change every step.
+- **Draws the work from your goal.** Write what you want, and an agent draws the steps, at most 20. Or start from a
+  template: "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". You can change every step.
 - **Lets agents work together.** One builds, another reviews, and a command proves it. Where the drawing has an
   arrow back, a review or a test that finds a problem sends the work back, up to a limit that you see.
 - **Stops for you.** A question waits on its card and under **Needs you**, and can also reach you in Telegram.
+- **Answers for the whole workflow.** One chat knows all steps. Ask why something was done, or ask for a change:
+  nothing changes before you press **Apply**.
+- **Shows what changes.** See every changed file, line by line, while the agents work, and open it in your own editor.
 - **Tries another way.** Go back to a finished step, say what should be different, and run a second path beside
   the first. Compare both and keep the better one.
 - **Tells you what was proved.** Green means one thing: a command passed on the files that are there now. An
-  agent's approval is never green. The receipt lists what was proved and what was not.
+  agent's approval is never green. At the end you read the result first, then what was proved and what was not.
+- **Runs again.** Start the same drawing once more, from its first or a later step, or with a new goal. Or let it start
+  by itself at set times while the app is running.
 - **Remembers.** Later agents of a project get the decisions and findings that fit their work, whichever agent
   wrote them. You can confirm, change or drop each note.
 - **Brings the work home.** Merge a path into your folder, keep it as a git branch, or open a pull request. Only
@@ -86,12 +91,33 @@ In all pictures, made up agents work on a made up project.
 
 ## Start it
 
-There is no download yet, so you build it from this repository. You need:
+You need a coding agent, such as Claude Code or Codex, with your own account, and [Git](https://git-scm.com).
 
-- [Git](https://git-scm.com)
+### Download the Mac app
+
+For a Mac with an Apple chip (M1 or newer):
+
+1. Download [Combraton-0.1.0-mac-arm64.dmg](https://github.com/Combraton/combraton/releases/download/v0.1.0/Combraton-0.1.0-mac-arm64.dmg).
+2. Open it, and drag Combraton into **Applications**.
+3. Open Combraton. **macOS stops it the first time, because Apple has not checked this app.** We have no developer
+   account with Apple yet. If you trust this download, open **System Settings**, then **Privacy & Security**. Scroll down
+   to **Security**, click **Open Anyway**, and confirm with your password. You do this once. The button is there for
+   about an hour after you tried to open the app. This is
+   [Apple's own way](https://support.apple.com/guide/mac-help/mh40616/mac), and Apple says why to be careful with it.
+4. The app helps you set up an agent. If you already use `claude` or `codex` in your terminal, it finds them.
+5. Add a project folder and write your first message.
+
+To check that the download is whole, compare `shasum -a 256 Combraton-0.1.0-mac-arm64.dmg` with the `.sha256` file
+beside it on the [page of the release](https://github.com/Combraton/combraton/releases/tag/v0.1.0). The app does not
+update itself and does not tell you about a newer version. [More about the Mac app](combraton/docs/mac-app.md)
+
+### Build it from the source
+
+This is the way for Linux and Windows, and for everybody who wants to change the code. It may also work on a Mac with an
+Intel chip, but nobody has tried. You also need:
+
 - [Node](https://nodejs.org) 26.14.0
 - [pnpm](https://pnpm.io) 12.26.0
-- a coding agent, such as Claude Code or Codex, with your own account
 
 ```sh
 git clone https://github.com/Combraton/combraton.git
@@ -109,9 +135,8 @@ On Windows, type `pnpm.cmd combraton` when PowerShell says that running scripts 
 4. Add a project folder and write your first message.
 
 Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
-`pnpm combraton` again.
-
-On a Mac with an Apple chip you can also [build it as an app](combraton/docs/mac-app.md).
+`pnpm combraton` again. The Mac app and `pnpm combraton` keep their data in the same place, so use one of the two at a
+time.
 
 <details>
 <summary>Another port, another data folder, and single steps</summary>
@@ -144,7 +169,8 @@ The project must be a git repository with at least one commit.
 2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
    On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **Draw it for me**, write your
    goal and press **Draw the workflow**.
-3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**.
+3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**. If Run
+   leads you to a command first, read it, and press again.
 4. When it asks **Do you want to keep this work?**, press **Keep it**.
 5. Press **Receipt** and read **Proved** and **Not proved**.
 6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
@@ -172,17 +198,29 @@ The [guide](combraton/docs/guide.md) explains every screen.
 
 ## Status
 
-Combraton is in beta. All parts described here are built, and there is no release yet.
+0.1.0 is the first release, and it is a beta. All parts described here are built. The
+[changelog](CHANGELOG.md) says what is new, and [0.1.0 in numbers](combraton/docs/METRICS.md) compares it with the beta
+before it.
 
-| What           | How far it is tested                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Agents         | Real runs with Claude Code, Codex and MiniMax. Gemini only against a made up service                                                                         |
-| Telegram       | Only against a made up service                                                                                                                               |
-| macOS          | We use it and test it here                                                                                                                                   |
-| Linux          | Our automatic checks build it and click through it. Nobody has used it by hand                                                                               |
-| Windows        | Our automatic checks run our own tests and start the server, without clicks through the page. Real agents, Telegram and the desktop app are not tested there |
-| Browsers       | Chromium. Safari and Firefox are not tested                                                                                                                  |
-| Screen readers | Built with them in mind, not tried with a real one                                                                                                           |
+| What               | How far it is tested                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code, Codex | One small project on 31 December 2026, with Claude Haiku 5.5 and GPT-6 Luna: 13 turns, from the goal to the merge. What we mended after it was not tried with real agents again |
+| MiniMax            | Real runs on 25 December 2026, not since then                                                                                                                                   |
+| Gemini             | Only against a made up service                                                                                                                                                  |
+| Telegram           | Only against a made up service                                                                                                                                                  |
+| macOS              | Tried by hand, in Chromium. The Mac app needs an Apple chip                                                                                                                     |
+| Linux              | Our automatic checks build it and click through it. Nobody has used it by hand                                                                                                  |
+| Windows            | Our automatic checks run our own tests and start the server, without clicks through the page and without real agents. Nobody has used it by hand                                |
+| Browsers           | Only Chromium, on a Mac. Safari, Firefox and a real phone are not tested                                                                                                        |
+| Screen readers     | Built with them in mind, not tried with a real one                                                                                                                              |
+
+Known limits:
+
+- The app does not update itself. To update, download the new version or build again.
+- Gemini cannot answer in the chat of a whole workflow yet.
+- A schedule does not wake your computer, and starts nothing while the app is closed.
+- When an agent opens a web page in the app for the first time, the app first downloads a small Chrome of about 200 MB. That
+  first try can fail, and the next one works.
 
 Found something that does not work? [Tell us](https://github.com/Combraton/combraton/issues/new/choose).
 
@@ -227,7 +265,7 @@ An arrow means "uses".
 
 How we keep the two apart, so that newer versions of T3 Code can still come in:
 
-- **Our code has its own place.** About 88,000 lines, with 71,000 more of tests, are in `combraton/` and in two
+- **Our code has its own place.** About 115,000 lines, with 129,000 more of tests and what they need, are in `combraton/` and in two
   folders that join it to the server and the web app. Our packages never import from T3 Code's apps.
 - **Every change to a T3 Code file is written down.** [SEAMS.md](combraton/docs/SEAMS.md) names each file, says why
   we changed it and how to do it again. An automatic check fails when one is missing.
@@ -246,9 +284,10 @@ problems with Combraton to us, not to them.
 
 ## What comes next
 
-1. **Now, the beta:** use it on real work and mend what breaks. Test Gemini, Telegram, Safari, Firefox and Windows
-   with the real thing.
-2. **The first release:** start it with one command, with nothing to clone or build.
+1. **Now:** use 0.1.0 on real work and mend what breaks. Test Gemini, Telegram, Safari, Firefox and Windows with the
+   real thing.
+2. **Next:** an easier start. An app that Apple has checked, one command for the other computers with nothing to
+   build, and a safe way to update.
 3. **After that:** more than one agent changing files at the same time, templates you change in words, and our own
    runner and memory engine.
 
@@ -264,6 +303,8 @@ The [roadmap](ROADMAP.md) says more.
 | [Decisions](combraton/docs/decisions.md) | Why we chose what we chose                           |
 | [AGENTS.md](AGENTS.md)                   | Commands and rules, for people and for coding agents |
 | [Changelog](CHANGELOG.md)                | What changed                                         |
+| [Numbers](combraton/docs/METRICS.md)     | Size, speed and tests of each release                |
+| [Releasing](combraton/docs/releasing.md) | How we make a release                                |
 
 ## Contribute
 
