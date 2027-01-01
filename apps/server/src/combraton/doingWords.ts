@@ -61,8 +61,10 @@ export const readingWords = (paths: readonly string[]): string | null => {
 const searching = (label: string | undefined) =>
   label === undefined ? "Searching the files" : oneLine(label.replace(/^Searched/, "Searching"));
 
-// The change into a folder with which many agents begin a command, and that folder, quoted or not.
-const INTO_FOLDER = /^cd\s+(?:"([^"$`\\]+)"|'([^']+)'|((?:\\.|[^\s\\;&|"'$`()<>])+))\s*&&\s*(?=\S)/;
+// The change into a folder with which many agents begin a command, and that folder, quoted or not. Within
+// double quotes a shell leaves the `\` of a folder on Windows as it is, but not one before these four signs.
+const INTO_FOLDER =
+  /^cd\s+(?:"((?:[^"$`\\]|\\(?!["$`\\\n]))+)"|'([^']+)'|((?:\\.|[^\s\\;&|"'$`()<>])+))\s*&&\s*(?=\S)/;
 
 /**
  * The same action without the way into the folder that its agent works in anyway: a card has room for
