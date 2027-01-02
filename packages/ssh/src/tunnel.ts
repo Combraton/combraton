@@ -520,7 +520,7 @@ combraton_from_npm() {
   [ "$(head -c 2 "$1" 2>/dev/null)" = "#!" ] && grep -q "node_modules/combraton/" "$1" 2>/dev/null
 }
 if [ @@COMBRATON_NPM_PUBLISHED@@ = no ] && [ -n "$COMBRATON_SYSTEM_EXECUTABLE" ] && combraton_from_npm "$COMBRATON_SYSTEM_EXECUTABLE"; then
-  printf 'Not starting %s: it came from npm, and Combraton has published no package there.\\n' "$COMBRATON_SYSTEM_EXECUTABLE" >&2
+  printf 'Not starting %s: it came from npm, and Combraton has not published its app there.\\n' "$COMBRATON_SYSTEM_EXECUTABLE" >&2
   COMBRATON_SYSTEM_EXECUTABLE=""
 fi
 if [ -n "$COMBRATON_SYSTEM_EXECUTABLE" ] && COMBRATON_SYSTEM_VERSION="$("$COMBRATON_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$COMBRATON_SYSTEM_VERSION" = "combraton v$COMBRATON_ARCHIVE_VERSION" ]; then
@@ -587,7 +587,7 @@ if ! combraton_runtime_ready; then
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$COMBRATON_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download combraton %s from %s. Combraton has no releases yet, so it cannot be set up on a remote computer.\\n' "$COMBRATON_ARCHIVE_VERSION" "$COMBRATON_RELEASE_BASE_URL_SHOWN" >&2
+      printf 'Could not download combraton %s from %s. Combraton publishes no download for a remote computer yet, so it cannot be set up there.\\n' "$COMBRATON_ARCHIVE_VERSION" "$COMBRATON_RELEASE_BASE_URL_SHOWN" >&2
       exit 1
     }
   }

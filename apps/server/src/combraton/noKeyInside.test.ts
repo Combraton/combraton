@@ -86,7 +86,36 @@ const parentOf = (pid: number) => {
   return Number(NodeChildProcess.execFileSync(program, args, { encoding: "utf8" }));
 };
 
-const another = Effect.acquireRelease(
+// The first start of PowerShell on a fresh machine can take longer than the code waits for it, and then
+// the code rightly gives no key, for another reason. So it starts once before the tests, without a limit.
+if (NodePath.sep === "\\") parentOf(process.pid);
+
+/** The number of every program above this test, and the last one also when that program has ended. */
+function numbersAbove(): ReadonlySet<number> {
+  const list = "Get-CimInstance Win32_Process | Format-List ProcessId, ParentProcessId";
+  const [program, args] =
+    NodePath.sep === "\\"
+      ? ["powershell.exe", ["-NoProfile", "-Command", list]]
+      : ["ps", ["-A", "-o", "pid=", "-o", "ppid="]];
+  const told = NodeChildProcess.execFileSync(program, args, {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const numbers = (told.match(/\d+/g) ?? []).map(Number);
+  const parents = new Map(
+    numbers.flatMap((pid, at) => (at % 2 === 0 ? [[pid, numbers[at + 1] ?? 0] as const] : [])),
+  );
+  const above = new Set<number>();
+  let pid: number | undefined = process.ppid;
+  while (pid !== undefined && !above.has(pid)) {
+    above.add(pid);
+    pid = parents.get(pid);
+  }
+  return above;
+}
+const above = numbersAbove();
+
+const startOne = Effect.acquireRelease(
   Effect.sync(() =>
     NodeChildProcess.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], {
       stdio: "ignore",
@@ -94,6 +123,13 @@ const another = Effect.acquireRelease(
   ),
   (program) => Effect.sync(() => program.kill()),
 );
+
+// Windows gives the number of an ended program to a new one, also that of a parent of this test. The
+// first one holds such a number while the second one starts, which then gets another.
+const another = Effect.gen(function* () {
+  const first = yield* startOne;
+  return above.has(first.pid ?? 0) ? yield* startOne : first;
+});
 
 const commands = [
   ["pair"],

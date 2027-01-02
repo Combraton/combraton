@@ -31,10 +31,18 @@ function useComesBack(problem: CallError | null): number {
 /**
  * Asks once when the screen opens, and again when `ask` is another function, when there is `news`, or
  * after a problem when the connection is back. The old answer stays on screen until the new one is here.
+ * `to` is the news with which it asked what it got last, so it is another one while it waits.
  */
-export function useAnswer<Value>(ask: () => Promise<Value>, news = ""): Answered<Value> {
+export function useAnswer<Value>(
+  ask: () => Promise<Value>,
+  news = "",
+): Answered<Value> & { readonly to: string | null } {
   const [last, setLast] = useState<
-    Answered<Value> & { readonly ask: () => Promise<Value>; readonly why: string }
+    Answered<Value> & {
+      readonly ask: () => Promise<Value>;
+      readonly why: string;
+      readonly to: string;
+    }
   >();
   const comesBack = useComesBack(last?.ask === ask ? last.problem : null);
   const why = `${news} ${comesBack}`;
@@ -42,20 +50,20 @@ export function useAnswer<Value>(ask: () => Promise<Value>, news = ""): Answered
     let current = true;
     ask().then(
       (value) => {
-        if (current) setLast({ ask, why, value, problem: null });
+        if (current) setLast({ ask, why, to: news, value, problem: null });
       },
       (error: unknown) => {
         if (!current) return;
         const problem = asCallError(error);
         setLast((before) => {
           const value = before?.ask === ask ? before.value : null;
-          return { ask, why, value, problem };
+          return { ask, why, to: news, value, problem };
         });
       },
     );
     return () => {
       current = false;
     };
-  }, [ask, why]);
-  return last?.ask === ask ? last : { value: null, problem: null };
+  }, [ask, news, why]);
+  return last?.ask === ask ? last : { value: null, problem: null, to: null };
 }

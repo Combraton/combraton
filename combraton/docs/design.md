@@ -1,6 +1,6 @@
 # Design of Combraton V1
 
-All six stages of the [build order](#build-order) are built. There is no release yet. Real agents were tried
+All six stages of the [build order](#build-order) are built. 0.1.0 is the first release. Real agents were tried
 with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made up services. Words are
 explained in the [glossary](glossary.md), and the [guide](guide.md) says how to use the app.
 
@@ -470,14 +470,14 @@ they are. A stopped step is never shown as finished.
 
 Each stage ends with something you can open and use.
 
-| Stage                  | Result                                                                                        | Today              |
-| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
-| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists             |
-| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Exists             |
-| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Exists             |
-| 4. Branch and compare  | Two paths run and compare                                                                     | Exists             |
-| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists             |
-| 6. Receipt and release | Receipt, templates and the template maker, error states, one start command                    | Exists, no release |
+| Stage                  | Result                                                                                        | Today         |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------- |
+| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists        |
+| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Exists        |
+| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Exists        |
+| 4. Branch and compare  | Two paths run and compare                                                                     | Exists        |
+| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists        |
+| 6. Receipt and release | Receipt, templates and the template maker, error states, one start command                    | Exists, 0.1.0 |
 
 ## Known risks
 

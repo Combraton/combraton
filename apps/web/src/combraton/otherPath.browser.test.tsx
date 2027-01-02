@@ -73,6 +73,7 @@ describe("the path that is not on the screen", () => {
       // Nothing moves it: not a person, and not the browser when it brings something in there into sight.
       behind.scrollTop = 100;
       expect(behind.scrollTop).toBe(0);
+      expect(getComputedStyle(behind).overflowY).toBe("clip");
       await expect.element(foot.getByRole("button", { name: "Stop" })).toBeInViewport({ ratio: 1 });
     } finally {
       document.documentElement.style.fontSize = "";

@@ -1,9 +1,11 @@
 // The list of all runs of a piece of work, and how an old one opens.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 
-import { checked, reviewed, started, workflow } from "./examples.ts";
+import type { Handlers } from "../src/index.ts";
+import { checked, proved, reviewed, started, workflow } from "./examples.ts";
 import {
   again,
   decided,
@@ -17,7 +19,7 @@ import {
 } from "./more-runs.ts";
 import { inDatabase } from "./old-folders.ts";
 import { lastStart } from "./second-path.ts";
-import { makeTestPlace } from "./testkit.ts";
+import { makeTestPlace, pushAll, startWork, type TestPlace } from "./testkit.ts";
 
 const branch = { stepId: "tests", kind: "branch", note: "", by: null } as const;
 
@@ -175,16 +177,93 @@ describe("an old run", () => {
   );
 });
 
+/** The changes of the first path of every run in the list, the newest first. */
+const changesIn = (server: Handlers, workId: string) =>
+  Effect.map(server.listRuns({ workId }), ({ runs }) => runs.map(({ paths }) => paths[0]?.changes));
+
+/** A run that ends by itself, when from then on every look at its folder goes like this. */
+const endsWith = Effect.fnUntraced(function* (
+  place: TestPlace,
+  server: Handlers,
+  changes: TestPlace["folders"]["changes"],
+) {
+  const work = yield* startWork(server);
+  yield* pushWithFiles(place, work.runId, [...proved, ...decided]);
+  Object.assign(place.folders, { changes });
+  yield* pushAll(place, work.runId, [finished]);
+  yield* untilRunIs(server, work.workId, work.runId, "done");
+  return work;
+});
+
+describe("the list right after the end of a run, before its receipt is kept", () => {
+  onServer(
+    "makes the receipt itself, and the one that comes later changes nothing",
+    Effect.fnUntraced(function* (place, server) {
+      const { changes } = place.folders;
+      const isLate = yield* Deferred.make<void>();
+      let asked = 0;
+      // The server looks at the folder when the run ends. That first look is slow here.
+      const slowFirst: typeof changes = (folder) =>
+        ++asked === 1 ? Effect.andThen(Deferred.await(isLate), changes(folder)) : changes(folder);
+      const { workId, runId } = yield* endsWith(place, server, slowFirst);
+      expect(yield* changesIn(server, workId)).toEqual(["notInYourFolder"]);
+      const kept = yield* server.receipt({ runId });
+
+      yield* Deferred.succeed(isLate, undefined);
+      const later = yield* Effect.replicateEffect(server.receipt({ runId }), 20);
+      expect(later.at(-1)).toEqual(kept);
+    }),
+  );
+
+  onServer(
+    "says that nobody knows when the receipt cannot be made",
+    Effect.fnUntraced(function* (place, server) {
+      const breaksOff = () => Effect.die(new Error("a bug"));
+      const { workId } = yield* endsWith(place, server, breaksOff);
+      expect(yield* changesIn(server, workId)).toEqual(["unknown"]);
+    }),
+  );
+
+  onServer(
+    "waits only a moment for a folder that does not answer",
+    Effect.fnUntraced(function* (place, server) {
+      const { workId } = yield* endsWith(place, server, () => Effect.never);
+      const asked = yield* Effect.timeout(changesIn(server, workId), "20 seconds");
+      expect(asked).toEqual(["unknown"]);
+    }),
+  );
+
+  onServer(
+    "does not wait for a look that needs long to stop",
+    Effect.fnUntraced(function* (place, server) {
+      const hasStopped = yield* Deferred.make<void>();
+      const stopsSlowly = () =>
+        Effect.never.pipe(Effect.onInterrupt(() => Deferred.await(hasStopped)));
+      const { workId } = yield* endsWith(place, server, stopsSlowly);
+      // It stops only after the answer, so a list that waits for it would never answer.
+      expect(yield* changesIn(server, workId)).toEqual(["unknown"]);
+      yield* Deferred.succeed(hasStopped, undefined);
+    }),
+  );
+});
+
 describe("the list of older work", () => {
-  it.live("has a run whose receipt was never made, and says that nobody knows of its files", () =>
+  it.live("makes the missing receipt of the newest run only", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
-      const { workId } = yield* place.whileOpen((server) => firstRun(place, server));
+      const { workId } = yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const work = yield* firstRun(place, server);
+          const two = yield* again(server, work.workId);
+          yield* pushWithFiles(place, two, [...proved, ...decided, finished]);
+          yield* untilRunIs(server, work.workId, two, "done");
+          return work;
+        }),
+      );
       yield* inDatabase(place, (sql) => sql`UPDATE runs SET receipt_json = NULL`);
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
-          const { runs } = yield* server.listRuns({ workId });
-          expect(runs[0]?.paths).toMatchObject([{ state: "done", changes: "unknown" }]);
+          expect(yield* changesIn(server, workId)).toEqual(["notInYourFolder", "unknown"]);
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

@@ -4,8 +4,7 @@ Run Combraton as a background user service on Linux, macOS, or Windows so your h
 
 ## Manage the service
 
-> Combraton has no release yet, and the commands `up`, `status`, `update`, `uninstall` and `service` do not exist
-> today. Until they do, keep `pnpm combraton serve` open in a terminal on the host machine.
+> The commands `up`, `status`, `update`, `uninstall` and `service` do not exist today. Until they do, keep `pnpm combraton serve` open in a terminal on the host machine.
 
 These will be the commands:
 

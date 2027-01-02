@@ -248,7 +248,7 @@ describe("ssh tunnel scripts", () => {
         env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
       });
       assert.notEqual(result.status, 0);
-      assert.include(result.stderr, "Combraton has published no package there.");
+      assert.include(result.stderr, "Combraton has not published its app there.");
       assert.isFalse(NodeFS.existsSync(ran));
     } finally {
       NodeFS.rmSync(root, { recursive: true, force: true });

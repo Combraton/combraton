@@ -41,13 +41,15 @@ body:
   - type: input
     id: version
     attributes:
-      label: Which commit?
-      description: The answer of `git rev-parse --short HEAD` in the folder of Combraton.
+      label: Which version?
+      description: It stands in the settings, under About. Such as 0.1.0. If you built it from the source, the answer of `git rev-parse --short HEAD` in the folder of Combraton.
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: What the terminal said
-      description: Read it first, and take out what is private.
+      label: What the terminal said, or the log of the Mac app
+      description: |
+        When the Mac app does not start, or stopped by itself, the end of the file `~/.combraton/userdata/logs/server-child.log` helps, if it is there.
+        Read it first, and take out what is private.
       render: text
