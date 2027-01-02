@@ -2,10 +2,11 @@
 // Installs our npm package as a person does, in a made up home folder, and starts the app with `npx combraton`.
 // The programs come from a small server here and not from GitHub, so it can run before a release has them.
 // GitHub runs it on each system that we build a program for:
-// `node combraton/scripts/check-npm-start.ts <folder> <version> [<folder of the person's Node>]`.
+// `node combraton/scripts/check-npm-start.ts <folder> <version> [<folder of the person's Node> [<folder of a Node that is too old>]]`.
 // The folder holds combraton.tgz, the programs and SHA256SUMS.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -18,16 +19,16 @@ import { serveRelease } from "./release-server.ts";
 // oxlint-disable-next-line combraton/no-global-process-runtime -- How a program is started and stopped depends on the system.
 const windows = process.platform === "win32";
 
-const [folder = "", version = "", personsNode = ""] = process.argv.slice(2);
+const [folder = "", version = "", personsNode = "", oldNode = ""] = process.argv.slice(2);
 NodeAssert.ok(folder && version, "Give the folder with the files, and the version.");
 
 /** What a person's terminal knows, with a home folder of its own and nothing of Combraton. */
-function personsEnvironment(home: string, releases: string): NodeJS.ProcessEnv {
+function personsEnvironment(home: string, releases: string, node: string): NodeJS.ProcessEnv {
   const own = Object.entries(process.env).filter(([name]) => !/^(COMBRATON|npm_)/i.test(name));
   const env = Object.fromEntries(own);
   // Windows writes it `Path`.
   const path = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-  env[path] = [personsNode, env[path]].filter(Boolean).join(NodePath.delimiter);
+  env[path] = [node, env[path]].filter(Boolean).join(NodePath.delimiter);
   return {
     ...env,
     HOME: home,
@@ -119,6 +120,47 @@ async function serveOnce(cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
   }
 }
 
+/** A release whose programs were all swapped, together with the sums beside them. Gives its folder. */
+function swappedRelease(made: string): string {
+  NodeFS.mkdirSync(made);
+  const programs = NodeFS.readdirSync(folder).filter((name) =>
+    /^combraton-.*\.(?:gz|zip)$/.test(name),
+  );
+  const sums = programs.map((name) => {
+    const other = `not the program ${name}`;
+    NodeFS.writeFileSync(NodePath.join(made, name), other);
+    return `${NodeCrypto.hash("sha256", other)}  ${name}\n`;
+  });
+  NodeFS.writeFileSync(NodePath.join(made, "SHA256SUMS"), sums.join(""));
+  return made;
+}
+
+/** Stops the first download in the middle, and looks what is left of it. */
+async function stopDownload(
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  versions: string,
+  stop: (child: NodeChildProcess.ChildProcessWithoutNullStreams) => void,
+): Promise<void> {
+  const running = type("npx combraton --version", cwd, env);
+  const ended = NodeEvents.EventEmitter.once(running.child, "close");
+  const begun = () =>
+    NodeFS.globSync("*.staging-*/combraton-*", { cwd: versions }).some(
+      (file) => NodeFS.statSync(NodePath.join(versions, file)).size > 1_000_000,
+    );
+  for (let look = 0; look < 300 && !begun(); look += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  NodeAssert.ok(begun(), `No download began. ${running.output}`);
+  stop(running.child);
+  const late = setTimeout(() => endAll(running.child), 30_000);
+  await ended;
+  clearTimeout(late);
+  process.stderr.write(`The download was stopped: ${running.output.trim()}\n`);
+  NodeAssert.match(running.output, /combraton: stopped\./);
+  NodeAssert.deepEqual(NodeFS.readdirSync(versions), [], "A part of the download was left behind.");
+}
+
 const root = await NodeFSP.realpath(
   await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "combraton-npm-")),
 );
@@ -127,19 +169,36 @@ try {
   const home = NodePath.join(root, "home");
   const project = NodePath.join(root, "empty");
   for (const made of [home, project]) NodeFS.mkdirSync(made);
-  const env = personsEnvironment(home, release.url);
+  const env = personsEnvironment(home, release.url, personsNode);
   const packed = NodePath.resolve(folder, "combraton.tgz");
   NodeAssert.equal((await runLine("node --version", project, env)).code, 0);
   NodeAssert.equal((await runLine(`npm install "${packed}"`, project, env)).code, 0);
 
-  release.sums = "wrong";
+  if (oldNode) {
+    const tooOld = personsEnvironment(home, release.url, oldNode);
+    const told = await runLine("npx combraton --version", project, tooOld);
+    NodeAssert.equal(told.code, 1);
+    NodeAssert.match(told.output, /needs Node 20\.11 or newer, and here is Node \d+\./);
+    NodeAssert.doesNotMatch(told.output, /TypeError|node:internal/);
+  }
+
+  release.folder = swappedRelease(NodePath.join(root, "swapped"));
   const refused = await runLine("npx combraton --version", project, env);
   NodeAssert.equal(refused.code, 1);
   NodeAssert.match(refused.output, /checksum mismatch/);
   const versions = NodePath.join(home, ".combraton", "runtime", "versions");
   NodeAssert.deepEqual(NodeFS.readdirSync(versions), [], "A refused program was left behind.");
 
-  release.sums = "true";
+  release.folder = folder;
+  release.flow = "stalled";
+  await stopDownload(project, env, versions, pressCtrlC);
+  // Windows has no such signal.
+  if (!windows) {
+    const endSignal = (child: NodeChildProcess.ChildProcess) =>
+      process.kill(-(child.pid ?? 0), "SIGTERM");
+    await stopDownload(project, env, versions, endSignal);
+  }
+  release.flow = "whole";
   await serveOnce(project, env);
   NodeAssert.deepEqual(NodeFS.readdirSync(versions), [version]);
   const asked = release.asked.length;

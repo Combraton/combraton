@@ -113,7 +113,7 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   // script on our own tree. If it changes the line, the guard would guard the wrong folder.
   {
     why: "Lines of ours in T3's files that name the folder we stay out of.",
-    path: /^(?:apps\/server\/src|scripts)\/.*(?:AgentSessionScanner(?:\.test)?|ClaudeMaintenance\.test|UsageService\.test|GitVcsDriverCore|build-npm-launcher\.test|npm-launcher\/(?:t3|combraton))\.m?[jt]s$/,
+    path: /^(?:apps\/server\/src|scripts)\/.*(?:AgentSessionScanner(?:\.test)?|ClaudeMaintenance\.test|UsageService\.test|GitVcsDriverCore|build-npm-launcher\.test|npm-launcher\/(?:t3|home))\.m?[jt]s$/,
     words:
       /\.t3(?=", (?:"\.combraton|"codex"|DATA_FOLDER_NAME)| fold|\/claude`)|(?<=theirs = .{1,40}"|COMBRATON_HOME: "~\/|isFalse\(.{1,40}")\.t3/g,
   },

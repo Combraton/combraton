@@ -12,6 +12,7 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { CLI_ARCHIVE_PLATFORM_KEYS } from "@combraton-base/shared/cliRelease";
 import { fromJsonStringPretty } from "@combraton-base/shared/schemaJson";
 import serverPackageJson from "../apps/server/package.json" with { type: "json" };
 
@@ -63,12 +64,39 @@ const latestServerMigrationId = Effect.fn("latestServerMigrationId")(function* (
   return Math.max(0, ...ids);
 });
 
+export class NpmLauncherMissingSumError extends Schema.TaggedError<NpmLauncherMissingSumError>()(
+  "NpmLauncherMissingSumError",
+  { archive: Schema.String, sumsFile: Schema.String },
+) {
+  override get message(): string {
+    return `${this.sumsFile} has no checksum for ${this.archive}.`;
+  }
+}
+
+/** The sums of this version's programs, which the starter compares with. Every system must be there. */
+const readSums = Effect.fn("readSums")(function* (version: string, sumsFile: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const sums = yield* fs.readFileString(sumsFile);
+  for (const key of CLI_ARCHIVE_PLATFORM_KEYS) {
+    const archive = `combraton-${version}-${key}.${key.startsWith("win32") ? "zip" : "tar.gz"}`;
+    const listed = sums.split(/\r?\n/).some((line) => {
+      const [sum = "", name] = line.trim().split(/\s+\*?/);
+      return name === archive && /^[0-9a-f]{64}$/.test(sum);
+    });
+    if (!listed) return yield* new NpmLauncherMissingSumError({ archive, sumsFile });
+  }
+  return sums;
+});
+
 export const buildNpmLauncher = Effect.fn("buildNpmLauncher")(function* (input: {
   readonly version: string;
   readonly outputDir: string;
+  /** The SHA256SUMS of the release. */
+  readonly sums: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const sums = yield* readSums(input.version, input.sums);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const sourceDir = yield* path.fromFileUrl(new URL("./npm-launcher/", import.meta.url));
 
@@ -86,10 +114,12 @@ export const buildNpmLauncher = Effect.fn("buildNpmLauncher")(function* (input: 
       npmLauncherPackageManifest(input.version, yield* latestServerMigrationId()),
     )}\n`,
   );
-  yield* fs.copyFile(
-    path.join(sourceDir, "combraton.mjs"),
-    path.join(stageDir, "bin/combraton.mjs"),
-  );
+  for (const file of (yield* fs.readDirectory(sourceDir)).filter(
+    (name) => name.endsWith(".mjs") && name !== "bin.mjs",
+  )) {
+    yield* fs.copyFile(path.join(sourceDir, file), path.join(stageDir, "bin", file));
+  }
+  yield* fs.writeFileString(path.join(stageDir, "bin/SHA256SUMS"), sums);
   yield* fs.chmod(path.join(stageDir, "bin/combraton.mjs"), 0o755);
   yield* fs.copyFile(path.join(sourceDir, "bin.mjs"), path.join(stageDir, "dist/bin.mjs"));
   yield* fs.copyFile(path.join(sourceDir, "README.md"), path.join(stageDir, "README.md"));
@@ -124,6 +154,11 @@ const command = Command.make(
       Flag.withDescription("Exact release version; the launcher downloads this version's archive."),
     ),
     outputDir: Flag.String("output-dir").pipe(Flag.withDefault("npm-packages")),
+    sums: Flag.String("sums").pipe(
+      Flag.withDescription(
+        "SHA256SUMS of this version's programs; the launcher accepts no others.",
+      ),
+    ),
   },
   buildNpmLauncher,
 ).pipe(Command.withDescription("Build the combraton npm launcher package."));

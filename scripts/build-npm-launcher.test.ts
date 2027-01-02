@@ -13,7 +13,10 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeEvents from "node:events";
 import * as NodeHttp from "node:http";
 
-import { npmReleaseDatabaseMigration } from "@combraton-base/shared/cliRelease";
+import {
+  CLI_ARCHIVE_PLATFORM_KEYS,
+  npmReleaseDatabaseMigration,
+} from "@combraton-base/shared/cliRelease";
 
 import { buildNpmLauncher } from "./build-npm-launcher.ts";
 
@@ -47,6 +50,19 @@ const run = Effect.fn("test.run")(function* (
   return { stdout, stderr, exitCode };
 }, Effect.scoped);
 
+/** A SHA256SUMS with a line for each system. The program of this one may have a true sum. */
+const writeSums = Effect.fn("test.writeSums")(function* (root: string, own?: [string, string]) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const lines = CLI_ARCHIVE_PLATFORM_KEYS.map((key) => {
+    const name = `combraton-${VERSION}-${key}.${key.startsWith("win32") ? "zip" : "tar.gz"}`;
+    return `${name === own?.[0] ? own[1] : "0".repeat(64)}  ${name}\n`;
+  });
+  const file = path.join(root, "SHA256SUMS");
+  yield* fs.writeFileString(file, lines.join(""));
+  return file;
+});
+
 const serveFakeRelease = Effect.fn("test.serveFakeRelease")(function* (
   root: string,
   executable = `#!/bin/sh
@@ -71,7 +87,7 @@ exit 7
     env: { PATH: (yield* HostProcess.Environment).PATH },
   });
   assert.equal(tar.exitCode, 0, tar.stderr);
-  const archive = yield* fs.readFile(path.join(root, "release", archiveName));
+  let archive = yield* fs.readFile(path.join(root, "release", archiveName));
   let checksum = NodeCrypto.createHash("sha256").update(archive).digest("hex");
   const requests: Array<string> = [];
   const failures: Array<number> = [];
@@ -102,8 +118,10 @@ exit 7
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,
     requests,
-    corruptChecksum: () => {
-      checksum = "0".repeat(64);
+    sums: yield* writeSums(root, [archiveName, checksum]),
+    swapProgram: () => {
+      archive = new TextEncoder().encode("another program");
+      checksum = NodeCrypto.createHash("sha256").update(archive).digest("hex");
     },
     failNextRequests: (...statuses: Array<number>) => {
       failures.push(...statuses);
@@ -123,9 +141,11 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         const root = yield* fs.realPath(
           yield* fs.makeTempDirectoryScoped({ prefix: "combraton-npm-launcher-test-" }),
         );
+        const release = yield* serveFakeRelease(root);
         const output = yield* buildNpmLauncher({
           version: VERSION,
           outputDir: path.join(root, "out"),
+          sums: release.sums,
         });
 
         const manifest = yield* decodeManifest(
@@ -147,7 +167,6 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         assert.equal(unpack.exitCode, 0, unpack.stderr);
         const packageDir = path.join(installed, "package");
 
-        const release = yield* serveFakeRelease(root);
         // regression: #32897
         release.failNextRequests(504, 524);
         const home = path.join(root, "home");
@@ -360,7 +379,7 @@ fs.readFileSync = (file, ...rest) => {
         assert.equal(repaired.stdout.trim(), VERSION, repaired.stderr);
         assert.equal(repaired.exitCode, 0);
 
-        release.corruptChecksum();
+        release.swapProgram();
         const corrupt = yield* run(process.execPath, [launcher, "--version"], {
           cwd: root,
           env: { ...env, COMBRATON_HOME: path.join(root, "other-home") },
@@ -388,7 +407,8 @@ fs.readFileSync = (file, ...rest) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-npm-page-test-" });
-      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root });
+      const sums = yield* writeSums(root);
+      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root, sums });
       const manifest = yield* decodeManifest(
         yield* fs.readFileString(path.join(packageDir, "package.json")),
       );
@@ -407,7 +427,8 @@ fs.readFileSync = (file, ...rest) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-npm-system-test-" });
-      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root });
+      const sums = yield* writeSums(root);
+      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root, sums });
       const otherComputer = path.join(root, "other-computer.mjs");
       yield* fs.writeFileString(
         otherComputer,
