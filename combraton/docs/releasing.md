@@ -122,9 +122,8 @@ Never change a program that is beside a release. Its sum is what an installed st
 
 - **No older app looks for our releases by itself.** The app has no update feed, asks npm for nothing, and offers no
   `update` command. So a release reaches people only when they download it.
-- **Our package on npm is not part of a release.** `combraton` 0.0.1 there only says how to start. When the app itself is
-  published there, `NPM_PACKAGE_PUBLISHED` in `packages/shared/src/cliRelease.ts` changes too. Read what depends on it
-  first.
+- **Our package on npm starts the app since 0.1.0.** Version 0.0.1 only said how to start. `NPM_PACKAGE_PUBLISHED`
+  in `packages/shared/src/cliRelease.ts` is still `false`. Read what depends on it before you change that.
 - **T3 Code has tags with the same form,** such as `v0.1.17`. Never fetch its tags into this repository.
   `combraton/scripts/import-upstream.sh` does not.
 - **Something is wrong with a release?** Say so at the top of its page, mend it, and make the next one. Never

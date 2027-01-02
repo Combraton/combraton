@@ -115,10 +115,31 @@ the menu bar: closing the window is not enough. Then make a copy of the folder `
 the app runs can be broken, and put the newer app in the place of the old one.
 [More about the Mac app](combraton/docs/mac-app.md)
 
+### Start it with npm
+
+For Linux, Windows, and a Mac with an Apple chip. You also need [Node](https://nodejs.org) 20.11 or newer.
+
+```sh
+npx combraton
+```
+
+1. The first start downloads the app, about 200 MB, from our [release](https://github.com/Combraton/combraton/releases),
+   and compares its checksum. It can take a few minutes. Later starts use that copy.
+2. Your browser opens a page that asks you to sign in. Copy the full `pairingUrl:` address from the terminal
+   and paste it into that browser tab.
+3. The app helps you set up an agent. If you already use `claude` or `codex` in your terminal, it finds them.
+4. Add a project folder and write your first message.
+
+Press Ctrl+C in the terminal to stop it. Linux needs glibc, as Ubuntu and Debian have it, and not musl, as in Alpine. The
+program for Windows is not signed, so Windows or a virus scanner may warn about it.
+
+`npx combraton` takes the newest version, and asks before it installs one. Before you say yes, stop the app and make a
+copy of the folder `~/.combraton`. The Mac app keeps its data there too, so use one of the two at a time.
+
 ### Build it from the source
 
-This is the way for Linux and Windows, and for everybody who wants to change the code. It may also work on a Mac with an
-Intel chip, but nobody has tried. You also need:
+This is for everybody who wants to change the code, and for a computer that the two ways above do not fit. It may also
+work on a Mac with an Intel chip, but nobody has tried. You also need:
 
 - [Node](https://nodejs.org) 26.14.0
 - [pnpm](https://pnpm.io) 12.26.0
@@ -140,7 +161,7 @@ On Windows, type `pnpm.cmd combraton` when PowerShell says that running scripts 
 
 Press Ctrl+C in the terminal to stop the app. To update, stop it first. Then make a copy of the folder
 `~/.combraton`, because a copy made while the app runs can be broken, and run `git pull` and `pnpm combraton` again.
-The Mac app and `pnpm combraton` keep their data in the same place, so use one of the two at a time.
+The Mac app, `npx combraton` and `pnpm combraton` keep their data in the same place, so use one of them at a time.
 
 <details>
 <summary>Another port, another data folder, and single steps</summary>
@@ -220,7 +241,7 @@ before it.
 
 Known limits:
 
-- The app does not update itself. To update, download the new version or build again.
+- The app does not update itself. To update, download the new version, start `npx combraton` again, or build again.
 - Gemini cannot answer in the chat of a whole workflow yet.
 - A schedule does not wake your computer, and starts nothing while the app is closed.
 - When an agent opens a web page in the app for the first time, the app first downloads a small Chrome of about 200 MB. That
@@ -290,8 +311,7 @@ problems with Combraton to us, not to them.
 
 1. **Now:** use 0.1.0 on real work and mend what breaks. Test Gemini, Telegram, Safari, Firefox and Windows with the
    real thing.
-2. **Next:** an easier start. An app that Apple has checked, one command for the other computers with nothing to
-   build, and a safe way to update.
+2. **Next:** an easier start. An app that Apple has checked, and a safe way to update.
 3. **After that:** more than one agent changing files at the same time, templates you change in words, and our own
    runner and memory engine.
 
