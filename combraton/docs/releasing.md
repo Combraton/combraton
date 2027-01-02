@@ -108,8 +108,8 @@ of the npm account publishes it, by hand and from their own computer. No workflo
 
    Then start `npx combraton@latest` once, on a computer that never had it.
 
-**Taking it back.** npm never gives the same number out twice, and lets people remove a version only in its first 72 hours.
-So do not remove it. Lead people away from it, and make the next version:
+**Taking it back.** npm never gives the same number out twice, and after 72 hours it removes a version only under
+strict conditions. So do not remove it. Lead people away from it, and make the next version:
 
 ```sh
 npm dist-tag add combraton@0.0.1 latest
