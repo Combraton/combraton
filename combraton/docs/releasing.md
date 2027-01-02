@@ -52,7 +52,7 @@ Mac with an Apple chip. Pushing a tag starts nothing.
    ```sh
    git tag -a v0.1.0 -m "Combraton 0.1.0"
    git push origin v0.1.0
-   gh release create v0.1.0 --draft --title "Combraton 0.1.0" --notes-file notes.md <the two files>
+   gh release create v0.1.0 --draft --prerelease --title "Combraton 0.1.0" --notes-file notes.md <the two files>
    ```
 
    Read the draft on GitHub, then publish it there. The links of the README work from then on.

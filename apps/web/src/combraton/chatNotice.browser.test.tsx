@@ -88,6 +88,9 @@ it("does not cover the chat of a workflow that is on the screen, and stays on an
   await expect.element(noteOf(another)).toBeInTheDocument();
   expect(noteOf(ofWorkflow).elements()).toHaveLength(0);
 
+  // That note slides over the tabs, and stays as long as the mouse is on it.
+  await notes.getByRole("button", { name: "Dismiss notification" }).click();
+  await expect.element(noteOf(another)).not.toBeInTheDocument();
   await openTab("Plan");
   await expect.element(page.getByRole("tabpanel", { name: "Plan" })).toBeVisible();
   screen.answered();
