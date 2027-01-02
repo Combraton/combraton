@@ -24,14 +24,34 @@ export class NoKeyInsideError extends Schema.TaggedError<NoKeyInsideError>()("No
   }
 }
 
-/** The number of the process that started this one, or `undefined` when nobody can say. */
-type ParentOf = (pid: number) => number | undefined;
+/** The number of its parent, and on Windows also when it started, which a few do not tell. */
+interface Process {
+  readonly parent: number;
+  readonly started?: bigint;
+}
 
-const ofWindows =
-  'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }';
+/** What is known about the process with this number, or `undefined` when nobody can say. */
+type ProcessOf = (pid: number) => Process | undefined;
+
+// The start is in UTC, so that the hour of summer time changes no order.
+const started = "$(if ($_.CreationDate) { $_.CreationDate.ToUniversalTime().Ticks })";
+const ofWindows = `Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) ${started}" }`;
+
+/**
+ * Reads one process per line: its number, that of its parent, and on Windows its start. The start
+ * is larger than a number can hold exactly.
+ */
+export function processesIn(lines: string): ProcessOf {
+  const processes = new Map<number, Process>();
+  for (const [, pid, parent, start] of lines.matchAll(/^ *(\d+) +(\d+)(?: +(\d+))? *\r?$/gm)) {
+    const known = start === undefined ? {} : { started: BigInt(start) };
+    processes.set(Number(pid), { parent: Number(parent), ...known });
+  }
+  return (pid) => processes.get(pid);
+}
 
 /** Asks the system once for all processes. By its full path, so that no other program named `ps` answers. */
-function listParents(): ParentOf {
+function listProcesses(): ProcessOf {
   const [program, args] =
     process.platform === "win32"
       ? [
@@ -45,38 +65,46 @@ function listParents(): ParentOf {
     maxBuffer: 16 * 1024 * 1024,
     stdio: ["ignore", "pipe", "ignore"],
   });
-  const parents = new Map(
-    [...lines.matchAll(/^\s*(\d+)\s+(\d+)\s*$/gm)].map(([, pid, parent]) => [
-      Number(pid),
-      Number(parent),
-    ]),
-  );
-  return (pid) => parents.get(pid);
+  return processesIn(lines);
 }
 
 // A small Linux container often has no `ps`. The name of the program stands in brackets and can hold any sign.
-const fromProc: ParentOf = (pid) => {
+const fromProc: ProcessOf = (pid) => {
   try {
     const stat = NodeFS.readFileSync(`/proc/${pid}/stat`, "utf8");
     const parent = /^ \S (\d+) /.exec(stat.slice(stat.lastIndexOf(")") + 1))?.[1];
-    return parent === undefined ? undefined : Number(parent);
+    return parent === undefined ? undefined : { parent: Number(parent) };
   } catch {
     return undefined;
   }
 };
 
-const readParents = () => (process.platform === "linux" ? fromProc : listParents());
+/** What this system says about its processes now. */
+export const readProcesses = (): ProcessOf =>
+  process.platform === "linux" ? fromProc : listProcesses();
+
+/**
+ * Whether `parent` is another program that got the number of the real parent. On Windows a process
+ * keeps that number when its parent has ended, and a new one can get it. Only a later start tells.
+ */
+function isStranger(processOf: ProcessOf, child: number, parent: number): boolean {
+  const [own, above] = [processOf(child)?.started, processOf(parent)?.started];
+  return own !== undefined && above !== undefined && above > own;
+}
 
 /** Every process above this one. Without its own parent in the list, the list says nothing. */
-function parentsOfThis(parentOf: ParentOf): ReadonlySet<number> {
-  if (parentOf(process.ppid) === undefined && process.ppid > 1) {
+function parentsOfThis(processOf: ProcessOf): ReadonlySet<number> {
+  const isMissing = processOf(process.ppid) === undefined && process.ppid > 1;
+  if (isMissing || isStranger(processOf, process.pid, process.ppid)) {
     throw new Error("The process that started this one is not in the list.");
   }
   const parents = new Set<number>();
-  let pid: number | undefined = process.ppid;
-  while (pid !== undefined && pid > 0 && !parents.has(pid)) {
+  let pid = process.ppid;
+  while (pid > 0 && !parents.has(pid)) {
     parents.add(pid);
-    pid = parentOf(pid);
+    const parent = processOf(pid)?.parent;
+    if (parent === undefined || isStranger(processOf, pid, parent)) break;
+    pid = parent;
   }
   return parents;
 }
@@ -84,7 +112,7 @@ function parentsOfThis(parentOf: ParentOf): ReadonlySet<number> {
 /** Fails when the server with this number is one of the parents of this command, or nobody can say. */
 export const refuseInside = Effect.fn("noKeyInside.refuseInside")(function* (
   server: number,
-  read: () => ParentOf = readParents,
+  read: () => ProcessOf = readProcesses,
 ) {
   const parents = yield* Effect.try({
     try: () => parentsOfThis(read()),

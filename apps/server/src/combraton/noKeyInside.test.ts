@@ -20,7 +20,7 @@ import { FetchHttpClient } from "effect/http";
 import * as TestConsole from "effect/testing/TestConsole";
 
 import { runCliWith } from "../binCli.ts";
-import { refuseInside } from "./noKeyInside.ts";
+import { processesIn, readProcesses, refuseInside } from "./noKeyInside.ts";
 
 const layerCommand = Layer.mergeAll(
   NodeServices.layer,
@@ -152,6 +152,72 @@ it.live("gives no key when nobody can say which program started it", () =>
     }
   }),
 );
+
+// On Windows a process keeps the number of its parent when that one has ended, and a new program can get
+// the number. No real process has the numbers from 5 million on.
+describe("a number that Windows has given to another program", () => {
+  const [terminal, server] = [5_000_001, 5_000_002];
+  // Ticks of a real day: two that differ by one are the same as a JavaScript number.
+  const at = (tick: number) => 638_712_345_678_901_230n + BigInt(tick);
+  type Row = readonly [pid: number, parent: number, started: bigint | undefined];
+  const listOf = (...rows: readonly Row[]) => {
+    const lines = rows.map(([pid, parent, started]) => `${pid} ${parent} ${started ?? ""}\r\n`);
+    return () => processesIn(lines.join(""));
+  };
+  const me: Row = [process.pid, process.ppid, at(9)];
+  const shell: Row = [process.ppid, terminal, at(7)];
+
+  it.effect("finds the server above, when everything started in order", () =>
+    Effect.gen(function* () {
+      const read = listOf(me, shell, [terminal, server, at(5)], [server, 4, at(3)]);
+      expect((yield* Effect.flip(refuseInside(server, read))).why).toBe("inside");
+      expect((yield* Effect.flip(refuseInside(terminal, read))).why).toBe("inside");
+    }),
+  );
+
+  it.effect("does not take a program that started later for a parent, nor those above it", () =>
+    Effect.gen(function* () {
+      const read = listOf(me, shell, [terminal, server, at(8)], [server, 4, at(3)]);
+      yield* refuseInside(terminal, read);
+      yield* refuseInside(server, read);
+    }),
+  );
+
+  it.effect.each<[string, bigint | undefined, bigint | undefined]>([
+    ["its own start is not known", undefined, at(8)],
+    ["the start of its parent is not known", at(7), undefined],
+    ["both started at once", at(7), at(7)],
+  ])("still counts the parent when %s", ([, own, above]) =>
+    Effect.gen(function* () {
+      const read = listOf(me, [process.ppid, server, own], [server, 4, above]);
+      expect((yield* Effect.flip(refuseInside(server, read))).why).toBe("inside");
+    }),
+  );
+
+  it.effect(
+    "gives no key when the program that started it has ended and another has its number",
+    () =>
+      Effect.gen(function* () {
+        const read = listOf(me, [process.ppid, terminal, at(10)], [terminal, 4, at(1)]);
+        expect((yield* Effect.flip(refuseInside(server, read))).why).toBe("unknown");
+      }),
+  );
+});
+
+it("knows the parent of a real process, and on Windows when it started", () => {
+  const own = readProcesses()(process.pid);
+  expect(own?.parent).toBe(process.ppid);
+  expect(typeof own?.started).toBe(NodePath.sep === "\\" ? "bigint" : "undefined");
+});
+
+it("reads the lists of macOS and of Windows, and leaves out what is no process", () => {
+  const mac = processesIn("    1     0\n  501     1\n");
+  expect([mac(1), mac(501), mac(7)]).toEqual([{ parent: 0 }, { parent: 1 }, undefined]);
+  const windows = processesIn("0 0 \r\n4 0 638712345678901235\r\nNot a process\r\n88 4 \r\n");
+  expect(windows(0)).toEqual({ parent: 0 });
+  expect(windows(4)).toEqual({ parent: 0, started: 638_712_345_678_901_235n });
+  expect(windows(88)).toEqual({ parent: 4 });
+});
 
 it.live.each(["one-time-token", "desktop-bootstrap", "administrative-bootstrap", "cloud-connect"])(
   "a key cannot call itself %s, as a person who signed in is called",
