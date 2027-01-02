@@ -17,6 +17,8 @@ on:
       - scripts/build-npm-launcher.ts
       - scripts/build-cli-archive.ts
       - combraton/scripts/check-npm-start.ts
+      - combraton/scripts/check-ssh-start.ts
+      - combraton/scripts/release-server.ts
 
 permissions:
   contents: read
@@ -230,3 +232,27 @@ jobs:
           node-version: 26.14.0
           package-manager-cache: false
       - run: node combraton/scripts/check-npm-start.ts try "${TAG#v}" "$OLD_NODE"
+
+  # The Mac app of the same version takes these files too, when it sets up another computer.
+  other-computer:
+    name: Try the setup of another computer
+    needs: files
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      # What the app sends is the code of the tag. Only the check itself is of this commit.
+      - run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- combraton/scripts
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter @combraton-base/ssh...
+          save-pnpm-store: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: combraton-programs
+          path: files
+      - run: node combraton/scripts/check-ssh-start.ts files "${TAG#v}"

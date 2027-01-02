@@ -9,41 +9,17 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
-import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { findFreePort, waitForPage } from "./built-server.ts";
+import { serveRelease } from "./release-server.ts";
 
 // oxlint-disable-next-line combraton/no-global-process-runtime -- How a program is started and stopped depends on the system.
 const windows = process.platform === "win32";
 
 const [folder = "", version = "", personsNode = ""] = process.argv.slice(2);
 NodeAssert.ok(folder && version, "Give the folder with the files, and the version.");
-
-/** Serves the files as GitHub serves those of a release, and remembers what was asked for. */
-async function serveRelease() {
-  const asked: string[] = [];
-  const release = { url: "", asked, wrongSums: false, close: () => server.close() };
-  const server = NodeHttp.createServer((request, response) => {
-    asked.push(request.url ?? "");
-    const name = NodePath.posix.basename(request.url ?? "");
-    const file = NodePath.join(folder, name);
-    if (request.url !== `/v${version}/${name}` || !NodeFS.existsSync(file)) {
-      response.writeHead(404).end();
-    } else if (name === "SHA256SUMS" && release.wrongSums) {
-      response.end(NodeFS.readFileSync(file, "utf8").replace(/^[0-9a-f]{64}/gm, "0".repeat(64)));
-    } else {
-      response.writeHead(200, { "content-length": NodeFS.statSync(file).size });
-      NodeFS.createReadStream(file).pipe(response);
-    }
-  }).listen(0, "127.0.0.1");
-  await NodeEvents.EventEmitter.once(server, "listening");
-  const address = server.address();
-  NodeAssert.ok(typeof address === "object" && address !== null);
-  release.url = `http://127.0.0.1:${address.port}`;
-  return release;
-}
 
 /** What a person's terminal knows, with a home folder of its own and nothing of Combraton. */
 function personsEnvironment(home: string, releases: string): NodeJS.ProcessEnv {
@@ -141,7 +117,7 @@ async function serveOnce(cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
 const root = await NodeFSP.realpath(
   await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "combraton-npm-")),
 );
-const release = await serveRelease();
+const release = await serveRelease(folder, version);
 try {
   const home = NodePath.join(root, "home");
   const project = NodePath.join(root, "empty");
@@ -151,14 +127,14 @@ try {
   NodeAssert.equal((await runLine("node --version", project, env)).code, 0);
   NodeAssert.equal((await runLine(`npm install "${packed}"`, project, env)).code, 0);
 
-  release.wrongSums = true;
+  release.sums = "wrong";
   const refused = await runLine("npx combraton --version", project, env);
   NodeAssert.equal(refused.code, 1);
   NodeAssert.match(refused.output, /checksum mismatch/);
   const versions = NodePath.join(home, ".combraton", "runtime", "versions");
   NodeAssert.deepEqual(NodeFS.readdirSync(versions), [], "A refused program was left behind.");
 
-  release.wrongSums = false;
+  release.sums = "true";
   await serveOnce(project, env);
   NodeAssert.deepEqual(NodeFS.readdirSync(versions), [version]);
   const asked = release.asked.length;

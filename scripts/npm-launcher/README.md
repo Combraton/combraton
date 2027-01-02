@@ -33,8 +33,9 @@ start it on each of them. Nobody has used it by hand on Linux or Windows yet. Fo
 
 - Your data and the downloaded app are in the folder `.combraton` in your home folder. The Mac app uses the same folder, so
   use one of the two at a time.
-- The app does not update itself. Before you take a newer version, stop it and make a copy of that folder. Then run
-  `npx combraton@latest`.
+- `npx combraton` takes the newest version, and asks before it installs one. Before you say yes, stop the app and make a
+  copy of that folder, because an older version may not read what a newer one wrote. `npx combraton@<version>` stays with
+  one version.
 - We collect nothing. Your agents send your messages and code to their own makers, as they do without Combraton.
 
 [Guide](https://github.com/Combraton/combraton/blob/main/combraton/docs/guide.md) ·
