@@ -20,6 +20,9 @@ const downloads = NodePath.join(root, "release/download");
 // not update itself, so it gets none.
 const UPDATE_SOURCES = ["GITHUB_REPOSITORY", "COMBRATON_DESKTOP_UPDATE_REPOSITORY"];
 
+// `homedir` is what HOME says, which can be another folder than the real one.
+const privateFolders = () => buildersFolders(root, [NodeOS.homedir(), NodeOS.userInfo().homedir]);
+
 /** A running program: its command line, and a way to ask for the folder it was started in. */
 export interface RunningProgram {
   readonly command: string;
@@ -96,7 +99,7 @@ function buildEnvironment(tools: string): NodeJS.ProcessEnv {
     ),
     // The build script looks for the resource monitor here, wherever Cargo is set to build.
     CARGO_TARGET_DIR: NodePath.join(root, "native/resource-monitor/target"),
-    CARGO_ENCODED_RUSTFLAGS: rustFlagsWithout(buildersFolders(root, NodeOS.homedir())),
+    CARGO_ENCODED_RUSTFLAGS: rustFlagsWithout(privateFolders()),
   };
   // The packager keeps its downloads in ~/Library/Caches and does not read XDG_CACHE_HOME itself.
   const cache = process.env.XDG_CACHE_HOME;
@@ -133,7 +136,7 @@ function namesNobody(folder: string, tools: string): boolean {
   const archive = NodePath.join(folder, `Combraton-${PRODUCT_VERSION}-arm64.zip`);
   const unpacked = NodePath.join(tools, "app");
   NodeChildProcess.execFileSync("/usr/bin/ditto", ["-x", "-k", archive, unpacked]);
-  const found = filesThatName(unpacked, buildersFolders(root, NodeOS.homedir()));
+  const found = filesThatName(unpacked, privateFolders());
   if (found.length === 0) return true;
   console.error(`These files name a folder of this computer:\n${found.slice(0, 10).join("\n")}`);
   console.error(`${found.length} in all. Set TMPDIR to a folder whose path names nobody.`);
