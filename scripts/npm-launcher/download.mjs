@@ -10,7 +10,8 @@ function notReached(url, error) {
   const cause = error?.cause?.message || error?.cause?.code || error?.message;
   return new Error(
     `could not download ${url}\nThe cause: ${cause}. Check your internet connection.\n` +
-      "Behind a proxy, set HTTPS_PROXY to its address and NODE_USE_ENV_PROXY=1, and try again. Node can do that since 22.21 and 24.0.",
+      // Without NO_PROXY the app that starts next would ask the proxy for its own address, and not reach itself.
+      "Behind a proxy, set HTTPS_PROXY to its address, NODE_USE_ENV_PROXY=1, and NO_PROXY=localhost,127.0.0.1 so that the app reaches itself. Then try again. Node can do that since 22.21 and 24.0.",
     { cause: error },
   );
 }

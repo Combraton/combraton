@@ -136,6 +136,7 @@ it("names the address, the cause and the proxy when it cannot connect", async ()
   expect(words).toContain("ECONNREFUSED");
   expect(words).toContain("Check your internet connection");
   expect(words).toContain("NODE_USE_ENV_PROXY=1");
+  expect(words).toContain("NO_PROXY=localhost,127.0.0.1");
   expect(words).not.toContain("fetch failed");
 });
 
