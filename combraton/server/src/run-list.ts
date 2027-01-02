@@ -9,6 +9,7 @@ import type {
   StepView,
 } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
 import { goalOf } from "./goal.ts";
 import { isOfNewest, numberedRuns } from "./new-run.ts";
@@ -93,10 +94,20 @@ export const inList = (runs: readonly RunRecord[]): readonly RunInList[] =>
 const lacksReceipt = ({ endedAt, mergedAt, receipt, seen }: RunRecord) =>
   endedAt !== null && mergedAt === null && receipt === null && !seen.merging && !seen.goingOn;
 
+/** The same work, but whoever breaks it off goes on at once and does not wait until it has stopped. */
+const stopsAlone = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+  Effect.uninterruptibleMask((restore) =>
+    Effect.flatMap(Effect.forkDetach(restore(work)), (fiber) =>
+      restore(Fiber.join(fiber)).pipe(
+        Effect.onInterrupt(() => Effect.forkDetach(Fiber.interrupt(fiber))),
+      ),
+    ),
+  );
+
 /**
  * All runs of a piece of work. The page asks as soon as a run ends, when its receipt is not kept yet.
  * Whoever needs it first makes it, here for the newest run only, or old broken ones would be tried at
- * every question. A folder that does not answer holds up nobody.
+ * every question. A folder that does not answer holds up nobody, also when the look at it cannot stop.
  */
 const runsWithReceipt = Effect.fnUntraced(function* (workId: string) {
   const store = yield* Store;
@@ -104,7 +115,7 @@ const runsWithReceipt = Effect.fnUntraced(function* (workId: string) {
   const missing = runs.filter((run) => lacksReceipt(run) && isOfNewest(run, runs));
   if (missing.length === 0) return runs;
   const make = ({ runId }: RunRecord) =>
-    keepReceipt(runId).pipe(
+    stopsAlone(keepReceipt(runId)).pipe(
       Effect.timeout("5 seconds"),
       Effect.catchCause((cause) =>
         Effect.logWarning("The receipt of a run could not be made", { runId }, cause),

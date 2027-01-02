@@ -232,6 +232,19 @@ describe("the list right after the end of a run, before its receipt is kept", ()
       expect(asked).toEqual(["unknown"]);
     }),
   );
+
+  onServer(
+    "does not wait for a look that needs long to stop",
+    Effect.fnUntraced(function* (place, server) {
+      const hasStopped = yield* Deferred.make<void>();
+      const stopsSlowly = () =>
+        Effect.never.pipe(Effect.onInterrupt(() => Deferred.await(hasStopped)));
+      const { workId } = yield* endsWith(place, server, stopsSlowly);
+      // It stops only after the answer, so a list that waits for it would never answer.
+      expect(yield* changesIn(server, workId)).toEqual(["unknown"]);
+      yield* Deferred.succeed(hasStopped, undefined);
+    }),
+  );
 });
 
 describe("the list of older work", () => {
