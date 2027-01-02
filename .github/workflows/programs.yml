@@ -1,0 +1,311 @@
+# Builds the programs that `npx combraton` downloads, one for each system, tries each of them there, and
+# leaves them for a person to put beside a release. It publishes nothing and has no right to.
+# combraton/docs/releasing.md says what to do with the files. Trust only a run that you started yourself.
+name: Programs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of the release, such as v0.1.0
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/programs.yml
+      - scripts/npm-launcher/**
+      - scripts/build-npm-launcher.ts
+      - scripts/build-cli-archive.ts
+      - combraton/scripts/check-mac-stop.ts
+      - combraton/scripts/check-npm-start.ts
+      - combraton/scripts/check-ssh-start.ts
+      - combraton/scripts/own-console.py
+      - combraton/scripts/release-server.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: programs-${{ github.event.pull_request.number || inputs.tag }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The programs hold the code of this tag, never that of a pull request. The starter is the one of the
+  # commit that this runs on.
+  TAG: ${{ inputs.tag || 'v0.1.0' }}
+
+jobs:
+  page:
+    name: Build the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: The tag and the version in the code are the same
+        run: |
+          git log -1 --format='%H %s'
+          grep -qF "PRODUCT_VERSION = \"${TAG#v}\"" combraton/brand/product.ts
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: vp run --filter combraton build
+      # The licence asks that its text goes along with every copy. The page's folder is in every program.
+      - run: cp LICENSE apps/server/dist/client/LICENSE.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: apps/server/dist/client
+          # `.vite/manifest.json`, which the server reads.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # Each system builds its own program, because the program holds the Node that builds it.
+  program:
+    name: Build for ${{ matrix.key }}
+    needs: page
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              key: darwin-arm64,
+              runner: macos-15,
+              platform: mac,
+              arch: arm64,
+              rust: aarch64-apple-darwin,
+            }
+          # The older Ubuntu, so that the program also runs on systems of that age.
+          - {
+              key: linux-x64,
+              runner: ubuntu-22.04,
+              platform: linux,
+              arch: x64,
+              rust: x86_64-unknown-linux-gnu,
+            }
+          - {
+              key: linux-arm64,
+              runner: ubuntu-22.04-arm,
+              platform: linux,
+              arch: arm64,
+              rust: aarch64-unknown-linux-gnu,
+            }
+          - {
+              key: win32-x64,
+              runner: windows-latest,
+              platform: win,
+              arch: x64,
+              rust: x86_64-pc-windows-msvc,
+            }
+          - {
+              key: win32-arm64,
+              runner: windows-11-arm,
+              platform: win,
+              arch: arm64,
+              rust: aarch64-pc-windows-msvc,
+            }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: apps/server/dist/client
+      - name: Build the small program that measures memory and processor
+        env:
+          RUST: ${{ matrix.rust }}
+          KEY: ${{ matrix.key }}
+        run: |
+          rustup target add "$RUST"
+          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "$RUST"
+          mkdir -p "$RUNNER_TEMP/monitor/$KEY"
+          cp native/resource-monitor/target/"$RUST"/release/combraton-resource-monitor"${EXE}" "$RUNNER_TEMP/monitor/$KEY/"
+      # `vp exec`, because on Windows these scripts find `vp` only in the folder of our packages.
+      - name: Build the program
+        run: vp exec node apps/server/scripts/cli.ts build-exe --verbose
+      # The program holds the whole of Node, and Node's licence asks for its text too.
+      - name: Add the licence of this Node
+        run: |
+          node="$(vp exec node -p process.execPath | tail -1 | tr -d '\r')"
+          folder="$(dirname "${node//\\//}")"
+          # Beside node.exe on Windows, and one folder up elsewhere.
+          [ -f "$folder/LICENSE" ] || folder="$(dirname "$folder")"
+          echo "$node $folder/LICENSE"
+          cp "$folder/LICENSE" apps/server/dist/client/NODE-LICENSE.txt
+      # The program carries its own libatomic on Linux, and looks for it beside itself.
+      - if: matrix.platform == 'linux'
+        run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
+      - name: Pack it
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: >-
+          vp exec node scripts/build-cli-archive.ts --platform "$PLATFORM" --arch "$ARCH" --version "${TAG#v}"
+          --resource-monitor-dir "$RUNNER_TEMP/monitor" --output-dir release-cli
+      - name: Start it without anything else in PATH
+        run: node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "${TAG#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program-${{ matrix.key }}
+          path: release-cli/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+    env:
+      EXE: ${{ matrix.platform == 'win' && '.exe' || '' }}
+
+  # The starter takes only programs with the sums that are packed into it, so it comes after them.
+  starter:
+    name: Pack the starter
+    needs: files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      # The starter names the newest step of the data that its program knows, so both must have the same ones.
+      - name: The starter and the programs know the same data
+        run: |
+          git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+          steps=apps/server/src/persistence/Migrations/
+          diff <(git ls-tree --name-only HEAD "$steps") <(git ls-tree --name-only FETCH_HEAD "$steps")
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: combraton-programs
+          path: programs
+      - run: |
+          node scripts/build-npm-launcher.ts --version "${TAG#v}" --sums programs/SHA256SUMS --output-dir npm-packages
+          tar -xzOf npm-packages/combraton.tgz package/bin/SHA256SUMS | diff - programs/SHA256SUMS
+          sha256sum npm-packages/combraton.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: combraton-npm
+          path: npm-packages/combraton.tgz
+          if-no-files-found: error
+          retention-days: 30
+
+  files:
+    name: Put the programs together
+    needs: program
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: program-*
+          path: files
+          merge-multiple: true
+      - name: Each one carries the licence
+        working-directory: files
+        run: |
+          for file in *; do
+            folder="${file%.zip}"
+            folder="${folder%.tar.gz}"
+            for licence in LICENSE NODE-LICENSE; do
+              case "$file" in
+                *.zip) unzip -p "$file" "$folder/client/$licence.txt" ;;
+                *) tar -xzOf "$file" "$folder/client/$licence.txt" ;;
+              esac > "$RUNNER_TEMP/$licence"
+            done
+            grep -q 'Combraton contributors' "$RUNNER_TEMP/LICENSE"
+            grep -q 'Node.js is licensed for use as follows' "$RUNNER_TEMP/NODE-LICENSE"
+            grep -q 'OpenSSL' "$RUNNER_TEMP/NODE-LICENSE"
+            echo "$file: $(wc -l < "$RUNNER_TEMP/LICENSE") and $(wc -l < "$RUNNER_TEMP/NODE-LICENSE") lines"
+          done
+      - name: Write their sums
+        working-directory: files
+        run: |
+          test "$(ls | wc -l)" -eq 5
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+          ls -l
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: combraton-programs
+          path: files
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # As a person gets it: `npm install`, then `npx combraton`, with the files above on a small server here.
+  try:
+    name: Try npx on ${{ matrix.runner }}
+    needs: [files, starter]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-22.04, ubuntu-24.04-arm, windows-latest, windows-11-arm]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: combraton-*
+          path: try
+          merge-multiple: true
+      # The oldest Node that the package promises. The person's own, so it goes into PATH for the starter alone.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 20.11.0
+          package-manager-cache: false
+      - run: node -p '`OLD_NODE=${path.dirname(process.execPath)}`' >> "$GITHUB_ENV"
+      # Too old, and what Ubuntu 24.04 gives a person. The starter must say so in plain words. There is none for
+      # Windows on ARM, which runs the other one.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 18.19.1
+          architecture: ${{ matrix.runner == 'windows-11-arm' && 'x64' || '' }}
+          package-manager-cache: false
+      - run: node -p '`TOO_OLD_NODE=${path.dirname(process.execPath)}`' >> "$GITHUB_ENV"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+      - run: node combraton/scripts/check-npm-start.ts try "${TAG#v}" "$OLD_NODE" "$TOO_OLD_NODE"
+      # Last, because a failure leaves this Mac unable to start new programs.
+      - name: Stop the first start of the program 20 times
+        if: ${{ !cancelled() && matrix.runner == 'macos-15' }}
+        timeout-minutes: 5
+        run: node combraton/scripts/check-mac-stop.ts try "${TAG#v}"
+
+  # The Mac app of the same version takes these files too, when it sets up another computer.
+  other-computer:
+    name: Try the setup of another computer
+    needs: files
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      # What the app sends is the code of the tag. Only the check itself is of this commit.
+      - run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- combraton/scripts
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter @combraton-base/ssh...
+          save-pnpm-store: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: combraton-programs
+          path: files
+      - run: node combraton/scripts/check-ssh-start.ts files "${TAG#v}"

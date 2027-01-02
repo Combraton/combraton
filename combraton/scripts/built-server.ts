@@ -10,7 +10,7 @@ import * as NodePath from "node:path";
 const server = NodePath.join(import.meta.dirname, "../../apps/server/dist/bin.mjs");
 
 /** A port nothing else listens on. */
-async function findFreePort(): Promise<number> {
+export async function findFreePort(): Promise<number> {
   const probe = NodeNet.createServer().listen(0, "127.0.0.1");
   await NodeEvents.EventEmitter.once(probe, "listening");
   const address = probe.address();
@@ -34,7 +34,10 @@ export async function run(args: ReadonlyArray<string>, env: NodeJS.ProcessEnv, s
 }
 
 /** Waits until the server answers with its page. Before that, it may answer that it is starting. */
-async function waitForPage(url: string, running: NodeChildProcess.ChildProcess): Promise<void> {
+export async function waitForPage(
+  url: string,
+  running: NodeChildProcess.ChildProcess,
+): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
     NodeAssert.equal(running.exitCode, null, "The server ended while it started.");
     const page = await fetch(url).then(

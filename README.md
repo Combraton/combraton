@@ -318,7 +318,9 @@ Found a security problem? Please report it in private, as [SECURITY.md](SECURITY
 
 ## Licence
 
-[MIT](LICENSE). It comes without any warranty.
+Our code has the [MIT licence](LICENSE). It comes without any warranty. The app that you download also holds parts of
+others with their own terms, among them the Cursor SDK and the Claude Agent SDK. The list is in the app under
+**Settings**, **About**, **Open source licenses**.
 
 Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools. The names and logos of T3 Tools are
 theirs, as [TRADEMARK.md](TRADEMARK.md) says.

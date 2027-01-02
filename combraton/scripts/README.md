@@ -20,6 +20,7 @@ node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data
 node combraton/scripts/check-no-connect.ts       # after a build: the server refuses Connect
 node combraton/scripts/check-npm.ts              # after a build: npm is never asked for our name
 node combraton/scripts/check-start.ts            # after a build: it starts, also after a hard stop
+node combraton/scripts/check-npm-start.ts <folder> <version>  # with the files of an npm release: `npx combraton` starts
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 node combraton/scripts/split-contracts-imports.ts # at an update: imports from the contracts package
 ```
@@ -55,6 +56,12 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `check-npm.ts`: our `combraton` package on npm holds no app yet, it only says how to start. Starts the built server with stand-ins for npm and its like, asks what the settings page asks and runs `combraton update`. It fails if a stand-in was given the name.
 - `check-start.ts`: starts the built server in a made up home folder, ends it like a power cut and starts it again. It fails unless the page answers both times. GitHub runs it on Windows, where the other checks of the built app do not run.
+- `check-mac-stop.ts`: stops the first start of our npm package 20 times while macOS checks the new program, and after each time starts a program that was made just then. Killing and deleting a program in that moment may leave a Mac unable to start new ones, so it runs only at GitHub, in `programs.yml`.
+- `check-npm-start.ts`: installs our npm package as a person does, in a made up home folder, and starts the app with `npx combraton`. The programs come from a small server of its own. It fails unless a program that was swapped together with its sum is refused, a stopped first start leaves nothing, two first starts at once both work, a Node that is too old is named, the page loads, a second start downloads nothing and Ctrl+C ends it. GitHub runs it in `programs.yml`, on each system that we build a program for.
+- `check-ssh-start.ts`: runs the script with which the Mac app sets up another computer, against a release without programs and against one with them. GitHub runs it in `programs.yml`.
+- `npm-starter.test.ts`: what the npm package does when its first start goes wrong, with made up programs.
+- `own-console.py`: presses Ctrl+C on Windows, for `check-npm-start.ts`.
+- `release-server.ts`: stands in for the files of a release on GitHub, for these two.
 - `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts`, `check-start.ts` and the click tests. A call without an answer fails after 30 seconds.
 - `clicks/`: opens the built app in a browser and walks through it like a person, with made up agents. It has its own [README](clicks/README.md).
 - `source.ts`: the TypeScript parser the checks read code with.
@@ -63,6 +70,7 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `import-upstream.sh`: the release import.
 - `split-contracts-imports.ts`: for a T3 release whose contracts package has no single entry any more. It gives each name in our imports the file that offers it, and says which names none offers.
 - `.github/workflows/combraton.yml`: how GitHub runs the checks.
+- `.github/workflows/programs.yml`: how GitHub builds the programs for npm.
 
 ## How to test it
 

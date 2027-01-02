@@ -1,2 +1,2 @@
-// Legacy background services still enter the npm package through this path.
+// A background service can enter the package through this path.
 import "../bin/combraton.mjs";
