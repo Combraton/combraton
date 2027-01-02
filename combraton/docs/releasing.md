@@ -36,8 +36,8 @@ Mac with an Apple chip. Pushing a tag starts nothing.
    not look into compressed files, and it does not find your name where it stands without the path. The path of the
    temporary folder ends up in the app, so `TMPDIR` must not hold a name. The usual one of macOS does not.
 
-   Never call a file of a release `SHA256SUMS`: the app looks for that name when it sets up another computer, and would
-   take our list for one of archives that we do not publish.
+   A file called `SHA256SUMS` beside a release is the list of the programs below, and of nothing else. The app of that
+   version looks for it when it sets up another computer.
 
 6. **Look at the app before anybody else does.**
    - `codesign --verify --deep --strict --verbose=2 Combraton.app` says "valid on disk".
@@ -60,6 +60,64 @@ Mac with an Apple chip. Pushing a tag starts nothing.
 8. **Afterwards.** Press the link in the README once. Set `PRODUCT_VERSION` to the next number with `-dev` in a small
    pull request of its own.
 
+## The programs for npm
+
+Our package on npm is a small starter. At its first start it downloads the program for that computer from our release of
+the same version, and checks its sum. So the release needs the programs **before** the package is published. The owner
+of the npm account publishes it, by hand and from their own computer. No workflow and no agent has the right to.
+
+1. **Build and try them.** At GitHub under **Actions**, choose **Programs**, **Run workflow**, and give the tag. Or:
+
+   ```sh
+   gh workflow run programs.yml -f tag=v0.1.0
+   ```
+
+   It builds the code of the tag for five systems and tries each program on its own system, with npm and with a small
+   server that stands in for the release. Take files only from a run in which **every** job is green.
+
+2. **Look at the files.** The run has two: `combraton-programs` and `combraton-npm`.
+
+   ```sh
+   gh run download <run> -n combraton-programs -D programs
+   gh run download <run> -n combraton-npm -D npm
+   (cd programs && shasum -a 256 -c SHA256SUMS)
+   ```
+
+   No name, mail address or key of a person is inside. Start the one for your computer once, with an empty data folder.
+
+3. **Put the programs beside the release,** after the owner's yes, and `SHA256SUMS` last. From that moment the Mac app of
+   this version can also set up another computer over SSH, which it could not do before.
+
+   ```sh
+   gh release upload v0.1.0 programs/combraton-*
+   gh release upload v0.1.0 programs/SHA256SUMS
+   ```
+
+4. **Try the starter against the real release,** in an empty folder and with an empty data folder:
+
+   ```sh
+   COMBRATON_HOME=$(mktemp -d) npx --yes --package=<path>/npm/combraton.tgz combraton --version
+   ```
+
+5. **The owner publishes.** The first line changes nothing and shows what would be sent.
+
+   ```sh
+   npm publish ./npm/combraton.tgz --dry-run
+   npm publish ./npm/combraton.tgz
+   ```
+
+   Then start `npx combraton@latest` once, on a computer that never had it.
+
+**Taking it back.** npm never gives the same number out twice, and lets people remove a version only in its first 72 hours.
+So do not remove it. Lead people away from it, and make the next version:
+
+```sh
+npm dist-tag add combraton@0.0.1 latest
+npm deprecate combraton@0.1.0 "Does not start on Windows. Please wait for 0.1.1."
+```
+
+Never change a program that is beside a release. Its sum is what an installed starter compares.
+
 ## Good to know
 
 - **No older app looks for our releases by itself.** The app has no update feed, asks npm for nothing, and offers no
@@ -69,5 +127,5 @@ Mac with an Apple chip. Pushing a tag starts nothing.
   first.
 - **T3 Code has tags with the same form,** such as `v0.1.17`. Never fetch its tags into this repository.
   `combraton/scripts/import-upstream.sh` does not.
-- **Something is wrong with a release?** Say so at the top of its page, mend it, and make the next one. Do not put other
-  files under a number that people already have.
+- **Something is wrong with a release?** Say so at the top of its page, mend it, and make the next one. Never
+  change a file under a number that people already have.

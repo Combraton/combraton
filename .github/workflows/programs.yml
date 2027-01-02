@@ -127,8 +127,9 @@ jobs:
           cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "$RUST"
           mkdir -p "$RUNNER_TEMP/monitor/$KEY"
           cp native/resource-monitor/target/"$RUST"/release/combraton-resource-monitor"${EXE}" "$RUNNER_TEMP/monitor/$KEY/"
+      # `vp exec`, because on Windows these scripts find `vp` only in the folder of our packages.
       - name: Build the program
-        run: node apps/server/scripts/cli.ts build-exe --verbose
+        run: vp exec node apps/server/scripts/cli.ts build-exe --verbose
       # The program carries its own libatomic on Linux, and looks for it beside itself.
       - if: matrix.platform == 'linux'
         run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
@@ -137,7 +138,7 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           ARCH: ${{ matrix.arch }}
         run: >-
-          node scripts/build-cli-archive.ts --platform "$PLATFORM" --arch "$ARCH" --version "${TAG#v}"
+          vp exec node scripts/build-cli-archive.ts --platform "$PLATFORM" --arch "$ARCH" --version "${TAG#v}"
           --resource-monitor-dir "$RUNNER_TEMP/monitor" --output-dir release-cli
       - name: Start it without anything else in PATH
         run: node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "${TAG#v}"
