@@ -135,30 +135,38 @@ function swappedRelease(made: string): string {
   return made;
 }
 
-/** Stops the first download in the middle, and looks what is left of it. */
-async function stopDownload(
+const inDownload = (versions: string) =>
+  NodeFS.globSync("*.staging-*/combraton-*", { cwd: versions }).some(
+    (file) => NodeFS.statSync(NodePath.join(versions, file)).size > 1_000_000,
+  );
+
+/** The archive is gone once it is unpacked, and then the program starts for the first time. */
+const inFirstStart = (versions: string) =>
+  NodeFS.globSync(`*.staging-*/combraton${windows ? ".exe" : ""}`, { cwd: versions }).length > 0 &&
+  NodeFS.globSync("*.staging-*/combraton-*", { cwd: versions }).length === 0;
+
+/** Stops a first start at the moment that `begun` names, and looks what is left of it. */
+async function stopFirst(
   cwd: string,
   env: NodeJS.ProcessEnv,
   versions: string,
+  begun: (versions: string) => boolean,
   stop: (child: NodeChildProcess.ChildProcessWithoutNullStreams) => void,
-): Promise<void> {
+): Promise<string> {
   const running = type("npx combraton --version", cwd, env);
   const ended = NodeEvents.EventEmitter.once(running.child, "close");
-  const begun = () =>
-    NodeFS.globSync("*.staging-*/combraton-*", { cwd: versions }).some(
-      (file) => NodeFS.statSync(NodePath.join(versions, file)).size > 1_000_000,
-    );
-  for (let look = 0; look < 300 && !begun(); look += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let look = 0; look < 6000 && !begun(versions); look += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  NodeAssert.ok(begun(), `No download began. ${running.output}`);
+  NodeAssert.ok(begun(versions), `It never came that far. ${running.output}`);
   stop(running.child);
   const late = setTimeout(() => endAll(running.child), 30_000);
   await ended;
   clearTimeout(late);
-  process.stderr.write(`The download was stopped: ${running.output.trim()}\n`);
+  process.stderr.write(`It was stopped: ${running.output.trim()}\n`);
   NodeAssert.match(running.output, /combraton: stopped\./);
-  NodeAssert.deepEqual(NodeFS.readdirSync(versions), [], "A part of the download was left behind.");
+  NodeAssert.deepEqual(NodeFS.readdirSync(versions), [], "A part of it was left behind.");
+  return running.output;
 }
 
 const root = await NodeFSP.realpath(
@@ -191,14 +199,26 @@ try {
 
   release.folder = folder;
   release.flow = "stalled";
-  await stopDownload(project, env, versions, pressCtrlC);
+  await stopFirst(project, env, versions, inDownload, pressCtrlC);
   // Windows has no such signal.
   if (!windows) {
     const endSignal = (child: NodeChildProcess.ChildProcess) =>
       process.kill(-(child.pid ?? 0), "SIGTERM");
-    await stopDownload(project, env, versions, endSignal);
+    await stopFirst(project, env, versions, inDownload, endSignal);
   }
   release.flow = "whole";
+  const late = await stopFirst(project, env, versions, inFirstStart, pressCtrlC);
+  NodeAssert.match(late, /stopping after the first check of the program/);
+
+  // Two windows, or an impatient person. Both download, and one of them wins.
+  const both = [1, 2].map(() => runLine("npx combraton --version", project, env));
+  for (const { code, output } of await Promise.all(both)) {
+    NodeAssert.equal(code, 0);
+    NodeAssert.match(output, /combraton v/);
+  }
+  NodeAssert.deepEqual(NodeFS.readdirSync(versions), [version]);
+  NodeFS.rmSync(NodePath.join(versions, version), { recursive: true, maxRetries: 20 });
+
   await serveOnce(project, env);
   NodeAssert.deepEqual(NodeFS.readdirSync(versions), [version]);
   const asked = release.asked.length;

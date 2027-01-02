@@ -16,6 +16,7 @@ on:
       - scripts/npm-launcher/**
       - scripts/build-npm-launcher.ts
       - scripts/build-cli-archive.ts
+      - combraton/scripts/check-mac-stop.ts
       - combraton/scripts/check-npm-start.ts
       - combraton/scripts/check-ssh-start.ts
       - combraton/scripts/own-console.py
@@ -279,6 +280,11 @@ jobs:
           node-version: 26.14.0
           package-manager-cache: false
       - run: node combraton/scripts/check-npm-start.ts try "${TAG#v}" "$OLD_NODE" "$TOO_OLD_NODE"
+      # Last, because a failure leaves this Mac unable to start new programs.
+      - name: Stop the first start of the program 20 times
+        if: ${{ !cancelled() && matrix.runner == 'macos-15' }}
+        timeout-minutes: 5
+        run: node combraton/scripts/check-mac-stop.ts try "${TAG#v}"
 
   # The Mac app of the same version takes these files too, when it sets up another computer.
   other-computer:

@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { download } from "./download.mjs";
@@ -41,7 +42,7 @@ function packedSum(archive) {
 /** Runs a command to its end. When `stop` ends it, its files are free again only after that. */
 function run(command, args, options) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { ...options, killSignal: "SIGKILL" });
+    const child = spawn(command, args, options);
     let error;
     let words = "";
     child.stderr?.on("data", (chunk) => (words += String(chunk)));
@@ -59,17 +60,41 @@ async function unpack(file, staging, archive, stop) {
   const extract = await run(tar, ["-xf", file, "-C", staging, "--strip-components=1"], {
     stdio: "inherit",
     signal: stop,
+    killSignal: "SIGKILL",
   });
   if (extract.status !== 0) throw new Error(`could not extract ${archive}`);
   fs.rmSync(file);
 }
 
+const sayItStops = () =>
+  process.stderr.write("combraton: stopping after the first check of the program…\n");
+
+/**
+ * Starts the program for the first time, and always lets it come to its end. macOS checks it meanwhile, and
+ * ending and deleting it in the middle of that can leave a Mac unable to start any new program until a restart.
+ */
+function startFirst(program) {
+  const stdio = ["ignore", "ignore", "pipe"];
+  // Here Ctrl+C reaches the program too and may end it. Windows has no such fault, and a program in a group of
+  // its own would open a window there.
+  if (process.platform === "win32") return run(program, ["--version"], { stdio });
+  // In a group of its own, where Ctrl+C in the terminal does not reach it. By way of a shell, because Node stands
+  // still, deaf to signals and time, until the system lets a program start.
+  const line = 'exec "$0" --version';
+  return run("/bin/sh", ["-c", line, program], { stdio, detached: true });
+}
+
 async function tryOnce(staging, key, stop) {
-  const first = await run(executable(staging), ["--version"], {
-    stdio: ["ignore", "ignore", "pipe"],
-    timeout: FIRST_START_MS,
-    signal: stop,
-  });
+  stop.addEventListener("abort", sayItStops);
+  const late = pause(FIRST_START_MS, undefined, { ref: false });
+  const first = await Promise.race([startFirst(executable(staging)), late]);
+  stop.removeEventListener("abort", sayItStops);
+  if (!first) {
+    const words =
+      `the first start of Combraton ${version} did not end in 2 minutes. The system may still be checking it, so ` +
+      `nothing was deleted.\nAfter a restart of your computer you can delete this folder and try again: ${staging}`;
+    throw Object.assign(new Error(words), { stillRuns: true });
+  }
   if (first.status === 0) return;
   throw executableError(
     key,
@@ -79,7 +104,7 @@ async function tryOnce(staging, key, stop) {
   );
 }
 
-/** When `stop` ends it, it throws, and nothing of it is left. */
+/** When `stop` ends it, it throws, and nothing of it is left, unless the program still runs. */
 export async function install(dir, key, stop) {
   const archive = `combraton-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
   const sum = packedSum(archive);
@@ -91,18 +116,28 @@ export async function install(dir, key, stop) {
   // Stage beside the destination and rename atomically to avoid half-installed versions.
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   const staging = fs.mkdtempSync(`${dir}.staging-`);
+  let stillRuns = false;
   try {
     const file = path.join(staging, archive);
     if ((await download(`${base}/v${version}/${archive}`, file, version, stop)) !== sum) {
-      throw new Error(`checksum mismatch for ${archive}. It is not the file that we published.`);
+      throw new Error(
+        `checksum mismatch for ${archive}. It is not the file that we published.\n` +
+          "A cause can be a network with a sign-in page, as in a hotel. Sign in there, or use another network, and try again.",
+      );
     }
     await unpack(file, staging, archive, stop);
+    stop.throwIfAborted();
     await tryOnce(staging, key, stop);
+    stop.throwIfAborted();
     fs.writeFileSync(path.join(staging, ".install-complete"), `${version}\n`);
     publish(staging, dir);
+  } catch (error) {
+    stillRuns = error.stillRuns === true;
+    throw error;
   } finally {
     // Windows lets go of the files of a program only a moment after its end.
-    fs.rmSync(staging, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    const patience = { maxRetries: 10, retryDelay: 200 };
+    if (!stillRuns) fs.rmSync(staging, { recursive: true, force: true, ...patience });
   }
 }
 

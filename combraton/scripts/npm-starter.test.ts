@@ -65,6 +65,8 @@ function start(name: string, env: NodeJS.ProcessEnv = {}, nodeArgs: ReadonlyArra
   const home = NodePath.join(root, name);
   const starter = NodePath.join(root, "packed/combraton/bin/combraton.mjs");
   const child = NodeChildProcess.spawn(process.execPath, [...nodeArgs, starter, "--version"], {
+    // In a group of its own, as in a terminal.
+    detached: !windows,
     env: {
       PATH: process.env.PATH,
       HOME: home,
@@ -163,6 +165,7 @@ it.skipIf(windows)("refuses a program that was swapped together with its sum", a
   const { code, words } = await started.ended;
   release.folder = ours;
   expect(words).toContain(`checksum mismatch for ${own}`);
+  expect(words).toContain("a network with a sign-in page");
   expect(code).toBe(1);
   expect(started.left()).toEqual([]);
   expect(NodeFS.existsSync(ran)).toBe(false);
@@ -196,22 +199,66 @@ it.skipIf(windows).each([
   expect(started.left()).toEqual([]);
 });
 
-it.skipIf(windows)(
-  "leaves nothing when it is stopped in the first start of the program",
-  async () => {
-    const ours = release.folder;
-    release.folder = madeUpRelease("slow", "exec sleep 30");
-    const list = NodePath.join(root, "packed/combraton/bin/SHA256SUMS");
-    const whole = NodeFS.readFileSync(list, "utf8");
-    NodeFS.copyFileSync(NodePath.join(release.folder, "SHA256SUMS"), list);
-    const started = start("stopped-late");
-    // The archive is gone once it is unpacked, and then the program starts.
-    await until(started, (files) => files.includes("combraton") && !files.includes(own));
-    started.child.kill("SIGTERM");
-    const { code } = await started.ended;
+/** Packs the starter for a release whose program takes a while, as macOS and virus scanners make it. */
+function slowRelease(name: string, seconds: number) {
+  const ended = NodePath.join(root, `${name}-ended`);
+  const ours = release.folder;
+  const list = NodePath.join(root, "packed/combraton/bin/SHA256SUMS");
+  const whole = NodeFS.readFileSync(list, "utf8");
+  release.folder = madeUpRelease(name, `sleep ${seconds}; touch "${ended}"`);
+  NodeFS.copyFileSync(NodePath.join(release.folder, "SHA256SUMS"), list);
+  const restore = () => {
     release.folder = ours;
     NodeFS.writeFileSync(list, whole);
-    expect(code).toBe(143);
-    expect(started.left()).toEqual([]);
+  };
+  return { hasEnded: () => NodeFS.existsSync(ended), restore };
+}
+
+// The archive is gone once it is unpacked, and then the program starts.
+const inFirstStart = (files: string[]) => files.includes("combraton") && !files.includes(own);
+
+it.skipIf(windows).each([
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+] as const)("lets the first start of the program end when %s comes", async (signal, exitCode) => {
+  const slow = slowRelease(`slow-${signal}`, 2);
+  const started = start(`stopped-late-${signal}`);
+  await until(started, inFirstStart);
+  // As Ctrl+C in a terminal: to the starter and to all that it started in its own group.
+  process.kill(-(started.child.pid ?? 0), signal);
+  const { code, words } = await started.ended;
+  slow.restore();
+  expect(words).toBe(
+    "combraton: stopping after the first check of the program…\ncombraton: stopped.\n",
+  );
+  expect(slow.hasEnded()).toBe(true);
+  expect(code).toBe(exitCode);
+  expect(started.left()).toEqual([]);
+});
+
+it.skipIf(windows)(
+  "neither ends nor deletes a program whose first start takes too long",
+  async () => {
+    const quick = NodePath.join(root, "two-minutes-pass-at-once.mjs");
+    const lines = [
+      'import { syncBuiltinESMExports } from "node:module";',
+      'import timers from "node:timers/promises";',
+      "const real = timers.setTimeout;",
+      "timers.setTimeout = (ms, ...rest) => real(ms === 120_000 ? 100 : ms, ...rest);",
+      "syncBuiltinESMExports();",
+    ];
+    NodeFS.writeFileSync(quick, lines.join("\n"));
+    const slow = slowRelease("too-slow", 3);
+    const started = start("too-late", {}, ["--import", NodeURL.pathToFileURL(quick).href]);
+    const { code, words } = await started.ended;
+    slow.restore();
+    const [staging = ""] = started.left();
+    expect(words).toContain("did not end in 2 minutes");
+    expect(words).toContain(NodePath.join(started.versions, staging));
+    expect(words).toContain("restart");
+    expect(code).toBe(1);
+    expect(slow.hasEnded()).toBe(false);
+    expect(NodeFS.existsSync(NodePath.join(started.versions, staging, "combraton"))).toBe(true);
+    await expect.poll(slow.hasEnded, { timeout: 20_000 }).toBe(true);
   },
 );
