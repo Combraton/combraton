@@ -29,8 +29,12 @@ Mac with an Apple chip. Pushing a tag starts nothing.
    ```
 
    It leaves two files in `release/download/`: `Combraton-<version>-mac-arm64.dmg` and the same name with `.sha256`.
-   The script refuses when the app names your home folder or your drive. The path of the temporary folder ends up in the
-   app, so `TMPDIR` must not hold a name. The usual one of macOS does not.
+   Each good build replaces this whole folder, so first put the files of an older release somewhere else if you want to
+   keep them.
+
+   The script refuses when the app names your home folder or your drive, in a file or in the target of a link. It does
+   not look into compressed files, and it does not find your name where it stands without the path. The path of the
+   temporary folder ends up in the app, so `TMPDIR` must not hold a name. The usual one of macOS does not.
 
    Never call a file of a release `SHA256SUMS`: the app looks for that name when it sets up another computer, and would
    take our list for one of archives that we do not publish.

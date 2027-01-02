@@ -59,7 +59,10 @@ has the numbers.
 
 ### Before you update from the beta
 
-- Make a copy of the folder `~/.combraton` first
+- Quit Combraton first. In the Mac app, choose **Combraton**, then **Quit Combraton** in the menu bar: closing the
+  window is not enough
+- Then make a copy of the folder `~/.combraton`, before you start the new version. A copy made while Combraton runs can
+  be broken
 - An older Combraton cannot run a workflow with more than 12 steps. It loses nothing of it
 - An older Combraton forgets the effort of a step when it next saves that workflow, and the usual model and effort of
   each agent when it next saves a setting

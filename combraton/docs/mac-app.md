@@ -1,6 +1,7 @@
 # Combraton as an app on your Mac
 
-The app needs a Mac with an Apple chip, [Git](https://git-scm.com) and a coding agent such as Claude Code or Codex.
+The app needs a Mac with an Apple chip and macOS 13 or newer, [Git](https://git-scm.com) and a coding agent such as
+Claude Code or Codex.
 
 ## Download it
 
@@ -19,7 +20,7 @@ This is [Apple's own way](https://support.apple.com/guide/mac-help/mh40616/mac):
 1. Try to open Combraton once, and close the message.
 2. Open **System Settings**, then **Privacy & Security**, and scroll down to **Security**.
 3. Click **Open Anyway**. The button is there for about an hour after step 1.
-4. Confirm with your password.
+4. Confirm with your password. The first start can take half a minute. Later ones are faster.
 
 You do this once for each version. Switch off nothing else for it. If a page tells you to type a command that turns off
 a protection of macOS, do not do it for Combraton.
@@ -36,8 +37,11 @@ It shows that nothing was lost or changed on the way from GitHub to you. It does
 
 ### Update it
 
-The app does not update itself and does not say when a newer version is there. Make a copy of the folder `~/.combraton`,
-quit the app, and put the newer one in the place of the old one.
+The app does not update itself and does not say when a newer version is there.
+
+1. Quit the app: **Combraton**, then **Quit Combraton** in the menu bar. Closing the window is not enough.
+2. Make a copy of the folder `~/.combraton`. A copy made while the app runs can be broken.
+3. Put the newer app in the place of the old one, and open it.
 
 ## Use it
 

@@ -95,21 +95,25 @@ You need a coding agent, such as Claude Code or Codex, with your own account, an
 
 ### Download the Mac app
 
-For a Mac with an Apple chip (M1 or newer):
+For a Mac with an Apple chip (M1 or newer) and macOS 13 or newer:
 
 1. Download [Combraton-0.1.0-mac-arm64.dmg](https://github.com/Combraton/combraton/releases/download/v0.1.0/Combraton-0.1.0-mac-arm64.dmg).
 2. Open it, and drag Combraton into **Applications**.
 3. Open Combraton. **macOS stops it the first time, because Apple has not checked this app.** We have no developer
    account with Apple yet. If you trust this download, open **System Settings**, then **Privacy & Security**. Scroll down
-   to **Security**, click **Open Anyway**, and confirm with your password. You do this once. The button is there for
-   about an hour after you tried to open the app. This is
+   to **Security**, click **Open Anyway**, and confirm with your password. You do this once for each version. The
+   button is there for about an hour after you tried to open the app. This is
    [Apple's own way](https://support.apple.com/guide/mac-help/mh40616/mac), and Apple says why to be careful with it.
+   The first start can take half a minute. Later ones are faster.
 4. The app helps you set up an agent. If you already use `claude` or `codex` in your terminal, it finds them.
 5. Add a project folder and write your first message.
 
 To check that the download is whole, compare `shasum -a 256 Combraton-0.1.0-mac-arm64.dmg` with the `.sha256` file
 beside it on the [page of the release](https://github.com/Combraton/combraton/releases/tag/v0.1.0). The app does not
-update itself and does not tell you about a newer version. [More about the Mac app](combraton/docs/mac-app.md)
+update itself and does not tell you about a newer version. To update, choose **Combraton**, then **Quit Combraton** in
+the menu bar: closing the window is not enough. Then make a copy of the folder `~/.combraton`, because a copy made while
+the app runs can be broken, and put the newer app in the place of the old one.
+[More about the Mac app](combraton/docs/mac-app.md)
 
 ### Build it from the source
 
@@ -134,9 +138,9 @@ On Windows, type `pnpm.cmd combraton` when PowerShell says that running scripts 
 3. The app helps you set up an agent. If you already use `claude` or `codex` in your terminal, it finds them.
 4. Add a project folder and write your first message.
 
-Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
-`pnpm combraton` again. The Mac app and `pnpm combraton` keep their data in the same place, so use one of the two at a
-time.
+Press Ctrl+C in the terminal to stop the app. To update, stop it first. Then make a copy of the folder
+`~/.combraton`, because a copy made while the app runs can be broken, and run `git pull` and `pnpm combraton` again.
+The Mac app and `pnpm combraton` keep their data in the same place, so use one of the two at a time.
 
 <details>
 <summary>Another port, another data folder, and single steps</summary>
@@ -202,17 +206,17 @@ The [guide](combraton/docs/guide.md) explains every screen.
 [changelog](CHANGELOG.md) says what is new, and [0.1.0 in numbers](combraton/docs/METRICS.md) compares it with the beta
 before it.
 
-| What               | How far it is tested                                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code, Codex | One small project on 31 December 2026, with Claude Haiku 5.5 and GPT-6 Luna: 13 turns, from the goal to the merge. What we mended after it was not tried with real agents again |
-| MiniMax            | Real runs on 25 December 2026, not since then                                                                                                                                   |
-| Gemini             | Only against a made up service                                                                                                                                                  |
-| Telegram           | Only against a made up service                                                                                                                                                  |
-| macOS              | Tried by hand, in Chromium. The Mac app needs an Apple chip                                                                                                                     |
-| Linux              | Our automatic checks build it and click through it. Nobody has used it by hand                                                                                                  |
-| Windows            | Our automatic checks run our own tests and start the server, without clicks through the page and without real agents. Nobody has used it by hand                                |
-| Browsers           | Only Chromium, on a Mac. Safari, Firefox and a real phone are not tested                                                                                                        |
-| Screen readers     | Built with them in mind, not tried with a real one                                                                                                                              |
+| What               | How far it is tested                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude Code, Codex | One small project on 31 December 2026, with Claude Haiku 5.5 and GPT-6 Luna: 13 turns, from the goal to the merge. What we mended after it was not tried with real agents again                        |
+| MiniMax            | Real runs on 25 December 2026, not since then                                                                                                                                                          |
+| Gemini             | Only against a made up service                                                                                                                                                                         |
+| Telegram           | Only against a made up service                                                                                                                                                                         |
+| macOS              | Tried by hand, in Chromium. The Mac app was started on one Mac (Apple chip, macOS 26), with an empty data folder and with data of the beta, and with made up agents. Nobody has used it day by day yet |
+| Linux              | Our automatic checks build it and click through it. Nobody has used it by hand                                                                                                                         |
+| Windows            | Our automatic checks run our own tests and start the server, without clicks through the page and without real agents. Nobody has used it by hand                                                       |
+| Browsers           | Only Chromium, on a Mac. Safari, Firefox and a real phone are not tested                                                                                                                               |
+| Screen readers     | Built with them in mind, not tried with a real one                                                                                                                                                     |
 
 Known limits:
 

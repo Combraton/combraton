@@ -1,11 +1,13 @@
 # Updating Combraton
 
-> Combraton does not update itself and does not say when a newer version is there. First make a copy of the folder
-> `~/.combraton`. **The Mac app:** quit it, download the newer version from the
-> [releases](https://github.com/Combraton/combraton/releases), and put it in the place of the old one. **Built from the
-> source:** stop the app, run `git pull` in the repository and start `pnpm combraton` again. What stands below about
-> tracks, nightly builds, the background service and updates of Combraton from the app does not exist yet. Your agents can
-> be updated in the app.
+> Combraton does not update itself and does not say when a newer version is there. Stop it first. In the Mac app, choose
+> **Combraton**, then **Quit Combraton** in the menu bar: closing the window is not enough. In the terminal, press
+> Ctrl+C. Then make a copy of the folder `~/.combraton`, because a copy made while Combraton runs can be broken. **The Mac
+> app:** download the newer version from the [releases](https://github.com/Combraton/combraton/releases), and put it in
+> the place of the old one. **Built from the source:** run `git pull` in the repository and start `pnpm combraton` again.
+>
+> What stands below about tracks, nightly builds, the background service and updates of Combraton from the app does not
+> exist yet. Your agents can be updated in the app.
 
 Combraton clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 

@@ -82,7 +82,8 @@ server had its own empty data folder, and no real agent ran.
 - **Tests and their time:** from the public runs on GitHub of
   [the beta](https://github.com/Combraton/combraton/actions/runs/52156020714) and
   [0.1.0](https://github.com/Combraton/combraton/actions/runs/53249116685). "Our own tests" are the checks with that name.
-  The tests of T3 Code run in other checks and are not in these numbers.
+  The tests of T3 Code run in other checks and are not in these numbers. Those of 0.1.0 were counted at commit
+  `38001e62`. The last commits before the release changed a few tests, and we did not count again.
 - **Lines:** the code in `combraton/` and in the two `src/combraton/` folders of the server and the web app, with empty
   lines and comments.
 - **Packages:** the entries in `pnpm-lock.yaml`, also those that are only needed for building.
