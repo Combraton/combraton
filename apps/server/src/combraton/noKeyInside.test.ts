@@ -86,6 +86,10 @@ const parentOf = (pid: number) => {
   return Number(NodeChildProcess.execFileSync(program, args, { encoding: "utf8" }));
 };
 
+// The first start of PowerShell on a fresh machine can take longer than the code waits for it, and then
+// the code rightly gives no key, for another reason. So it starts once before the tests, without a limit.
+if (NodePath.sep === "\\") parentOf(process.pid);
+
 const another = Effect.acquireRelease(
   Effect.sync(() =>
     NodeChildProcess.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60_000)"], {

@@ -47,7 +47,7 @@ describe("filesThatName", () => {
 
     assert.sameMembers(filesThatName(app, ["/Users/ada", "/Volumes/Ada SSD"]), [
       "program",
-      "Resources/cache",
+      NodePath.join("Resources", "cache"),
     ]);
   });
 });
