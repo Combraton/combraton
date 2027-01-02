@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Share the installer's runtime cache; pre-0.0.41 services re-enter here over IPC.
+// Downloads the program of this version at the first start, checks it, keeps it, and starts it.
+// A background service may enter here too, and then talks to the program over IPC.
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -13,6 +14,8 @@ const { version } = JSON.parse(
 const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"];
 // Well inside launchd's 20 s ExitTimeOut, which SIGKILLs only the launcher and orphans the runtime.
 const TERMINATE_GRACE_MS = 5_000;
+const BUILD_IT =
+  "The README says how to build it from the source: https://github.com/Combraton/combraton#build-it-from-the-source";
 
 function dataFolder() {
   const raw = (process.env.COMBRATON_HOME || "").trim();
@@ -110,7 +113,7 @@ async function download(url, file) {
         shown = step;
         const percent = total ? ` ${step}%` : "";
         process.stderr.write(
-          `\r\x1b[2Kt3: downloading Combraton ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
+          `\r\x1b[2KDownloading Combraton ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
         );
       }
     }
@@ -227,8 +230,7 @@ async function main() {
   const key = `${process.platform}-${process.arch}`;
   if (!SUPPORTED.includes(key)) {
     throw new Error(
-      `no Combraton CLI build is available for ${key} (supported: ${SUPPORTED.join(", ")}).\n` +
-        "Releases are listed at https://github.com/Combraton/combraton/releases",
+      `there is no ready Combraton for this computer (${key}), only for ${SUPPORTED.join(", ")}.\n${BUILD_IT}`,
     );
   }
   const dir = path.join(combratonHome(), "runtime", "versions", version);
@@ -287,7 +289,7 @@ function executableError(key, detail) {
   return new Error(
     `could not run Combraton ${version} for ${key}: ${detail}` +
       (process.platform === "linux"
-        ? "\nThe Linux release requires glibc; musl-based systems such as Alpine are not supported. Use a glibc-based Linux environment."
+        ? `\nIt needs a Linux with glibc, such as Ubuntu or Debian. Alpine has musl instead.\n${BUILD_IT}`
         : ""),
   );
 }

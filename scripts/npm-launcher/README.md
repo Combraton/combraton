@@ -1,0 +1,44 @@
+# Combraton
+
+Run coding agents as a drawing you can read, change and check. Open source, on your own computer, with the agents you
+already use, such as Claude Code or Codex.
+
+> **Combraton is in beta. Use it at your own risk.** Agents change files and run commands on your computer. New chats
+> start with full access and ask nothing, and a drawing does not ask before each command. Use it only in projects that
+> you trust, commit your work first, and keep a backup of what you cannot lose.
+
+## Start it
+
+You need [Node](https://nodejs.org) 20.11 or newer, [Git](https://git-scm.com), and a coding agent with your own account.
+
+```sh
+npx combraton
+```
+
+1. The first start downloads the app for your computer from
+   [our releases on GitHub](https://github.com/Combraton/combraton/releases), and compares its checksum. Later starts use
+   that copy.
+2. Your browser opens a page that asks you to sign in. Copy the full `pairingUrl:` address from the terminal and paste it
+   into that browser tab.
+3. Add a project folder and write your first message.
+
+Press Ctrl+C in the terminal to stop it.
+
+It runs on a Mac with an Apple chip, on Linux with glibc (such as Ubuntu or Debian) and on Windows. Our automatic checks
+start it on each of them. Nobody has used it by hand on Linux or Windows yet. For a Mac there is also
+[an app to download](https://github.com/Combraton/combraton#start-it). For other computers,
+[build it from the source](https://github.com/Combraton/combraton#build-it-from-the-source).
+
+## Good to know
+
+- Your data and the downloaded app are in the folder `.combraton` in your home folder. The Mac app uses the same folder, so
+  use one of the two at a time.
+- The app does not update itself. Before you take a newer version, stop it and make a copy of that folder. Then run
+  `npx combraton@latest`.
+- We collect nothing. Your agents send your messages and code to their own makers, as they do without Combraton.
+
+[Guide](https://github.com/Combraton/combraton/blob/main/combraton/docs/guide.md) ·
+[Known limits](https://github.com/Combraton/combraton#status) ·
+[Report a problem](https://github.com/Combraton/combraton/issues)
+
+MIT licence. Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools.

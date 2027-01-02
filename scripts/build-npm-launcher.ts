@@ -36,7 +36,10 @@ export function npmLauncherPackageManifest(version: string, databaseMigration: n
     name: NPM_LAUNCHER_PACKAGE_NAME,
     version,
     description:
-      "Combraton CLI. Downloads the self-contained executable for this platform from the GitHub Release.",
+      "Run coding agents as a drawing you can read, change and check. On your own computer, with the agents you already use. In beta.",
+    keywords: ["coding-agents", "claude-code", "codex", "workflow"],
+    homepage: "https://github.com/Combraton/combraton#readme",
+    bugs: "https://github.com/Combraton/combraton/issues",
     license: serverPackageJson.license,
     repository: serverPackageJson.repository,
     bin: { combraton: "./bin/combraton.mjs" },
@@ -89,10 +92,9 @@ export const buildNpmLauncher = Effect.fn("buildNpmLauncher")(function* (input: 
   );
   yield* fs.chmod(path.join(stageDir, "bin/combraton.mjs"), 0o755);
   yield* fs.copyFile(path.join(sourceDir, "bin.mjs"), path.join(stageDir, "dist/bin.mjs"));
-  const readme = yield* path.fromFileUrl(new URL("../apps/server/README.md", import.meta.url));
-  if (yield* fs.exists(readme)) {
-    yield* fs.copyFile(readme, path.join(stageDir, "README.md"));
-  }
+  yield* fs.copyFile(path.join(sourceDir, "README.md"), path.join(stageDir, "README.md"));
+  const licence = yield* path.fromFileUrl(new URL("../LICENSE", import.meta.url));
+  yield* fs.copyFile(licence, path.join(stageDir, "LICENSE"));
 
   const packageDir = path.join(input.outputDir, NPM_LAUNCHER_PACKAGE_NAME);
   const tarball = path.join(input.outputDir, `${NPM_LAUNCHER_PACKAGE_NAME}.tgz`);

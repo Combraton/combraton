@@ -382,4 +382,51 @@ fs.readFileSync = (file, ...rest) => {
         assert.isFalse(yield* fs.exists(path.join(root, ".t3")));
       }),
   );
+
+  it.effect("packs our licence, and a page for npm that says it is a beta", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-npm-page-test-" });
+      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root });
+      const manifest = yield* decodeManifest(
+        yield* fs.readFileString(path.join(packageDir, "package.json")),
+      );
+      assert.equal(manifest.homepage, "https://github.com/Combraton/combraton#readme");
+      const licence = yield* fs.readFileString(path.join(packageDir, "LICENSE"));
+      assert.include(licence, "Combraton contributors");
+      const page = yield* fs.readFileString(path.join(packageDir, "README.md"));
+      assert.include(page, "in beta. Use it at your own risk");
+      // npm shows the page on its own site, where a link into our folders leads nowhere.
+      assert.notMatch(page, /\]\((?!https:)/);
+    }),
+  );
+
+  it.effect("sends a person whose computer we build nothing for to the README", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-npm-system-test-" });
+      const { packageDir } = yield* buildNpmLauncher({ version: VERSION, outputDir: root });
+      const otherComputer = path.join(root, "other-computer.mjs");
+      yield* fs.writeFileString(
+        otherComputer,
+        'Object.defineProperty(process, "platform", { value: "darwin" });\nObject.defineProperty(process, "arch", { value: "x64" });\n',
+      );
+      const home = path.join(root, "home");
+      const refused = yield* run(
+        process.execPath,
+        [
+          "--import",
+          (yield* path.toFileUrl(otherComputer)).href,
+          path.join(packageDir, "bin/combraton.mjs"),
+        ],
+        { cwd: root, env: { HOME: home, USERPROFILE: home } },
+      );
+      assert.equal(refused.exitCode, 1);
+      assert.include(refused.stderr, "no ready Combraton for this computer (darwin-x64)");
+      assert.include(refused.stderr, "#build-it-from-the-source");
+      assert.isFalse(yield* fs.exists(home));
+    }),
+  );
 });
