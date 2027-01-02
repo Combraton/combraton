@@ -24,6 +24,7 @@ async function installOrStop(dir, key) {
     await install(dir, key, stop.signal);
   } catch (error) {
     if (!stop.signal.aborted) throw error;
+    if (error.stillRuns) process.stderr.write(`combraton: ${error.message}\n`);
   } finally {
     for (const [signal, listener] of listeners) process.off(signal, listener);
   }

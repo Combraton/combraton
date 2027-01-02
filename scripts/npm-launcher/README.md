@@ -26,7 +26,8 @@ npx combraton
 Press Ctrl+C in the terminal to stop it.
 
 It runs on a Mac with an Apple chip and macOS 13.5 or newer (14 or newer for speech), on Linux with glibc (such as Ubuntu or Debian) and on Windows. Our automatic checks
-start it on each of them. Nobody has used it by hand on Linux or Windows yet. For a Mac there is also
+start it on each of them. Nobody has used it by hand on Linux or Windows yet. The programs for Windows are not signed,
+so Windows or a virus scanner may warn about them. For a Mac there is also
 [an app to download](https://github.com/Combraton/combraton#start-it). For other computers,
 [build it from the source](https://github.com/Combraton/combraton#build-it-from-the-source).
 
