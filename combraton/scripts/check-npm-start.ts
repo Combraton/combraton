@@ -40,16 +40,12 @@ function personsEnvironment(home: string, releases: string): NodeJS.ProcessEnv {
   };
 }
 
-/** Starts a line as a terminal does, in a group of its own, so that Ctrl+C reaches all of it and not us. */
+/** Starts a line as a terminal does, in a group or console of its own, so that Ctrl+C reaches all of it and not us. */
 function type(line: string, cwd: string, env: NodeJS.ProcessEnv) {
-  const child = NodeChildProcess.spawn(line, {
-    cwd,
-    env,
-    shell: true,
-    stdio: ["ignore", "pipe", "pipe"],
-    // Windows: a console of its own, without a window.
-    ...(windows ? { windowsHide: true } : { detached: true }),
-  });
+  const ownConsole = NodePath.join(import.meta.dirname, "own-console.py");
+  const child = windows
+    ? NodeChildProcess.spawn("python", [ownConsole, line], { cwd, env })
+    : NodeChildProcess.spawn("sh", ["-c", line], { cwd, env, detached: true });
   const running = { child, output: "" };
   child.stdout.on("data", (chunk) => (running.output += String(chunk)));
   child.stderr.on("data", (chunk) => (running.output += String(chunk)));
@@ -59,22 +55,30 @@ function type(line: string, cwd: string, env: NodeJS.ProcessEnv) {
 /** Runs a line to its end. */
 async function runLine(line: string, cwd: string, env: NodeJS.ProcessEnv) {
   const running = type(line, cwd, env);
+  running.child.stdin.end();
   const [code] = await NodeEvents.EventEmitter.once(running.child, "close");
   process.stderr.write(`$ ${line}\n${running.output}(ended with ${code})\n`);
   return { code: Number(code), output: running.output };
 }
 
-// Joins the console of another program and presses Ctrl+C there. Node cannot do that.
-const PRESS_CTRL_C = `import ctypes, sys
-console = ctypes.windll.kernel32
-console.FreeConsole()
-joined = console.AttachConsole(int(sys.argv[1]))
-console.SetConsoleCtrlHandler(None, 1)
-sys.exit(0 if joined and console.GenerateConsoleCtrlEvent(0, 0) else 1)`;
+function pressCtrlC(child: NodeChildProcess.ChildProcessWithoutNullStreams): void {
+  if (windows) child.stdin.write("now\n");
+  else process.kill(-(child.pid ?? 0), "SIGINT");
+}
 
-function pressCtrlC(pid: number): void {
-  if (!windows) process.kill(-pid, "SIGINT");
-  else NodeChildProcess.execFileSync("python", ["-c", PRESS_CTRL_C, String(pid)]);
+/** Ends all that a line started, after a failure, and says on Windows what it was. */
+function endAll(child: NodeChildProcess.ChildProcessWithoutNullStreams): void {
+  if (!windows) {
+    process.kill(-(child.pid ?? 0), "SIGKILL");
+    return;
+  }
+  const options = { encoding: "utf8" } as const;
+  const ended = NodeChildProcess.spawnSync(
+    "taskkill",
+    ["/PID", `${child.pid}`, "/T", "/F"],
+    options,
+  );
+  process.stderr.write(`${ended.stdout}${ended.stderr}`);
 }
 
 /** Every file that the page names is there. */
@@ -101,7 +105,7 @@ async function serveOnce(cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
     await waitForPage(url, running.child);
     process.stderr.write(`It answered after ${((Date.now() - began) / 1000).toFixed(1)} s.\n`);
     await loadPage(url);
-    pressCtrlC(running.child.pid ?? 0);
+    pressCtrlC(running.child);
     const late = new Promise((_, reject) => {
       setTimeout(() => reject(new Error("It did not end after Ctrl+C.")), 30_000).unref();
     });
@@ -110,6 +114,7 @@ async function serveOnce(cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
     await NodeAssert.rejects(fetch(url), "It still answers after its end.");
   } catch (error) {
     process.stderr.write(`${running.output}\n`);
+    if (running.child.exitCode === null) endAll(running.child);
     throw error;
   }
 }

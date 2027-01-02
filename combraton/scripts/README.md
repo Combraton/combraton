@@ -58,6 +58,7 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-start.ts`: starts the built server in a made up home folder, ends it like a power cut and starts it again. It fails unless the page answers both times. GitHub runs it on Windows, where the other checks of the built app do not run.
 - `check-npm-start.ts`: installs our npm package as a person does, in a made up home folder, and starts the app with `npx combraton`. The programs come from a small server of its own. It fails unless a wrong checksum is refused, the page loads, a second start downloads nothing and Ctrl+C ends it. GitHub runs it in `programs.yml`, on each system that we build a program for.
 - `check-ssh-start.ts`: runs the script with which the Mac app sets up another computer, against a release without programs and against one with them. GitHub runs it in `programs.yml`.
+- `own-console.py`: presses Ctrl+C on Windows, for `check-npm-start.ts`.
 - `release-server.ts`: stands in for the files of a release on GitHub, for these two.
 - `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts`, `check-start.ts` and the click tests. A call without an answer fails after 30 seconds.
 - `clicks/`: opens the built app in a browser and walks through it like a person, with made up agents. It has its own [README](clicks/README.md).

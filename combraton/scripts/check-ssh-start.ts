@@ -11,7 +11,6 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { buildRemoteLaunchScript } from "../../packages/ssh/src/tunnel.ts";
 import { serveRelease } from "./release-server.ts";
 
 NodeAssert.ok(
@@ -20,6 +19,12 @@ NodeAssert.ok(
 );
 const [folder = "", version = ""] = process.argv.slice(2);
 NodeAssert.ok(folder && version, "Give the folder with the files, and the version.");
+
+// Loaded by its address, because this package has no need of Effect, which that file brings along.
+const tunnel = new URL("../../packages/ssh/src/tunnel.ts", import.meta.url).href;
+const { buildRemoteLaunchScript } = (await import(tunnel)) as {
+  buildRemoteLaunchScript: (runner: { archiveVersion: string; releaseBaseUrl: string }) => string;
+};
 
 const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "combraton-other-computer-"));
 const release = await serveRelease(folder, version);

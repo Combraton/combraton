@@ -18,6 +18,7 @@ on:
       - scripts/build-cli-archive.ts
       - combraton/scripts/check-npm-start.ts
       - combraton/scripts/check-ssh-start.ts
+      - combraton/scripts/own-console.py
       - combraton/scripts/release-server.ts
 
 permissions:
