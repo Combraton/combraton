@@ -73,7 +73,20 @@ of the npm account publishes it, by hand and from their own computer. No workflo
    ```
 
    It builds the code of the tag for five systems and tries each program on its own system, with npm and with a small
-   server that stands in for the release. Take files only from a run in which **every** job is green.
+   server that stands in for the release.
+
+   **Take files only from a run that you started yourself from `main`, and in which every job is green.** A pull request
+   of a stranger can change the workflow, be green, and offer files with the same names. Compare two commits:
+
+   ```sh
+   gh run view <run> --json event,headBranch,headSha,displayTitle
+   gh run view <run> --log | grep "The tag and the version in the code"
+   git fetch origin main
+   git rev-parse origin/main 'v0.1.0^{commit}'
+   ```
+
+   The run says `workflow_dispatch` and `main`, and its `headSha` is the commit of `main` that you read. The log names the
+   commit that the programs were built from. It must be the one of the tag.
 
 2. **Look at the files.** The run has two: `combraton-programs` and `combraton-npm`.
 
@@ -81,6 +94,7 @@ of the npm account publishes it, by hand and from their own computer. No workflo
    gh run download <run> -n combraton-programs -D programs
    gh run download <run> -n combraton-npm -D npm
    (cd programs && shasum -a 256 -c SHA256SUMS)
+   tar -xzOf npm/combraton.tgz package/bin/SHA256SUMS | diff - programs/SHA256SUMS && echo same
    ```
 
    No name, mail address or key of a person is inside. Start the one for your computer once, with an empty data folder.
@@ -116,7 +130,8 @@ npm dist-tag add combraton@0.0.1 latest
 npm deprecate combraton@0.1.0 "Does not start on Windows. Please wait for 0.1.1."
 ```
 
-Never change a program that is beside a release. Its sum is what an installed starter compares.
+Never change a program that is beside a release, and take the programs and the package from one run. The package holds the
+sums of its programs and starts no others, whatever `SHA256SUMS` beside the release says.
 
 ## Good to know
 

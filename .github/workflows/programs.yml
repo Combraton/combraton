@@ -1,6 +1,6 @@
 # Builds the programs that `npx combraton` downloads, one for each system, tries each of them there, and
 # leaves them for a person to put beside a release. It publishes nothing and has no right to.
-# combraton/docs/releasing.md says what to do with the files.
+# combraton/docs/releasing.md says what to do with the files. Trust only a run that you started yourself.
 name: Programs
 
 on:
@@ -133,6 +133,15 @@ jobs:
       # `vp exec`, because on Windows these scripts find `vp` only in the folder of our packages.
       - name: Build the program
         run: vp exec node apps/server/scripts/cli.ts build-exe --verbose
+      # The program holds the whole of Node, and Node's licence asks for its text too.
+      - name: Add the licence of this Node
+        run: |
+          node="$(vp exec node -p process.execPath | tail -1 | tr -d '\r')"
+          folder="$(dirname "${node//\\//}")"
+          # Beside node.exe on Windows, and one folder up elsewhere.
+          [ -f "$folder/LICENSE" ] || folder="$(dirname "$folder")"
+          echo "$node $folder/LICENSE"
+          cp "$folder/LICENSE" apps/server/dist/client/NODE-LICENSE.txt
       # The program carries its own libatomic on Linux, and looks for it beside itself.
       - if: matrix.platform == 'linux'
         run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
@@ -155,8 +164,10 @@ jobs:
     env:
       EXE: ${{ matrix.platform == 'win' && '.exe' || '' }}
 
+  # The starter takes only programs with the sums that are packed into it, so it comes after them.
   starter:
     name: Pack the starter
+    needs: files
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -170,7 +181,14 @@ jobs:
           git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
           steps=apps/server/src/persistence/Migrations/
           diff <(git ls-tree --name-only HEAD "$steps") <(git ls-tree --name-only FETCH_HEAD "$steps")
-      - run: node scripts/build-npm-launcher.ts --version "${TAG#v}" --output-dir npm-packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: combraton-programs
+          path: programs
+      - run: |
+          node scripts/build-npm-launcher.ts --version "${TAG#v}" --sums programs/SHA256SUMS --output-dir npm-packages
+          tar -xzOf npm-packages/combraton.tgz package/bin/SHA256SUMS | diff - programs/SHA256SUMS
+          sha256sum npm-packages/combraton.tgz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: combraton-npm
@@ -192,8 +210,20 @@ jobs:
       - name: Each one carries the licence
         working-directory: files
         run: |
-          for file in *.tar.gz; do tar -tzf "$file" > "$RUNNER_TEMP/list"; grep -q 'client/LICENSE.txt$' "$RUNNER_TEMP/list"; done
-          for file in *.zip; do unzip -Z1 "$file" > "$RUNNER_TEMP/list"; grep -q 'client/LICENSE.txt$' "$RUNNER_TEMP/list"; done
+          for file in *; do
+            folder="${file%.zip}"
+            folder="${folder%.tar.gz}"
+            for licence in LICENSE NODE-LICENSE; do
+              case "$file" in
+                *.zip) unzip -p "$file" "$folder/client/$licence.txt" ;;
+                *) tar -xzOf "$file" "$folder/client/$licence.txt" ;;
+              esac > "$RUNNER_TEMP/$licence"
+            done
+            grep -q 'Combraton contributors' "$RUNNER_TEMP/LICENSE"
+            grep -q 'Node.js is licensed for use as follows' "$RUNNER_TEMP/NODE-LICENSE"
+            grep -q 'OpenSSL' "$RUNNER_TEMP/NODE-LICENSE"
+            echo "$file: $(wc -l < "$RUNNER_TEMP/LICENSE") and $(wc -l < "$RUNNER_TEMP/NODE-LICENSE") lines"
+          done
       - name: Write their sums
         working-directory: files
         run: |
@@ -236,11 +266,19 @@ jobs:
           node-version: 20.11.0
           package-manager-cache: false
       - run: node -p '`OLD_NODE=${path.dirname(process.execPath)}`' >> "$GITHUB_ENV"
+      # Too old, and what Ubuntu 24.04 gives a person. The starter must say so in plain words. There is none for
+      # Windows on ARM, which runs the other one.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 18.19.1
+          architecture: ${{ matrix.runner == 'windows-11-arm' && 'x64' || '' }}
+          package-manager-cache: false
+      - run: node -p '`TOO_OLD_NODE=${path.dirname(process.execPath)}`' >> "$GITHUB_ENV"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 26.14.0
           package-manager-cache: false
-      - run: node combraton/scripts/check-npm-start.ts try "${TAG#v}" "$OLD_NODE"
+      - run: node combraton/scripts/check-npm-start.ts try "${TAG#v}" "$OLD_NODE" "$TOO_OLD_NODE"
 
   # The Mac app of the same version takes these files too, when it sets up another computer.
   other-computer:
