@@ -50,6 +50,8 @@ jobs:
         with:
           save-pnpm-store: "false"
       - run: vp run --filter combraton build
+      # The licence asks that its text goes along with every copy. The page's folder is in every program.
+      - run: cp LICENSE apps/server/dist/client/LICENSE.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: page
@@ -187,6 +189,11 @@ jobs:
           pattern: program-*
           path: files
           merge-multiple: true
+      - name: Each one carries the licence
+        working-directory: files
+        run: |
+          for file in *.tar.gz; do tar -tzf "$file" > "$RUNNER_TEMP/list"; grep -q 'client/LICENSE.txt$' "$RUNNER_TEMP/list"; done
+          for file in *.zip; do unzip -Z1 "$file" > "$RUNNER_TEMP/list"; grep -q 'client/LICENSE.txt$' "$RUNNER_TEMP/list"; done
       - name: Write their sums
         working-directory: files
         run: |
