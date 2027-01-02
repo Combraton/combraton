@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- A plain script that drives the npm package from outside, with no Effect runtime.
 // macOS checks a program that it has never seen when it first starts. Killing and deleting it in the middle of
-// that can leave macOS unable to start any new program until a restart. So this stops the first start of our npm
+// that may have left a Mac unable to start any new program until a restart. So this stops the first start of our npm
 // package 20 times, at moments spread over the first start of its program, and after each time starts a small
 // program that was made just then: `node combraton/scripts/check-mac-stop.ts <folder> <version>`.
 // The folder holds combraton.tgz, the programs and SHA256SUMS.
@@ -82,24 +82,38 @@ function describeMac(): void {
   }
 }
 
-/** Stops one first start after `wait`, and gives what went wrong. */
-async function stopOnce(index: number, wait: number): Promise<string | undefined> {
+/** Gives false when the starter had already ended. */
+function send(started: ReturnType<typeof start>, signal: "SIGINT" | "SIGTERM"): boolean {
+  const pid = started.child.pid ?? 0;
+  try {
+    // Ctrl+C reaches the whole group, and an end signal only the starter.
+    return process.kill(signal === "SIGINT" ? -pid : pid, signal);
+  } catch {
+    return false;
+  }
+}
+
+/** Stops one first start after `wait`. Says whether that came in time, and what went wrong. */
+async function stopOnce(index: number, wait: number): Promise<{ hit: boolean; problem?: string }> {
   const started = start();
   await untilFirstStart(started);
   await pause(wait);
-  // Ctrl+C reaches the whole group, and an end signal only the starter.
   const signal = index % 2 === 0 ? "SIGINT" : "SIGTERM";
-  process.kill(signal === "SIGINT" ? -(started.child.pid ?? 0) : (started.child.pid ?? 0), signal);
+  const sent = send(started, signal);
   const [code] = await started.ended;
+  const hit = sent && started.words.includes("stopping after the first check");
   const left = NodeFS.readdirSync(versions);
   const took = await startNewProgram(`new-program-${index}`);
-  say(
-    `${index + 1}. ${signal} after ${wait} ms: ended with ${code}, new program: ${took ?? "HANGS"} ms`,
-  );
-  if (took === undefined) return "macOS does not start new programs any more.";
-  // The program was quicker than the signal, so it is installed. The next one needs a first start again.
+  const when = hit ? `ended with ${code}` : "too late, the first start was over";
+  say(`${index + 1}. ${signal} after ${wait} ms: ${when}, new program: ${took ?? "HANGS"} ms`);
+  if (took === undefined) return { hit, problem: "macOS does not start new programs any more." };
+  // When the stop came too late, the program is installed. The next one needs a first start again.
   for (const name of left) NodeFS.rmSync(NodePath.join(versions, name), { recursive: true });
-  return left.some((name) => name.includes("staging")) ? `Left behind: ${left.join()}` : undefined;
+  if (hit && left.length > 0) return { hit, problem: `Left behind: ${left.join()}` };
+  if (hit && code !== (signal === "SIGINT" ? 130 : 143)) {
+    return { hit, problem: `Ended with ${code}. ${started.words}` };
+  }
+  return { hit };
 }
 
 const problems: string[] = [];
@@ -113,17 +127,25 @@ say(`A new program starts in ${before} ms.`);
 const whole = start();
 await untilFirstStart(whole);
 const began = Date.now();
-await whole.ended;
+// It gets its name when its first start is over.
+while (!NodeFS.existsSync(NodePath.join(versions, version))) await pause(1);
 const length = Date.now() - began;
+await whole.ended;
 say(`The first start of the program, to its end: ${length} ms. ${whole.words.trim()}`);
 NodeFS.rmSync(NodePath.join(versions, version), { recursive: true });
-for (let index = 0; index < TIMES; index += 1) {
-  const problem = await stopOnce(index, Math.round((length * index) / TIMES));
+let hits = 0;
+// Some of the late ones miss, so there are a few more tries.
+for (let index = 0; hits < TIMES && index < TIMES * 2; index += 1) {
+  const wait = Math.round((length * (index % TIMES)) / TIMES);
+  const { hit, problem } = await stopOnce(index, wait);
+  if (hit) hits += 1;
   if (problem) problems.push(`${index + 1}: ${problem}`);
   if (problem?.startsWith("macOS")) break;
 }
 describeMac();
 release.close();
+say(`${hits} stops came during the first start of the program.`);
+if (hits < TIMES) problems.push(`Only ${hits} of ${TIMES} stops came in time.`);
 say([...problems, `check-mac-stop: ${problems.length} problem(s)`].join("\n"));
 // A program that hangs must not hold this up.
 process.exit(problems.length === 0 ? 0 : 1);

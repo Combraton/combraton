@@ -71,7 +71,7 @@ const sayItStops = () =>
 
 /**
  * Starts the program for the first time, and always lets it come to its end. macOS checks it meanwhile, and
- * ending and deleting it in the middle of that can leave a Mac unable to start any new program until a restart.
+ * ending and deleting it in the middle of that may leave a Mac unable to start any new program until a restart.
  */
 function startFirst(program) {
   const stdio = ["ignore", "ignore", "pipe"];
