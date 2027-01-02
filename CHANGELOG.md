@@ -5,10 +5,9 @@ What changed for people who use Combraton, the newest on top. Versions follow
 
 ## 0.1.0, 2 January 2027
 
-The first release, and still a beta. There is a Mac app to download, for Macs with an Apple chip. On Linux, on Windows
-and on such a Mac, `npx combraton` starts it too, with nothing to build. That way came a little later than the Mac app,
-with the same code. The Mac app can now also set up another computer over SSH, which nobody has used by hand yet.
-[How 0.1.0 compares with the beta](combraton/docs/METRICS.md) has the numbers.
+The first release, and still a beta. There is a Mac app to download, for Macs with an Apple chip. On other
+computers you build Combraton from the source, as before. [How 0.1.0 compares with the beta](combraton/docs/METRICS.md)
+has the numbers.
 
 ### New since the beta of 28 December
 
