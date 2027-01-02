@@ -20,6 +20,7 @@ easily.** What makes it harder to read does not come in.
 - [x] **Changed files, line by line,** while the agents work
 - [x] **Run it again,** from any step that is done, as a copy, or at set times
 - [x] **0.1.0, the first release:** a version with [notes on what changed](CHANGELOG.md), and a Mac app to download
+- [x] **One command on Linux, Windows and a Mac:** `npx combraton`, with nothing to clone or build
 
 ## Now: use 0.1.0
 
@@ -32,7 +33,6 @@ easily.** What makes it harder to read does not come in.
 ## Next: an easier start
 
 - [ ] A Mac app that Apple has checked, so that macOS opens it without a warning
-- [ ] Start it with one command on the other computers, with nothing to clone or build
 - [ ] The app says when a newer version is there, and a safe way to update
 
 ## After that
