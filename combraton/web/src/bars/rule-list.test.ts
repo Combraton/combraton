@@ -39,7 +39,7 @@ describe("the list of rules", () => {
     // The checker knows words and commands, and a step can publish or delete in other words.
     expect(said(13)).toMatch(/^Where the checker sees that .* It can miss one\.$/);
     expect(said(10)).toMatch(/unless it is the last step/);
-    expect(said(12)).toMatch(/without your chat/);
+    expect(said(12)).toBe("There are at most 20 steps, without your chat.");
     expect(said(14)).toBe("There is a summary, with at most 40 words.");
     expect(said(18)).toMatch(/no signs that could hide something/);
   });
@@ -55,6 +55,14 @@ describe("the list of rules", () => {
     const { look } = resultsOf(found("edit-model").problems);
     expect(look.at(-1)?.sentence).toBe("The model of a step belongs to its agent.");
     expect(look.at(-1)?.problems).toHaveLength(1);
+  });
+});
+
+describe("the rule about efforts, which only the server checks", () => {
+  it("is there when it is not met, and only to look at", () => {
+    const { must, look } = resultsOf([problem(20, "look")]);
+    expect(must.map(({ number }) => number)).not.toContain(20);
+    expect(look.at(-1)?.sentence).toBe("The effort of a step is one that its agent gets.");
   });
 });
 

@@ -52,6 +52,13 @@ export interface Progress {
   readonly cutOff: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
+  /** When the last event happened, for the time of an agent that was lost after it. */
+  lastAt: string | null;
+  /**
+   * The longest silence before an agent was lost, for each step whose agent worked through it. Only
+   * for runs from before the runner said when the app was closed.
+   */
+  readonly silences: Map<string, { readonly from: string; readonly milliseconds: number }>;
   endedAt: string | null;
 }
 
@@ -91,6 +98,8 @@ export const newProgress = (workflow: Workflow): Progress => ({
   letThrough: new Set(),
   cutOff: new Set(),
   approved: new Map(),
+  lastAt: null,
+  silences: new Map(),
   endedAt: null,
 });
 
@@ -103,6 +112,14 @@ export const change = (progress: Progress, stepId: string, changed: Partial<Step
   const step = progress.steps.get(stepId);
   if (step) progress.steps.set(stepId, { ...step, ...changed });
 };
+
+/** Keeps what the agent of a step was started with. When nobody knows it, what was before is forgotten. */
+export function noteWorksWith(progress: Progress, stepId: string, now?: StepView["worksWith"]) {
+  const step = progress.steps.get(stepId);
+  if (!step) return;
+  const { worksWith: _before, ...same } = step;
+  progress.steps.set(stepId, now === undefined ? same : { ...same, worksWith: now });
+}
 
 /** The step is done anew, so what it said and did before counts no more. */
 export function forgetVerdict(

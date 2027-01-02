@@ -1,5 +1,5 @@
 // The cards on the page of a project: what each says, and whether it stands under Earlier or Now.
-import { oneLine } from "@combraton/drawing";
+import { notAllChecked, oneLine } from "@combraton/drawing";
 import type { NoteFromWork, ProjectWork, StepState, WorkRow } from "@combraton/drawing/views";
 
 import { type StateLook, workLook } from "../parts/state-word.tsx";
@@ -52,9 +52,15 @@ function endedLook(row: WorkRow, work: ProjectWork | undefined): StateLook {
   if (checks === 0 && merged) return { word: "Merged, not checked", tone: "quiet" };
   const finished = changesFiles ? "Finished, not merged" : "Finished";
   const word = merged ? "Merged" : finished;
+  // The server's sentence about the path that counts says it, and the small space says what is open.
+  if (row.now.includes(notAllChecked)) {
+    return { word: `${word} · not everything was checked`, tone: "quiet" };
+  }
   if (checks === 0) return { word, tone: "quiet" };
-  // Green says that it is proved, and a check that did not pass leaves something open.
-  const tone = proved.length < checks ? "quiet" : "proved";
+  // Green says that it is proved. A check that did not pass leaves something open, and so does a run
+  // that was given up.
+  const isProved = proved.length === checks && row.state !== "ended";
+  const tone = isProved ? "proved" : "quiet";
   return { word: `${word} · ${provedWords(work)}`, tone };
 }
 
@@ -98,7 +104,7 @@ const restingChat: Partial<Record<StepState, StateLook>> = {
 function chatCard({ chatId, title, state, at }: ProjectChat): ProjectCard {
   const rests = state === "done" || state === "stopped" || state === "failed";
   const look = restingChat[state] ?? workLook(state);
-  const tone = look.tone === "quiet" ? null : look.tone;
+  const tone = look.tone === "quiet" || look.tone === "stopped" ? null : look.tone;
   return {
     key: `chat ${chatId}`,
     kind: "chat",

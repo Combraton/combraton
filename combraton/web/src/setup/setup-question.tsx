@@ -7,14 +7,17 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
-import { firstTyped, noRun, SetupFields, setupOf } from "./setup-fields.tsx";
+import { NoRunHere } from "./folder-note.tsx";
+import { firstTyped, SetupFields, setupOf } from "./setup-fields.tsx";
 
 function SetupForm({
   project,
+  saves,
   onDone,
   onClose,
 }: {
   readonly project: ProjectView;
+  readonly saves: string;
   readonly onDone: () => void;
   readonly onClose: () => void;
 }) {
@@ -39,7 +42,7 @@ function SetupForm({
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>
         <Button type="submit" look="main" disabled={sending.off}>
-          Save and run
+          {saves}
         </Button>
       </div>
     </form>
@@ -49,17 +52,22 @@ function SetupForm({
 /** The one question before the first run in a project: how to make its new folder ready. */
 export function SetupQuestion({
   projectId,
+  saves = "Save and run",
   onDone,
   onClose,
 }: {
   readonly projectId: string;
-  /** The answer is saved. The run starts now. */
+  /** What the button does, where nothing starts after the answer. */
+  readonly saves?: string;
+  /** The answer is saved. The run starts now, unless `saves` says something else. */
   readonly onDone: () => void;
   readonly onClose: () => void;
 }) {
   const { getProject } = useCalls();
   const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
-  const { value: project, problem } = useAnswer(ask);
+  const [tries, setTries] = useState(0);
+  const { value: project, problem } = useAnswer(ask, String(tries));
+  const refusal = project?.refusal;
   return (
     <Dialog
       title={project?.setup ? "A new copy of your project" : "Before the first run"}
@@ -72,12 +80,12 @@ export function SetupQuestion({
         page Templates.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
-      {project === null ? null : project.problem ? (
-        <p className="text-sm">{noRun[project.problem]}</p>
+      {refusal ? <NoRunHere refusal={refusal} onAgain={() => setTries((now) => now + 1)} /> : null}
+      {project === null || refusal ? (
+        <Button onClick={onClose}>Close</Button>
       ) : (
-        <SetupForm project={project} onDone={onDone} onClose={onClose} />
+        <SetupForm {...{ project, saves, onDone, onClose }} />
       )}
-      {project === null || project.problem ? <Button onClick={onClose}>Close</Button> : null}
     </Dialog>
   );
 }

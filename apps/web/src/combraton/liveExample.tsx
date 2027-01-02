@@ -46,8 +46,10 @@ function Screen({
     ...fakeHost(() => undefined),
     copyText,
     ...own,
-    openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
-      setPlace({ ...plainDrawing, ...next }),
+    openWork: (workId: string, next?: Partial<WorkPlace>) => {
+      own.openWork?.(workId, next);
+      setPlace({ ...plainDrawing, ...next });
+    },
   }));
   return (
     <HostContext value={host}>
@@ -95,6 +97,12 @@ function liveRows(workNow: () => WorkView | undefined) {
   return { watchAllWork, tell: () => listeners.forEach((listener) => listener(now())) };
 }
 
+// The page remembers by the call `runFiles` which files are open, and each test begins with none.
+function freshCalls(name: string): Calls {
+  const calls = callsOf(name);
+  return { ...calls, runFiles: (input) => calls.runFiles(input) };
+}
+
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
  * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
@@ -105,7 +113,7 @@ export function liveExample(
   calls: (base: Calls) => Partial<Calls> = () => ({}),
   { host, around = (page) => page }: { host?: Partial<Host>; around?: Around } = {},
 ) {
-  const base = callsOf(name);
+  const base = freshCalls(name);
   const first: WorkView[] = [];
   base.watchWork(
     { workId: name },
@@ -150,6 +158,20 @@ export function liveExample(
   const show = shows({ name, calls: made, copyText, host }, around);
   return { sent, change, changeWork, show };
 }
+
+/** What this browser remembers of the panel of the whole workflow, until the test ends. */
+export function rememberPanel(as: "hidden" | "shown") {
+  const key = "combraton.workflow-panel";
+  if (as === "hidden") localStorage.setItem(key, as);
+  else localStorage.removeItem(key);
+  return { [Symbol.dispose]: () => localStorage.removeItem(key) };
+}
+
+/** Goes to the Plan, as a person does: a draft that can run opens on its chat. */
+export const openPlan = () => page.getByRole("tab", { name: "Plan", exact: true }).click();
+
+/** What lies on the whole workflow: the panel of a step, or the list of what waits. */
+export const sheet = page.getByRole("complementary", { name: /^(?!The whole workflow$)/ });
 
 /** Waits long enough for a key or an update that should do nothing to have done it. */
 export const aMoment = () => new Promise((resolve) => setTimeout(resolve, 250));

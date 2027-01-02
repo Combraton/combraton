@@ -11,7 +11,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
+import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
 const changing = (name: string) => {
@@ -96,9 +97,12 @@ describe("starting and changing a drawing", () => {
     await expect.element(card).toBeVisible();
     (card.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    const add = screen.getByRole("button", { name: "A review", exact: true });
+    const add = screen.getByRole("button", { name: /^Add a step after/ });
     await expect.element(add).toBeVisible();
     (add.element() as HTMLElement).focus();
+    // The first kind of step is a review.
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("menuitem", { name: "A review" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     const added = screen.getByRole("button", { name: /^Second review\./ });
     await expect.element(added).toBeVisible();
@@ -111,7 +115,7 @@ describe("starting and changing a drawing", () => {
 
   it("gives the first problem the keyboard and mends what has one safe way", async () => {
     await using screen = await changing("edit-broken").show();
-    const first = screen.getByRole("button", { name: "Open the step Build it" }).first();
+    const first = screen.getByRole("button", { name: "Go to the step Build it" }).first();
     await expect.element(first).toHaveFocus();
     const run = screen.getByRole("button", { name: "Run", exact: true });
     await expect.element(run).toBeDisabled();
@@ -159,14 +163,36 @@ describe("starting and changing a drawing", () => {
     expect(other.summary()).toBe("Their summary");
   });
 
+  it.each([
+    ["in the Plan over the drawing of a small window", { whole: "plan" }, 700],
+    ["over the drawing beside the Plan", { whole: "plan" }, 1152],
+    ["on the page of the workflow", { page: "workflow" }, 1152],
+  ] as const)("says once that an answer was not saved: %s", async (_where, place, width) => {
+    const changeWorkflow = () => Promise.reject(new Error("The connection was lost."));
+    const example = liveExample("edit-blanks", () => ({ changeWorkflow }));
+    await using screen = await example.show(place, width);
+    await screen
+      .getByRole("textbox", { name: "Which command proves that it works?" })
+      .fill("npm test");
+    const notes = () =>
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Not saved yet." })
+        .elements()
+        .filter((note) => note.checkVisibility() && note.closest("[inert]") === null);
+    await expect.poll(notes).toHaveLength(1);
+  });
+
   it("holds Run and Send while a change is not saved, and asks before leaving", async () => {
     await using screen = await changing("edit-failed").show({ stepId: "build" });
-    await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
+    await userEvent.type(screen.getByRole("textbox", { name: "What it is told" }), "x");
     await expect.element(screen.getByText("Not saved yet.").first()).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
     await expect
       .element(screen.getByText(/Your last change is not saved yet/).first())
       .toBeVisible();
+    await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
+    await openPlan();
     await screen.getByRole("textbox", { name: "What should be different?" }).fill("Shorter");
     await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     const leaving = new Event("beforeunload", { cancelable: true });
@@ -176,17 +202,20 @@ describe("starting and changing a drawing", () => {
 
   it("takes one step for a double click, names it, and keeps the keyboard when it goes", async () => {
     await using screen = await changing("edit-commands").show({ stepId: "all" });
-    await screen.getByRole("button", { name: "A review", exact: true }).dblClick();
+    await screen.getByRole("button", { name: /^Add a step after/ }).click();
+    await page.getByRole("menuitem", { name: "A review" }).dblClick();
     const name = screen.getByRole("textbox", { name: "Name", exact: true });
     await expect.element(name).toHaveValue("Review the change");
     const second = screen.getByRole("button", { name: /^Second review\./ });
     await expect.element(second).not.toBeInTheDocument();
     // With the keyboard, the name of the new step is where the person goes on.
-    const add = screen.getByRole("button", { name: "A command", exact: true });
+    const add = screen.getByRole("button", { name: /^Add a step after/ });
     (add.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("menuitem").first()).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     await expect.element(name).toHaveFocus();
-    await screen.getByRole("button", { name: "Remove step" }).click();
+    await pressInMenu("Remove step");
     const card = () => document.activeElement?.closest("[data-step]")?.getAttribute("data-step");
     await expect.poll(card).toBeTruthy();
   });

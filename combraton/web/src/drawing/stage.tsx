@@ -1,12 +1,18 @@
 import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
+import { LinePlace, withoutLine } from "./large-places.tsx";
+
 /** How much of the ground is covered at the top, at the bottom and at the left, in pixels. */
 export interface Covered {
   readonly top: number;
   readonly bottom: number;
   readonly left: number;
+  /** A column at the right that stays free, in a drawing that would lie under the zoom buttons. */
+  readonly right?: number;
   /** Where only a corner at the left is covered down to `top`: how wide it is, and `top` beside it. */
   readonly corner?: { readonly right: number; readonly top: number } | null | undefined;
+  /** The same without the line over a large drawing and its button, and how high the ground is then. */
+  readonly bare?: Omit<Covered, "bare"> & { readonly height: number };
 }
 
 /** The dots of the ground. They move with what stands on it. */
@@ -27,37 +33,46 @@ function cornerOf(above: HTMLElement): Covered["corner"] {
   };
 }
 
+const numbersOf = ({ top, bottom, left, corner }: Covered) =>
+  [top, bottom, left, corner?.right, corner?.top].join(" ");
+
 const isSame = (one: Covered, other: Covered) =>
-  one.top === other.top &&
-  one.bottom === other.bottom &&
-  one.left === other.left &&
-  one.corner?.right === other.corner?.right &&
-  one.corner?.top === other.corner?.top;
+  numbersOf(one) === numbersOf(other) &&
+  one.bare?.height === other.bare?.height &&
+  numbersOf(one.bare ?? nothing) === numbersOf(other.bare ?? nothing);
 
 // Measured, because the strip grows with what it has to say.
 function useCovered(
-  top: RefObject<HTMLElement | null>,
-  bottom: RefObject<HTMLElement | null>,
-  beside: RefObject<HTMLElement | null>,
+  above: RefObject<HTMLElement | null>,
+  below: RefObject<HTMLElement | null>,
+  list: RefObject<HTMLElement | null>,
 ): Covered {
   const [covered, setCovered] = useState(nothing);
+  // After every change, because other words can need another room without the line.
   useLayoutEffect(() => {
-    const [above, below, list] = [top.current, bottom.current, beside.current];
-    if (!above || !below || !list) return undefined;
+    const [top, bottom, beside] = [above.current, below.current, list.current];
+    const stage = top?.parentElement;
+    if (!top || !bottom || !beside || !stage) return undefined;
+    const read = () => ({
+      top: top.offsetHeight,
+      bottom: bottom.offsetHeight,
+      left: beside.offsetWidth === 0 ? 0 : beside.offsetLeft + beside.offsetWidth,
+      corner: cornerOf(top),
+    });
     const measure = () => {
-      const left = list.offsetWidth === 0 ? 0 : list.offsetLeft + list.offsetWidth;
-      const corner = cornerOf(above);
-      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left, corner };
+      // The line over a run stands outside of the stage, and makes it lower.
+      const bare = withoutLine(stage.parentElement ?? stage, () => ({
+        ...read(),
+        height: stage.offsetHeight,
+      }));
+      const next = { ...read(), bare };
       setCovered((now) => (isSame(now, next) ? now : next));
     };
     const sizes = new ResizeObserver(measure);
-    sizes.observe(above);
-    const besideCorner = above.querySelector("[data-corner]")?.nextElementSibling;
-    if (besideCorner) sizes.observe(besideCorner);
-    sizes.observe(below);
-    sizes.observe(list);
+    const besideCorner = top.querySelector("[data-corner]")?.nextElementSibling;
+    for (const one of [stage, top, bottom, beside, besideCorner]) if (one) sizes.observe(one);
     return () => sizes.disconnect();
-  }, [top, bottom, beside]);
+  });
   return covered;
 }
 
@@ -73,7 +88,7 @@ export function Stage({
   children,
 }: {
   /** The whole place, for who must know how wide it is. */
-  readonly place?: Ref<HTMLDivElement>;
+  readonly place?: Ref<HTMLDivElement> | undefined;
   readonly top: ReactNode;
   readonly bottom: ReactNode;
   readonly beside?: ReactNode;
@@ -84,14 +99,12 @@ export function Stage({
   const list = useRef<HTMLDivElement>(null);
   const covered = useCovered(above, below, list);
   return (
-    <div
-      ref={place}
-      className="@container relative isolate min-h-0 flex-1 overflow-hidden bg-ground"
-    >
+    <div ref={place} className="@container relative isolate min-h-0 flex-1 overflow-clip bg-ground">
       <div
         ref={above}
         className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 px-3 pt-2.5 *:pointer-events-auto"
       >
+        <LinePlace />
         {top}
       </div>
       <div

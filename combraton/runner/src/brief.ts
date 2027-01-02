@@ -6,9 +6,10 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 
-import { newTexts } from "./given.ts";
+import { complaintsTold } from "./complaints.ts";
 import { type HandOff, handOffs, keepStart, lines } from "./hand-offs.ts";
 import type { Complaint, RunHistory, StepHistory } from "./history.ts";
+import { newTexts } from "./new-texts.ts";
 import { failedWords, mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
@@ -24,14 +25,8 @@ const aboutMarks = (mark: string) =>
 
 const CHANGED_HAND_OFF = "The person changed what this step handed on:";
 
-const earlierResults = (
-  handed: readonly HandOff[],
-  changed: ReturnType<typeof newTexts>["handOff"],
-  mark: string,
-) => {
-  const texts = handed.flatMap((one) => {
-    const { step, ours, theirs } = one;
-    const now = changed(one);
+const earlierResults = (handed: readonly HandOff[], mark: string) => {
+  const texts = handed.flatMap(({ step, ours, theirs, now }) => {
     if (now === null) return [];
     const text =
       now === undefined
@@ -66,9 +61,7 @@ const changedAfter = (input: RunInput, step: Step, handed: readonly HandOff[]) =
   const names = [
     now.goal == null ? "" : "the goal",
     now.brief == null ? "" : "your step",
-    ...handed.map((one) =>
-      now.handOff(one) == null ? "" : `what ${inQuotes(one.step.name)} handed on`,
-    ),
+    ...handed.map((one) => (one.now == null ? "" : `what ${inQuotes(one.step.name)} handed on`)),
   ].filter((name) => name !== "");
   if (names.length === 0) return "";
   return `Then the person changed what you are given above: ${names.join(", ")}. Where that goes against the words before this line, it counts.`;
@@ -182,7 +175,7 @@ const changesText = (workflow: Workflow, { reason, mustChange }: StepHistory, ma
   const before = "The work of this step was sent back before that.";
   return parts(
     reason.how === "sentBack" ? "" : before,
-    ...mustChange.map((one) => complaintText(workflow, one, mark)),
+    ...complaintsTold(workflow, mustChange).map((one) => complaintText(workflow, one, mark)),
   );
 };
 
@@ -215,15 +208,21 @@ Say in "by" who it comes from, the person or you. When a note is about something
 const JUDGE_BY_WORDS =
   "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
 
+// A goal can be a file somewhere else, such as a report for the person. Nobody else can undo that one.
+const ONLY_WHEN_ASKED =
+  'Make or change something outside of this folder only when you are asked for exactly that, and name each such file in "made".';
+
 const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
   const texts = [
     `# What to hand back`,
     `Hand on: ${step.gives}`,
     `"result" is the one line on your card: what came out, in at most 12 plain words.`,
+    `"notChecked" is what you could not look at or check yourself, one plain sentence each. The person reads it as it stands, so it is empty only when you looked at all that your step is about.`,
+    `"made" names each file that you made or changed outside of this folder, with its whole path. Files in this folder are known already, and "result" names no path.`,
   ];
   if (step.kind === "review") {
     texts.push(
-      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
+      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it. That you could not look at something is no reason alone to send work back: name it in "notChecked".`,
     );
   }
   return texts.join("\n");
@@ -248,7 +247,7 @@ export function writeBrief(about: {
   const goal = now.goal === undefined ? input.goal : now.goal;
   const hasGoal = goal !== null;
   const handed = handOffs(input, step, history);
-  const earlier = earlierResults(handed, now.handOff, mark);
+  const earlier = earlierResults(handed, mark);
   const changes = own === undefined ? "" : changesText(input.workflow, own, mark);
   const others = inMarks(mark, memory.others);
   const open = personsWork(about.personsFiles, mark, input.beganInChat === true);
@@ -269,7 +268,8 @@ export function writeBrief(about: {
     open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
-      : "Work only in this folder. Leave your changes in the files and do not commit them.",
+      : "Work in this folder. Leave your changes in the files and do not commit them.",
+    ONLY_WHEN_ASKED,
     copies,
     notesText(hasGoal, now),
     handBack(step, history.said.length > 0),

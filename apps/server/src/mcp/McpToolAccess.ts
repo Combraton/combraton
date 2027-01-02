@@ -24,6 +24,7 @@ import {
   DispatchModeLimit,
   type DispatchModeRefusal,
 } from "../orchestration-v2/DispatchModeLimit.ts";
+import { refuseWorkflowChat } from "../combraton/workflowChatWriters.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as ToolFailures from "./ToolFailures.ts";
 import {
@@ -245,6 +246,7 @@ export const writesThreads = <P, A, E, R>(
       Effect.gen(function* () {
         const caller = yield* writingCaller;
         for (const threadId of threads(params)) {
+          yield* refuseWorkflowChat(threadId);
           if (threadId === undefined || threadId === caller.scope.thread?.threadId) continue;
           const target = yield* caller.threads
             .getThreadShell(threadId)

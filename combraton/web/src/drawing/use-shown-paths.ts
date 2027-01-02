@@ -58,13 +58,15 @@ export type PathsOnScreen = ReturnType<typeof useShownPaths>;
 
 /**
  * Which paths a drawing shows. The address says it once the person has chosen. Until then it opens
- * on both where there is room for them, and stays with that when a panel opens beside it.
+ * on both where there is room for them, and stays with that when the panel changes beside it.
+ * `isMeasured` is false until it is known whether a panel takes some of that room.
  */
 export function useShownPaths({
   work,
   place,
   onPlace,
-}: Pick<WorkScreenProps, "work" | "place" | "onPlace">) {
+  isMeasured,
+}: Pick<WorkScreenProps, "work" | "place" | "onPlace"> & { readonly isMeasured: boolean }) {
   const runs = twoRuns(work);
   const { ground, width } = useGroundWidth();
   const [isRoomy, setRoomy] = useState<boolean | null>(null);
@@ -80,5 +82,12 @@ export function useShownPaths({
   const isOpen = place.page !== "drawing" || place.stepId !== null;
   const runId = useRunOfPanel({ work, place });
   const placeShown = { ...place, runId: isBoth && !isOpen ? null : runId };
-  return { runs, isBoth, width, ground, onShow, place: placeShown };
+  return {
+    runs,
+    isBoth,
+    width,
+    ground: isMeasured ? ground : undefined,
+    onShow,
+    place: placeShown,
+  };
 }

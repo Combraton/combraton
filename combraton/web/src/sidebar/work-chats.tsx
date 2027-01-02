@@ -9,8 +9,9 @@ const lookOf = (state: StepState) => stepLook({ state, proved: false, reused: fa
 // Loud states say their word. A calm one has only its sign, and says the word to a screen reader.
 function ChatState({ state }: { readonly state: StepState }) {
   const look = lookOf(state);
-  if (look.tone !== "quiet") return <StateWord {...look} dot={false} />;
-  return <span className="sr-only">{look.word}</span>;
+  const isCalm = look.tone === "quiet" || look.tone === "stopped";
+  if (isCalm) return <span className="sr-only">{look.word}</span>;
+  return <StateWord {...look} dot={false} />;
 }
 
 function ChatSign({ state }: { readonly state: StepState }) {

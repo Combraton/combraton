@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 
 import { afterAll, assert, describe, it } from "vite-plus/test";
 
-import { buildBeside, runsFromCheckout } from "./build-desktop-app.ts";
+import { buildBeside, keepDownload, runsFromCheckout } from "./build-desktop-app.ts";
 
 const scratch = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "combraton-build-test-"));
 afterAll(() => NodeFS.rmSync(scratch, { recursive: true, force: true }));
@@ -56,4 +56,21 @@ describe("buildBeside", () => {
   it("keeps the old app when the build fails", () => {
     assert.deepStrictEqual(builtOnce("half", 7), { result: 7, app: "first", beside: false });
   });
+});
+
+it("leaves the disk image and its checksum for a release, and nothing else", () => {
+  const folder = NodeFS.mkdtempSync(NodePath.join(scratch, "download-"));
+  // What the packager makes for version 1.2.3.
+  const made = ["Combraton-1.2.3-arm64.dmg", "Combraton-1.2.3-arm64.zip", "builder-debug.yml"];
+  for (const name of made) NodeFS.writeFileSync(NodePath.join(folder, name), "abc");
+
+  const name = keepDownload(folder, "1.2.3");
+
+  assert.equal(name, "Combraton-1.2.3-mac-arm64.dmg");
+  assert.deepStrictEqual(NodeFS.readdirSync(folder).toSorted(), [name, `${name}.sha256`]);
+  // The known SHA-256 of "abc".
+  assert.equal(
+    NodeFS.readFileSync(NodePath.join(folder, `${name}.sha256`), "utf8"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  Combraton-1.2.3-mac-arm64.dmg\n",
+  );
 });

@@ -11,6 +11,8 @@ import { CallsContext } from "../calls.ts";
 import { Drawing } from "../drawing/drawing.tsx";
 import { useShownPaths } from "../drawing/use-shown-paths.ts";
 import { HostContext } from "../host.ts";
+import { PlanTab } from "../plan/plan-tab.tsx";
+import { FirstDrawingNow } from "../start/drawing-now.tsx";
 import { plainDrawing } from "../work/reading.ts";
 import { EditBar } from "./edit-bar.tsx";
 import { StepEditor } from "./step-editor.tsx";
@@ -27,13 +29,22 @@ function html(name: string, screen: (work: WorkView) => ReactNode): string {
   );
 }
 
-const bar = (name: string) =>
-  html(name, (work) => <EditBar work={work} place={plainDrawing} onPlace={none} />);
+const bar = (name: string) => html(name, (work) => <EditBar work={work} />);
+const firstBar = (name: string) => html(name, (work) => <FirstDrawingNow work={work} />);
+const plan = (name: string) =>
+  html(name, (work) => <PlanTab work={work} run={null} onPlace={none} />);
 const panel = (name: string, stepId: string) =>
   html(name, (work) => <StepEditor work={work} stepId={stepId} onPlace={none} onClose={none} />);
 // The drawing without the page around it.
-const DrawingAlone = (props: Omit<ComponentProps<typeof Drawing>, "paths">) => (
-  <Drawing {...props} paths={useShownPaths(props)} />
+const DrawingAlone = (
+  props: Omit<ComponentProps<typeof Drawing>, "paths" | "level" | "onGoal">,
+) => (
+  <Drawing
+    {...props}
+    level={null}
+    onGoal={none}
+    paths={useShownPaths({ ...props, isMeasured: true })}
+  />
 );
 const drawing = (name: string) =>
   html(name, (work) => (
@@ -50,63 +61,74 @@ const drawing = (name: string) =>
   ));
 const count = (text: string, part: string) => text.split(part).length - 1;
 
-describe("over a drawing that has not run", () => {
+describe("the Plan of a drawing that has not run", () => {
   it("lists what must be fixed, with Fix it only where there is a safe way", () => {
-    const page = bar("edit-broken");
-    expect(page).toContain("3 things");
+    const page = plan("edit-broken");
+    expect(page).toMatch(/3 of \d+ rules are broken/);
     expect(count(page, ">Fix it<")).toBe(2);
-    expect(count(page, ">Open the step<")).toBe(3);
+    expect(count(page, ">Go to the step<")).toBe(3);
   });
 
-  it("shows what only the server can find, on top and in the step", () => {
+  it("shows what only the server can find, in the list and in the step", () => {
     const told = "Worth a look: “Review the change” has the model";
-    expect(bar("edit-model")).toContain(told);
-    expect(bar("edit-model")).not.toContain("to fix before it can run");
+    expect(plan("edit-model")).toContain(told);
+    expect(plan("edit-model")).not.toContain("broken");
     expect(panel("edit-model", "review")).toContain("has the model");
     expect(panel("edit-model", "review")).toContain(">Fix it<");
     expect(panel("edit-model", "build")).not.toContain("has the model");
   });
 
-  it("asks for the answers, and shows every command whole", () => {
-    const page = bar("edit-blanks");
-    expect(page).toContain("2 things to fix before it can run.");
+  it("asks for the answers", () => {
+    const page = plan("edit-blanks");
+    expect(page).toContain("2 answers are missing");
     expect(count(page, "This still needs your answer.")).toBe(2);
     expect(count(page, ">Open the step<")).toBe(2);
     // Nothing is wrong with the drawing itself.
     expect(page).not.toContain("broken");
-    expect(page).toContain("[Which command proves that it works?]</code>");
   });
 
-  // Which of them a card shows to the end only the browser knows: the list leaves those out there.
-  it("shows every command whole before the screen is measured", () => {
-    const page = bar("edit-commands");
-    expect(page).toContain("npm run lint\ncp -R reports ../somewhere-else</code>");
-    expect(page).toContain(">npm test</code>");
+  it("names every command, and marks none that is still cut as one that can be read", () => {
+    const page = plan("edit-commands");
+    expect(page).toContain("2 commands that run on your computer");
+    expect(page).toContain("npm run lint\ncp -R reports ../somewhere-else");
+    expect(page).toContain(">npm test<");
+    expect(page).not.toContain("data-command=");
+  });
+});
+
+describe("over a drawing that has not run", () => {
+  it("says nothing while there is nothing to decide", () => {
+    expect(bar("edit")).not.toContain("<p");
+    expect(bar("edit-broken")).not.toContain("<p");
   });
 
   it("says who draws and for how long, with its chat and Stop", () => {
-    expect(bar("drawing-long")).toContain("Claude Code is drawing.");
-    expect(bar("drawing-long")).toContain("for 3 minutes");
-    expect(bar("drawing-long")).toContain(">Open its chat<");
-    expect(bar("drawing-long")).toContain("Stop</button>");
-    expect(bar("drawing-new")).not.toContain("Open its chat");
+    const page = firstBar("drawing-long");
+    expect(page).toContain("Claude Code is drawing.");
+    expect(page).toContain("for 3 minutes");
+    expect(page).toContain(">Open its chat<");
+    expect(page).toContain("Stop drawing</button>");
+    expect(firstBar("drawing-new")).not.toContain("Open its chat");
+    expect(bar("drawing-change")).toContain("Stop</button>");
   });
 
   it("says what the checker does, and keeps the old drawing while it is changed", () => {
-    expect(bar("drawing")).toContain(`then the checker goes through ${rules.length} rules`);
-    expect(bar("drawing-checked")).toContain(`Checking ${rules.length} rules.`);
-    expect(bar("drawing-checked")).toContain("The checker reads what Claude Code drew.");
+    const later = `then the checker goes through ${rules.length} rules`;
+    expect(firstBar("drawing")).toContain(later);
+    expect(firstBar("drawing-checked")).toContain(`Checking ${rules.length} rules.`);
+    expect(firstBar("drawing-checked")).toContain("The checker reads what Claude Code drew.");
     expect(bar("drawing-change")).toContain("The drawing below stays");
   });
 
   it("says why the drawing went back, and that the agent draws again", () => {
-    const page = bar("drawing-again");
+    const page = firstBar("drawing-again");
     expect(page).toContain("Claude Code draws again.");
     expect(page).toContain("The checker sent it back a second time: “Review the change”");
     expect(page).toContain("from 1 to 5. And 1 more problem.");
     // What an agent wrote into a name cannot hide anything.
-    expect(bar("drawing-back")).toContain("The checker sent it back: The drawing has no summary.");
-    expect(bar("drawing-back")).not.toContain("more problem");
+    const back = firstBar("drawing-back");
+    expect(back).toContain("The checker sent it back: The drawing has no summary.");
+    expect(back).not.toContain("more problem");
   });
 
   it("lets a failed drawing be tried again", () => {
@@ -163,9 +185,9 @@ describe("Run over a drawing", () => {
   });
 
   it("asks only once to leave the page while an agent draws the first one", () => {
-    expect(drawing("drawing-new")).not.toContain("You can leave this page");
+    expect(count(drawing("drawing-new"), "You can leave this page")).toBe(1);
+    expect(bar("drawing-new")).toBe("");
     expect(bar("drawing-change")).not.toContain("You can leave this page");
-    expect(bar("drawing-new")).toContain("You can leave this page");
   });
 });
 
@@ -188,13 +210,14 @@ describe("the panel of a step", () => {
     expect(page).toContain("MiniMax (not ready)");
   });
 
-  it("has a named field for everything an agent's step says", () => {
+  it("has who does it first, then what it is told, and says the rest in closed lines", () => {
     const page = panel("edit", "build");
-    for (const label of ["Name", "Agent", "Model", "What it is told", "Files"]) {
-      expect(page).toContain(`>${label}<`);
-    }
-    expect(page).toContain("Add a step after this one");
-    expect(page).toContain("Remove step");
+    const labels = ["Agent", "Model", "Effort", "What it is told", "Hands on", "Files"];
+    const places = labels.map((label) => page.indexOf(`>${label}<`));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
+    expect(page).not.toContain(">Name<");
+    expect(page).not.toMatch(/<details[^>]* open/);
   });
 
   it("has the answers of a question, and the command and loop of a check", () => {

@@ -38,48 +38,43 @@ export const stepName = (workflow: Workflow | null, stepId: string): string =>
 export const openRequests = (work: WorkView): number =>
   work.runs.reduce((count, run) => count + run.requests.length, 0);
 
-// The step with the latest time, or none.
-const latest = (steps: readonly StepView[], time: "startedAt" | "endedAt") =>
-  steps.toSorted((a, b) => (a[time] ?? "").localeCompare(b[time] ?? "")).at(-1);
-
-// The chats to go to in one run, the first that is there: whose agent asks, works, or ended last.
-function chatsOfRun({ steps }: RunView) {
-  const begun = steps.filter(({ chatId, startedAt }) => chatId !== null && startedAt !== null);
-  const at = (state: StepView["state"]) => begun.filter((step) => step.state === state);
+/**
+ * Who asks the person and who works, for every place that leads there. Those that ask stand in the
+ * order in which they asked, the others as in the drawing.
+ */
+export function stepsOfNow({ steps, requests }: Pick<RunView, "steps" | "requests">) {
+  const inTurn = new Map(
+    requests.map(({ stepId }, index) => [stepId, index] as const).toReversed(),
+  );
+  const turnOf = ({ stepId }: StepView) => inTurn.get(stepId) ?? requests.length;
+  const isAsking = ({ state }: StepView) => state === "needsYou";
   return {
-    asks: at("needsYou")[0]?.chatId,
-    works: latest(at("working"), "startedAt")?.chatId,
-    ended: latest(begun, "endedAt")?.chatId,
+    asks: steps.filter(isAsking).toSorted((one, other) => turnOf(one) - turnOf(other)),
+    works: steps.filter(({ state }) => state === "working"),
   };
 }
 
 /**
- * The chat that the switch goes to: that of the chosen step, or else of the agent that asks the
- * person, or that works, or that finished last, or else the chat this work came from. While no path
- * is chosen it looks at both. `null` when no agent has said anything yet.
+ * Whether this place shows the whole workflow without its drawing. The log of a drawing that never
+ * ran is empty, so an old link to it leads there too.
  */
-export function chatToShow(work: WorkView, place: WorkPlace): string | null {
-  const run = shownRun(work, place.runId);
-  const chosen = run?.steps.find((step) => step.stepId === place.stepId);
-  if (chosen?.chatId) return chosen.chatId;
-  const runs = place.runId === null ? work.runs.toReversed() : run === null ? [] : [run];
-  const chats = runs.map(chatsOfRun);
-  const first = (which: keyof ReturnType<typeof chatsOfRun>) =>
-    chats.find((one) => one[which])?.[which];
-  return first("asks") ?? first("works") ?? first("ended") ?? work.startedFromChat?.chatId ?? null;
-}
+export const isWorkflowPage = (work: WorkView, { page }: WorkPlace): boolean =>
+  page === "workflow" || (page === "steps" && work.runs.length === 0);
 
-/** Whether this is a drawing of which nothing has run yet, so that there is no chat to go to. */
-export const isOnlyPlan = (work: WorkView, place: WorkPlace): boolean =>
-  work.workflow !== null && work.runs.length === 0 && chatToShow(work, place) === null;
+/** Where the result of a step can come from when it did not run in this run. */
+export type TakenFrom = "your chat" | "the first path" | `run ${number}`;
+
+/** Where all results of a run come from that it did not make itself, but for the chat's own one. */
+export const sourceOf = ({ path, begunFrom }: Pick<RunView, "path" | "begunFrom">): TakenFrom =>
+  path === "first" && begunFrom ? `run ${begunFrom.number}` : "the first path";
 
 /** Where the result of a step came from when it did not run in this run, or else `null`. */
 export function takenFrom(
   work: Pick<WorkView, "startedFromChat">,
-  run: Pick<RunView, "path">,
+  run: Pick<RunView, "path" | "begunFrom">,
   view: Pick<StepView, "stepId" | "reused">,
-): "your chat" | "the first path" | null {
+): TakenFrom | null {
   if (!view.reused) return null;
   const isChat = run.path === "first" && work.startedFromChat?.stepId === view.stepId;
-  return isChat ? "your chat" : "the first path";
+  return isChat ? "your chat" : sourceOf(run);
 }

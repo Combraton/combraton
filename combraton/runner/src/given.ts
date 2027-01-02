@@ -1,32 +1,12 @@
 // What a step is given, part by part, with what the person changed of it for a second path.
 import type { Step } from "@combraton/drawing";
-import type { GivenChange, GivenPart } from "@combraton/drawing/views";
+import type { GivenPart } from "@combraton/drawing/views";
 
+import { complaintsTold } from "./complaints.ts";
 import { type HandOff, handOffs, lines } from "./hand-offs.ts";
 import type { RunHistory } from "./history.ts";
+import { type NewText, newTexts } from "./new-texts.ts";
 import type { RunInput } from "./runs.ts";
-
-/** What the person changed for this step. Nothing for every other step of the path. */
-const changesFor = ({ given }: Pick<RunInput, "given">, stepId: string): readonly GivenChange[] =>
-  given?.stepId === stepId ? given.changes : [];
-
-type NewText = string | null | undefined;
-
-/** The person's own words for a part, `null` when they left it out, and nothing when it stayed. */
-export function newTexts(input: RunInput, stepId: string) {
-  const changes = changesFor(input, stepId);
-  const of = (part: "brief" | "goal"): NewText => changes.find((one) => one.part === part)?.text;
-  // It stands for the result that the person saw. A step that ran again on this path has a new one.
-  const ofHandOff = ({ step, isTaken }: Pick<HandOff, "step" | "isTaken">): NewText =>
-    isTaken
-      ? changes.find((one) => one.part === "handOff" && one.stepId === step.id)?.text
-      : undefined;
-  return { goal: of("goal"), brief: of("brief"), handOff: ofHandOff };
-}
-
-/** The ids of the notes from memory that the person left out for this step. */
-export const notesLeftOut = (input: Pick<RunInput, "given">, stepId: string): readonly string[] =>
-  changesFor(input, stepId).flatMap((one) => (one.part === "memory" ? [one.memoryId] : []));
 
 const withChange = (part: GivenPart, now: NewText): GivenPart => {
   if (now === undefined) return part;
@@ -60,13 +40,11 @@ export function givenParts(input: RunInput, step: Step, history: RunHistory): re
     withChange({ part: "goal", text: input.goal }, now.goal),
     ...words.filter(({ part }) => part === "note"),
     ...handOffs(input, step, history)
-      .map((one) => withChange(handedOn(one), now.handOff(one)))
+      .map((one) => withChange(handedOn(one), one.now))
       .filter(({ text }) => text !== ""),
-    ...(history.steps.get(step.id)?.mustChange ?? []).map(({ from, text }): GivenPart => ({
-      part: "sentBack",
-      from,
-      text,
-    })),
+    ...complaintsTold(input.workflow, history.steps.get(step.id)?.mustChange ?? []).map(
+      ({ from, text }): GivenPart => ({ part: "sentBack", from, text }),
+    ),
     ...words.filter(({ part }) => part === "said"),
   ];
 }

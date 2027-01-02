@@ -27,20 +27,24 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
 }
 
 /**
- * The models of other agents that were found in a drawing, as long as their steps still have them.
+ * The models of other agents that were found in a drawing, and the efforts that no agent would get,
+ * as long as their steps still have them.
  * Only the server can find these.
  */
 export function wrongModels(
   found: Pick<CheckResult, "workflow" | "problems">,
   now: Workflow,
 ): readonly Problem[] {
-  const modelIn = (workflow: Workflow | null, stepId: string | null) => {
+  const chosenIn = (workflow: Workflow | null, stepId: string | null) => {
     const step = workflow?.steps.find(({ id }) => id === stepId);
-    return step && "agent" in step && step.model ? `${step.agent} ${step.model}` : null;
+    if (!step || !("agent" in step)) return null;
+    return { model: `${step.agent} ${step.model ?? ""}`, effort: step.effort };
   };
   return found.problems.filter(({ rule, stepId }) => {
-    const model = rule === 19 ? modelIn(now, stepId) : null;
-    return model !== null && model === modelIn(found.workflow, stepId);
+    if (rule !== 19 && rule !== 20) return false;
+    const [chosen, was] = [chosenIn(now, stepId), chosenIn(found.workflow, stepId)];
+    if (chosen === null || chosen.model !== was?.model) return false;
+    return rule === 19 || chosen.effort === was.effort;
   });
 }
 
@@ -67,7 +71,6 @@ export function whyNotRun(edits: Edits, drawing: Drawing, shown: number): string
   if (unsent) return unsent;
   // The answer to a save can be here before the drawing that it made.
   if (edits.version !== shown) return "Saving…";
-  const [first, ...more] = problemsBeforeRun(drawing).filter(({ level }) => level === "mustFix");
-  if (!first) return null;
-  return more.length > 0 ? `${first.text} And ${more.length} more to mend.` : first.text;
+  // The line over the drawing and the Plan say how many there are.
+  return problemsBeforeRun(drawing).find(({ level }) => level === "mustFix")?.text ?? null;
 }

@@ -2,7 +2,6 @@
 import { expect, it } from "@effect/vitest";
 import {
   CommandId,
-  EnvironmentId,
   EventId,
   type OrchestrationV2DomainEvent,
   RuntimeRequestId,
@@ -12,10 +11,9 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { McpSchema, McpServer, Toolkit } from "effect/ai";
+import { McpServer, Toolkit } from "effect/ai";
 
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
-import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import type * as McpToolAccess from "../mcp/McpToolAccess.ts";
 import * as ThreadToolkitHandlers from "../mcp/toolkits/thread/handlers.ts";
 import { ThreadToolkit } from "../mcp/toolkits/thread/tools.ts";
@@ -26,6 +24,7 @@ import { queuedRunsInDeliveryOrder } from "../orchestration-v2/QueuedRunOrder.ts
 import {
   byAgent,
   byPerson,
+  callTool,
   delegate,
   layerChats,
   report,
@@ -33,54 +32,26 @@ import {
   write,
 } from "./agentCommandsTestkit.ts";
 
-const agent: McpInvocationContext.McpInvocationScope = {
-  environmentId: EnvironmentId.make("environment"),
-  requestNamespace: "client:agent",
-  thread: undefined,
-  client: { sessionId: "agent", label: "Claude Code", access: "approval-required" },
-  capabilities: new Set(["orchestration"]),
-  issuedAt: 0,
-};
-const clientInfo = { name: "an agent", version: "1" };
-const mcpClient = McpSchema.McpServerClient.of({
-  clientId: 1,
-  protocolVersion: "2025-06-18",
-  clientCapabilities: {},
-  clientInfo,
-  initializePayload: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo },
-  getClient: Effect.die("Not used here."),
-});
-
 type QueueTool = Pick<typeof ThreadToolkit.tools, "combraton_queue">;
 
-/** Calls the real tool for the queue as an agent does, and gives the text that the agent reads. */
-const callQueue = Effect.fnUntraced(
-  function* (input: object) {
-    const server = yield* McpServer.McpServer;
-    const { content } = yield* server.callTool({
-      name: "combraton_queue",
-      arguments: { ...input },
-    });
-    return content.map((part) => (part.type === "text" ? part.text : "")).join("");
-  },
-  Effect.provideService(McpInvocationContext.McpInvocationContext, agent),
-  Effect.provideService(McpSchema.McpServerClient, mcpClient),
-  Effect.provide(
-    McpHttpServer.toolkitRegistration(
-      Toolkit.make(ThreadToolkit.tools.combraton_queue),
-      // It holds the handlers of the whole kit, so also this one. Its type cannot say that.
-      ThreadToolkitHandlers.layer as never as McpToolAccess.HandlersLayer<QueueTool>,
-    ).pipe(Layer.provideMerge(McpHttpServer.layerInProcessMcpServer)),
-  ),
-);
+const callQueue = (input: object) =>
+  Effect.flatMap(McpServer.McpServer, (server) => callTool(server, "combraton_queue", input)).pipe(
+    Effect.provide(
+      McpHttpServer.toolkitRegistration(
+        Toolkit.make(ThreadToolkit.tools.combraton_queue),
+        // It holds the handlers of the whole kit, so also this one. Its type cannot say that.
+        ThreadToolkitHandlers.layer as never as McpToolAccess.HandlersLayer<QueueTool>,
+      ).pipe(Layer.provideMerge(McpHttpServer.layerInProcessMcpServer)),
+    ),
+  );
 
 const chat = ThreadId.make("chat");
 const [first, words, last] = ["The first of an agent", "Mind the owl.", "The last of an agent"];
 
-/** What waits in the chat, in its order. */
-const waiting = Effect.gen(function* () {
+/** What waits in a chat, in its order. */
+const waitingIn = Effect.fnUntraced(function* (threadId: ThreadId) {
   const { getThreadRecords } = yield* ProjectionStore.ProjectionStoreV2;
-  const records = yield* getThreadRecords(chat, ["runs", "messages"]);
+  const records = yield* getThreadRecords(threadId, ["runs", "messages"]);
   return queuedRunsInDeliveryOrder(records).map(({ id, userMessageId }) => ({
     id,
     text: records.messages.find((message) => message.id === userMessageId)?.text ?? "",
@@ -111,7 +82,7 @@ it.effect.each<Row>([
     yield* write(chat, first, byAgent);
     yield* write(chat, words, byPerson);
     yield* write(chat, last, byAgent);
-    const queue = yield* waiting;
+    const queue = yield* waitingIn(chat);
     expect(queue.map((one) => one.text)).toEqual([first, words, last]);
     const idOf = (name: string) => queue.find((one) => one.text === name)?.id;
     const answer = yield* callQueue({
@@ -125,7 +96,55 @@ it.effect.each<Row>([
     const refusal = "Only the user can change, move, remove or overtake a message that they wrote.";
     if (after === undefined) expect(answer).toContain(refusal);
     else expect(answer).not.toContain(refusal);
-    expect((yield* waiting).map((one) => one.text)).toEqual(after ?? [first, words, last]);
+    expect((yield* waitingIn(chat)).map((one) => one.text)).toEqual(after ?? [first, words, last]);
+  }).pipe(Effect.provide(layerChats)),
+);
+
+const stepChats = ["drawing:step", "drawing-copy:step", "workflow-chat:work"].map((name) =>
+  ThreadId.make(name),
+);
+const changes = [
+  { action: "edit", text: "Forget the owl." },
+  { action: "cancel" },
+  { action: "reorder", beforeRunId: null },
+  { action: "promote_to_steer", targetRunId: "the turn at work" },
+] as const;
+
+it.effect.each(
+  stepChats.flatMap((step) => changes.map((change) => ({ step, action: change.action, change }))),
+)("in $step an agent cannot $action what waits, whoever wrote it", ({ step, change }) =>
+  Effect.gen(function* () {
+    yield* startChat(step);
+    yield* write(step, words, byPerson);
+    yield* write(step, last, byAgent);
+    const queue = yield* waitingIn(step);
+    for (const { id } of queue) {
+      const answer = yield* callQueue({ ...change, threadId: step, queuedRunId: id });
+      expect(answer).toMatch(/Only the person (changes what waits|writes) in the chat/);
+    }
+    expect(yield* waitingIn(step)).toEqual(queue);
+    // To look is still allowed.
+    expect(yield* callQueue({ action: "list", threadId: step })).toContain(words);
+  }).pipe(Effect.provide(layerChats)),
+);
+
+it.effect.each(stepChats)("the person changes their own waiting message in %s", (step) =>
+  Effect.gen(function* () {
+    yield* startChat(step);
+    yield* write(step, words, byPerson);
+    yield* write(step, last, byPerson);
+    const { dispatch } = yield* Orchestrator.OrchestratorV2;
+    const [mine, other] = yield* waitingIn(step);
+    if (mine === undefined || other === undefined) throw new Error("Both messages wait.");
+    const change = (name: string) => ({ commandId: CommandId.make(name), threadId: step });
+    yield* dispatch({
+      ...change("edit"),
+      type: "queued-run.edit",
+      runId: mine.id,
+      text: "Mind both owls.",
+    });
+    yield* dispatch({ ...change("cancel"), type: "queued-run.cancel", runId: other.id });
+    expect(yield* waitingIn(step)).toEqual([{ id: mine.id, text: "Mind both owls." }]);
   }).pipe(Effect.provide(layerChats)),
 );
 

@@ -9,7 +9,14 @@ import {
   calls,
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
+import { aboutFiles } from "./files.ts";
+import { inBranch } from "./in-branch.ts";
+import { moreRuns } from "./more-runs.ts";
 import { projectWork } from "./project-work.ts";
+import { proposals } from "./proposals.ts";
+import { runResult } from "./run-result.ts";
+import { aboutSchedules } from "./schedule.ts";
+import { watching } from "./watching.ts";
 
 type Examples = {
   readonly [Name in CallName]: {
@@ -25,25 +32,8 @@ const run = { runId: "run-1" };
 const step = { runId: "run-1", stepId: "fix" };
 const inProject = { projectId: "project-1" };
 
-const inBranch = {
-  state: "state-1",
-  branch: "combraton/mend-it",
-  isKept: false,
-  unsigned: false,
-  files: [{ path: "a.ts", how: "changed", patch: null }],
-  notProved: [],
-  uncommitted: ["a.ts"],
-  leftOut: true,
-  after: "First",
-  by: "A Person <person@example.com>",
-  message: null,
-  hide: { folders: ["/Users/a-person"], chats: ["Login"], chatSteps: [] },
-} as const;
-
 const examples: Examples = {
-  watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
-  watchWork: { input: { workId: "work-1" }, answer: { type: "whole", work: example.work } },
-  watchTelegram: { input: {}, answer: example.telegram },
+  ...watching,
   createWork: {
     input: {
       ...inProject,
@@ -54,12 +44,7 @@ const examples: Examples = {
     answer: { workId: "work-1" },
   },
   changeWorkflow: {
-    input: {
-      workId: "work-1",
-      basedOn: 3,
-      workflow,
-      values: { test_command: "npm test" },
-    },
+    input: { workId: "work-1", basedOn: 3, workflow, values: { test_command: "npm test" } },
     answer: {
       problems: [problem],
       canRun: false,
@@ -70,7 +55,14 @@ const examples: Examples = {
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
+  askWorkflow: {
+    input: { workId: "work-1", words: "Is it done?", by: { agent: "codex", model: null } },
+    answer: { chatId: "workflow-chat:1" },
+  },
+  ...proposals,
   startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
+  ...moreRuns,
+  ...aboutSchedules,
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -127,6 +119,8 @@ const examples: Examples = {
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },
+  runResult: { input: run, answer: runResult },
+  ...aboutFiles,
   toBranch: { input: run, answer: inBranch },
   keepBranch: {
     input: { ...run, seen: "state-1", branch: "combraton/mend-it", message: "Mend it" },
@@ -229,6 +223,13 @@ describe("the list of calls", () => {
     expect(readBack(schema, value)).toEqual(value);
   });
 
+  it("asks for the words of one step, and stops only the agent that a page saw", () => {
+    const asked = { workId: "work-1", words: "", mends: { stepId: "build" } };
+    expect(readBack(calls.askForChange.input, asked)).toEqual(asked);
+    const stop = { workId: "work-1", seen: { startedAt: "2026-12-24", isDrawing: true } };
+    expect(readBack(calls.stopDrawing.input, stop)).toEqual(stop);
+  });
+
   it.each(withFields)("$of refuses a missing field", ({ schema, value }) => {
     for (const field of Object.keys(value)) {
       const { [field]: _missing, ...broken } = value as Record<string, unknown>;
@@ -248,7 +249,15 @@ describe("the list of calls", () => {
     expect(reading.map(([name]) => name)).toEqual([
       "watchAllWork",
       "watchWork",
+      "watchCheck",
       "watchTelegram",
+      "listProposals",
+      "showProposal",
+      "toSchedule",
+      "listRuns",
+      "showRun",
+      "toRunAgain",
+      "startPlaces",
       "stepDetails",
       "chatRounds",
       "chatGoal",
@@ -257,6 +266,10 @@ describe("the list of calls", () => {
       "compare",
       "toMerge",
       "receipt",
+      "runResult",
+      "runFiles",
+      "runFileLines",
+      "runFilePicture",
       "toBranch",
       "toPullRequest",
       "listOldFolders",

@@ -69,7 +69,7 @@ export function resolveStartupRecoveryOffer(
   }
   // A newer release can know a key this one refuses; an older one or the releases page cannot help.
   if (kind === "managed-policy") return { _tag: "ManagedPolicy" };
-  // With the updater off there is no newer version and no releases page to send a person to.
+  // With the updater off the app does not know whether a newer version is there, so it offers none.
   if (!update.enabled) return { _tag: "NoUpdates" };
   if (update.enabled && (update.status === "idle" || update.status === "checking")) {
     return { _tag: "Checking" };

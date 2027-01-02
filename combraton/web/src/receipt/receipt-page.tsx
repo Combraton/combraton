@@ -1,76 +1,24 @@
 import { showSentence } from "@combraton/drawing";
-import type { Receipt, RunView } from "@combraton/drawing/views";
-import { CopyIcon } from "lucide-react";
+import type { RunView } from "@combraton/drawing/views";
 import { useState } from "react";
 
-import { BranchButton, canBranch } from "../compare/branch-button.tsx";
-import { showNewPath } from "../drawing/new-path.tsx";
-import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
-import { PageButtons, PageColumn, PageGround } from "../parts/page.tsx";
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
+import { PageColumn, PageGround } from "../parts/page.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { PublishButtons } from "../publish/publish-buttons.tsx";
 import { useStateFor } from "../use-state-for.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
-import { textToCopy } from "./account.ts";
 import type { Decided } from "./notes.tsx";
+import { CopyText, PlainText, useReceiptText } from "./plain-text.tsx";
+import { ReceiptFoot } from "./receipt-foot.tsx";
 import { Sections } from "./sections.tsx";
 import { MergedNote, type Merged } from "./take-notes.tsx";
-import { TakePath } from "./take-path.tsx";
 import { nothingTyped, type Typed } from "./typed.ts";
 import { useReceipt } from "./use-receipt.ts";
-import { thePath } from "./words.ts";
+import { isOver, thePath } from "./words.ts";
 
-type Copied = "no" | "yes" | "refused";
-
-// Copying can be refused by the browser. Then the text stands there to be marked by hand.
-function CopyText({ text }: { readonly text: () => string }) {
-  const { copyText } = useHost();
-  const [copied, setCopied] = useState<Copied>("no");
-  const copy = () =>
-    void copyText(text()).then(
-      () => setCopied("yes"),
-      () => setCopied("refused"),
-    );
-  return (
-    <>
-      <Button size="small" onClick={copy}>
-        <CopyIcon aria-hidden />
-        Copy text
-      </Button>
-      <span role="status" className="text-xs text-muted-foreground">
-        {copied === "yes" ? "Copied." : ""}
-      </span>
-      {copied === "refused" ? (
-        <label className="flex w-full flex-col gap-1 text-sm">
-          The browser did not allow copying. Mark the text here and copy it.
-          <textarea
-            readOnly
-            rows={8}
-            value={text()}
-            className="rounded-lg border border-input bg-popover p-2 font-mono text-xs"
-          />
-        </label>
-      ) : null}
-    </>
-  );
-}
-
-// The same words that "Copy text" copies. The keyboard can stop here and scroll it.
-function PlainText({ text }: { readonly text: string }) {
-  return (
-    <pre
-      tabIndex={0}
-      aria-label="The receipt as plain text"
-      className="border-t pt-3.5 font-mono text-xs leading-[1.6] wrap-anywhere whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {text}
-    </pre>
-  );
-}
-
-// Above the sheet: which path it is of, and the way to take it along.
+// Above the sheet: which path it is of, the way to take it along, and the way back.
 function Above({
   work,
   run,
@@ -105,50 +53,11 @@ function Above({
           <CopyText key={`copy ${run.runId}`} text={text} />
         </>
       ) : null}
+      <Button size="small" onClick={() => onPlace({ page: "drawing", runId: run.runId })}>
+        <DrawingIcon className="size-4" />
+        Back to the drawing
+      </Button>
     </div>
-  );
-}
-
-// What can be done with the receipt that was just read.
-function Below({
-  work,
-  run,
-  receipt,
-  isTaken,
-  typed,
-  onTyped,
-  onPlace,
-  onTaken,
-}: WorkScreenProps & {
-  readonly run: RunView;
-  readonly receipt: Receipt | null;
-  /** A merge was answered here, whether or not the run already says so. */
-  readonly isTaken: boolean;
-  /** What the person typed in the questions behind these buttons. */
-  readonly typed: Typed;
-  readonly onTyped: (change: Partial<Typed>) => void;
-  readonly onTaken: (result: Merged) => void;
-}) {
-  const paths = work.runs.length;
-  const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
-  const canTake = !isMerged && (paths > 1 || receipt?.files.length !== 0);
-  const canPublish = receipt !== null && receipt.files.length > 0 && !run.folderRemoved;
-  const canStart = paths === 1 && !isMerged && canBranch(run);
-  if (!canTake && !canPublish && !canStart && paths === 1) return null;
-  return (
-    <PageButtons>
-      {canTake ? <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} /> : null}
-      {canPublish ? (
-        <PublishButtons key={`publish ${run.runId}`} {...{ work, run, receipt, typed, onTyped }} />
-      ) : null}
-      <BranchButton
-        {...{ run, canStart }}
-        onCompare={paths > 1 ? () => onPlace({ page: "compare" }) : null}
-        chosen={typed.branch}
-        onChosen={(branch) => onTyped({ branch })}
-        onStarted={showNewPath(onPlace)}
-      />
-    </PageButtons>
   );
 }
 
@@ -186,10 +95,13 @@ function Title({
   title,
   run,
   proved,
+  waits,
 }: {
   readonly title: string;
   readonly run: RunView;
   readonly proved: boolean;
+  /** Whether its changes can still be merged. */
+  readonly waits: boolean;
 }) {
   return (
     <header className="flex flex-col gap-1.5 pb-4">
@@ -201,9 +113,12 @@ function Title({
           aria-hidden
           className={`size-2.25 shrink-0 rounded-full border-2 ${proved ? "border-line-loud" : "border-warning bg-warning"}`}
         />
-        <span className="min-w-0 wrap-anywhere">{showSentence(run.now)}</span>
+        <span className="min-w-0 wrap-anywhere">
+          {showSentence(run.now)}
+          {waits ? " Not in your folder yet." : null}
+        </span>
       </p>
-      {run.state === "done" || run.state === "ended" ? null : (
+      {isOver(run) ? null : (
         <p className="text-sm text-muted-foreground">
           This run is not over, so the receipt may still change.
         </p>
@@ -221,9 +136,46 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
   return <Sheet {...props} run={read ?? run} />;
 }
 
+// What stands on the sheet: the parts of the receipt, or its text, or why neither is there.
+function Account({
+  run,
+  answered: { value: receipt, problem, again },
+  text,
+  decided,
+  onDecided,
+  onPlace,
+}: Pick<WorkScreenProps, "onPlace"> & {
+  readonly run: RunView;
+  readonly answered: ReturnType<typeof useReceipt>;
+  /** `null` when the parts are asked for. */
+  readonly text: (() => string) | null;
+  readonly decided: Decided;
+  readonly onDecided: (memoryIds: readonly string[], keep: boolean) => void;
+}) {
+  if (problem) {
+    return (
+      <ProblemNote problem={problem}>
+        <Button size="small" onClick={again}>
+          Try again
+        </Button>
+      </ProblemNote>
+    );
+  }
+  if (receipt === null) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Reading the receipt.
+      </p>
+    );
+  }
+  if (text) return <PlainText text={text()} />;
+  return <Sections {...{ receipt, run, decided, onDecided, onPlace }} />;
+}
+
 function Sheet(props: WorkScreenProps & { readonly run: RunView }) {
-  const { work, run } = props;
-  const { value: receipt, problem, again } = useReceipt(run);
+  const { work, run, onPlace } = props;
+  const answered = useReceipt(run);
+  const receipt = answered.value;
   // Both are of one run, also when the person goes to the other path and back.
   const [{ result }, changeResult] = useStateFor<{ result: Merged | null }>(run.runId, {
     result: null,
@@ -231,8 +183,9 @@ function Sheet(props: WorkScreenProps & { readonly run: RunView }) {
   const [typed, changeTyped] = useStateFor<Typed>(run.runId, nothingTyped);
   const [decided, setDecided] = useState<Decided>(new Map());
   const [asText, setAsText] = useState(false);
-  const paths = work.runs.length;
-  const text = receipt ? () => textToCopy(receipt, { run, paths, decided }) : null;
+  const isMerged = result !== null || work.runs.some(({ mergedAt }) => mergedAt !== null);
+  const waits = isOver(run) && !isMerged && (receipt?.files.length ?? 0) > 0;
+  const text = useReceiptText(receipt, { run, paths: work.runs.length, decided });
   const decide = (ids: readonly string[], keep: boolean) =>
     setDecided((before) => new Map([...before, ...ids.map((id) => [id, keep] as const)]));
   return (
@@ -240,25 +193,15 @@ function Sheet(props: WorkScreenProps & { readonly run: RunView }) {
       <PageColumn narrow>
         <Above {...props} {...{ text, asText }} onAsText={setAsText} />
         <article className="flex flex-col rounded-md border bg-card px-4 pt-6.5 pb-5 text-card-foreground shadow-raised @2xl/page:px-8">
-          <Title title={work.title} run={run} proved={receipt?.proved.length !== 0} />
+          <Title {...{ run, waits }} title={work.title} proved={receipt?.proved.length !== 0} />
           <Merging work={work} run={run} result={result} />
-          {problem ? (
-            <ProblemNote problem={problem}>
-              <Button size="small" onClick={again}>
-                Try again
-              </Button>
-            </ProblemNote>
-          ) : receipt === null ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Reading the receipt.
-            </p>
-          ) : asText ? (
-            <PlainText text={textToCopy(receipt, { run, paths, decided })} />
-          ) : (
-            <Sections {...{ receipt, run, decided }} onDecided={decide} />
-          )}
+          <Account
+            {...{ run, answered, decided, onPlace }}
+            text={asText ? text : null}
+            onDecided={decide}
+          />
         </article>
-        <Below
+        <ReceiptFoot
           {...props}
           receipt={receipt}
           isTaken={result !== null}

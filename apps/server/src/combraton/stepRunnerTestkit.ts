@@ -2,6 +2,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type StartStep, StepRunner } from "@combraton/runner";
+import type { Chats, WorkflowChats } from "@combraton/server";
 import {
   CommandId,
   ProjectId,
@@ -35,9 +36,10 @@ import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.
 import { layerChats } from "./chats.ts";
 import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
 import { layerStepRunner } from "./stepRunner.ts";
+import { layerWorkflowChats } from "./workflowChats.ts";
 
 /** Hands a result back, as the app's tool for agents does. */
-export type HandBack = (chatId: ThreadId, value: unknown) => Effect.Effect<void>;
+export type HandBack = (chatId: ThreadId, value: object) => Effect.Effect<void>;
 
 const writeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -112,7 +114,8 @@ export const layerStepRunnerOn = <R>(
         const { submitRunOutput } = yield* Deferred.await(threads);
         handed += 1;
         const commandId = CommandId.make(`hand-back:${handed}`);
-        const json = yield* writeJson(value);
+        // The app asks every agent for these lists, so an agent hands them in too.
+        const json = yield* writeJson({ notChecked: [], made: [], ...value });
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
@@ -129,7 +132,7 @@ export const layerStepRunnerOn = <R>(
           yield* EffectWorker.runDaemon.pipe(Effect.forkScoped);
         }),
       );
-      return Layer.merge(layerStepRunner, layerChats).pipe(
+      return Layer.mergeAll(layerStepRunner, layerChats, layerWorkflowChats).pipe(
         Layer.provide(ThreadWorkspace.layer),
         Layer.provide(layerWork),
         Layer.provide([
@@ -181,6 +184,8 @@ export const withTurns = <E>(
     void,
     E,
     | StepRunner
+    | Chats
+    | WorkflowChats
     | ThreadManagement.ThreadManagementService
     | Orchestrator.OrchestratorV2
     | Recovery.ProviderRuntimeRecoveryService

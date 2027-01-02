@@ -1,12 +1,16 @@
-import type { StepDetails, StepView } from "@combraton/drawing/views";
+import type { RunView, StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { type ChatShow, type LineCommentsProps, useHost } from "../host.ts";
+import { type ChatShow, useHost } from "../host.ts";
+import type { LineCommentsProps } from "../line-comments.ts";
 import { chatBeside } from "../keys/words.ts";
 import { breakButtons } from "../parts/button.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { ChatTools } from "./chat-tools.tsx";
 import { ChangesTab, useStepDetails, Waiting } from "./details.tsx";
+import { OpenChanged } from "./open-changed.tsx";
 import { RoundPicker } from "./rounds.tsx";
+import { pictureOfStep } from "./step-picture.tsx";
 import { Tabs } from "./tabs.tsx";
 
 /** Which part of an agent's step the person is looking at. */
@@ -127,7 +131,7 @@ function ChatLines({
   useEffect(() => {
     if (!go || shown.current === asked) return;
     shown.current = asked;
-    lines.current?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(lines.current);
     lines.current?.focus();
   }, [go, asked]);
   return (
@@ -198,23 +202,16 @@ export function ChatTab({
   );
 }
 
-/** Names a step in its run, or `null` when it was taken over from the first path with its chat. */
+/** Names a step in its run, or `null` when it was taken over from another one with its chat. */
 export const stepInRun = (runId: string, { stepId, reused }: StepView): string | null =>
   reused ? null : `${runId}:${stepId}`;
 
-/** What the step changed, or what it was given, in the round the person picked. */
-export function Recorded({
-  runId,
-  view,
-  tab,
-  comments,
-  given,
-  copy,
-  failure,
-}: {
-  readonly runId: string;
+interface RecordedProps {
+  readonly run: RunView;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** Whether the files are still in a folder. */
+  readonly canOpen: boolean;
   /** Nothing can be said to an agent whose folder is gone. */
   readonly comments: Pick<LineCommentsProps, "canSend" | "onChat">;
   /** The tab "Given", for these details. They can be of an earlier round. */
@@ -223,14 +220,27 @@ export function Recorded({
   readonly copy?: ReactNode;
   /** What went wrong. */
   readonly failure?: ReactNode;
-}) {
+}
+
+/** What the step changed, or what it was given, in the round the person picked. */
+export function Recorded({
+  run,
+  view,
+  tab,
+  canOpen,
+  comments,
+  given,
+  copy,
+  failure,
+}: RecordedProps) {
+  const { runId, filesNews } = run;
   const [round, setRound] = useState<number | null>(null);
-  // Asked again when the changes are opened: a working agent has changed more since.
-  const news = `${view.round} ${view.state} ${tab}`;
+  // Asked again when the changes are opened, and then as often as a working agent may have written.
+  const isLive = tab === "changes" && view.state === "working" && round === null;
+  const news = `${view.round} ${view.state} ${tab} ${isLive ? filesNews : ""}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
-  const { chatId } = view;
-  const step = stepInRun(runId, view);
+  const [chatId, step] = [view.chatId, stepInRun(runId, view)];
   return (
     <div className={bodyLook}>
       {failure}
@@ -241,9 +251,13 @@ export function Recorded({
       {tab === "changes" ? (
         <ChangesTab
           answered={answered}
+          round={round ?? view.round}
           earlier={round !== null}
-          // A step taken over from the first path has its chat there.
+          isWorking={view.state === "working"}
+          // A step that was taken over has its chat where it ran.
           comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
+          renderOpen={canOpen ? (file) => <OpenChanged {...{ run, file }} /> : undefined}
+          renderPicture={pictureOfStep({ runId, stepId: view.stepId })}
         />
       ) : details === null ? (
         <Waiting answered={answered} />

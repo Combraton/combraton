@@ -1,3 +1,4 @@
+import { notAllChecked } from "@combraton/drawing";
 import {
   applyWorkListUpdate,
   applyWorkUpdate,
@@ -15,31 +16,18 @@ import type { WorkRecord } from "../src/records.ts";
 import { rowUpdates, workUpdates } from "../src/updates.ts";
 import { runView } from "../src/view.ts";
 import { workRow, workView } from "../src/work-view.ts";
-import { checked, numbered, reviewed, runRecord, started, workflow } from "./examples.ts";
+import {
+  checked,
+  ended,
+  numbered,
+  reviewed,
+  runRecord,
+  started,
+  workflow,
+  workRecord as work,
+} from "./examples.ts";
 import { makeTestPlace, projectId, watchUntil } from "./testkit.ts";
 
-const work: WorkRecord = {
-  workId: "work-1",
-  projectId,
-  goal: "",
-  title: "Mend the login",
-  origin: { kind: "person" },
-  drawingState: "draft",
-  byAgent: null,
-  startedFromChat: null,
-  startedFromStep: null,
-  workflow,
-  values: {},
-  version: 1,
-  sentBack: 0,
-  lastChange: null,
-  written: [],
-  changedByHand: false,
-  replaces: null,
-  archived: false,
-  createdAt: "2026-12-24T09:00:00.000Z",
-  updatedAt: "2026-12-24T09:00:00.000Z",
-};
 const after = (events: readonly RunEvent[], change: Partial<WorkRecord> = {}): WorkView => {
   const run = runRecord();
   return workView({ ...work, ...change }, [{ ...run, view: runView(run, numbered(events)) }]);
@@ -66,8 +54,9 @@ describe("what goes over the socket", () => {
       ["whole"],
       ["build", "run"],
       ["build", "review", "tests", "run"],
-      ["tests"],
-      ["tests", "draft"],
+      // The run says which steps have begun.
+      ["tests", "run"],
+      ["tests", "run", "draft"],
     ]);
     expect(workUpdates(after(reviewed), after(reviewed))).toEqual([]);
   });
@@ -106,11 +95,34 @@ describe("what goes over the socket", () => {
   });
 
   it("names the runs that paused on their own, not those that the person stopped", () => {
-    const paused = (why: "youStopped" | "agentFailed") => {
+    const paused = (why: "youStopped" | "runEnded" | "agentFailed") => {
       const pause = { type: "paused", stepId: "build", why, text: "Paused." } as const;
       return workRow(work, after([started("build"), pause])).pausedRunIds;
     };
     expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
+    // The end of the run follows at once, and that is told.
+    expect(paused("runEnded")).toEqual([]);
+  });
+
+  it("speaks of the path that counts when both are done: the merged one, else the newest", () => {
+    const finished = { type: "finished" } as const;
+    const runs = (["first", "second"] as const).map((path) => {
+      const run = runRecord({ runId: path, path });
+      // Only the first path has something that nobody checked.
+      const notChecked = path === "first" ? ["The login by mail"] : [];
+      const events = [started("build"), ended("build", { notChecked }), finished];
+      return runView(run, numbered(events));
+    });
+    const nowOf = (mergedRunId: string | null) => {
+      const merged = runs.map((run) => ({
+        ...run,
+        mergedAt: run.runId === mergedRunId ? "2026-12-24T11:00:00.000Z" : null,
+      }));
+      return workRow(work, { ...after([]), state: "done", runs: merged }).now;
+    };
+    expect(nowOf(null)).not.toContain(notAllChecked);
+    expect(nowOf("first")).toContain(notAllChecked);
+    expect(nowOf("second")).not.toContain(notAllChecked);
   });
 
   it("never closes the chat in which the work began, as it is the person's own", () => {

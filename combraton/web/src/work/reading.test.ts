@@ -2,8 +2,16 @@ import type { RunView, StepState, StepView, WorkView } from "@combraton/drawing/
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
+import type { WorkPlace } from "../host.ts";
 import { plainChatWork } from "./plain-chat.ts";
-import { chatToShow, openRequests, plainDrawing, shownRun, withEdits } from "./reading.ts";
+import {
+  isWorkflowPage,
+  openRequests,
+  plainDrawing,
+  shownRun,
+  stepsOfNow,
+  withEdits,
+} from "./reading.ts";
 
 const example = (name: string): WorkView => {
   const work = works.get(name);
@@ -52,48 +60,36 @@ describe("openRequests", () => {
   });
 });
 
-describe("chatToShow", () => {
-  it("is the chat of the chosen step", () => {
-    const place = { ...plainDrawing, stepId: "read" };
-    expect(chatToShow(example("done"), place)).toBe("done-chat-read");
-  });
-
-  const doneWith = (changes: Parameters<typeof withSteps>[1]): WorkView => {
-    const { runs, ...work } = example("done");
-    return { ...work, runs: runs.map((run) => withSteps(run, changes)) };
+describe("stepsOfNow", () => {
+  const idsOf = (run: RunView) => {
+    const { asks, works } = stepsOfNow(run);
+    return [asks, works].map((steps) => steps.map(({ stepId }) => stepId));
   };
 
-  it("is the chat that finished last when no step is chosen and none works", () => {
-    expect(chatToShow(example("done"), plainDrawing)).toBe("done-chat-review");
-    const work = doneWith({ build: { endedAt: "2027-01-01T12:00:00.000Z" } });
-    expect(chatToShow(work, plainDrawing)).toBe("done-chat-build");
+  it("says who asks, in the order in which they asked, and who works beside them", () => {
+    const run = shownRun(example("permission"), null);
+    const [request] = run?.requests ?? [];
+    if (!run || !request) throw new Error("Nothing is asked.");
+    const asking = withSteps(run, {
+      read: { state: "needsYou" },
+      build: { state: "needsYou" },
+      tests: { state: "working" },
+    });
+    const requests = [request, { ...request, requestId: "later", stepId: "read" }];
+    const [asks, works] = idsOf({ ...asking, requests });
+    expect(asks).toEqual([request.stepId, "read"]);
+    expect(works).toEqual(["tests"]);
   });
+});
 
-  it("is the chat of the agent that asks, before one that works or finished", () => {
-    const work = doneWith({ plan: { state: "needsYou" }, build: { state: "working" } });
-    expect(chatToShow(work, plainDrawing)).toBe("done-chat-plan");
-  });
+describe("isWorkflowPage", () => {
+  const at = (page: WorkPlace["page"]) => ({ ...plainDrawing, page });
 
-  it("is the chat of the agent that works, before one that finished", () => {
-    const work = doneWith({ plan: { state: "working" } });
-    expect(chatToShow(work, plainDrawing)).toBe("done-chat-plan");
-  });
-
-  it("is the chat of the first path when only that one asks, unless a path is chosen", () => {
-    const { runs, ...work } = example("two-paths");
-    const [first, second] = runs;
-    if (!first || !second) throw new Error("There are no two paths.");
-    const asking = withSteps(first, { build: { state: "needsYou", chatId: "asks" } });
-    const both = { ...work, runs: [asking, second] };
-    expect(chatToShow(both, plainDrawing)).toBe("asks");
-    expect(chatToShow(both, { ...plainDrawing, runId: second.runId })).not.toBe("asks");
-  });
-
-  it("is the chat the work came from, or nothing, before an agent has started", () => {
-    const draft = example("draft");
-    const startedFromChat = { chatId: "chat-1", stepId: null };
-    expect(chatToShow(draft, plainDrawing)).toBeNull();
-    expect(chatToShow({ ...draft, startedFromChat }, plainDrawing)).toBe("chat-1");
+  it("is the page of the whole workflow, and the log only while nothing has run", () => {
+    expect(isWorkflowPage(example("done"), at("workflow"))).toBe(true);
+    expect(isWorkflowPage(example("draft"), at("steps"))).toBe(true);
+    expect(isWorkflowPage(example("done"), at("steps"))).toBe(false);
+    expect(isWorkflowPage(example("draft"), at("drawing"))).toBe(false);
   });
 });
 
@@ -122,7 +118,6 @@ describe("plainChatWork", () => {
     });
     expect(work.workflow?.steps).toHaveLength(1);
     expect(work.runs[0]?.steps[0]).toMatchObject({ chatId: "chat-1", proved: false });
-    expect(chatToShow(work, plainDrawing)).toBe("chat-1");
   });
 
   it.each([

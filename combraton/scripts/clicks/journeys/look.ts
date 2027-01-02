@@ -6,6 +6,8 @@ import {
   drawFromTemplate,
   GOAL,
   letAgentDraw,
+  newChat,
+  openChats,
   panel,
   press,
   runFirst,
@@ -57,7 +59,7 @@ journey(
     await drawFromTemplate(page);
     await runFirst(page);
     await see(page, "Waiting for your answer: Decide what happens.");
-    await press(page, "New chat");
+    await newChat(page);
     await expect(page).not.toHaveURL(/\/work\//);
     const chats = page.getByRole("navigation", { name: "Chats" });
     await see(chats, "Waiting for you");
@@ -81,6 +83,7 @@ journey(
     await see(page, "“Run the tests” passed.");
     const chats = page.getByRole("navigation", { name: "Chats" });
     const row = chats.getByRole("button", { name: /^Add the owl/ });
+    await openChats(page);
     await row.hover();
     await press(chats, "Archive Add the owl");
     await expect(row).toBeHidden();

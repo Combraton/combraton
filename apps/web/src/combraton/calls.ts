@@ -93,16 +93,62 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
   };
 }
 
-const makeCalls = (server: EnvironmentId): Calls => ({
+const watching = (server: EnvironmentId) => ({
   watchAllWork: watch(server, "watchAllWork"),
   watchWork: watch(server, "watchWork"),
+  watchCheck: watch(server, "watchCheck"),
   watchTelegram: watch(server, "watchTelegram"),
+});
+
+const aboutFiles = (server: EnvironmentId) => ({
+  runFiles: ask(server, "runFiles"),
+  runFileLines: ask(server, "runFileLines"),
+  runFilePicture: ask(server, "runFilePicture"),
+  openInProgram: ask(server, "openInProgram"),
+});
+
+// All runs of a piece of work, one more, a copy, and those that a clock starts.
+const aboutMoreRuns = (server: EnvironmentId) => ({
+  listRuns: ask(server, "listRuns"),
+  showRun: ask(server, "showRun"),
+  toRunAgain: ask(server, "toRunAgain"),
+  runAgain: ask(server, "runAgain"),
+  startPlaces: ask(server, "startPlaces"),
+  startFromStep: ask(server, "startFromStep"),
+  copyWork: ask(server, "copyWork"),
+  changeCopyGoal: ask(server, "changeCopyGoal"),
+  toSchedule: ask(server, "toSchedule"),
+  saveSchedule: ask(server, "saveSchedule"),
+  pauseSchedule: ask(server, "pauseSchedule"),
+  removeSchedule: ask(server, "removeSchedule"),
+});
+
+// The chat about a workflow, and what its agent proposed there.
+const aboutChat = (server: EnvironmentId) => ({
+  askWorkflow: ask(server, "askWorkflow"),
+  listProposals: ask(server, "listProposals"),
+  showProposal: ask(server, "showProposal"),
+  applyProposal: ask(server, "applyProposal"),
+  takeBackProposal: ask(server, "takeBackProposal"),
+  dismissProposal: ask(server, "dismissProposal"),
+});
+
+const aboutTelegram = (server: EnvironmentId) => ({
+  connectTelegram: ask(server, "connectTelegram"),
+  allowTelegramAccount: ask(server, "allowTelegramAccount"),
+  disconnectTelegram: ask(server, "disconnectTelegram"),
+});
+
+const makeCalls = (server: EnvironmentId): Calls => ({
+  ...watching(server),
   createWork: ask(server, "createWork"),
   changeWorkflow: ask(server, "changeWorkflow"),
   askForChange: ask(server, "askForChange"),
   stopDrawing: ask(server, "stopDrawing"),
   archiveWork: ask(server, "archiveWork"),
+  ...aboutChat(server),
   startRun: ask(server, "startRun"),
+  ...aboutMoreRuns(server),
   answer: ask(server, "answer"),
   takeBackPermission: ask(server, "takeBackPermission"),
   stopStep: ask(server, "stopStep"),
@@ -118,6 +164,8 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   toMerge: ask(server, "toMerge"),
   merge: ask(server, "merge"),
   receipt: ask(server, "receipt"),
+  runResult: ask(server, "runResult"),
+  ...aboutFiles(server),
   toBranch: ask(server, "toBranch"),
   keepBranch: ask(server, "keepBranch"),
   toPullRequest: ask(server, "toPullRequest"),
@@ -137,9 +185,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   decideMemory: ask(server, "decideMemory"),
   changeMemory: ask(server, "changeMemory"),
   turnMemory: ask(server, "turnMemory"),
-  connectTelegram: ask(server, "connectTelegram"),
-  allowTelegramAccount: ask(server, "allowTelegramAccount"),
-  disconnectTelegram: ask(server, "disconnectTelegram"),
+  ...aboutTelegram(server),
 });
 
 const made = new Map<EnvironmentId, Calls>();

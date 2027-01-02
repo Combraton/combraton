@@ -7,6 +7,7 @@ import {
   type ResolvedProviderInstanceEnvironment,
   type ServerProvider,
   type ServerProviderAuth,
+  type ServerProviderModel,
 } from "@combraton-base/contracts";
 import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import * as Effect from "effect/Effect";
@@ -133,6 +134,43 @@ const loginAfter = (trouble: MiniMaxTrouble | undefined): ServerProviderAuth["st
 const valueIn = (environment: ResolvedProviderInstanceEnvironment, name: string) =>
   environment.find((variable) => variable.name === name)?.value.trim() ?? "";
 
+const labels = { low: "Low", medium: "Medium", high: "High", xhigh: "Extra High", max: "Max" };
+
+// Without a choice the app sends no level, and Claude Code takes one by itself: 2.1.355 sent "high" to
+// M4, where MiniMax alone would take "max". So none of them is called the usual one.
+const withEfforts = (
+  efforts: readonly (keyof typeof labels)[],
+): ServerProviderModel["capabilities"] => ({
+  optionDescriptors: [
+    {
+      id: "effort",
+      label: "Reasoning",
+      type: "select",
+      options: [
+        { id: "default", label: "Default", isDefault: true },
+        ...efforts.map((id) => ({ id, label: labels[id] })),
+      ],
+    },
+  ],
+});
+
+// platform.minimax.io/docs/api-reference/text-anthropic-api names these three and says that M3 has no
+// levels. api-docs.deepseek.com/guides/thinking_mode has those of DeepSeek. Both on 29 December 2026.
+const levelsOf = [
+  {
+    names: /^MiniMax-(?:M4|M4-Highspeed|M3\.1-Flash)(?:\[1m\])?$/i,
+    capabilities: withEfforts(["low", "medium", "high", "xhigh", "max"]),
+  },
+  { names: /^DeepSeek-Flash$/i, capabilities: withEfforts(["low", "high", "max"]) },
+];
+
+// Added here and not when MiniMax is set up, so that it is there for who did that long ago.
+const withLevels = (model: ServerProviderModel): ServerProviderModel => {
+  const isKnown = (model.capabilities?.optionDescriptors ?? []).length > 0;
+  const levels = levelsOf.find(({ names }) => names.test(model.slug));
+  return levels && !isKnown ? { ...model, capabilities: levels.capabilities } : model;
+};
+
 /**
  * MiniMax with only its own models, the first as the usual one, and no sign-in with a Claude
  * account. Every other agent stays as it is.
@@ -153,6 +191,7 @@ export const asMiniMax = (
     setup: { canInstall: provider.setup?.canInstall ?? false, canAuthenticate: false },
     models: provider.models
       .filter(({ isCustom }) => isCustom)
+      .map(withLevels)
       .map((model, index) => (index === 0 ? { ...model, isDefault: true } : model)),
   };
 };

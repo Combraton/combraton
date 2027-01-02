@@ -1,7 +1,17 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, drawFromTemplate, GOAL, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import {
+  card,
+  drawFromTemplate,
+  GOAL,
+  letAgentDraw,
+  newChat,
+  openPlan,
+  press,
+  runFirst,
+  see,
+} from "../on-screen.ts";
 import { approve, buildOwl, draw } from "../plays.ts";
 import { PROOF } from "../project.ts";
 
@@ -59,6 +69,7 @@ journey(
     const start = page.getByRole("region", { name: "New workflow" });
     const what = start.getByLabel("What should be built?");
     const template = start.getByText("Build, then review", { exact: true });
+    await openPlan(page);
     await press(page, "Change the goal");
     await see(start, /^This takes the place of “/);
     await template.click();
@@ -67,7 +78,7 @@ journey(
     await expect(card(page, "Add the bird. Claude Code.")).toBeVisible();
 
     // The next chat begins anew.
-    await press(page, "New chat");
+    await newChat(page);
     await press(page, "Workflow");
     await see(start, /^Write your goal below\./);
     await template.click();
@@ -75,6 +86,7 @@ journey(
     await press(start, "Cancel the template");
 
     await page.goBack();
+    await openPlan(page);
     await press(page, "Change the goal");
     await page.getByRole("textbox").fill("Add the owl, and let Codex do it");
     await press(page, "Draw the workflow");
@@ -91,7 +103,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await card(page, "Add the bird.").click();
-    await press(page.getByRole("group", { name: "Agent", exact: true }), "Codex");
+    await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("Codex");
     await see(page, "Codex now builds instead of Claude Code. Saved.");
     await press(page, "Undo");
     await see(page, "Undone. Claude Code now builds instead of Codex. Saved.");
@@ -100,8 +112,9 @@ journey(
     await see(page, "Done again. Codex now builds instead of Claude Code. Saved.");
     await expect(card(page, "Add the bird. Codex.")).toBeVisible();
     await press(page, "Undo");
-    await press(page, "Close");
+    await press(page, "Back to the whole workflow");
 
+    await openPlan(page);
     await page.getByLabel("What should be different?").fill("Let Codex do it");
     await press(page, "Send");
     await see(page, "Codex now builds instead of Claude Code.");

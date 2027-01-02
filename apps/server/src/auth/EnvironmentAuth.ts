@@ -61,6 +61,8 @@ import {
 import { requestUrl } from "../requestUrl.ts";
 
 const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
+/** Of a pairing link that a key of the command line made, and of who pairs with it: no person did. */
+export const PAIRED_BY_KEY_SUBJECT = "cli-issued-pairing";
 export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
 /** Sessions and pairing links Connect minted for a device signed in to the linked account. */
 export const CLOUD_CONNECT_SUBJECT = "cloud-connect";
@@ -98,12 +100,28 @@ const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
 
+// Every way in which a person signs in: a pairing link, the link that the server shows when it starts,
+// the desktop app, Connect, and the token of a development server with what it is exchanged for.
+const SUBJECTS_OF_A_PERSON: ReadonlySet<string> = new Set([
+  PAIRING_LINK_SUBJECT,
+  INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT,
+  "desktop-bootstrap",
+  CLOUD_CONNECT_SUBJECT,
+  "reusable-dev-token",
+  "reusable-dev-token-child",
+]);
+
+/** Whether a session of this subject began with a person who signed in. A key of a command does not. */
+export const isOfAPerson = (subject: string): boolean => SUBJECTS_OF_A_PERSON.has(subject);
+
 export interface McpClientSession {
   readonly sessionId: AuthSessionId;
   readonly label: string;
   readonly access: AuthMcpClientAccess;
   /** Another Combraton environment's link, whose work here stays within it. */
   readonly peerLink: boolean;
+  /** Whether a program let it in, and not a person. What is made over such a link is a program's too. */
+  readonly byProgram: boolean;
   /** When a peer link's session ends unless it is used again; the linking side keeps this. */
   readonly linkExpiresAt?: DateTime.Utc;
 }
@@ -600,6 +618,8 @@ export class EnvironmentAuth extends Context.Service<
       input?: AuthCreatePairingCredentialInput,
       /** Only a proof from this key redeems the code. */
       proofKeyThumbprint?: string,
+      /** The subject of the session that asks. A program's key makes no pairing of a person. */
+      askedBy?: string,
     ) => Effect.Effect<
       AuthPairingCredentialResult,
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
@@ -666,6 +686,8 @@ export class EnvironmentAuth extends Context.Service<
       readonly label: string;
       readonly access: AuthMcpClientAccess;
       readonly peerLink: boolean;
+      /** Whether a program let it in, by its own code or its own yes. */
+      readonly byProgram?: boolean;
       readonly client: AuthClientMetadata;
       /**
        * `otherSessionRevocationCount` read before the sign-in was approved. The session is
@@ -681,15 +703,15 @@ export class EnvironmentAuth extends Context.Service<
       ServerAuthInvalidCredentialError | ServerAuthInternalError
     >;
     /**
-     * Spends a code covering all granted scopes and returns the level it approves. A level-bound
-     * code must name `access`. Rejects desktop grants and leaves refused codes unspent.
+     * Spends a code covering all granted scopes and returns the level it approves, and whether a program
+     * made it. A level-bound code must name `access`. Rejects desktop grants, leaves refused codes unspent.
      */
     readonly consumeMcpApprovalCode: (
       code: string,
       access: AuthMcpClientAccess,
       peerLink?: boolean,
     ) => Effect.Effect<
-      AuthMcpClientAccess,
+      { readonly access: AuthMcpClientAccess; readonly byProgram: boolean },
       ServerAuthMcpApprovalCodeError | ServerAuthInternalError
     >;
   }
@@ -1204,7 +1226,7 @@ export const make = Effect.gen(function* () {
               const renewable =
                 input?.proofKeyThumbprint !== undefined &&
                 grant.method === "one-time-token" &&
-                grant.subject === PAIRING_LINK_SUBJECT;
+                (grant.subject === PAIRING_LINK_SUBJECT || grant.subject === PAIRED_BY_KEY_SUBJECT);
               if (renewable && input?.consumeProof !== undefined) {
                 yield* input.consumeProof;
               }
@@ -1467,6 +1489,7 @@ export const make = Effect.gen(function* () {
   const issuePairingCredential: EnvironmentAuth["Service"]["issuePairingCredential"] = (
     input,
     proofKeyThumbprint,
+    askedBy,
   ) =>
     createPairingLink({
       ...(proofKeyThumbprint ? { proofKeyThumbprint } : {}),
@@ -1476,7 +1499,9 @@ export const make = Effect.gen(function* () {
       subject:
         input?.purpose === "peer-link" && input.access
           ? `${PEER_LINK_PAIRING_SUBJECT_PREFIX}${input.access}`
-          : "one-time-token",
+          : askedBy === undefined || isOfAPerson(askedBy)
+            ? PAIRING_LINK_SUBJECT
+            : PAIRED_BY_KEY_SUBJECT,
       ...(input?.label ? { label: input.label } : {}),
       ...(input?.access && input.purpose !== "peer-link" ? { mcpApproval: input.access } : {}),
     }).pipe(
@@ -1720,6 +1745,7 @@ export const make = Effect.gen(function* () {
               ? (session.runtimeModeCeiling ?? "approval-required")
               : "read-only",
             peerLink: session.peerLink === true,
+            byProgram: session.byProgram === true,
           } satisfies McpClientSession;
           if (session.peerLink !== true || session.expiresAt === undefined) return client;
           return {
@@ -1759,6 +1785,7 @@ export const make = Effect.gen(function* () {
         ttl: MCP_CLIENT_SESSION_TTL,
         ...(input.access === "read-only" ? {} : { runtimeModeCeiling: input.access }),
         peerLink: input.peerLink,
+        byProgram: input.byProgram === true,
         client: { ...input.client, label: input.label, deviceType: "bot" },
       })
       .pipe(
@@ -1796,7 +1823,10 @@ export const make = Effect.gen(function* () {
       Effect.flatMap((grant) =>
         grant.method !== "one-time-token" && grant.method !== "reusable-dev-token"
           ? Effect.fail(new ServerAuthMcpApprovalCodeError({ reason: "not_a_pairing_code" }))
-          : Effect.succeed(mcpApprovalLevel(grant.subject) ?? access),
+          : Effect.succeed({
+              access: mcpApprovalLevel(grant.subject) ?? access,
+              byProgram: !isCodeOfAPerson(grant.subject),
+            }),
       ),
       Effect.withSpan("EnvironmentAuth.consumeMcpApprovalCode"),
     );
@@ -1856,6 +1886,10 @@ const mcpApprovalLevel = (subject: string): AuthMcpClientAccess | undefined => {
   return isMcpClientAccess(level) ? level : undefined;
 };
 
+/** Whether a person made this code. One that is only for a link is given to nobody else. */
+const isCodeOfAPerson = (subject: string): boolean =>
+  isOfAPerson(subject) || subject.startsWith(PEER_LINK_PAIRING_SUBJECT_PREFIX);
+
 /** Subjects of sessions and links a pairing link created, keyed by how the client paired. */
 const LINK_PAIRED_SUBJECTS = { link: "one-time-token", connect: CLOUD_CONNECT_SUBJECT } as const;
 
@@ -1874,7 +1908,10 @@ const revokePairedClientsThePolicyDisallows = Effect.fn(
 ) {
   const remoteAllowed = ManagedLimits.allowsRemoteClients(policy);
   const disallowed = new Set<string>();
-  if (!remoteAllowed) disallowed.add(LINK_PAIRED_SUBJECTS.link);
+  if (!remoteAllowed) {
+    disallowed.add(LINK_PAIRED_SUBJECTS.link);
+    disallowed.add(PAIRED_BY_KEY_SUBJECT);
+  }
   if (!ManagedLimits.allowsConnect(policy)) disallowed.add(LINK_PAIRED_SUBJECTS.connect);
   if (disallowed.size === 0) return;
   const sessions = (yield* stores.sessions.listActive()).filter(

@@ -7,20 +7,20 @@ const { receipt } = example;
 
 describe("receiptText", () => {
   it("tells the whole receipt in plain text", () => {
-    expect(receiptText(receipt)).toBe(`Asked
+    expect(receiptText(receipt)).toBe(`Not proved
+- Nobody tried it in a browser.
+A command proves only what it looks at.
+
+Proved
+- Run the tests: 12 passed (npm test)
+
+Asked
   The login fails on Sundays.
 
 Done
 - Mend the bug: Mended the date
 - Changed files:
   src/login.ts
-
-Proved
-- Run the tests: 12 passed (npm test)
-
-Not proved
-- Nobody tried it in a browser.
-- A command proves only what it looks at.
 
 Decisions
 None.
@@ -29,7 +29,13 @@ Notes from the agents
 - Turned down: A cache hides the bug. (by Codex, not confirmed)
 
 Cost and time
-$0.40, without Gemini, which did not report it. It took 1 minute.`);
+$0.40, without Gemini, whose cost the app does not know. It took 1 minute.`);
+  });
+
+  it("says what a command proves also when nothing else is open", () => {
+    expect(receiptText({ ...receipt, notProved: [] })).toMatch(
+      /^Not proved\nA command proves only what it looks at\.\n\nProved\n/,
+    );
   });
 
   it("says it when nothing is proved, decided or known", () => {
@@ -44,11 +50,17 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
       milliseconds: 5_000,
     });
     expect(text).toContain("Done\nNothing.\n");
+    // What an agent made elsewhere is not known here, so this speaks of one folder.
+    expect(receiptText({ ...receipt, files: [] })).toContain(
+      "- No file was changed in this project's folder.\n",
+    );
     expect(text).toContain("Proved\nNothing. No command checked the result.\n");
     expect(text).toContain("Not proved\nNo command checked this work.\n");
     expect(text).toContain("Decisions\nNone.\n");
     expect(text).toContain("Notes from the agents\nNo agent wrote a note.\n");
-    expect(text).toMatch(/No agent reported its cost\. It took less than a minute\.$/);
+    expect(text).toMatch(
+      /The app does not know what the agents cost\. It took less than a minute\.$/,
+    );
   });
 
   it("gives the person's own words behind a note", () => {
@@ -144,15 +156,15 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
 });
 
 describe("costLine", () => {
-  it("never shows as nothing what was not reported, and says when no agent ran", () => {
+  it("says that the app does not know it, and not that an agent kept it back", () => {
     expect(costLine({ cost: null, costMissingFor: ["claude"] })).toBe(
-      "No agent reported its cost.",
+      "The app does not know what the agents cost.",
     );
     expect(costLine({ cost: null, costMissingFor: [] })).toBe(
       "No agent finished a step here, so there is no cost.",
     );
     expect(costLine({ cost: 1, costMissingFor: ["claude", "codex", "gemini"] })).toBe(
-      "$1.00, without Claude Code, Codex and Gemini, which did not report it.",
+      "$1.00, without Claude Code, Codex and Gemini, whose cost the app does not know.",
     );
   });
 });

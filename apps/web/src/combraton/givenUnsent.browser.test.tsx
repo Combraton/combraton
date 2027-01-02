@@ -244,6 +244,25 @@ it("keeps the chosen agent when the question is read again", async () => {
   expect(live.asked[0]?.by).not.toBeNull();
 });
 
+it("starts with only another effort, and is as before when that is taken back", async () => {
+  const live = finished();
+  await using screen = await live.show({ stepId: "review" });
+  await openGiven(screen);
+  await button(screen, branch).click();
+  const dialog = screen.getByRole("dialog", { name: "Branch from here" });
+  const effort = dialog.getByRole("combobox", { name: "Effort" });
+  await effort.selectOptions("Low");
+  await effort.selectOptions("Medium (usual)");
+  await expect.element(effort).toHaveValue("");
+  await effort.selectOptions("High");
+  const who = dialog.getByRole("combobox", { name: "Who does it this time?" });
+  await expect.element(who).toHaveValue("");
+  await dialog.getByRole("button", { name: "Start the new path" }).click();
+  await expect
+    .poll(() => live.asked.map(({ by }) => by))
+    .toEqual([{ agent: "claude", model: null, effort: "high" }]);
+});
+
 it("says what stays as it was only for a changed goal and a changed hand-off", async () => {
   const live = finished();
   await using screen = await live.show({ stepId: "build" });

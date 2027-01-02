@@ -1,6 +1,7 @@
 import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, useRef } from "react";
 
+import { useAppliedSigns } from "../mending/applied-signs.ts";
 import { WholeName } from "../parts/whole-name.tsx";
 import { Cards } from "./card-list.tsx";
 import type { CardModel } from "./cards.ts";
@@ -33,6 +34,17 @@ function cardToShow({ both, openKey }: BothCanvasProps, { cards }: PathsLayout) 
   return cards.get(openKey ?? asks?.key ?? "") ?? null;
 }
 
+// What was changed on each path, by the keys of its cards.
+function useSigns({ cards }: BothPaths) {
+  const signsOf = useAppliedSigns();
+  return new Map(
+    cards.flatMap(({ key, run, card }) => {
+      const sign = signsOf(run).get(card.step.id);
+      return sign ? [[key, sign] as const] : [];
+    }),
+  );
+}
+
 /** Two paths of one piece of work on one ground: what they share on top, and each path below it. */
 export function BothCanvas(props: BothCanvasProps) {
   const { both, goal, covered, openKey, onOpen, answers } = props;
@@ -46,7 +58,7 @@ export function BothCanvas(props: BothCanvasProps) {
     both.cards.map(({ key, card }) => [key, card.requests.map((one) => one.requestId).join(" ")]),
   );
   const follow = cardToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked });
+  const seen = useView(ground, { drawing: layout, covered, text, follow, asked });
   const roving = useRoving(root, layout, {
     first: both.cards.find(({ card }) => card.loud)?.key ?? layout.order[0],
     openId: openKey,
@@ -60,18 +72,21 @@ export function BothCanvas(props: BothCanvasProps) {
     const one = byKey.get(key);
     return one ? then(one) : null;
   };
+  const cards = keyedCards(both);
+  const signs = useSigns(both);
   return (
-    <Ground {...{ ground, root, layout, text, seen, covered }}>
+    <Ground {...{ ground, root, layout, text, seen, covered, cards }} counts="card">
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
       <Heads layout={layout} goal={goal} says={pathSays(runs)} />
       <SaidLoops both={both} whoseOf={whoseOf} />
       <Cards
         workflow={workflow}
         run={progress}
-        cards={keyedCards(both)}
+        cards={cards}
         layout={layout}
         roving={roving}
         whoseOf={whoseOf}
+        signs={signs}
         openId={openKey}
         onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
         answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}

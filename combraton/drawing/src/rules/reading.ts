@@ -24,11 +24,11 @@ export const plainNames: Rule = {
   number: 15,
   sentence:
     "A step name has 2 to 5 words, starts with a verb, and says what the step achieves for the person. No agent names, file names or technical shorthand.",
-  check: ({ steps }) =>
-    steps
+  check: (workflow) =>
+    workflow.steps
       .filter(({ name }) => name.trim() !== "")
       .flatMap((step) => {
-        const name = called(step, steps);
+        const name = called(step, workflow);
         const words = countWords(step.name);
         const length = words === 1 ? "only 1 word" : `${words} words`;
         return [
@@ -45,12 +45,12 @@ export const saysWhatItGives: Rule = {
   number: 16,
   sentence:
     '"gives" says in 1 to 5 plain words what an agent or review step hands to the next one.',
-  check: ({ steps }) =>
-    steps.flatMap((step) => {
+  check: (workflow) =>
+    workflow.steps.flatMap((step) => {
       if (step.kind !== "agent" && step.kind !== "review") return [];
       const words = countWords(step.gives);
       if (words >= 1 && words <= 5) return [];
-      return [at(step, `${called(step, steps)} does not say in 1 to 5 words what it hands on.`)];
+      return [at(step, `${called(step, workflow)} does not say in 1 to 5 words what it hands on.`)];
     }),
 };
 

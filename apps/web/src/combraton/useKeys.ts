@@ -27,6 +27,7 @@ type Reached =
   | "newWorkflow"
   | "openSearch"
   | "openProjects"
+  | "openFolder"
   | "PanelRoom";
 
 /** What our screens need from the app for their keys and the small buttons of the top line. */
@@ -59,6 +60,7 @@ export function useKeys(environmentId: EnvironmentId): Pick<Host, Reached> {
     },
     openSearch: goToSearch,
     openProjects: () => void navigate({ to: "/projects" }),
+    openFolder: () => openCommandPalette({ open: "add-project" }),
     PanelRoom,
   };
 }

@@ -1,7 +1,7 @@
-// "Change the goal" of a draft: from its strip to the start, and from there to the server or back.
+// "Change the goal" of a draft: from its Plan to the start, and from there to the server or back.
 import "../index.css";
 
-import { CallsContext, HostContext, type OldDraft, useStart } from "@combraton/web";
+import { CallsContext, HostContext, type OldDraft, plainDrawing, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { projectId } from "@combraton/web/examples/story.ts";
@@ -14,7 +14,7 @@ import { render } from "../../test/render";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 
-// The page of an example, with the old drafts whose goal is to be changed.
+// The Plan of an example, with the old drafts whose goal is to be changed.
 async function draft(name: string) {
   const asked: OldDraft[] = [];
   const host = {
@@ -26,7 +26,7 @@ async function draft(name: string) {
     <HostContext value={host}>
       <CallsContext value={callsOf(name)}>
         <div className="flex h-[900px] flex-col bg-background text-foreground">
-          <WorkPage workId={name} place={{ page: "drawing", runId: null, stepId: null }} />
+          <WorkPage workId={name} place={{ ...plainDrawing, whole: "plan" }} />
         </div>
       </CallsContext>
     </HostContext>,
@@ -76,7 +76,7 @@ function Start({
   );
 }
 
-describe("the button over a draft", () => {
+describe("the button in the Plan of a draft", () => {
   it("goes to the start with the goal, the agent and the model of the old drawing", async () => {
     await using screen = await draft("edit");
     await button("Change the goal").click();
@@ -101,13 +101,13 @@ describe("the button over a draft", () => {
 
   it("is not there for a drawing that was made from a chat, where the person writes the goal", async () => {
     await using _screen = await draft("edit-from-chat");
-    // The other buttons over the draft are there, and the goal can be read.
-    await expect.element(button("Name and summary")).toBeVisible();
+    // The other buttons of the Plan are there, and the goal can be read.
+    await expect.element(button("Change the name and the summary")).toBeVisible();
     await expect.element(button("Read the goal")).toBeVisible();
     await expect.element(button("Change the goal")).not.toBeInTheDocument();
   });
 
-  it("is not there for a drawing that runs or ran, and the strip says why an old one stays", async () => {
+  it("is not there for a drawing that runs or ran, and the Plan says why an old one stays", async () => {
     for (const name of ["running", "done", "drawing"]) {
       await using _screen = await draft(name);
       await expect.element(page.getByRole("heading").first()).toBeVisible();

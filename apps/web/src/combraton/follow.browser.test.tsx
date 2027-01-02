@@ -20,27 +20,45 @@ describe("a failed step", () => {
     await expect.poll(() => document.activeElement?.textContent).toContain("npm test -- notify");
   });
 
-  it("leads from a failed check to the line of its output that failed", async () => {
-    const live = liveExample("failed");
-    await using screen = await live.show({ stepId: "tests" });
-    const panel = screen.getByRole("complementary");
-    await panel.getByRole("button", { name: "Go to the failing line" }).click();
-    await expect.poll(() => document.activeElement?.textContent).toContain("does not send twice");
+  it("shows of a failed check the line that failed at once, and the rest when asked", async () => {
+    await using screen = await liveExample("check-failed").show({ stepId: "tests" });
+    const printed = screen.getByRole("region", { name: "What it prints" });
+    const failing = printed.getByText(/^✗ test\/notify\/restart/);
+    await expect.element(screen.getByText("The last 8 of 58 lines")).toBeVisible();
+    await expect.element(failing).toHaveAttribute("data-failing");
+    const box = printed.element().getBoundingClientRect();
+    const line = failing.element().getBoundingClientRect();
+    expect(line.top >= box.top && line.bottom <= box.bottom).toBe(true);
+    await screen.getByRole("button", { name: "Show all" }).click();
+    await expect.element(screen.getByText("58 lines", { exact: true })).toBeVisible();
+    await expect.element(printed).toHaveFocus();
+    await expect.element(printed.getByText("> vitest run notify")).toBeInTheDocument();
+    // The line is further down now, and there is a way back to it as long as it is out of sight.
+    const back = screen.getByRole("button", { name: "Go to the failing line" });
+    await back.click();
+    await expect.element(failing).toHaveFocus();
+    await expect.element(back).not.toBeInTheDocument();
+    printed.element().scrollTop = 0;
+    await expect.element(back).toBeVisible();
   });
 
-  it("shows the end of an output in which no line is marked as the failing one", async () => {
+  it("leads to a failing line that is further up than the last lines", async () => {
+    const more = Array.from({ length: 300 }, (_, at) => `line ${at}`);
     const live = liveExample("failed", (base) => ({
       stepDetails: async (input) => ({
         ...(await base.stepDetails(input)),
-        command: { command: "make", exitCode: 2, output: "one\nexpected a file\nmake: stopped\n" },
+        command: {
+          command: "make",
+          exitCode: 2,
+          output: ["× the first one", ...more].join("\n"),
+          lastLines: { text: more.slice(-200).join("\n"), isCut: true },
+        },
       }),
     }));
     await using screen = await live.show({ stepId: "tests" });
-    const wrong = screen.getByRole("region", { name: "What went wrong" });
-    await expect.poll(() => wrong.element().textContent).toContain("make: stopped");
-    await expect
-      .element(screen.getByRole("button", { name: "Go to the failing line" }))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByText("line 299")).toBeInTheDocument();
+    await screen.getByRole("button", { name: "Go to the failing line" }).click();
+    await expect.poll(() => document.activeElement?.textContent).toBe("× the first one");
   });
 });
 
@@ -84,6 +102,7 @@ describe("another try of a step", () => {
   it("says before the click that the files go back, and sends the note", async () => {
     const live = liveExample("stopped");
     await using screen = await live.show();
+    await screen.getByRole("button", { name: "Decide what to do" }).click();
     await screen.getByRole("button", { name: "Redo with a note" }).click();
     await expect
       .element(screen.getByRole("textbox", { name: "A note for the new try" }))

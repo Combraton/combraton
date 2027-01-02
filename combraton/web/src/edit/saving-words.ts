@@ -14,10 +14,16 @@ export function savedWord(edits: Edits): "Saving…" | "Saved." | "Not saved yet
   return edits.saved ? "Saved." : null;
 }
 
-/** Why nothing may act on the drawing that the server has, or `null` when it is the one shown. */
+/**
+ * Why nothing may act on the drawing and the goal that the server has, or `null` when they are the ones
+ * shown.
+ */
 export function whyNotSent(edits: Edits): string | null {
   if (edits.both.length > 0) {
     return "Something was also changed elsewhere. Say first which text stays.";
   }
-  return isUnsaved(edits) ? "Your last change is not saved yet." : null;
+  if (isUnsaved(edits)) return "Your last change is not saved yet.";
+  return edits.hasNewGoal
+    ? "Your new goal is not saved yet. Save it in the Plan, or cancel it."
+    : null;
 }

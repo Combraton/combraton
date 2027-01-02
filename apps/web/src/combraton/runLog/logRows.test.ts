@@ -83,6 +83,42 @@ describe("the lines of all steps", () => {
   });
 });
 
+describe("what a step handed in", () => {
+  const handed = { ...ownLine("handed", 90, "said"), silentChat: "chat-a" };
+  const brief = told("chat-a", 1, "The brief", "app");
+  const submit = item("chat-a", 80, {
+    type: "dynamic_tool",
+    toolName: "mcp__combraton__combraton_submit_output",
+    status: "completed",
+  });
+
+  it("stands in the log when its chat shows nothing else", () => {
+    const silent = loaded(chat("a"), [brief, submit]);
+    expect(texts([silent], [handed])).toEqual(["handed"]);
+    expect(texts([silent], [handed], { show: "messages" })).toEqual(["handed"]);
+    expect(texts([silent], [handed], { show: "problems" })).toEqual([]);
+    expect(texts([silent], [handed], { query: "HAND" })).toEqual(["handed"]);
+  });
+
+  it("does not stand there beside what the agent said or did", () => {
+    const said = loaded(chat("a"), [brief, says("chat-a", 9, "I read it."), submit]);
+    expect(texts([said], [handed])).toEqual(["a: I read it."]);
+    const did = loaded(chat("a"), [runs("chat-a", 9, "npm test"), submit]);
+    // The filter hides what it did, but its log is not silent.
+    expect(texts([did], [handed], { show: "messages" })).toEqual([]);
+    expect(texts([did], [handed], { query: "handed" })).toEqual([]);
+  });
+
+  it("does not stand there while nobody knows whether the chat shows more", () => {
+    const closed = loaded(chat("a"), [], { state: "closed" });
+    expect(texts([closed], [handed])).toEqual(["closed a"]);
+    const threadId = ThreadId.make("chat-a");
+    const older = loaded(chat("a"), [submit], { earlier: { threadId } });
+    expect(texts([older], [handed])).toEqual(["held a"]);
+    expect(texts([], [handed])).toEqual([]);
+  });
+});
+
 describe("the words of a line", () => {
   const labels = (...items: Parameters<typeof loaded>[1]) =>
     rowsOf([loaded(chat("a"), items)]).map((row) =>

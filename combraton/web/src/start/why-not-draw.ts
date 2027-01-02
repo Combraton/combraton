@@ -1,3 +1,4 @@
+import { modelName } from "@combraton/drawing";
 import { CallError, type StartFrom } from "@combraton/drawing/views";
 
 import type { ReadyAgent } from "../host.ts";
@@ -25,7 +26,10 @@ export function whyAgentCannot(
   // An empty list is not known yet, and neither is the rest of an incomplete one.
   if (model === null || ready.models.length === 0 || ready.modelsIncomplete) return null;
   if (ready.models.some((one) => one.model === model)) return null;
-  return problem(`${model} is not offered any more.`, "Choose another model.");
+  return problem(
+    `${modelName(model, ready.models)} is not offered any more.`,
+    "Choose another model.",
+  );
 }
 
 /** Why this goal is not sent, or `null` when it can go. Nothing is ever left out in silence. */

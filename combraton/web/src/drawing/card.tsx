@@ -1,12 +1,16 @@
-import { showCommand } from "@combraton/drawing";
+import { showCommand, type StepChange } from "@combraton/drawing";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { type CardSign, ChangeSign } from "../mending/change-sign.tsx";
 import { answering } from "../needs-you/answer-key.ts";
-import type { Tone } from "../parts/state-word.tsx";
+import { CommandText } from "../parts/command-text.tsx";
+import { useLost } from "../parts/lost.ts";
+import { stepDot, type Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
-import { duration } from "../step/times.ts";
+import { WholeName } from "../parts/whole-name.tsx";
+import { duration, tookBetween } from "../step/times.ts";
 import { type CardModel, onlyReads } from "./cards.ts";
 import { type Box, cardWidth } from "./geometry.ts";
 import { isSmall, type Whose } from "./two-paths.ts";
@@ -18,6 +22,7 @@ const loud: Readonly<Record<Tone, string>> = {
   failed: "border-error ring-4 ring-error/8",
   working: "border-info",
   quiet: "",
+  stopped: "",
   proved: "",
 };
 
@@ -26,6 +31,7 @@ const lines: Readonly<Record<Tone, string>> = {
   failed: "font-semibold text-error-foreground",
   working: "text-soft",
   quiet: "text-soft",
+  stopped: "text-soft",
   proved: "text-success-foreground",
 };
 
@@ -34,6 +40,7 @@ const clamps: Readonly<Record<Tone, string>> = {
   failed: "line-clamp-4",
   working: "line-clamp-2",
   quiet: "line-clamp-2",
+  stopped: "line-clamp-2",
   proved: "line-clamp-2",
 };
 
@@ -42,28 +49,23 @@ const paleLines: Readonly<Record<Tone, string>> = {
   ...lines,
   working: "",
   quiet: "",
+  stopped: "",
   proved: "text-[color-mix(in_srgb,var(--color-success-foreground)_85%,var(--color-foreground))]",
 };
 
-const dots: Readonly<Record<Tone, string>> = {
-  needsYou: "bg-warning",
-  failed: "bg-error",
-  working: "bg-info motion-safe:animate-status-pulse",
-  quiet: "border-2 border-line-loud",
-  proved: "bg-success",
-};
-
-// Filled and grey before it has begun, an empty ring once it is over with nothing proved.
 function Dot({ card }: { readonly card: CardModel }) {
-  const look = card.state === null ? "bg-line-strong" : dots[card.state.tone];
-  return <span className={`ms-auto mt-1.5 size-[9px] shrink-0 rounded-full ${look}`} />;
+  const tone = card.state?.tone ?? null;
+  // It beats only while the page hears from the step.
+  const beats = useLost() === null && tone === "working" ? "motion-safe:animate-status-pulse" : "";
+  return (
+    <span data-dot className={`ms-auto mt-1.5 size-[9px] shrink-0 ${stepDot(tone)} ${beats}`} />
+  );
 }
 
 function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
   const now = useNow(times.endedAt === null);
-  if (times.startedAt === null) return null;
-  const end = times.endedAt === null ? now : Date.parse(times.endedAt);
-  return <span>{duration(Math.max(0, end - Date.parse(times.startedAt)))}</span>;
+  const took = tookBetween(times.startedAt, times.endedAt ?? now);
+  return took === null ? null : <span>{duration(took)}</span>;
 }
 
 function Besides({ children }: { readonly children: string }) {
@@ -94,9 +96,25 @@ function Who({ card }: { readonly card: CardModel }) {
 // A small card with a result needs no word for these. That it is at work, or was taken over, it says.
 const plainEnds = ["Finished", "Answered"];
 
+// The model and the effort of a step that has not started, on one line. A longer name shows whole under
+// the pointer, which the line takes from the button of the card behind it, and so it opens the card too.
+const Uses = ({ words, onOpen }: { readonly words: string; readonly onOpen: () => void }) => (
+  <WholeName name={words}>
+    <span
+      onClick={onOpen}
+      className="pointer-events-auto line-clamp-1 cursor-pointer break-all text-soft"
+    >
+      {words}
+    </span>
+  </WholeName>
+);
+
+// How many letters of a command a line of a card has. A card is as wide as its letters are large.
+const lettersInLine = 26;
+
 // A small card has only its state or its result, on one line.
-function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
-  const { state, during, command, showsCommand, says, requests, warning, step } = card;
+function Words({ card, whose, onOpen }: Pick<CardProps, "card" | "whose" | "onOpen">) {
+  const { state, during, command, showsCommand, says, uses, requests, warning, step } = card;
   // The check of a draft shows its command, and its state only when there is something to say.
   const quiet = showsCommand && state === null;
   const small = isSmall(card, whose);
@@ -110,18 +128,20 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
       className={`flex min-w-0 flex-col text-[0.8125rem] leading-[1.35] ${small ? "pt-px" : "ps-7.5"}`}
     >
       {small ? null : <Who card={card} />}
-      {quiet ? null : (
+      {quiet ? null : uses !== null ? (
+        <Uses words={uses} onOpen={onOpen} />
+      ) : (
         <span className={`wrap-anywhere ${small || isNow ? "line-clamp-1" : clamps[tone]} ${look}`}>
           {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
-      {command === null || !showsCommand ? null : (
-        // A command gets one line more, and the drawing shows whole what is cut all the same.
+      {command === null || command.trim() === "" || !showsCommand ? null : (
+        // Without a command the card says so already. A command gets one line more, and the drawing shows whole what is cut all the same.
         <span
           data-command-line={step.id}
           className={`line-clamp-3 font-mono wrap-anywhere ${pale ? "" : "text-soft"}`}
         >
-          {command.trim() === "" ? "No command yet" : command}
+          <CommandText lineHas={lettersInLine}>{command}</CommandText>
         </span>
       )}
       {/* What the person is asked is never cut. */}
@@ -147,8 +167,18 @@ const marks: Readonly<Record<CardMark, string>> = {
   aimed: "border-primary border-solid ring-3 ring-primary/25",
 };
 
+// What a proposal would do with it. Nothing of that has happened, so what is new has no whole edge.
+const signed: Readonly<Record<StepChange, string>> = {
+  added: "border-dashed border-foreground",
+  changed: "border-foreground",
+  removed: "border-dashed border-line-loud *:opacity-60 [&_[data-name]]:line-through",
+};
+
+type Edge = Pick<CardProps, "card" | "draft" | "open" | "mark" | "sign">;
+
 // Dashed while it is only a plan. A card that is open has the colour of the app.
-function edgeOf({ card, draft, open, mark }: Pick<CardProps, "card" | "draft" | "open" | "mark">) {
+function edgeOf({ card, draft, open, mark, sign }: Edge) {
+  if (sign && sign.look !== "done") return signed[sign.look];
   if (mark) return `${draft ? "border-dashed" : ""} ${marks[mark]}`;
   if (open) return "border-primary ring-3 ring-primary/8";
   if (card.loud) return loud[card.loud];
@@ -166,6 +196,8 @@ interface CardProps {
   readonly place: Box;
   /** On a drawing of two paths: whose card it is. */
   readonly whose?: Whose | undefined;
+  /** What a proposal would do with this step, or has done. */
+  readonly sign?: CardSign | undefined;
   /** What a screen reader says for it. */
   readonly label: string;
   /** Nothing of the drawing has run. */
@@ -200,7 +232,7 @@ function shapeOf({ card, whose }: CardProps): string {
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, whose, open, port, children } = props;
+  const { card, place, whose, sign, open, port, children } = props;
   const small = isSmall(card, whose);
   const width = whose ? place.right - place.left : `${cardWidth / 16}rem`;
   return (
@@ -221,18 +253,28 @@ export function Card(props: CardProps) {
         <span className="flex items-start gap-2">
           <StepMark agent={card.agent} kind={card.step.kind} />
           <span
+            data-name
             className={`min-w-0 pt-px leading-5 font-bold tracking-[-0.01em] wrap-anywhere ${small ? "text-[0.8125rem]" : "text-sm"}`}
           >
             {card.step.name}
           </span>
           <Dot card={card} />
         </span>
-        <Words card={card} whose={whose} />
+        <Words card={card} whose={whose} onOpen={props.onOpen} />
       </div>
       {children ? (
         <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>
       ) : null}
       {port}
+      {sign ? (
+        // On the edge of the card, with the ground of the card behind it. Its button says it aloud.
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-2.5 right-3 flex rounded-full bg-card opacity-100!"
+        >
+          <ChangeSign {...sign} />
+        </span>
+      ) : null}
     </div>
   );
 }

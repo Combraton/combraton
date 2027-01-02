@@ -1,5 +1,5 @@
 // The rules of the checker in the words of the person who reads the drawing, and what it found.
-import { emptyBlanks, type Problem, type RuleId, rules } from "@combraton/drawing";
+import { emptyBlanks, MOST_STEPS, type Problem, type RuleId, rules } from "@combraton/drawing";
 
 import { problemKey } from "../edit/checks.ts";
 import type { Drawing } from "../edit/drawing-store.ts";
@@ -19,7 +19,7 @@ const sentences: Readonly<Record<RuleId, string>> = {
   9: "After every step that changes files comes a check or a review.",
   10: "Every question offers at least two answers. One lets the work go on, unless it is the last step.",
   11: "Everything that you have to fill in is asked for, and is used somewhere.",
-  12: "There are at most 12 steps, without your chat.",
+  12: `There are at most ${MOST_STEPS} steps, without your chat.`,
   13: "Where the checker sees that a step publishes, deploys, or deletes something outside the project, you are asked first. It can miss one.",
   14: "There is a summary, with at most 40 words.",
   15: "The names of the steps are short and plain, with 2 to 5 words.",
@@ -27,6 +27,7 @@ const sentences: Readonly<Record<RuleId, string>> = {
   17: "At most 3 steps stand side by side.",
   18: "Nothing is hidden: no signs that could hide something, and no command that is pushed out of sight.",
   19: "The model of a step belongs to its agent.",
+  20: "The effort of a step is one that its agent gets.",
 };
 
 // Broken by a person's drawing, these are only worth a look.
@@ -66,9 +67,15 @@ export function resultsOf(problems: readonly Problem[]): {
   const models = result(19);
   const mustFixModel = models.problems.some(({ level }) => level === "mustFix");
   const found = models.problems.length > 0 ? [models] : [];
+  const efforts = result(20);
+  const foundEfforts = efforts.problems.length > 0 ? [efforts] : [];
   return {
     must: [...all.filter(({ number }) => !reading.has(number)), ...(mustFixModel ? found : [])],
-    look: [...all.filter(({ number }) => reading.has(number)), ...(mustFixModel ? [] : found)],
+    look: [
+      ...all.filter(({ number }) => reading.has(number)),
+      ...(mustFixModel ? [] : found),
+      ...foundEfforts,
+    ],
   };
 }
 
@@ -79,6 +86,24 @@ export function checkedSentence(problems: readonly Problem[]): string {
   if (broken.size > 1) return `${broken.size} rules are broken.`;
   const rest = problems.length > 0 ? "nothing is broken." : "all passed.";
   return `${rules.length} rules checked, ${rest}`;
+}
+
+/** The same in as few words as a heading or a link has room for: "2 of 18 rules are broken". */
+export function rulesWords(problems: readonly Problem[]): string {
+  const { must, look } = resultsOf(problems);
+  const all = must.length + look.length;
+  const broken = must.filter((one) => one.problems.some(({ level }) => level === "mustFix")).length;
+  if (broken > 0) return `${broken} of ${all} rules ${broken === 1 ? "is" : "are"} broken`;
+  const looks = problems.length;
+  return looks === 0 ? `${all} rules passed` : `${all} rules checked, ${looks} worth a look`;
+}
+
+/** What is not broken of them: "16 rules passed". */
+export function passedWords(problems: readonly Problem[]): string {
+  const { must, look } = resultsOf(problems);
+  const passed = [...must, ...look].filter((one) => one.problems.length === 0).length;
+  const looks = problems.filter(({ level }) => level === "look").length;
+  return `${passed} rules passed${looks === 0 ? "" : `, ${looks} worth a look`}`;
 }
 
 /** The problems by what the person has to do with them. */

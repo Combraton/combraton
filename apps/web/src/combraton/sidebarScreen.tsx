@@ -45,6 +45,7 @@ function routerOf(reveal: SidebarRouteReveal): AnyRouter {
     "/work/$environmentId/$workId",
     "/drawing/$environmentId/$chatId",
     "/projects",
+    "/schedules",
   ];
   return createRouter({
     routeTree: root.addChildren(

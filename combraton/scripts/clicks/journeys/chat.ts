@@ -1,7 +1,7 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
+import { card, GOAL, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
 import { buildOwl, draw } from "../plays.ts";
 import { WITH_OWL } from "../project.ts";
 
@@ -13,6 +13,28 @@ journey(
     await page.keyboard.press("Enter");
     await see(page, "There are two birds: the robin and the wren.");
     await see(page, "Which birds are in the list?");
+  },
+);
+
+journey(
+  "a chat without a project becomes a workflow in a folder",
+  { drawing: [draw("claude")] },
+  async ({ page }) => {
+    await press(page, "New chat");
+    const list = page.getByRole("dialog");
+    await see(list, "Open another folder");
+    await list.getByRole("option", { name: "Skip: chat without a project" }).click();
+    await expect(list).toBeHidden();
+    await page.getByRole("textbox").fill(GOAL);
+    await press(page, "Workflow");
+    const start = page.getByRole("region", { name: "New workflow" });
+    await see(start, "Which folder is it for?");
+    await start.getByRole("button", { name: /^birds/ }).click();
+    await see(page, "Write your goal below. The agent draws the steps");
+    await expect(page.getByRole("textbox")).toHaveText(GOAL);
+    await press(page, "Draw the workflow");
+    await see(page, "Not started. Nothing runs until you press Run.");
+    await expect(card(page, "Add the bird. Claude Code.")).toBeVisible();
   },
 );
 
@@ -48,9 +70,9 @@ journey(
     await message.press("Enter");
     await see(page, "The owl is in the list now.");
     await see(page, "Done: the change is made in 1 file.");
-    const files = page.getByRole("region", { name: "Changed files" });
-    await see(files, "1 file changed");
-    await files.getByRole("button", { name: /^birds\.mjs/ }).click();
+    await page.getByRole("button", { name: "1 file changed" }).click();
+    const files = panel(page, "Changed files");
+    await files.getByRole("button", { name: /birds\.mjs/ }).click();
     await see(files, /owl/);
   },
 );

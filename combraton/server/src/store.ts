@@ -7,26 +7,32 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { broken, notFound } from "./errors.ts";
+import { notFound } from "./errors.ts";
 import { KeptChanges, RunRecord, WorkRecord } from "./records.ts";
-
-type Answer<A> = Effect.Effect<A, CallError>;
+import { type ProposalRows, storeProposals } from "./store-proposals.ts";
+import { type Answer, cannotRead, cannotSave, inOneGo, readEach } from "./store-rows.ts";
 
 /** Work and runs in our database, which is the one truth about both. */
 export class Store extends Context.Service<
   Store,
   {
+    /** Saves all that these steps change, or nothing when one of them fails or the app stops. */
+    readonly inOneGo: <A, R>(
+      steps: Effect.Effect<A, CallError, R>,
+    ) => Effect.Effect<A, CallError, R>;
     /** All of them, the newest first. */
     readonly works: Answer<readonly WorkRecord[]>;
     /** Whether a project has any work, archived or not, also when its row cannot be read. */
     readonly hasWork: (projectId: string) => Answer<boolean>;
     readonly work: (workId: string) => Answer<WorkRecord>;
+    /** The work that this chat is about as a whole. `null` for every other chat. */
+    readonly workAbout: (chatId: string) => Answer<WorkRecord | null>;
     /** Its drawing gets the number 1. */
     readonly addWork: (work: Omit<WorkRecord, "version">) => Answer<void>;
     /**
      * Reads, changes and saves in one go, so that two changes at once do not undo each other. When
-     * `change` refuses, nothing is saved. A drawing or an answer that is different gets the next
-     * number, whoever changed it. It gives the work as it is saved.
+     * `change` refuses, nothing is saved. A drawing, an answer or a goal that is different gets the
+     * next number, whoever changed it. It gives the work as it is saved.
      */
     readonly changeWork: (
       workId: string,
@@ -49,7 +55,7 @@ export class Store extends Context.Service<
     readonly chatsOf: (workId: string) => Answer<readonly string[]>;
     /** Remembers chats that were started for a work. One that is known already stays as it is. */
     readonly keepChats: (workId: string, chatIds: readonly string[]) => Answer<void>;
-  }
+  } & ProposalRows
 >()("@combraton/server/store") {}
 
 const readWork = Schema.decodeUnknownEffect(WorkRecord);
@@ -59,29 +65,6 @@ const writeRun = Schema.encodeEffect(RunRecord);
 
 const readChanges = Schema.decodeUnknownEffect(KeptChanges);
 const writeChanges = Schema.encodeEffect(KeptChanges);
-
-const cannotRead = broken("Combraton could not read its own data.");
-const cannotSave = broken("Combraton could not save its own data.");
-
-/** Reads what can be read. One broken row must not hide all the others. */
-const readEach = <A, E>(
-  rows: readonly object[],
-  read: (row: unknown) => Effect.Effect<A, E>,
-): Effect.Effect<readonly A[]> =>
-  Effect.forEach(rows, (row) =>
-    read(row).pipe(
-      Effect.map((record) => [record]),
-      Effect.catch((cause) =>
-        Effect.logError("A saved row cannot be read", { cause }).pipe(Effect.as([])),
-      ),
-    ),
-  ).pipe(Effect.map((found) => found.flat()));
-
-/** Changes a row in one go, or not at all. */
-const inOneGo =
-  (sql: SqlClient.SqlClient) =>
-  <A>(steps: Answer<A>): Answer<A> =>
-    sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
 
 type Drawn = Pick<WorkRecord, "workflow" | "values">;
 /** Whether two drawings and the answers in them are the same. */
@@ -98,6 +81,12 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
   });
   return {
     work,
+    workAbout: Effect.fn("Store.workAbout")(function* (chatId: string) {
+      const [row] = yield* sql`
+        SELECT * FROM works WHERE json_extract(workflow_chat_json, '$.chatId') = ${chatId}
+      `;
+      return row === undefined ? null : yield* readWork(row);
+    }, Effect.catch(cannotRead)),
     works: sql`SELECT * FROM works ORDER BY created_at DESC, rowid DESC`.pipe(
       Effect.catch(cannotRead),
       Effect.flatMap((rows) => readEach(rows, readWork)),
@@ -115,10 +104,8 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
     ) {
       const before = yield* work(workId);
       const changed = yield* change(before);
-      const saved = {
-        ...changed,
-        version: before.version + (isSameDrawing(before, changed) ? 0 : 1),
-      };
+      const isSame = isSameDrawing(before, changed) && before.goal === changed.goal;
+      const saved = { ...changed, version: before.version + (isSame ? 0 : 1) };
       const row = yield* writeWork(saved).pipe(Effect.catch(cannotSave));
       yield* sql`UPDATE works SET ${sql.update(row)} WHERE work_id = ${workId}`.pipe(
         Effect.catch(cannotSave),
@@ -202,9 +189,11 @@ const storeChats = (sql: SqlClient.SqlClient) => ({
 export const layerStore = Layer.effect(
   Store,
   Effect.map(SqlClient.SqlClient, (sql) => ({
+    inOneGo: inOneGo(sql),
     ...storeWorks(sql),
     ...storeRuns(sql),
     ...storeChanges(sql),
     ...storeChats(sql),
+    ...storeProposals(sql),
   })),
 );

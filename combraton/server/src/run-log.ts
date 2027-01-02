@@ -1,15 +1,18 @@
 // What the log of all steps shows besides the lines of the chats: made from the events of a run.
-import { checkLine, inFolder, showCommand, showSigns } from "@combraton/drawing";
+import { checkLine, inFolder, keysHidden, showCommand, showSigns } from "@combraton/drawing";
 import type { RunLogChat, RunLogEvent } from "@combraton/drawing/views";
 import { answerAt, MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
+import { logLineWithoutKeys } from "./keys-in-view.ts";
 import { shortFolder } from "./permissions-view.ts";
+import { planLineOf } from "./plan-changes.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
+import { passed } from "./worked-time.ts";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
 
@@ -23,9 +26,10 @@ interface Place {
 
 const MOST_LINES = 40;
 
-// `stepDetails` has only the last check of a round, so an earlier one has to come whole.
+// `stepDetails` has only the last check of a round, so an earlier one has to come whole. Keys go before
+// the cut, which could leave half of one. What was saved stays as it is.
 function endOf({ stepId, round, output }: EventOf<"checkEnded">, after: Place["after"]) {
-  const lines = output.trimEnd().split("\n");
+  const lines = keysHidden(output.trimEnd()).split("\n");
   const isLast = !after.some(
     ({ event }) => event.type === "checkEnded" && event.stepId === stepId && event.round === round,
   );
@@ -57,7 +61,6 @@ function roundOf(event: EventOf<"stepStarted">, { run, before }: Place): RunLogE
 function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): RunLogEvent {
   const { stepId, round, command, exitCode } = event;
   const start = before.findLast(isStartOf(stepId))?.at ?? at;
-  const milliseconds = Date.parse(at) - Date.parse(start);
   return {
     type: "check",
     stepId,
@@ -65,7 +68,7 @@ function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): Ru
     command,
     exitCode,
     line: checkLine(exitCode, event.output),
-    milliseconds,
+    milliseconds: passed(start, at),
     ...endOf(event, after),
   };
 }
@@ -151,11 +154,17 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
     case "changesUndone":
       return { type: "undone", stepId: event.stepId, files: event.files };
     case "paused":
-      return pausedOf(event);
+      // The end of the run comes right after it, and its line says who ended it.
+      return event.why === "runEnded" ? null : pausedOf(event);
     case "continued":
       return { type: "continued", stepId: event.stepId, redo: event.redo, note: event.note };
-    case "ended":
-      return { type: "ended" };
+    case "planChanged":
+    case "wentOn":
+      return planLineOf(place.run, [...place.before, { number: 0, at: place.at, event }]);
+    case "ended": {
+      const { endedAtLimit } = place.run.seen;
+      return { type: "ended", ...(endedAtLimit !== undefined && { atLimit: endedAtLimit }) };
+    }
     default:
       return null;
   }
@@ -170,7 +179,7 @@ export const linesOf = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
       before: events.slice(0, index),
       after: events.slice(index + 1),
     });
-    return line === null ? [] : [{ number, at, event: line }];
+    return line === null ? [] : [{ number, at, event: logLineWithoutKeys(line, event) }];
   });
 
 /** The chats in which the steps worked, each with its first start and its last end in this run. */
@@ -206,7 +215,7 @@ const noteLines = Effect.fnUntraced(function* (
   return notes.map(({ text }) => ({
     number,
     at,
-    event: { type: "note" as const, stepId: step.id, text },
+    event: logLineWithoutKeys({ type: "note", stepId: step.id, text }, event),
   }));
 });
 

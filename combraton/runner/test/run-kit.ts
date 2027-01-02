@@ -17,6 +17,7 @@ import {
   type NumberedRunEvent,
   type RunEvent,
   RunFolders,
+  RunLog,
   type RunInput,
   type StartStep,
   StepRunner,
@@ -39,6 +40,7 @@ export const put = (folder: string, name: string, text: string) =>
 /** What a test can change in the fake runner. */
 export type Runner = Context.Service.Shape<typeof StepRunner>;
 type Folders = Context.Service.Shape<typeof RunFolders>;
+type Log = Context.Service.Shape<typeof RunLog>;
 
 const layerCommands = Layer.succeed(CommandEnvironment, {
   current: Effect.succeed(commandEnvironment),
@@ -64,6 +66,7 @@ export const makeRun = Effect.fnUntraced(function* (
   loops: readonly Loop[] = [],
   change: (runner: Runner) => Runner = (runner) => runner,
   changeFolders: (folders: Folders) => Folders = (folders) => folders,
+  changeLog: (log: Log) => Log = (log) => log,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a run é " });
@@ -72,9 +75,11 @@ export const makeRun = Effect.fnUntraced(function* (
   const { told, obey } = cast(agents);
   const layer = layerDrawingRuns.pipe(
     Layer.provide(layerRunEngineInMemory),
-    Layer.provide(layerRunWork),
+    Layer.provideMerge(layerRunWork),
     Layer.provide([
-      layerRunLogInMemory(saved),
+      Layer.effect(RunLog, Effect.map(RunLog, changeLog)).pipe(
+        Layer.provide(layerRunLogInMemory(saved)),
+      ),
       Layer.effect(StepRunner, Effect.map(StepRunner, change)).pipe(
         Layer.provide(layerFakeStepRunner(obey)),
       ),
@@ -115,6 +120,10 @@ export const makeMoves = Effect.fnUntraced(function* (
   const events = () => (saved.get(input.runId) ?? []).map(({ event }) => event);
   const write = (all: readonly RunEvent[]) => void saved.set(input.runId, numbered(all));
   const save = (...more: readonly RunEvent[]) => write([...events(), ...more]);
+  const saveAt = (at: string, event: RunEvent) => {
+    const before = saved.get(input.runId) ?? [];
+    saved.set(input.runId, [...before, { number: before.length + 1, at, event }]);
+  };
   const layer = layerRunWork.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -138,6 +147,8 @@ export const makeMoves = Effect.fnUntraced(function* (
     events,
     files: readFolder(folder),
     save,
+    /** Saves one event as if it had happened then, as before the app was closed. */
+    saveAt,
     /** Forgets the events after this one, as when the app stopped before they were saved. */
     onlyFirst: (count: number) => write(events().slice(0, count)),
   };

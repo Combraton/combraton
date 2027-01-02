@@ -1,6 +1,7 @@
-// oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
 // What the list of old folders says about each piece of work, and what is ticked in it.
 import type { FolderHolds, OldFolders } from "@combraton/drawing/views";
+
+import { momentOf } from "../step/times.ts";
 
 type Work = Pick<OldFolders, "folders">;
 
@@ -37,7 +38,10 @@ export function folderWords(work: Work): string {
       : "",
     countOf(work, "rest") > 0 ? "A part of its folder is left from an earlier try." : "",
   ].filter((sentence) => sentence !== "");
-  return sentences.length > 0 ? sentences.join(" ") : "It changed no files.";
+  // As `noFileChanged` says it, but the list is about the work of all projects, so "this" names none.
+  return sentences.length > 0
+    ? sentences.join(" ")
+    : "No file was changed in its project's folder.";
 }
 
 const units = [
@@ -69,6 +73,9 @@ export const bytesOf = (works: readonly Work[]): number | null =>
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
-/** When a work ended and how much its folders take. */
-export const factsOf = (work: OldFolders): string =>
-  `Ended ${day.format(new Date(work.endedAt))}, ${sizeWords(bytesOf([work]))}`;
+/** When a work ended, where that can be read, and how much its folders take. */
+export function factsOf(work: OldFolders): string {
+  const endedAt = momentOf(work.endedAt);
+  const ended = endedAt === null ? "Ended" : `Ended ${day.format(endedAt)}`;
+  return `${ended}, ${sizeWords(bytesOf([work]))}`;
+}

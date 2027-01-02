@@ -1,4 +1,4 @@
-import { CallError, type ProjectSetup, type ProjectView } from "@combraton/drawing/views";
+import { CallError, ProjectSetup, type ProjectView } from "@combraton/drawing/views";
 import { RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -7,8 +7,8 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
-import { Projects } from "./projects.ts";
-import { SetupRecord } from "./records.ts";
+import { folderUnreadable, Projects } from "./projects.ts";
+import { openAnother, whyNoRun } from "./why-no-run.ts";
 
 type PythonNames = ReturnType<typeof pythonOn>;
 
@@ -34,6 +34,19 @@ export const pythonOn = (path: Path.Path) =>
     ? { python: "python", programs: ".venv\\Scripts\\" }
     : { python: "python3", programs: ".venv/bin/" };
 
+/** What the person said about preparing the folders of a project, as it is saved. */
+export const SetupRecord = Schema.Struct({
+  projectId: Schema.String,
+  prepareCommand: ProjectSetup.fields.prepareCommand,
+  copyFiles: Schema.fromJsonString(ProjectSetup.fields.copyFiles),
+}).pipe(
+  Schema.encodeKeys({
+    projectId: "project_id",
+    prepareCommand: "prepare_command",
+    copyFiles: "copy_files_json",
+  }),
+);
+
 const readSetup = Schema.decodeUnknownEffect(SetupRecord);
 const writeSetup = Schema.encodeEffect(SetupRecord);
 const cannotRead = broken("Combraton could not read what it knows about this project.");
@@ -45,6 +58,9 @@ export const projectFolderOf = Effect.fn("projectFolderOf")(function* (projectId
   return (yield* projects.folderOf(projectId)) ?? (yield* notFound("project"));
 });
 
+/** What is said when a schedule was agreed to for another folder. The path itself stays unsaid. */
+export const folderMoved = "The folder of this project is another one now.";
+
 /** What the person answered about new folders, or `null` as long as nobody asked them. */
 export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -55,29 +71,40 @@ export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) 
   return setup;
 }, Effect.catch(cannotRead));
 
+// It fails where there is no project at all. `then` is what to do after mending it, such as "press Run".
+const lookAtFolder = Effect.fnUntraced(function* (projectId: string, then: string) {
+  const folder = yield* projectFolderOf(projectId);
+  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(folderUnreadable));
+  const place = yield* (yield* Projects).placeOf(folder);
+  if (place.kind === "noProject") return yield* noProject();
+  return { folder, state, refusal: whyNoRun(place, state, then) };
+});
+
 /** Fails with what the person must do first when no run can get a folder in this project. */
 export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
   projectId: string,
   /** What to do after that, such as "press Run". */
   then: string,
 ) {
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
-  if (state === "notGit") {
-    return yield* new CallError({
-      reason: "notGit",
-      message: "This project is not a git repository, so a run cannot get a folder of its own.",
-      nextAction: `Run “git init” in the project and commit your files, then ${then}.`,
-    });
-  }
-  if (state === "noCommit") {
-    return yield* new CallError({
-      reason: "noCommit",
-      message: "This project has no commit yet, so a run has nothing to start from.",
-      nextAction: `Commit your files once, then ${then}.`,
-    });
-  }
-  return folder;
+  const { folder, state, refusal } = yield* lookAtFolder(projectId, then);
+  if (!refusal) return folder;
+  return yield* new CallError({ reason: state === "ready" ? "cannotRun" : state, ...refusal });
+});
+
+const noProject = () =>
+  new CallError({
+    reason: "cannotRun",
+    message: "This chat has no project, and a workflow needs the folder of one.",
+    nextAction: openAnother,
+    offer: "openFolder",
+  });
+
+/** Fails where no work may be made at all: in the place of the chats without a project. */
+export const refuseWithoutProject = Effect.fn("refuseWithoutProject")(function* (
+  projectId: string,
+) {
+  const place = yield* (yield* Projects).placeOf(yield* projectFolderOf(projectId));
+  if (place.kind === "noProject") return yield* noProject();
 });
 
 const suggestedCommand = Effect.fnUntraced(function* (folder: string) {
@@ -104,21 +131,21 @@ export const drawingRules = Effect.fn("drawingRules")(function* (projectId: stri
   return row?.text ?? "";
 }, Effect.catch(cannotRead));
 
-/** What the page shows and asks before the first run in a project. */
+/** What the page shows and asks before the first run in a project, or why none can work there. */
 export const getProject = Effect.fn("getProject")(function* ({
   projectId,
 }: {
   readonly projectId: string;
 }) {
+  const { folder, state, refusal } = yield* lookAtFolder(projectId, "try again");
   const folders = yield* RunFolders;
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* folders.inspect(folder).pipe(Effect.catch(fromRunner));
-  // Only git knows which files are ignored.
-  const ignoredFiles =
-    state === "notGit" ? [] : yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
+  const ignoredFiles = refusal
+    ? []
+    : yield* folders.ignoredFiles(folder).pipe(Effect.catch(fromRunner));
   const project: ProjectView = {
     projectId,
     problem: state === "ready" ? null : state,
+    ...(refusal ? { refusal } : {}),
     setup: yield* savedSetup(projectId),
     suggestion: { prepareCommand: yield* suggestedCommand(folder), ignoredFiles },
     drawingRules: yield* drawingRules(projectId),

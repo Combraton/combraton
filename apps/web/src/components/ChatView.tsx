@@ -360,7 +360,8 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
-import { ChatNeedsYou, ChatTop } from "../combraton/ChatTop";
+import { ChatPanels } from "../combraton/ChatPanels";
+import { ChatTop } from "../combraton/ChatTop";
 import { topLine } from "../combraton/PageHeader";
 import { useWorkflowStart } from "../combraton/WorkflowStart";
 import { StartHead, WorkflowFrame } from "../combraton/WorkflowFrame";
@@ -3741,6 +3742,8 @@ export default function ChatView(props: ChatViewProps) {
     environmentId,
     projectId: activeProject?.id ?? null,
     chatId: isServerThread ? threadId : null,
+    draftId,
+    isWithoutProject: activeProjectIsScratch,
     offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
     ownWorkspace: envMode === "worktree",
   });
@@ -4252,8 +4255,8 @@ export default function ChatView(props: ChatViewProps) {
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
-          {embedded || poppedOut || activeThreadRef === null ? null : (
-            <ChatNeedsYou threadRef={activeThreadRef} />
+          {activeThreadRef === null ? null : (
+            <ChatPanels threadRef={activeThreadRef} onlyFiles={embedded || poppedOut} />
           )}
           <ThreadFindCanvas
             findOptions={{

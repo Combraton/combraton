@@ -1,7 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import { type CardModel, cardsOf, changesSentence, spokenLabel } from "./cards.ts";
+import {
+  type CardModel,
+  cardsOf,
+  changesSentence,
+  saysOnlyTheState,
+  spokenLabel,
+} from "./cards.ts";
 import type { RunView } from "@combraton/drawing/views";
 
 const cards = (name: string, change = (run: RunView) => run): readonly CardModel[] => {
@@ -41,12 +47,23 @@ describe("which card stands out", () => {
       ["build", "failed"],
       ["tests", "failed"],
     ]);
-    expect(loudest("cannot-run")).toEqual([["build", "failed"]]);
+    expect(loudest("cannot-run")).toEqual([["build", "needsYou"]]);
   });
 
   it("is none when nothing waits, fails or works", () => {
     expect(loudest("draft")).toEqual([]);
     expect(loudest("done")).toEqual([]);
+  });
+});
+
+describe("what the card of a step that cannot run yet says", () => {
+  it("is what the step lacks, or else that it needs a fix", () => {
+    expect(card("edit-unsaid", "build").state).toEqual({
+      word: "Does not say what to do",
+      tone: "needsYou",
+    });
+    expect(card("edit-unsaid", "tests").state?.word).toBe("Has no command");
+    expect(card("edit-wrong-order", "review").state?.word).toBe("Needs a fix");
   });
 });
 
@@ -190,6 +207,12 @@ describe("the one line that is seen on a card", () => {
       ),
     });
     expect(card("running", "read", stopped)).toMatchObject({ says: "Stopped.", during: null });
+    // The panel has the word "Stopped" of its own, so it leaves this line out.
+    const read = works.get("running")?.runs[0]?.steps.find(({ stepId }) => stepId === "read");
+    if (!read) throw new Error("The example has no step “read”.");
+    const view = { ...read, state: "stopped" as const };
+    expect(saysOnlyTheState({ ...view, line: "Stopped." })).toBe(true);
+    expect(saysOnlyTheState({ ...view, line: "Its files are kept." })).toBe(false);
   });
 
   it("says to the ear too that a step will never run", () => {

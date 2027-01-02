@@ -17,6 +17,8 @@ import * as Schema from "effect/Schema";
 import { modelSelectionCommandType } from "@combraton-base/shared/model";
 import { topOfPinnedRunOrderKey } from "@combraton-base/shared/pinOrderKey";
 
+import { isOurChat } from "../../../combraton/stepChats.ts";
+import { refuseWorkflowChat } from "../../../combraton/workflowChatWriters.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import {
@@ -200,11 +202,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     Effect.gen(function* () {
       const scheduler = yield* ScheduledTasks.ScheduledTaskService;
       const { tasks } = yield* scheduler.list().pipe(Effect.mapError(unavailable));
-      if (!tasks.some((task) => task.id === input.taskId))
+      const found = tasks.find((task) => task.id === input.taskId);
+      if (found === undefined)
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
           message: "The scheduled task was not found.",
         });
+      yield* refuseWorkflowChat(found.threadId);
       const { task, threadId } = yield* scheduler
         .runNow({ id: input.taskId })
         .pipe(
@@ -375,6 +379,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           threadId: input.threadId,
           requestId,
         });
+        // As in combraton/onlyAPerson.ts: the question of a step goes to the person.
+        if (isOurChat(projection.thread.id)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: "Only the person answers the question of a step. They answer it in the app.",
+          });
+        }
         const questionIds = new Set(item.questions.map((question) => question.id));
         const result = yield* threads
           .dispatch({
@@ -453,6 +464,15 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     writesThread((input) =>
       Effect.gen(function* () {
         const runId = yield* required(input.queuedRunId, "queuedRunId");
+        // As for an answer: a step reads what waits in its chat as the person's word.
+        const { projection: target } = yield* readThread(input.threadId);
+        if (isOurChat(target.thread.id)) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message:
+              "Only the person changes what waits in the chat of a step. They do it in the app.",
+          });
+        }
         switch (input.action) {
           case "edit": {
             const text = yield* required(input.text, "text");

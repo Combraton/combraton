@@ -60,7 +60,6 @@ export function PartsPage() {
         ))}
       </div>
       <ViewSwitch view={view} onChange={setView} />
-      <ViewSwitch view="drawing" noChat="No agent has a chat here yet." onChange={setView} />
       <StartedNote onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />
       {problem === null ? null : (
         <ProblemNote problem={problem}>

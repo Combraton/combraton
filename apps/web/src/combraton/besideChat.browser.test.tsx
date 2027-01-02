@@ -42,8 +42,8 @@ describe("Needs you", () => {
   it.each([
     // Beside the chat while there is room, as beside a drawing.
     { width: 1440, wide: 440, beside: true },
-    { width: 1184, wide: 440, beside: true },
-    { width: 1024, wide: 440, beside: false },
+    { width: 1240, wide: 440, beside: true },
+    { width: 1184, wide: 440, beside: false },
     { width: 360, wide: 360, beside: false },
   ])("is $wide px wide at $width px, beside the chat: $beside", async (at) => {
     await using screen = await wholeApp(addressOf.chat("plain"), { ...given, width: at.width });
@@ -130,10 +130,11 @@ const atWork = {
 
 describe("the message box", () => {
   const choice = (screen: App) => screen.getByRole("button", { name: "Workflow", exact: true });
+  const line = () => document.querySelector("[data-step-box-line]")?.textContent;
 
   it.each([
     { width: 1440, words: true },
-    { width: 1184, words: false },
+    { width: 1240, words: false },
   ])("leaves the model its room beside the list at $width px", async ({ width, words }) => {
     await using screen = await wholeApp(addressOf.chat("plain"), { ...given, width });
     await needsYou(screen).click();
@@ -155,6 +156,15 @@ describe("the message box", () => {
     });
     await expect.element(screen.getByText(words, { exact: true })).toBeVisible();
     await expect.element(choice(screen)).not.toBeInTheDocument();
+    // In the same place the box of the whole workflow says "To the whole workflow".
+    expect(line()).toBe("To Codex in “Build the retry queue”, and nobody else");
+  });
+
+  it("says to its end whom the box of a step is for, also on a phone", async () => {
+    await using screen = await wholeApp(addressOf.chat(ofStep.id), { ...given, width: 390 });
+    const whom = screen.getByText(/, and nobody else$/);
+    await expect.element(whom).toBeInViewport({ ratio: 1 });
+    expect(whom.element().scrollWidth).toBeLessThanOrEqual(whom.element().clientWidth);
   });
 
   it("stays as it is in a normal chat", async () => {
@@ -164,5 +174,32 @@ describe("the message box", () => {
     await expect.element(choice(screen)).toBeVisible();
     const words = () => document.querySelector("[data-chat-composer-surface]")?.textContent;
     await expect.poll(words).toContain("Ask anything. @ files");
+    expect(line()).toBeUndefined();
+  });
+});
+
+describe("the address of a chat about a whole workflow", () => {
+  it("leads to that chat on the page of the workflow", async () => {
+    const chat = threadWithHistory("workflow-chat:1", 1);
+    await using screen = await wholeApp(addressOf.chat(chat.id), {
+      ...given,
+      threads: [chat],
+      row: { heldChatIds: [chat.id] },
+    });
+    await expect
+      .poll(() => screen.router.state.location.pathname)
+      .toBe(addressOf.work("permission"));
+    expect(screen.router.state.location.search).toEqual({ page: "workflow", whole: "chat" });
+    await expect
+      .element(screen.getByRole("textbox", { name: "To the whole workflow" }))
+      .toBeVisible();
+  });
+
+  it("never shows it as a chat of the person's own", async () => {
+    // Not the chat above: the app keeps the last rows of a server.
+    const chat = threadWithHistory("workflow-chat:2", 1);
+    await using screen = await wholeApp(addressOf.chat(chat.id), { ...given, threads: [chat] });
+    await expect.element(screen.getByText(/^This is the chat of a whole workflow\./)).toBeVisible();
+    expect(screen.getByTestId("composer-editor").elements()).toHaveLength(0);
   });
 });

@@ -56,7 +56,7 @@ function MustFix({
       {/* The strip says the only one in its first words, right before these buttons. */}
       {isOnly ? null : (
         <>
-          <TriangleAlertIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-error" />
+          <TriangleAlertIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-warning" />
           <span className="min-w-0 flex-1 basis-60 wrap-anywhere">{problem.text}</span>
         </>
       )}
@@ -82,6 +82,7 @@ export function ProblemList({
   store,
   onOpen,
   until = "run",
+  isNamed = problems.length > 1,
 }: {
   readonly drawing: Drawing;
   readonly problems: readonly Problem[];
@@ -89,8 +90,10 @@ export function ProblemList({
   readonly onOpen: (stepId: string) => void;
   /** What waits for it. */
   readonly until?: Until;
+  /** Whether each says what is wrong. A strip says it of a single one in its own first words. */
+  readonly isNamed?: boolean;
 }) {
-  const isOnly = problems.length === 1;
+  const isOnly = !isNamed;
   const list = (
     <ul
       aria-label={`To fix before it can ${untilWords[until]}`}

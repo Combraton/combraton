@@ -39,14 +39,16 @@ async function overChat(name: string, chatId: string, width = 1100, calls: Parti
 }
 
 describe("over the page of a chat", () => {
-  it("says which step it is, and leads back to it in the drawing", async () => {
-    const { screen, went } = await overChat("done", "done-chat-build");
+  it("says whose chat it is, and leads to the whole workflow and to its card", async () => {
+    const { screen, went } = await overChat("done", "done-chat-build", 1300);
     await using _ = screen;
     await expect.element(screen.getByText("Step 5 of 7")).toBeVisible();
-    await screen.getByRole("button", { name: "Back to the drawing" }).click();
+    await expect.element(screen.getByText("This is the chat of one step.")).toBeVisible();
+    await screen.getByRole("button", { name: "Back to the whole workflow" }).click();
+    await screen.getByRole("button", { name: "Show it in the drawing" }).click();
     await screen.getByRole("button", { name: "See the receipt" }).click();
     const place = { workId: "done", runId: "done-run-1" };
-    expect(went).toEqual([place, { ...place, page: "receipt" }]);
+    expect(went).toEqual([{ ...place, page: "workflow" }, place, { ...place, page: "receipt" }]);
   });
 
   it("opens the chat of another step, or its place in the drawing when it has none", async () => {

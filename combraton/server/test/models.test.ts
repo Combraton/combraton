@@ -17,7 +17,7 @@ const withModel = (stepId: string): Workflow => ({
 });
 const mixedUp = says(JSON.stringify(withModel("review")));
 const trouble =
-  "“Review the change” has the model “gpt-6-luna”, and Claude Code does not have that one.";
+  "“Review the change” has the model “GPT-6 Luna”, and Claude Code does not have that one.";
 
 const hint = `${trouble} Choose another model on its card.`;
 
@@ -177,7 +177,7 @@ describe("a model of another agent", () => {
           expect(yield* Effect.flip(server.branchFrom({ ...redo, stepId: "build" }))).toMatchObject(
             {
               message: trouble,
-              nextAction: "Change the model in the drawing, then start a new run.",
+              nextAction: "Change the model in the drawing, then press “Run it again”.",
             },
           );
           const second = yield* server.branchFrom({ ...redo, stepId: "tests" });

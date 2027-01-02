@@ -1,5 +1,4 @@
 import type { Workflow } from "@combraton/drawing";
-import { useEffect, useRef } from "react";
 
 import type { Edge } from "../drawing/geometry.ts";
 import type { Place } from "../drawing/moved.ts";
@@ -14,9 +13,9 @@ import {
   disconnect,
   type WithStep,
 } from "./canvas-edits.ts";
-import { takeAdded } from "./just-added.ts";
+import { tellAdded } from "./just-added.ts";
 import { focusNeighbour } from "./step-order.tsx";
-import { removeStep } from "./step-edits.ts";
+import { addStepAfter, removeStep, type StepKind } from "./step-edits.ts";
 import type { Drawing } from "./drawing-store.ts";
 import type { Changes } from "./store-state.ts";
 
@@ -34,6 +33,8 @@ interface Editing {
   readonly workId?: string;
   /** `null` while it is no draft: nothing is asked of it then, and nothing written to it. */
   readonly drawing: Drawing | null;
+  /** The drawing on the screen, for the names of its cards where it is no draft: they can be moved. */
+  readonly shown?: Drawing;
   readonly store: Changes;
   readonly openId: string | null;
   /** Opens the panel of a step, or closes it. */
@@ -91,38 +92,17 @@ const removing =
     if (openId === stepId) onOpen(null);
   };
 
-// The panel of a step that was just added opens with the keyboard in its name.
-function useNameOfAdded(workId: string | undefined, openId: string | null) {
-  const added = useRef<string | null>(null);
-  useEffect(() => {
-    if (openId === null) return;
-    const isNew = (workId !== undefined && takeAdded(workId, openId)) || added.current === openId;
-    if (!isNew) return;
-    added.current = null;
-    const name = document.querySelector<HTMLInputElement>(
-      `[data-step-name="${CSS.escape(openId)}"]`,
-    );
-    // Chosen, so that the first letter takes the place of "New step".
-    name?.focus();
-    name?.select();
-  }, [workId, openId]);
-  return (stepId: string) => {
-    added.current = stepId;
-  };
-}
-
 /** The changes a person makes right on the drawing. */
 export function useCanvasEdits(editing: Editing) {
-  const { drawing, store, openId, onOpen, onMessage } = editing;
+  const { workId = null, drawing, store, onOpen, onMessage } = editing;
   const ready = useHost().agents.map(({ agent }) => agent);
-  const writeNameOf = useNameOfAdded(editing.workId, openId);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
     if ("refused" in made) {
       onMessage({ words: made.refused });
       return null;
     }
     changeWith({ drawing, store })(() => made.workflow);
-    writeNameOf(made.stepId);
+    tellAdded(workId, made.stepId);
     onOpen(made.stepId);
     return made;
   };
@@ -132,11 +112,16 @@ export function useCanvasEdits(editing: Editing) {
      * cannot be changed.
      */
     workflow: drawing?.workflow ?? null,
-    nameOf: nameIn(drawing),
+    nameOf: nameIn(drawing ?? editing.shown ?? null),
     onMessage,
     /** Adds what a button stands for, after the chosen step or in the place that suits it. */
     add: (kind: Added, chosen: string | null) =>
       drawing && add(addWith(drawing.workflow, kind, chosen, ready)),
+    /** Puts a step of this kind right after another one, as the plus below the open card does. */
+    addAfter: (stepId: string, kind: StepKind): WithStep | null => {
+      const made = drawing && addStepAfter(drawing.workflow, stepId, kind, ready);
+      return made?.stepId ? add({ workflow: made.workflow, stepId: made.stepId }) : null;
+    },
     /**
      * Adds an agent that waits for `from`, or for nothing. Whoever makes a new drawing for it also
      * needs to know the `place` of its card, for text of the usual size.

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { card, showMoved } from "./drawnExample";
-import { liveExample } from "./liveExample";
+import { liveExample, rememberPanel } from "./liveExample";
 
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const region = (name: string) => page.getByRole("region", { name, exact: true });
@@ -12,17 +12,18 @@ const quiet = "Two paths. The first one is kept.";
 
 describe("the quiet line over two paths", () => {
   it("says that the first one is kept, and has the goal and the whole summary behind it", async () => {
+    using _panel = rememberPanel("hidden");
     await using _screen = await liveExample("two-paths").show();
     await expect.element(page.getByText(quiet)).toBeVisible();
     await button("Read the goal").click();
-    const goal = page.getByRole("dialog", { name: "The goal" });
-    await expect
-      .element(goal.getByRole("heading", { name: "What the drawing does" }))
-      .toBeVisible();
-    expect(goal.element().textContent).not.toContain(quiet);
+    const plan = page.getByRole("complementary", { name: "The whole workflow" });
+    await expect.element(plan.getByRole("heading", { name: "Goal", exact: true })).toHaveFocus();
+    await expect.element(plan.getByRole("heading", { name: "Name and summary" })).toBeVisible();
+    expect(plan.element().textContent).not.toContain(quiet);
   });
 
   it("says on one path what that one does", async () => {
+    using _panel = rememberPanel("hidden");
     await using _screen = await liveExample("two-paths").show();
     await button("First path").click();
     await expect.element(page.getByText(quiet)).not.toBeInTheDocument();
@@ -32,6 +33,7 @@ describe("the quiet line over two paths", () => {
 
 describe("the bars under two paths", () => {
   it("is one for the new path when the first has ended, with the way to both", async () => {
+    using _panel = rememberPanel("hidden");
     await using _screen = await liveExample("two-paths").show();
     const bar = region("New path");
     await expect.element(bar.getByText("New path", { exact: true })).toBeVisible();
@@ -41,6 +43,7 @@ describe("the bars under two paths", () => {
   });
 
   it("is one for each path at work, both in sight, and one way to compare them", async () => {
+    using _panel = rememberPanel("hidden");
     await using _screen = await liveExample("paths-both-work").show();
     for (const name of ["First path", "New path"]) {
       await expect.element(region(name).getByRole("button", { name: "Stop" })).toBeVisible();
@@ -54,6 +57,7 @@ describe("the bars under two paths", () => {
   });
 
   it("counts for each path only what that one asks", async () => {
+    using _panel = rememberPanel("hidden");
     const live = liveExample("paths-both-work");
     const requests: RunView["requests"][number][] = [];
     liveExample("paths-permission").change((run) => {
@@ -84,7 +88,8 @@ describe("the bars under two paths", () => {
     }
     const stage = card("read").closest(".\\@container")!.getBoundingClientRect();
     const below = region("First path").element().parentElement!.getBoundingClientRect();
-    expect(below.height).toBeLessThan(stage.height * 0.45);
+    // The line over them says which steps are in sight, and takes a few pixels more than two words.
+    expect(below.height).toBeLessThan(stage.height * 0.46);
   });
 });
 

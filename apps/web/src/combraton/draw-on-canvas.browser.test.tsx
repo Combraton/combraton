@@ -42,7 +42,9 @@ describe("the buttons that add to a drawing", () => {
     await expect.poll(arrows).toContain("plan agent");
     await screen.getByRole("button", { name: "Undo", exact: true }).first().click();
     await expect.poll(steps).toHaveLength(7);
-    await userEvent.dragAndDrop(add, ground(), { targetPosition: { x: 160, y: 400 } });
+    const { left, top } = ground().getBoundingClientRect();
+    expect(document.elementFromPoint(left + 60, top + 400)?.closest("[data-step]")).toBeNull();
+    await userEvent.dragAndDrop(add, ground(), { targetPosition: { x: 60, y: 400 } });
     await expect.poll(steps).toHaveLength(8);
     expect(arrows().filter((edge) => edge?.includes("agent"))).toEqual([]);
     expect(Math.abs(middleOf("agent").y - 400)).toBeLessThanOrEqual(3);

@@ -69,7 +69,7 @@ const placesIn = (step: Step): readonly Place<Step>[] => {
     case "review":
       return [
         name,
-        { what: "its brief", text: step.brief, put: (brief) => ({ ...step, brief }) },
+        { what: "what it is told", text: step.brief, put: (brief) => ({ ...step, brief }) },
         { what: "what it hands on", text: step.gives, put: (gives) => ({ ...step, gives }) },
       ];
   }
@@ -105,7 +105,7 @@ const placesOfDrawing = (drawing: Workflow): readonly Place<Workflow>[] => {
 };
 
 const inStep = (workflow: Workflow, step: Step): readonly Finding[] => {
-  const name = called(step, workflow.steps);
+  const name = called(step, workflow);
   const signs = placesIn(step).flatMap((place) => signIn(name, place));
   const found = signs.map(({ text, mended }) =>
     at(step, text, () => replaceStep(workflow, step, mended())),
@@ -140,7 +140,7 @@ const brokenLines = (workflow: Workflow): readonly Finding[] => [
     .map(({ text, mended }) => hint(null, text, mended)),
   ...workflow.steps.flatMap((step) =>
     placesIn(step)
-      .flatMap((place) => breakIn(called(step, workflow.steps), place))
+      .flatMap((place) => breakIn(called(step, workflow), place))
       .map(({ text, mended }) => hint(step.id, text, () => replaceStep(workflow, step, mended()))),
   ),
 ];

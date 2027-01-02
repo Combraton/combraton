@@ -9,6 +9,8 @@ export interface Said {
   readonly sentence: string;
   /** It is about a command, so it may be the reason why nothing proves the result any more. */
   readonly aboutProof?: boolean;
+  /** Another sentence says why already, so the short form leaves this one out. */
+  readonly follows?: boolean;
 }
 
 /** Puts a change into words, with how important it is. */
@@ -17,6 +19,10 @@ export const say = (weight: number, sentence: string, aboutProof = false): Said 
   sentence,
   aboutProof,
 });
+
+/** How a sentence calls a step. `capital` makes the start of a sentence of it. */
+export const stepCalled = ({ name }: Step): string =>
+  name.trim() === "" ? "a step without a name" : quoted(name);
 
 /** A step that is in both drawings. */
 export type Pair = readonly [before: Step, after: Step];
@@ -65,7 +71,7 @@ function plainDoing(step: Step): Doing {
     case "check":
       return /\btests?\b/i.test(step.name)
         ? { who: "the tests", does: "run" }
-        : { who: quoted(step.name), does: "runs" };
+        : { who: stepCalled(step), does: "runs" };
     case "question":
       return { who: "you", does: "decide" };
   }
@@ -82,4 +88,4 @@ export function isOnlyOne(step: Step, { steps }: Workflow): boolean {
 
 /** The shortest words for a step that can mean no other one. */
 export const doing = (step: Step, workflow: Workflow): Doing =>
-  isOnlyOne(step, workflow) ? plainDoing(step) : { who: quoted(step.name), does: null };
+  isOnlyOne(step, workflow) ? plainDoing(step) : { who: stepCalled(step), does: null };

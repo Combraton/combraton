@@ -87,6 +87,33 @@ describe("the step panel", () => {
     ).toContain("It has no command yet.");
   });
 
+  it("shows the whole command of the check that comes after a step", () => {
+    const { workflow } = work("draft");
+    const step = workflow!.steps.find(({ id }) => id === "build")!;
+    const command = "npm test -- orders payments && docker compose down";
+    const proof = {
+      kind: "check",
+      id: "proof",
+      name: "Prove it",
+      after: ["build"],
+      command,
+    } as const;
+    const steps = [
+      step,
+      proof,
+      { ...proof, id: "later", after: ["proof"], command: "npm run all" },
+    ];
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <StepPlan step={step} workflow={{ ...workflow!, steps }} values={{}} />
+      </HostContext>,
+    );
+    expect(page.replaceAll(/<[^>]*>/g, "")).toContain(
+      `The check after it runs${command.replaceAll("&", "&amp;")}`,
+    );
+    expect(page).not.toContain("run all");
+  });
+
   it("offers nothing to copy for a step that has not started", () => {
     expect(panel(work("stopped"), "review")).not.toContain("Copy for debugging");
   });
@@ -156,6 +183,27 @@ describe("the changes of an earlier round", () => {
     expect(of(true)).toContain("The files as they are now are under the newest round.");
     expect(of(true)).not.toContain("from round two");
     expect(of(false)).not.toContain("under the newest round");
+  });
+});
+
+describe("the changes of a step", () => {
+  const shown = (files: Parameters<typeof Changes>[0]["files"], isWorking: boolean) =>
+    renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <Changes files={files} isWorking={isWorking} />
+      </HostContext>,
+    );
+
+  it("does not say of a working step that it changed nothing, as if it were over", () => {
+    expect(shown([], true)).toContain("This step has changed no files yet.");
+    // React writes the ' of "project's" as a sign of its own.
+    expect(shown([], false)).toContain("No file was changed in this project&#x27;s folder.");
+  });
+
+  it("does not call a file without lines a picture: it can be too large, or only moved", () => {
+    const page = shown([{ path: "data.sql", how: "changed", patch: null }], false);
+    expect(page).toContain("This file changed, but its lines cannot be shown here.");
+    expect(page).not.toContain("Not a text file");
   });
 });
 

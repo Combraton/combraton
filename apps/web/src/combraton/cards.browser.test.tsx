@@ -30,14 +30,14 @@ describe("the cards of a drawing", () => {
 
   it("change how often a loop goes back, and keep the keyboard at the limit", async () => {
     await using screen = await liveExample("edit").show({}, 1100);
-    const more = screen.getByRole("button", { name: "More rounds for Review the change" });
+    const more = screen.getByRole("button", { name: "More times for Review the change" });
     await expect.element(more).toBeVisible();
     (more.element() as HTMLElement).focus();
-    const rounds = () => more.element().parentElement?.textContent;
-    expect(rounds()).toBe("max 3");
-    for (const most of ["max 4", "max 5", "max 6", "max 6"]) {
+    const times = () => more.element().parentElement?.textContent;
+    expect(times()).toBe("at most 2 times");
+    for (const most of [3, 4, 5, 5]) {
       await userEvent.keyboard("{Enter}");
-      await expect.poll(rounds).toBe(most);
+      await expect.poll(times).toBe(`at most ${most} times`);
     }
     await expect.element(more).toHaveFocus();
     await expect.element(more).toHaveAttribute("aria-disabled", "true");
@@ -50,7 +50,7 @@ describe("the cards of a drawing", () => {
     expect(getComputedStyle(command).userSelect).toBe("text");
   });
 
-  it("leave the zoom buttons a place where the window is low", async () => {
+  it("leave the zoom buttons a place in the line over them where the window is small", async () => {
     using _large = textSize("32px");
     await using screen = await liveExample("running").show({}, 360);
     const zoom = screen.getByRole("group", { name: "Zoom" });
@@ -58,8 +58,13 @@ describe("the cards of a drawing", () => {
     const ground = document.querySelector("[aria-label='The drawing']")!.parentElement!
       .parentElement!;
     const [all, column] = [ground.getBoundingClientRect(), zoom.element().getBoundingClientRect()];
-    expect(column.left).toBeGreaterThanOrEqual(all.left);
-    expect(column.top).toBeGreaterThanOrEqual(all.top);
+    expect(column.left).toBeGreaterThanOrEqual(0);
+    expect(column.right).toBeLessThanOrEqual(360);
+    expect(column.bottom).toBeLessThanOrEqual(all.top);
+    // Nothing lies on them either.
+    const { left, top, width, height } = column;
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect(zoom.element().contains(hit)).toBe(true);
   });
 });
 
@@ -71,4 +76,15 @@ describe("a drawing that could not be made", () => {
     const { left, top, height } = reason.element().getBoundingClientRect();
     expect(document.elementFromPoint(left + 10, top + height / 2)).toBe(reason.element());
   });
+
+  it.each(["could-not-draw", "drawing-change"])(
+    "covers no more than its words need: %s",
+    async (name) => {
+      await using screen = await liveExample(name).show({}, 1100);
+      const words = screen.getByText(/gave no answer for 10 minutes|The drawing below stays/);
+      await expect.element(words).toBeVisible();
+      const strip = words.element().closest(".shadow-card")!;
+      expect(strip.getBoundingClientRect().height).toBeLessThan(160);
+    },
+  );
 });

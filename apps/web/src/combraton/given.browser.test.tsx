@@ -10,7 +10,7 @@ import {
   theBrief,
   unsentPlace,
 } from "./givenPage";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, sheet } from "./liveExample";
 import { places } from "./unsavedPlaces";
 
 const place = unsentPlace("Build the retry queue");
@@ -90,7 +90,7 @@ describe("what a step was given", () => {
     await expect
       .element(screen.getByRole("button", { name: "Both", exact: true }))
       .toHaveAttribute("aria-pressed", "true");
-    expect(document.querySelector("aside")).toBeNull();
+    expect(sheet.elements()).toHaveLength(0);
     await expect.element(dialog).not.toBeInTheDocument();
     expect(places()).toEqual([]);
     expect(live.asked).toEqual([

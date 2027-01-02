@@ -70,7 +70,9 @@ const makeEngine = Effect.fnUntraced(function* (closing: Deferred.Deferred<void>
   return RunEngine.of({
     start: Effect.fn("DrawingEngine.start")(
       function* (input) {
-        const { runId } = yield* workflows.start(NAME, input, { idempotencyKey: input.runId });
+        const { part = 1 } = input;
+        const idempotencyKey = part === 1 ? input.runId : `${input.runId}/${part}`;
+        const { runId } = yield* workflows.start(NAME, input, { idempotencyKey });
         const { run } = yield* workflows.get(runId);
         // The engine gave up, because the events of a move could not be saved for a long time.
         if (run.status === "paused") yield* workflows.resume(runId);

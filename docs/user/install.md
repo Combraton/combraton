@@ -8,7 +8,7 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Command line
 
-There is no installer and no release yet, so you build Combraton from this repository, as [Start it](../../README.md#start-it) says. `pnpm combraton` in the repository builds the app and starts it. In the table, `combraton` stands for `node apps/server/dist/bin.mjs`:
+For a Mac with an Apple chip there is an [app to download](../../README.md#download-the-mac-app). It brings no `combraton` command. Everywhere else you build Combraton from this repository, as [Build it from the source](../../README.md#build-it-from-the-source) says. `pnpm combraton` in the repository builds the app and starts it. In the table, `combraton` stands for `node apps/server/dist/bin.mjs`:
 
 | Task                          | Command                                                                        |
 | ----------------------------- | ------------------------------------------------------------------------------ |

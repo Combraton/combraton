@@ -132,6 +132,29 @@ describe("the answer of an agent", () => {
   );
 });
 
+// The run looks at the length before (`too-long.ts` of the runner), and must count as the app does here.
+describe("the longest message", () => {
+  it.live("reaches the agent whole, and one letter more is refused before anything starts", () =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) => handBack(chatId, { ...nothing, result: "Built it" }).pipe(Effect.as(said)),
+      ],
+      Effect.fnUntraced(function* (folder, texts) {
+        const { startStep } = yield* StepRunner;
+        const longest = "w".repeat(120_000);
+        const refused = yield* Effect.flip(
+          startStep(step(folder, { key: "run-1/long/1", brief: `${longest}w` })),
+        );
+        expect(refused).toMatchObject({ message: "The agent could not be started." });
+        const { end } = yield* doStep(step(folder, { brief: longest }));
+        expect(end).toMatchObject({ outcome: "done", result: "Built it" });
+        // The app adds how to hand the result back, and does not count that.
+        expect(texts.map((text) => text.startsWith(longest))).toEqual([true]);
+      }),
+    ),
+  );
+});
+
 describe("the changed files", () => {
   it.live("of a later round are only its own, also when others worked in between", () =>
     withTurns(

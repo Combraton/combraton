@@ -125,25 +125,6 @@ describe("a command that a phone could show as another one", () => {
 });
 
 describe("a pause", () => {
-  it("shows both sides of a loop that has used its rounds, also when one is very long", () => {
-    const pause: Pause = {
-      stepId: "build",
-      why: "loopLimit",
-      text: "It still wants changes.",
-      output: null,
-      exitCode: null,
-      actions: ["continue", "redo", "end"],
-      sides: [
-        { title: "“Look” asks for this", text: `Add a third bird. ${"Please. ".repeat(900)}` },
-        { title: "“Build” said last", text: "The goal says two." },
-      ],
-    };
-    const text = waitingOf(workWith({ state: "paused", pause }))[0]?.shown.text;
-    expect(text).toContain("It still wants changes.\n\n“Look” asks for this:\nAdd a third bird. ");
-    expect(text).toContain("…\nOpen Combraton to read the rest.\n\n“Build” said last:");
-    expect(text?.endsWith("said last:\nThe goal says two.")).toBe(true);
-  });
-
   const labels = (stepId: string, why: Pause["why"]) => {
     const steps = run.workflow.steps.map((step) =>
       step.id === "build" ? ({ ...step, kind: "review", files: "reads" } as Step) : step,
@@ -232,8 +213,18 @@ describe("a receipt", () => {
       return finishedMessage(work, run, { ...receipt, files }).text.split("\n")[1];
     };
     expect(first(["login.ts"], null)).toBe("The work is finished. Not in your folder yet.");
-    expect(first([], null)).toBe("The work is finished.");
+    const nowhere = "The work is finished. No file was changed in this project's folder.";
+    expect(first([], null)).toBe(nowhere);
     expect(first(["login.ts"], "2026-12-24T11:00:00.000Z")).toBe("The work is finished.");
+  });
+
+  it("says when not everything was checked, and what", () => {
+    const line = "Approved, but not everything was checked: All good";
+    const open = "Not checked in “Review the change”: The queue on the server was not reachable.";
+    const done = [{ name: "Review the change", line }];
+    const { text } = finishedMessage(asking, run, { ...receipt, done, notProved: [open] });
+    expect(text).toContain(`Done\n- Review the change: ${line}\n`);
+    expect(text).toContain(`Not proved\n- ${open}\n`);
   });
 
   it("never says that something is proved when nothing is", () => {

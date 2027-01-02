@@ -1,6 +1,6 @@
 # Design of Combraton V1
 
-All six stages of the [build order](#build-order) are built. There is no release yet. Real agents were tried
+All six stages of the [build order](#build-order) are built. 0.1.0 is the first release. Real agents were tried
 with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made up services. Words are
 explained in the [glossary](glossary.md), and the [guide](guide.md) says how to use the app.
 
@@ -162,13 +162,18 @@ it works? What is happening now, or what went wrong?
 2. It reads from top to bottom. At most three steps side by side. Up to eight steps fit on a 1440 by 900
    screen without moving the drawing.
 3. A card shows who, a short name, one line in words and, once there is something to say, its state in a
-   word. Time, cost, model and files appear after a click.
+   word. In a draft the last line names the model and the effort instead, which are what a person can still
+   choose. In a run, time, cost, model and files appear after a click.
 4. The line on a finished card is its result, such as "Found 3 places that send messages". It does not only
    say "Finished".
 5. One thing stands out: first what needs you, then what failed, then what is working. The rest is quiet.
 6. Arrows say what is handed on, in one to five plain words. A loop says it in words: "Goes back if the
    review finds problems. Round 2 of 3".
 7. No ids, no jargon, and never colour alone. Every colour also has a word.
+8. Nothing lies on a card. A drawing that is larger than its place stays readable, and a line says which steps are
+   in sight, who is at work, and how many are above and below. In a run it stands in the place of the story, so that
+   it takes no more of the drawing. The small picture of the whole stands only where the drawing leaves room for it, and
+   the zoom buttons go into the line when the drawing is too wide to stand beside them.
 
 ### One piece of work, two views
 
@@ -185,8 +190,52 @@ nothing has run yet, and leads to the drawing. The receipt and the comparison st
 says "project / work / Receipt" there, without the switch, and the name of the work leads back. At the right it
 has only "Needs you", "Memory" and "Templates".
 
-A panel stands beside the drawing. When less than 700 px would be left for the drawing, the sidebar folds, and it
-comes back when the panel closes. What the person does with the sidebar meanwhile stays.
+A panel stands beside the drawing, and it has two levels. While no card is chosen it shows the whole workflow: its
+name, where it is, and its tabs. A card opens its step as a sheet on that, and "Back to the whole workflow" or Escape
+leads back, with the keyboard on the card. A tab stands there only when it has something true to show. "Plan" is always
+there: the goal, the name, every command that will run on this computer, the rules, and who changed the drawing and
+when. The person can hide the panel, and this browser remembers it. "Chat" at the top leads to the same tabs
+as a page, at its chat. That chat is the first tab, but a draft that cannot run opens on its Plan. A normal chat has no
+level of a whole workflow.
+
+The panel of a step in a draft begins with who does it: agent, model and effort in one row, and then what it is told.
+Everything else is one line each that says what is set, and opens its fields with a press. A line opens by itself
+only when what is in it must be mended. What is seldom done, a new name, another place or taking the step out, is in
+a small menu in the head. A step is added where it will stand: with the plus on the arrow below the open card, and
+only there, so that a drawing at rest is quiet. The small menu can do it too, for the keyboard and for where the panel lies
+over the drawing. Neither the plus nor the words beside it ever lie on a card.
+
+The panel of a check shows its command once. In its field it counts as read for Run by the same rule as everywhere,
+once it is saved. Where the field hides a part of it or breaks a line, or the person's answers change it, the whole
+command that will run stands below, and only that counts. A browser breaks a line in a field after a hyphen too, and
+then it reads as another command. With several checks a row in the head leads from command to command.
+
+What keeps a step from running stands in its panel, over the fields, with the one press that mends it. "Fix it" is the
+app: at once, always the same and free. "Write it for me" is an agent, and it writes only words that are missing. It
+never changes who does the step, what it may do or its place, nor any other step. The server checks at the press
+that something is missing there, and nothing runs until the agent is done. The rest of the drawing stays open
+to the person, and what they type is never replaced. That is decided field by field: only a field that both wrote is
+asked about, with its name and the words of the agent. A window that is behind stops and decides nothing.
+
+Steps are counted in one order everywhere: row by row, from left to right (`stepOrder`). A card on the free ground
+counts in the row that it would have.
+
+What no single step can mend has "Propose a mending", in the step and in the Plan. It asks an agent in the workflow's
+chat, and the button says which one. What comes back stands at the top of the Plan, whole: what to look at first, what
+changes, each command and each task with what stood there before. "Apply" sends back the name of exactly that, so the
+server does nothing when it is another change by now. The page that shows it is `mending/proposal-box.tsx`.
+
+On a page of less than 960 px the panel lies over the drawing, which is dimmed behind it. It never comes there by itself,
+and it stays when the window gets smaller while somebody writes in it. A line below the panel keeps Stop and the way to
+what waits in reach while a run goes on, and Run for a draft. Run starts nothing before every command stood in clear
+sight for a second, so a double click cannot start what nobody read: the first press opens it in the "Plan". The page behind "Chat" has the line of a run too. When two
+paths go on and one is on the screen, a button says what the other one does, and leads to it.
+
+When less than 700 px would be left for the drawing beside a panel, the sidebar folds, and it comes back when the
+panel goes. What the person does with the sidebar meanwhile stays.
+
+When the page loses its connection it says since when. What it shows is from then, so nothing counts on, nothing
+beats, and what cannot be sent now is grey.
 
 ### A project, and all of them
 
@@ -247,7 +296,7 @@ Rules 14 to 17 are about reading and stand further down.
 10. A question has two or more answers, and each answer says if the work continues or ends. At a last
     question where no answer continues, the work goes to its end with each of them.
 11. Every blank is defined.
-12. At most 12 steps.
+12. At most 20 steps. The card of the chat that the work began in does not count.
 13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
@@ -269,7 +318,18 @@ file, it is only worth a look: the drawing still runs, and "Fix" turns the line 
 
 The server checks one thing more, which the checker cannot know: a model belongs to the agent of its step. A
 drawing that an agent made goes back for it, and Run refuses it. The page shows it as a hint. In the code this
-is number 19.
+is number 19. Number 20 is only ever a hint: the effort of a step is one that its agent would not get. That is so
+when the model does not offer it, also when it is the usual model of a step that names none, and at Gemini while the
+app does not know the levels of a model. The step then runs with the usual effort.
+
+The page never names a model or an effort that is not really sent. Before a step starts, its plan says what the agent
+would get now. From its start on, the step and the receipt say what the agent got: that is saved with the start. A run
+from before the app saved it names only the agent. "fast" and "Ultracode" stand behind the effort when the person's
+default has them on. When the program of the agent says at the end that another model did the work, that one is named.
+
+The effort of a step is in the file only when a person chose it. A shared template leaves it out, because an older
+app refuses a file with a field that it does not know. In drawings and templates of the person's own, an older app
+leaves the effort out when it opens them, and the next save there loses it.
 
 ### Rules 14 to 17: easy to read
 
@@ -362,7 +422,8 @@ asking me". It stands at the end of the page Templates. The answer that makes a 
   It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
 - **Keep as a branch** puts the difference into the project's git repository as a new branch with one commit.
   **Open a pull request** sends that branch away. Both only after a question that says what goes where, and
-  only from a click of the person. No agent, no step and no message from Telegram can start them.
+  only from a click of the person. No tool of an agent, no step and no message from Telegram starts them. This stops
+  the plain ways and is no wall: see "only a person decides" in `decisions.md`.
 
 ## Branch
 
@@ -382,7 +443,7 @@ On the receipt, **Branch from a step** is the first of the two with a choice of 
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it was.
 A run has at most one second path, and only one of the two can be merged. When a step is redone, the person
-can choose another agent or model for it. A new agent gets the earlier results and your note as text. The
+can choose another agent, model or effort for it. A new agent gets the earlier results and your note as text. The
 conversation itself is copied only when the same agent continues, which in a plain chat is always so. If T3
 could not copy it and gave the agent a written history instead, the app says so.
 
@@ -395,7 +456,7 @@ reviewer or a result taken over from the first path.
 ## Receipt
 
 Asked, Done, Proved (command and result), Not proved, Decisions, notes from the agents, and cost and time.
-Cost is shown where the agent reports it.
+Cost is shown where the app knows it. Where it does not, it says that, and blames no agent for it.
 Merging with something not proved is allowed after a clear warning that lists it.
 
 ## When things break
@@ -409,14 +470,14 @@ they are. A stopped step is never shown as finished.
 
 Each stage ends with something you can open and use.
 
-| Stage                  | Result                                                                                        | Today              |
-| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
-| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists             |
-| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Exists             |
-| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Exists             |
-| 4. Branch and compare  | Two paths run and compare                                                                     | Exists             |
-| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists             |
-| 6. Receipt and release | Receipt, templates and the template maker, error states, one start command                    | Exists, no release |
+| Stage                  | Result                                                                                        | Today         |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------- |
+| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists        |
+| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Exists        |
+| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Exists        |
+| 4. Branch and compare  | Two paths run and compare                                                                     | Exists        |
+| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists        |
+| 6. Receipt and release | Receipt, templates and the template maker, error states, one start command                    | Exists, 0.1.0 |
 
 ## Known risks
 

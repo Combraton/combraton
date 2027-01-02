@@ -1,14 +1,13 @@
-// The cards of a second path for the steps that it took over from the first one.
+// The cards for the steps that a run took over: from its first path, or from an older run.
 import { isChatCard, type Step } from "@combraton/drawing";
 
 import { happen } from "./happen.ts";
 import { change, type Progress, stepOf } from "./progress.ts";
 import type { RunPlan } from "./records.ts";
 
-const checkLines = {
-  done: "Passed on the first path, not run here.",
-  other: "Did not pass on the first path, not run here.",
-};
+/** Where the steps were done that a run took over, for a sentence. */
+export const whereTaken = (begunFrom: RunPlan["begunFrom"]) =>
+  begunFrom === undefined ? "on the first path" : "in an older run";
 
 // Why the card of a chat hands nothing on. A chat that is gone cannot be opened any more.
 const nothingTaken = (step: Step | undefined, chatId: string | null) => {
@@ -18,13 +17,14 @@ const nothingTaken = (step: Step | undefined, chatId: string | null) => {
 };
 
 /** What the card says. A command proves nothing about files that it did not run on. */
-const lineOf = (step: Step | undefined, line: string, state: string) => {
+const lineOf = (step: Step | undefined, line: string, state: string, where: string) => {
   if (step?.kind !== "check") return line;
-  return state === "done" ? checkLines.done : checkLines.other;
+  return `${state === "done" ? "Passed" : "Did not pass"} ${where}, not run here.`;
 };
 
 /** Shows the steps that a run took over as they ended there. Nothing of them happened in this run. */
-export function takeOver(progress: Progress, { reused, taken }: RunPlan): void {
+export function takeOver(progress: Progress, { reused, taken, begunFrom }: RunPlan): void {
+  const where = whereTaken(begunFrom);
   // As if they had happened here, so that a review and a failed check mean the same as they did.
   for (const event of taken?.events ?? []) happen(progress, event);
   for (const { stepId, result, chatId } of reused) {
@@ -36,7 +36,7 @@ export function takeOver(progress: Progress, { reused, taken }: RunPlan): void {
     if (state === "failed") progress.letThrough.add(stepId);
     change(progress, stepId, {
       state,
-      line: lineOf(step, view?.line || result || nothingTaken(step, chatId), state),
+      line: lineOf(step, view?.line || result || nothingTaken(step, chatId), state, where),
       round: 0,
       chatId,
       startedAt: null,
@@ -45,6 +45,7 @@ export function takeOver(progress: Progress, { reused, taken }: RunPlan): void {
       warning: null,
       cost: null,
       reused: true,
+      ...(view?.endedAt && { endedOnFirstPath: view.endedAt }),
     });
   }
 }

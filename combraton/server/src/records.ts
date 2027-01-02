@@ -1,14 +1,17 @@
 // What is saved of a piece of work and of its runs: one record for one row of a table.
 import { AgentId, Workflow } from "@combraton/drawing";
 import {
+  BegunFrom,
   BranchedFrom,
   DrawingCheck,
   FileChange,
+  LastChanged,
   Origin,
   PathName,
   ProjectSetup,
   Receipt,
   RunView,
+  StepWriting,
   Trouble,
 } from "@combraton/drawing/views";
 import { FilePoint, NumberedRunEvent, RunInput } from "@combraton/runner";
@@ -53,6 +56,7 @@ export const ByAgent = Schema.Struct({
   checker: Schema.optionalKey(DrawingCheck),
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
+  mends: Schema.optionalKey(StepWriting),
 });
 export type ByAgent = typeof ByAgent.Type;
 
@@ -67,6 +71,21 @@ export const Written = Schema.Struct({
   at: Schema.optionalKey(Schema.String),
 });
 export type Written = typeof Written.Type;
+
+/** The chat in which the person asks about the whole workflow. It is no chat of a step. */
+export const WorkflowChat = Schema.Struct({
+  chatId: Schema.String,
+  /** Its own copy of the project. */
+  folder: Schema.String,
+  /**
+   * From when until when that copy was made. Missing when nobody knows it, or when there is no copy:
+   * it goes with the work into the archive.
+   */
+  copied: Schema.optionalKey(Schema.Struct({ from: Schema.String, until: Schema.String })),
+  /** It began before there was a drawing, and its agent was not told yet that one came. */
+  lacksDrawing: Schema.optionalKey(Schema.Literal(true)),
+});
+export type WorkflowChat = typeof WorkflowChat.Type;
 
 /** A piece of work as it is saved. What its runs do is not here. */
 export const WorkRecord = Schema.Struct({
@@ -87,6 +106,8 @@ export const WorkRecord = Schema.Struct({
   version: Schema.Int,
   sentBack: Schema.Int,
   lastChange: textOrNull,
+  /** Of the change that `lastChange` tells of. `null` for a sentence of an older app. */
+  lastChanged: Schema.NullOr(json(LastChanged)),
   /**
    * All that the person typed for this work, the oldest first. `null` when nobody can tell: they also
    * wrote into the drawing by hand, or the work is from before the app kept this.
@@ -94,6 +115,8 @@ export const WorkRecord = Schema.Struct({
   written: Schema.NullOr(json(Schema.Array(Written))),
   /** Whether somebody edited the drawing or an answer in it, and not only an agent. */
   changedByHand: Schema.BooleanFromBit,
+  /** When they last did. A proposal that was taken back is no edit. */
+  changedByHandAt: textOrNull,
   /**
    * The draft that goes to the archive when this work has its first drawing, with the number of the
    * drawing that the person saw there. `null` when there is none, or when that is done. `stays` says
@@ -108,6 +131,8 @@ export const WorkRecord = Schema.Struct({
       }),
     ),
   ),
+  /** `null` before the first words there, as in all work from before there were such chats. */
+  workflowChat: Schema.NullOr(json(WorkflowChat)),
   archived: Schema.BooleanFromBit,
   createdAt: Schema.String,
   updatedAt: Schema.String,
@@ -124,16 +149,19 @@ export const WorkRecord = Schema.Struct({
     values: "values_json",
     sentBack: "sent_back",
     lastChange: "last_change",
+    lastChanged: "last_changed_json",
     written: "written_json",
     changedByHand: "changed_by_hand",
+    changedByHandAt: "changed_by_hand_at",
     replaces: "replaces_json",
+    workflowChat: "workflow_chat_json",
     createdAt: "created_at",
     updatedAt: "updated_at",
   }),
 );
 export type WorkRecord = typeof WorkRecord.Type;
 
-/** What a second path has from the first one, besides what the runner is told. */
+/** What a run has from the one that it left at a step, besides what the runner is told. */
 export const TakenOver = Schema.Struct({
   /** The files that it starts with. */
   files: FilePoint,
@@ -142,15 +170,34 @@ export const TakenOver = Schema.Struct({
 });
 export type TakenOver = typeof TakenOver.Type;
 
-/** What a run was started with. Its folder comes later, because making one can take minutes. */
+/**
+ * What the runner is told of a run, always with the drawing that holds now. Its folder comes later,
+ * because making one can take minutes.
+ */
 export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
   Struct.assign({
     taken: Schema.optionalKey(TakenOver),
     /** What the person had typed for the work when this run began. Missing when nobody can tell. */
     wroteBefore: Schema.optionalKey(Schema.Array(Written)),
+    /** The step of an older run where this one began. Missing when it began at the first step. */
+    begunFrom: Schema.optionalKey(BegunFrom),
+    /** The due time for which the schedule of the work started it. Missing in every other run. */
+    dueAt: Schema.optionalKey(Schema.String),
+    /**
+     * What gets its folder ready, as it was at the press or at the yes to the schedule. Missing in runs
+     * from before this was kept.
+     */
+    setup: Schema.optionalKey(ProjectSetup),
   }),
 );
 export type RunPlan = typeof RunPlan.Type;
+
+/** What the runner is given for a run in this folder. */
+export const inputOf = ({ plan }: { readonly plan: RunPlan }, folder: string): RunInput => {
+  const { taken: _taken, wroteBefore: _wrote, begunFrom: _begun, ...others } = plan;
+  const { dueAt: _dueAt, setup: _setup, ...input } = others;
+  return { ...input, folder };
+};
 
 /** Why the server itself had to stop a run, because the runner does not have it, or not any more. */
 export const ServerTrouble = Schema.Struct({
@@ -176,6 +223,19 @@ export const Seen = Schema.Struct({
   merged: Schema.NullOr(
     Schema.Struct({ files: Schema.Array(Schema.String), kept: Schema.NullOr(Schema.String) }),
   ),
+  /** The drawing that the run began with. Missing when it was never changed. */
+  begunWith: Schema.optionalKey(Workflow),
+  /**
+   * The number of the last event with a changed drawing that the work was told of. The log can be read
+   * again, and the person may have drawn something else since. Missing when there was none.
+   */
+  followed: Schema.optionalKey(Schema.Int),
+  /** The person changed the drawing, and nobody read yet whether the run went on after its end. */
+  goingOn: Schema.optionalKey(Schema.Boolean),
+  /** The person ended the run while its log could not be read, and it was not read since. */
+  endedUnread: Schema.optionalKey(Schema.Boolean),
+  /** The app ended the run, because it had worked for so many minutes as its schedule allows. */
+  endedAtLimit: Schema.optionalKey(Schema.Int),
 });
 export type Seen = typeof Seen.Type;
 
@@ -234,16 +294,3 @@ export type RunRecord = typeof RunRecord.Type;
 /** The folder in which the files of a run are, or `null` when it never had one or has none any more. */
 export const folderNow = ({ folder, folderRemoved }: Pick<RunRecord, "folder" | "folderRemoved">) =>
   folderRemoved === null ? folder : null;
-
-/** What the person said about preparing the folders of a project. */
-export const SetupRecord = Schema.Struct({
-  projectId: Schema.String,
-  prepareCommand: ProjectSetup.fields.prepareCommand,
-  copyFiles: json(ProjectSetup.fields.copyFiles),
-}).pipe(
-  Schema.encodeKeys({
-    projectId: "project_id",
-    prepareCommand: "prepare_command",
-    copyFiles: "copy_files_json",
-  }),
-);

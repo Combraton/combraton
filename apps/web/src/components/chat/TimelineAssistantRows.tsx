@@ -25,6 +25,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { AnswerActions } from "../../combraton/AnswerActions";
+import { AnswerFiles } from "../../combraton/AnswerFiles";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
@@ -117,6 +118,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           <div className="mt-1.5 flex">
             <AssistantStatusBadge status="interrupted" />
           </div>
+        ) : null}
+        {row.showAssistantMeta && ctx.threadRef ? (
+          <AnswerFiles threadRef={ctx.threadRef} runId={row.message.runId ?? null} />
         ) : null}
         {row.showAssistantMeta ? (
           <AssistantMessageMeta

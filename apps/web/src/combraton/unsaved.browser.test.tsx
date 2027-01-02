@@ -11,7 +11,7 @@ import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, openPlan } from "./liveExample";
 import { isHeldBack, places } from "./unsavedPlaces";
 
 const open = async (at: "setup" | "rules" | "memory", calls = callsOf(at)) => {
@@ -143,22 +143,11 @@ it("keeps the setup that went back while another one was being saved", async () 
 // Each field that lives only as long as it is open, with the button that opens it.
 it.each([
   {
-    example: "failed",
-    opener: "Redo with a note",
-    field: "A note for the new try",
-    place: "Your note for the new try",
-  },
-  {
     example: "done",
     at: { stepId: "plan" },
     opener: "Redo this step",
     field: "What should be different this time?",
     place: "Your note for “Plan the retry rules”",
-  },
-  {
-    example: "edit",
-    field: "What should be different?",
-    place: "Your words in “Change the drawing”",
   },
   {
     example: "could-not-draw",
@@ -183,6 +172,27 @@ it.each([
   expect(places()).toEqual([]);
 });
 
+it("keeps the words about a drawing that were not sent, until they are gone", async () => {
+  const place = ["Your words in “Change the drawing”"];
+  const live = liveExample("edit");
+  const field = page.getByRole("textbox", { name: "What should be different?" });
+  {
+    await using _screen = await live.show();
+    await openPlan();
+    await field.fill("  ");
+    expect(places()).toEqual([]);
+    await field.fill("Let Codex review it");
+    await expect.poll(places).toEqual(place);
+  }
+  await aMoment();
+  expect(places()).toEqual(place);
+  await using _screen = await live.show();
+  await openPlan();
+  await expect.element(field).toHaveValue("Let Codex review it");
+  await field.fill("");
+  await expect.poll(places).toEqual([]);
+});
+
 it("names a note to a question also where nothing shows it, until its words are gone", async () => {
   const place = ["Your note to “How long should we keep trying to send a pickup message?”"];
   const live = liveExample("question");
@@ -203,13 +213,28 @@ it("names a note to a question also where nothing shows it, until its words are 
   await expect.poll(places).toEqual([]);
 });
 
+it("keeps a note for another try while the person reads another step, and names it", async () => {
+  const live = liveExample("failed");
+  await using screen = await live.show({ stepId: "tests" });
+  const field = screen.getByRole("textbox", { name: "A note for the new try" });
+  await field.fill("Shorter");
+  const place = ["Your note for another try of “Notification tests”"];
+  await expect.poll(places).toEqual(place);
+  await screen.getByRole("button", { name: /^Review the change\./ }).click();
+  await expect.element(field).not.toBeInTheDocument();
+  expect(places()).toEqual(place);
+  await screen.getByRole("button", { name: "Decide what to do" }).click();
+  await expect.element(field).toHaveValue("Shorter");
+  await field.fill("");
+  await expect.poll(places).toEqual([]);
+});
+
 it("forgets a note once it was sent", async () => {
   const live = liveExample("failed");
-  await using screen = await live.show();
-  await screen.getByRole("button", { name: "Redo with a note" }).click();
+  await using screen = await live.show({ stepId: "tests" });
   await screen.getByRole("textbox", { name: "A note for the new try" }).fill("Shorter");
   await expect.poll(places).toHaveLength(1);
-  await screen.getByRole("button", { name: "Redo the step" }).click();
+  await screen.getByRole("button", { name: "Send it back with this note" }).click();
   await expect.poll(() => live.sent).toHaveLength(1);
   await expect.poll(places).toEqual([]);
 });

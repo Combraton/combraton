@@ -1,13 +1,15 @@
-// The one row over the chat of a workflow: back to the drawing, which step this is, and the list to
-// choose another one.
+// The one row over the chat of a step and over the log: the ways back, which step this is, and the
+// list to choose another one.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { ChevronLeftIcon } from "lucide-react";
 import { type ReactNode, useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { arriveAt } from "../drawing/use-arrival.ts";
+import { stepPlace } from "../frame/head-words.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
+import { DrawingIcon } from "../parts/drawing-icon.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useWork } from "../use-work.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
@@ -85,6 +87,40 @@ function Paths({ work, run, stepId, onPlace }: RowProps) {
   return <PathSwitch {...{ label, run }} runs={work.runs} page="steps" onPlace={go} />;
 }
 
+// Over the log there is only the drawing to go back to. Over the chat of one step there is the whole
+// workflow too, which it is a part of.
+function WaysBack({
+  run: { runId },
+  stepId,
+  onPlace,
+}: Pick<RowProps, "run" | "stepId" | "onPlace">) {
+  // Without the step open beside it, which would show the same chat again. The card has the keyboard.
+  const toDrawing = () => {
+    if (stepId !== null) arriveAt({ runId, stepId });
+    onPlace({ runId });
+  };
+  if (stepId === null) {
+    return (
+      <Button size="small" onClick={toDrawing}>
+        <ChevronLeftIcon aria-hidden />
+        Back to the drawing
+      </Button>
+    );
+  }
+  return (
+    <>
+      <Button size="small" onClick={() => onPlace({ page: "workflow", runId })}>
+        <ChevronLeftIcon aria-hidden />
+        Back to the whole workflow
+      </Button>
+      <Button size="small" onClick={toDrawing}>
+        <DrawingIcon />
+        Show it in the drawing
+      </Button>
+    </>
+  );
+}
+
 /** The row over the chat of `stepId`, or over the log of all steps when that is `null`. */
 export function StepRow({
   children,
@@ -96,26 +132,18 @@ export function StepRow({
   const { work, run, stepId, isEarlier = false, onPlace } = props;
   const openStep = useOpenStep(run, onPlace);
   const { runId } = run;
-  // Without its panel, which would show the same chat again. The keyboard goes to the card.
-  const toDrawing = () => {
-    if (stepId !== null) arriveAt({ runId, stepId });
-    onPlace({ runId });
-  };
   const count = run.workflow.steps.length;
-  const at = run.workflow.steps.findIndex(({ id }) => id === stepId) + 1;
+  const place = stepId === null ? null : stepPlace(run.workflow, stepId);
   return (
     <div
       role="group"
       aria-label="The steps of this work"
       className={`flex min-h-11.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b bg-card px-3.5 py-1.75 ${breakButtons}`}
     >
-      <Button size="small" onClick={toDrawing}>
-        <ChevronLeftIcon aria-hidden />
-        Back to the drawing
-      </Button>
+      <WaysBack {...{ run, stepId, onPlace }} />
       <span className="text-[0.8125rem] whitespace-nowrap text-muted-foreground">
-        {at > 0
-          ? `Step ${at} of ${count}${isEarlier ? ", earlier try" : ""}`
+        {place !== null
+          ? `${place}${isEarlier ? ", earlier try" : ""}`
           : count === 1
             ? "1 step"
             : `${count} steps`}
@@ -126,7 +154,9 @@ export function StepRow({
         onStep={openStep}
       />
       <Paths {...props} />
-      <span className="flex-1" />
+      <span className="flex-1 text-end text-[0.8125rem] text-muted-foreground max-xl:sr-only">
+        {stepId === null ? "" : "This is the chat of one step."}
+      </span>
       {children}
       {run.endedAt === null ? null : (
         <Button size="small" onClick={() => onPlace({ page: "receipt", runId })}>

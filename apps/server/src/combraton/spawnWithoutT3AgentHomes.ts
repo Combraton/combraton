@@ -15,17 +15,24 @@ const cleaned = (command: ChildProcess.Command): Effect.Effect<ChildProcess.Comm
         ChildProcess.pipeTo(left, right, command.options),
       );
 
-const cleanedStandard = Effect.fnUntraced(function* (command: ChildProcess.StandardCommand) {
-  const { env, extendEnv } = command.options;
+/** The environment that a program would get, put together as Node's spawner does. */
+export const environmentOf = Effect.fnUntraced(function* ({
+  env,
+  extendEnv,
+}: ChildProcess.CommandOptions) {
   const server = yield* HostProcess.Environment;
-  // What the program would get, put together as Node's spawner does.
   const given = env === undefined ? server : extendEnv === true ? { ...server, ...env } : env;
-  const written = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(given).map(([name, value]) => [
       name,
       Redacted.isRedacted(value) ? Redacted.value(value) : value,
     ]),
   );
+});
+
+const cleanedStandard = Effect.fnUntraced(function* (command: ChildProcess.StandardCommand) {
+  const { env, extendEnv } = command.options;
+  const written = yield* environmentOf(command.options);
   const kept = yield* withoutT3AgentHomes(written);
   const dropped = Object.keys(written).filter(
     (name) => written[name] !== undefined && kept[name] === undefined,

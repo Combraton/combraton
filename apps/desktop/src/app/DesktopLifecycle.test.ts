@@ -162,6 +162,9 @@ describe("DesktopLifecycle", () => {
         Effect.gen(function* () {
           const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
           yield* lifecycle.register;
+          // No question of ours either: the dialog of this test fails when it is asked.
+          const { workCounts } = yield* DesktopState.DesktopState;
+          yield* Ref.set(workCounts, { atWork: 1, waiting: 0, scheduled: 1 });
 
           appListeners.get("before-quit-for-update")?.();
           yield* Effect.yieldNow;
@@ -387,6 +390,13 @@ describe("DesktopLifecycle", () => {
       detail:
         "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
     },
+    {
+      atWork: 0,
+      scheduled: 2,
+      unsaved: [],
+      question: "2 schedules will not start while Combraton is closed.",
+      detail: "What they miss is not made up for.",
+    },
   ])("asks one question before a quit with $atWork at work, unsaved in $unsaved", (told) =>
     Effect.gen(function* () {
       const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
@@ -438,7 +448,8 @@ describe("DesktopLifecycle", () => {
         Effect.gen(function* () {
           yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
           const state = yield* DesktopState.DesktopState;
-          yield* Ref.set(state.workCounts, { atWork: told.atWork, waiting: 0 });
+          const { atWork, scheduled = 0 } = told;
+          yield* Ref.set(state.workCounts, { atWork, waiting: 0, scheduled });
           yield* Ref.set(state.unsaved, told.unsaved);
           let held = 0;
           const quit = () =>
@@ -529,7 +540,7 @@ describe("DesktopLifecycle", () => {
           Effect.gen(function* () {
             yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
             const state = yield* DesktopState.DesktopState;
-            yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0 });
+            yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0, scheduled: 1 });
             yield* Ref.set(state.unsaved, ["Before a run in Fernpost"]);
             const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
             yield* settle;
@@ -543,5 +554,57 @@ describe("DesktopLifecycle", () => {
           }),
         ).pipe(Effect.provide(layer));
       }),
+  );
+
+  it.effect.each([
+    { broken: "the dialog", syncAllAppearance: () => Effect.void },
+    { broken: "a window", syncAllAppearance: () => Effect.die("Object has been destroyed") },
+  ])("quits when $broken cannot show the question about schedules", ({ syncAllAppearance }) =>
+    Effect.gen(function* () {
+      const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
+      let quits = 0;
+      const cannotShow = new ElectronDialog.ElectronDialogShowMessageBoxError({
+        type: "question",
+        titleLength: null,
+        messageLength: 1,
+        detailLength: null,
+        buttonCount: 2,
+        cause: "no screen",
+      });
+      const quit = Effect.sync(() => void (quits += 1));
+      const layer = DesktopLifecycle.layer.pipe(
+        Layer.provideMerge(layerElectronApp(appListeners, quit)),
+        Layer.provideMerge(layerElectronTheme),
+        Layer.provideMerge(
+          Layer.mock(ElectronWindow.ElectronWindow)({ destroyAll: Effect.void, syncAllAppearance }),
+        ),
+        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(
+          Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
+            platform: "darwin",
+            isDevelopment: false,
+          } as DesktopEnvironment.DesktopEnvironment["Service"]),
+        ),
+        Layer.provideMerge(DesktopShutdown.layer),
+        Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerPowerMonitor()),
+        Layer.provideMerge(layerElectronDialog(() => Effect.fail(cannotShow))),
+      );
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
+          const state = yield* DesktopState.DesktopState;
+          yield* Ref.set(state.workCounts, { atWork: 0, waiting: 0, scheduled: 1 });
+
+          appListeners.get("before-quit")?.({ preventDefault: () => undefined });
+          yield* Effect.repeat(Effect.yieldNow, { times: 10 });
+          assert.equal(quits, 1);
+          // The app quits again, and nothing holds this one back.
+          appListeners.get("before-quit")?.({ preventDefault: () => undefined });
+          yield* Effect.repeat(Effect.yieldNow, { times: 10 });
+          assert.isTrue(yield* Ref.get(state.quitting));
+        }),
+      ).pipe(Effect.provide(layer));
+    }),
   );
 });

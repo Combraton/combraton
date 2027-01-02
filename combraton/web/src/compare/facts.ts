@@ -1,15 +1,43 @@
 // What the comparison may say about two paths. Only facts, and never which one is better.
 import { showSigns } from "@combraton/drawing";
-import type { Comparison, PathName, Receipt, RunView } from "@combraton/drawing/views";
+import type { Comparison, PathName, Receipt, RunResult, RunView } from "@combraton/drawing/views";
 
+import type { Followed } from "../files/follower.ts";
 import type { StateLook } from "../parts/state-word.tsx";
+import { openAll } from "../receipt/account.ts";
+import { shownReceipt, shownRun, shownSummary } from "../receipt/shown.ts";
 import { capital, counted, isOver, thePath } from "../receipt/words.ts";
+import { type OpenPoint, outsidePoint } from "../result/open-points.ts";
 
 /** One path with all that the comparison knows of it. */
 export interface Path {
   readonly run: RunView;
   readonly summary: Comparison["paths"][number];
   readonly receipt: Receipt;
+  /** What is not proved on it, the same as on its receipt and beside the button that merges it. */
+  readonly open: readonly OpenPoint[];
+  /** The one of them that counts files. The other path can have as many, and other ones. */
+  readonly outside: OpenPoint | null;
+  /**
+   * Whether its result is here, on its way, or did not come. Without it `open` lacks something. It is
+   * "old" when the page asked again and got no answer.
+   */
+  readonly result: "read" | "reading" | "old" | "lost";
+}
+
+/** A path as it is shown. Everything in it is made safe here, so that nothing in its words hides. */
+export function pathOf(
+  { run, summary, receipt }: Pick<Path, "run" | "summary" | "receipt">,
+  { value, problem }: Pick<Followed<RunResult>, "value" | "problem">,
+): Path {
+  return {
+    run: shownRun(run),
+    summary: shownSummary(summary),
+    receipt: shownReceipt(receipt),
+    open: openAll(receipt, run, value),
+    outside: value && outsidePoint(run, value),
+    result: problem ? (value ? "old" : "lost") : value ? "read" : "reading",
+  };
 }
 
 /** The first path and the second. */

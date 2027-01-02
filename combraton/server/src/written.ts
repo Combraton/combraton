@@ -2,6 +2,7 @@
 import type { Workflow } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 
+import { withoutWho } from "./done-by.ts";
 import type { WorkRecord, Written } from "./records.ts";
 
 type Filled = Pick<WorkRecord, "workflow" | "values">;
@@ -24,15 +25,27 @@ export const writtenAtStart = (work: Omit<Work, "written">, at: string): readonl
   ...answersIn(work, at),
 ];
 
-/** A drawing without who does each step. */
+/** The same after the person typed another goal. They took the old one back, so it is not in it. */
+export function writtenWithGoal(
+  { goal: old, written }: Pick<Work, "goal" | "written">,
+  goal: string,
+  at: string,
+): readonly Written[] | null {
+  if (written === null) return null;
+  const isOld = ({ blank, text }: Written) => blank === undefined && text === old;
+  const place = written.findIndex(isOld);
+  return [...written.filter((_, index) => index !== place), { text: goal, at }];
+}
+
+/** A drawing without who does each step, and how hard they think. */
 const bare = ({ steps, ...rest }: Workflow) => ({
   ...rest,
-  steps: steps.map((step) => ("agent" in step ? { ...step, agent: null, model: null } : step)),
+  steps: steps.map(withoutWho),
 });
 
 // Another agent on a card takes nothing back, unless the person had asked for one.
 const namesAnAgent =
-  /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt|openai|anthropic|google|model)/iu;
+  /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt|openai|anthropic|google|model|effort)/iu;
 
 /**
  * The same after an edit by hand. An answer that is new is the latest that they wrote. With any other

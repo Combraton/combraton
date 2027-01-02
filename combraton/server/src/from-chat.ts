@@ -31,17 +31,17 @@ export const chatBefore = Effect.fn("chatBefore")(function* (chatId: string | nu
     );
 });
 
-const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow) {
+const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow, press: string) {
   if (yield* (yield* Chats).isAtWork(chatId)) {
     return yield* notNow(
       "The chat that this work began in is still at work.",
-      "Wait until it is done, or stop it there. Then press Run.",
+      `Wait until it is done, or stop it there. Then ${press}.`,
     );
   }
   if (!chat.isInProject) {
     return yield* notNow(
       "The chat that this work began in has a folder of its own, so a run would not see its files.",
-      "Bring its changes into the project first, then press Run.",
+      `Bring its changes into the project first, then ${press}.`,
     );
   }
 });
@@ -54,6 +54,8 @@ const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow) {
 export const fromChat = Effect.fn("fromChat")(function* (
   { startedFromChat: chatId, startedFromStep: stepId, origin }: WorkRecord,
   drawn: Workflow,
+  /** What to do again after a refusal, such as "press Run". */
+  press: string,
 ) {
   const nothing: FromChat = { workflow: drawn, reused: [], continueChats: [] };
   const workflow = stepId === null ? drawn : doneFirst(drawn, stepId);
@@ -78,10 +80,10 @@ export const fromChat = Effect.fn("fromChat")(function* (
     Effect.catch(fromRunner),
   );
   if (chat === null) return without(null);
-  yield* refuse(chatId, chat);
+  yield* refuse(chatId, chat, press);
   if (chat.said === "") return without(chatId);
   const { agent } = chat;
-  const { model: _drawn, ...same } = card;
+  const { model: _model, effort: _effort, ...same } = card;
   const steps = workflow.steps.map((step) =>
     step === card && agent !== null && agent !== card.agent ? { ...same, agent } : step,
   );

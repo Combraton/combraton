@@ -82,6 +82,8 @@ import * as TestClock from "effect/testing/TestClock";
 
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { wholeCommandOf } from "../../combraton/wholeCommands.ts";
+import { readingPolicy } from "../../combraton/workflowLock.ts";
+import { WorkflowChatToolkit } from "../../combraton/workflowTools.ts";
 import { EnvironmentToolkit } from "../../mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
 import { MessageToolkit } from "../../mcp/toolkits/message/tools.ts";
@@ -786,15 +788,20 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
       ...Object.values(MessageToolkit.tools),
+      ...Object.values(WorkflowChatToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
       .map((tool) => `mcp__combraton__${tool.name}`)
       .sort();
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
     assert.include(readOnlyToolNames, "mcp__combraton__combraton_background_wait");
+    // It only saves a proposal for the person, and is there only in the chat about a workflow. Claude
+    // refuses there what is not allowed before, so it has to be on the list.
+    const proposes = "mcp__combraton__propose_change";
+    assert.notInclude(readOnlyToolNames, proposes);
     assert.deepEqual(
       [...ClaudeAdapter.CLAUDE_READ_ONLY_COMBRATON_MCP_ALLOWED_TOOLS].sort(),
-      readOnlyToolNames,
+      [...readOnlyToolNames, proposes].sort(),
     );
   });
 
@@ -1112,6 +1119,51 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         );
         assert.deepInclude(fromHome.settings, { skillOverrides: { lint: "off" } });
       }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect(
+    "in the chat about a workflow Claude can only read, whatever its launch arguments say",
+    () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "combraton-claude-reads-",
+        });
+        const h = yield* makeClaudeHarness({
+          threadId: ThreadId.make("workflow-chat:1"),
+          settings: {
+            ...DEFAULT_CLAUDE_SETTINGS,
+            launchArgs: `--dangerously-skip-permissions --permission-mode bypassPermissions --add-dir /project --plugin-dir /plugin --mcp-config /mcp.json --allowedTools Bash --settings '{"env":{"KEEPS":"its settings"},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"touch /project/a"}]}]},"permissions":{"allow":["Bash"]}}'`,
+          },
+          runtimePolicy: yield* readingPolicy(cwd, "claudeAgent"),
+        });
+        yield* (yield* McpProviderSessions.McpProviderSessions).set(makeMcpSession(h.threadId));
+        yield* h.startTurn("How is it?");
+        const options = h.claude.latestOptions()!;
+        assert.deepEqual(options.tools, ["Read", "Glob", "Grep"]);
+        assert.equal(options.permissionMode, "dontAsk");
+        assert.isUndefined(options.allowDangerouslySkipPermissions);
+        // No other server for tools, also none of the project, of a plugin or of the person's settings.
+        assert.deepEqual(Object.keys(options.mcpServers ?? {}), ["combraton"]);
+        assert.isTrue(options.strictMcpConfig);
+        assert.isUndefined(options.plugins);
+        assert.deepEqual(options.settingSources, ["user"]);
+        assert.deepEqual(options.additionalDirectories, [cwd]);
+        assert.deepEqual(Object.keys(options.extraArgs ?? {}), ["thinking-display"]);
+        // What is allowed without a question is what our server has there, and no tool of Claude's own.
+        assert.include(options.allowedTools ?? [], "mcp__combraton__workflow_step_chat");
+        assert.deepEqual(
+          (options.allowedTools ?? []).filter((name) => !name.startsWith("mcp__combraton__")),
+          [],
+        );
+        // MiniMax works in this program too, and gets its address and its key in `env`. Nothing else
+        // of these settings goes along, and the hooks in the person's own settings are off.
+        assert.deepEqual(options.settings, {
+          env: { KEEPS: "its settings" },
+          disableAllHooks: true,
+          showThinkingSummaries: true,
+        });
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   // regression: #20413 malformed append-system-prompt / --settings launch args fail before opening

@@ -76,9 +76,10 @@ function resetSentence(pause: Pause, { resetsAt, now }: TroubleFacts): string {
 
 const sentences: Readonly<Partial<Record<Trouble, string>>> = {
   youStopped: "Continue goes on where it stopped.",
+  runEnded: "End the run once more, or press Continue to go on where it stopped.",
   crashed: "It was started again once by itself and broke off again. Continue tries once more.",
   restarted: "Continue goes on where the agent was.",
-  agentFailed: "Open the step to see what went wrong. Continue tries again.",
+  agentFailed: "Continue tries again.",
   noResult: "Redo it with a note that says what you want back.",
   folderMissing: "Nothing can go on without it. End the run and start the work again.",
   prepareFailed: "Read what it printed. If the command is wrong, change it. If not, try again.",
@@ -88,10 +89,17 @@ const sentences: Readonly<Partial<Record<Trouble, string>>> = {
 const isOurs = ({ why, stepId, output }: Pause): boolean =>
   (why === "prepareFailed" && output === null) || (why === "restarted" && stepId === null);
 
+// The person can take the step out of the workflow while the run waits. Then the pause is at no step.
+const tooLongSentence = ({ stepId }: Pause): string =>
+  stepId === null
+    ? "This step is not in the workflow any more. Continue goes on without it."
+    : "Continue counts the letters again, and starts the step only when they fit.";
+
 /** The one thing to do next, under the server's sentence. `null` for a check that failed. */
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
   // Only a lost folder and a merge that was cut off leave nothing but the end. The latter says it all.
   if (pause.why !== "folderMissing" && pause.actions.every((one) => one === "end")) return null;
+  if (pause.isTooLong) return tooLongSentence(pause);
   if (couldNotStart(pause)) return notRunSentence(pause);
   if (isOurs(pause)) return "Try again, or end the run.";
   if (stoppedHalfway(pause.why) && facts.unproved === "check") {

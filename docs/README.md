@@ -1,8 +1,8 @@
 # Combraton docs
 
 > Most of these pages come from the app that Combraton is built on, so they also describe parts that
-> Combraton does not have: releases, a desktop or phone app, a hosted web app, Connect, and the GitHub
-> workflows. Where a page says `combraton <command>`, run
+> Combraton does not have: nightly builds, a desktop app for Windows or Linux, a phone app, a hosted web app,
+> Connect, and the GitHub workflows. Where a page says `combraton <command>`, run
 > `node apps/server/dist/bin.mjs <command>` in a built copy of this repository. There is no `up`, `status`,
 > `service`, `update`, `install`, `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command.
 > For work on the code, start at [AGENTS.md](../AGENTS.md).

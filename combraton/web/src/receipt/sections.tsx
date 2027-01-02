@@ -6,17 +6,23 @@ import {
   droppedLine,
   howOften,
   inFolder,
+  noFileChanged,
   timeLine,
 } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
+import type { WorkPlace } from "../host.ts";
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord } from "../parts/state-word.tsx";
-import { answersGiven, doneLines, takenWords } from "./account.ts";
+import { useResult } from "../result/kept-result.ts";
+import { Point } from "../result/not-checked.tsx";
+import { ResultContent, ResultWaiting } from "../result/result-content.tsx";
+import { answersGiven, doneLines, openAll, takenWords } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
 import { shownLine, shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
-import { branchWords, costWords, counted } from "./words.ts";
+import { branchWords, capital, costWords, counted, isOver } from "./words.ts";
 
 /** A title on the left and what it says on the right, one below the other in a narrow window. */
 function Section({
@@ -34,9 +40,10 @@ function Section({
       aria-labelledby={id}
       className="grid gap-x-4 gap-y-1 border-t py-3.25 @2xl/page:grid-cols-[6.875rem_1fr]"
     >
-      <h3 id={id} className={`text-[0.8125rem] font-semibold ${tone}`}>
+      {/* The result has titles of its own below this one. */}
+      <h2 id={id} className={`text-[0.8125rem] font-semibold ${tone}`}>
         {title}
-      </h3>
+      </h2>
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </section>
   );
@@ -62,23 +69,52 @@ interface Told {
   readonly as: RunView;
 }
 
-function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
+// The same as on the tab "Result". A run that is not over has none yet.
+function Came({ run, onPlace }: { readonly run: RunView } & Pick<SectionsProps, "onPlace">) {
+  const { value } = useResult(run);
+  const { runId } = run;
+  const onStep = (stepId: string) => onPlace({ page: "drawing", runId, stepId });
+  return (
+    <Section title="Result" tone="text-foreground">
+      <ResultWaiting {...{ run, onStep }} />
+      {value === null ? null : (
+        <ResultContent
+          {...{ run, onStep }}
+          result={value}
+          onChanges={() => onPlace({ page: "drawing", runId, whole: "changes" })}
+        />
+      )}
+    </Section>
+  );
+}
+
+function Done({
+  told,
+  as,
+  receipt,
+  hasFiles,
+}: Told & {
+  readonly receipt: Receipt;
+  /** Whether the files stand here, because no result above lists them. */
+  readonly hasFiles: boolean;
+}) {
   const lines = doneLines(told, as).map(shownLine);
   return (
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
       <ul className={points}>
-        {lines.map(({ name, line, takenFrom }) => (
+        {lines.map(({ name, line, by, takenFrom }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}
+            {by === null ? null : <span className="text-muted-foreground"> {by}.</span>}
             {takenFrom === null ? null : (
-              <span className="text-muted-foreground"> {takenWords[takenFrom].shown}</span>
+              <span className="text-muted-foreground"> {capital(takenWords(takenFrom))}.</span>
             )}
           </li>
         ))}
       </ul>
-      {receipt.files.length === 0 ? (
-        <p className="text-muted-foreground">No file changed.</p>
+      {!hasFiles ? null : receipt.files.length === 0 ? (
+        <p className="text-muted-foreground">{noFileChanged}</p>
       ) : (
         <details>
           <summary className="cursor-pointer text-muted-foreground">
@@ -110,7 +146,7 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
             </span>
             <div className="mt-1 rounded-lg bg-muted px-2.5 py-2 text-xs leading-4.5">
               <code className="block font-mono wrap-anywhere whitespace-pre-wrap before:content-['$_']">
-                {command}
+                <CommandText>{command}</CommandText>
               </code>
               <span>{line}</span>
             </div>
@@ -124,19 +160,23 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
   );
 }
 
-function NotProved({ receipt }: { readonly receipt: Receipt }) {
-  const items = receipt.notProved;
-  // A passed command is not all there is to know, so the list never reads as complete.
-  const isProved = receipt.proved.length > 0;
+// The same lines as beside the button that merges, all of them, each with who says so.
+function NotProved({ told, as }: Told) {
+  const { value } = useResult(as);
+  const items = openAll(told, as, value);
+  const isProved = told.proved.length > 0;
   return (
     <Section title="Not proved" tone="text-warning-foreground">
       {items.length === 0 && !isProved ? <p>No command checked this work.</p> : null}
-      <ul className={points}>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
+      <ul className="flex flex-col gap-2 empty:hidden">
+        {items.map((item, at) => (
+          // An agent can write the same line twice.
+          // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
+          <Point key={at} {...item} />
         ))}
-        {isProved ? <li>{commandLimit}</li> : null}
       </ul>
+      {/* True for every command, so it is no thing that is open here, and the list does not count it. */}
+      {isProved ? <p className="text-xs text-muted-foreground">{commandLimit}</p> : null}
     </Section>
   );
 }
@@ -170,7 +210,9 @@ function Permissions({ allowedByItself = [] }: Pick<Receipt, "allowedByItself">)
         {allowedByItself.map(({ stepId, name, command, folder, times }) => (
           <li key={`${stepId}\n${folder}\n${command}`} className="wrap-anywhere">
             <span className="font-medium">{asSentence(name)}</span> {byItself}{" "}
-            <code className="font-mono text-xs whitespace-pre-wrap">{command}</code>{" "}
+            <code className="font-mono text-xs whitespace-pre-wrap">
+              <CommandText>{command}</CommandText>
+            </code>{" "}
             {inFolder(folder)}
             {howOften(times)}
           </li>
@@ -193,27 +235,28 @@ function Cost({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
   );
 }
 
-/** The whole receipt. `notes` of the agents are kept or dropped here, one by one or all at once. */
-export function Sections({
-  receipt: told,
-  run: as,
-  decided,
-  onDecided,
-}: {
+interface SectionsProps {
   readonly receipt: Receipt;
   readonly run: RunView;
   readonly decided: Decided;
   readonly onDecided: (memoryIds: readonly string[], keep: boolean) => void;
-}) {
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}
+
+/** The whole receipt. `notes` of the agents are kept or dropped here, one by one or all at once. */
+export function Sections({ receipt: told, run: as, decided, onDecided, onPlace }: SectionsProps) {
+  const result = useResult(as);
+  const hasResult = isOver(as) && (result.value !== null || result.problem === null);
   const [receipt, run] = [shownReceipt(told), shownRun(as)];
   const notes = receipt.decisions.filter(({ by }) => by !== "person");
   const dropped = droppedLine(receipt);
   return (
     <div className="flex flex-col text-sm">
-      <Asked receipt={receipt} run={run} />
-      <Done told={told} as={as} receipt={receipt} />
+      {isOver(as) ? <Came run={as} onPlace={onPlace} /> : null}
+      <NotProved told={told} as={as} />
       <Proved receipt={receipt} />
-      <NotProved receipt={receipt} />
+      <Asked receipt={receipt} run={run} />
+      <Done told={told} as={as} receipt={receipt} hasFiles={!hasResult} />
       <Decisions told={told} as={as} receipt={receipt} />
       <Permissions {...receipt} />
       <Section title="Notes from the agents">

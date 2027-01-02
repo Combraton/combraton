@@ -1,12 +1,12 @@
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import type { NumberedRunEvent } from "@combraton/runner";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
 import { type Look, lookAt } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
 import { notProved, type Past } from "./not-proved.ts";
+import { planLines } from "./plan-changes.ts";
 import { proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import {
@@ -19,7 +19,10 @@ import {
 } from "./run-past.ts";
 import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
+import { whereTaken } from "./taken-over.ts";
 import { runView } from "./view.ts";
+import { nobodyKnows } from "./words.ts";
+import { passed } from "./worked-time.ts";
 
 const costOf = (rounds: readonly EndedRound[]) => {
   const known = rounds.flatMap(({ end }) => (end.cost === null ? [] : [end.cost]));
@@ -41,6 +44,13 @@ const allowedIn = ({ workflow, allowedByItself = [] }: RunView): Partial<Receipt
   return allowed.length === 0 ? {} : { allowedByItself: allowed };
 };
 
+const provedIn = (steps: Past["steps"]): Receipt["proved"] =>
+  steps.flatMap(({ step, view: { proved, line, warning } }) => {
+    if (step.kind !== "check" || !proved) return [];
+    const { name, command } = step;
+    return [{ name, command, line: [line, warning].filter(Boolean).join(" ") }];
+  });
+
 /** The account of a run, made only from its drawing, what happened and the files that differ. */
 export function receiptOf(
   run: RunRecord,
@@ -54,39 +64,31 @@ export function receiptOf(
     const step = run.plan.workflow.steps.find(({ id }) => id === one.stepId);
     return step ? [{ step, view: one }] : [];
   });
-  // What a second path took over cost nothing here, and its notes are on the first receipt.
+  // What a run took over cost nothing here, and its notes are on the receipt of the other one.
   const rounds = endedRounds(run, events);
   const past: Past = {
     isOver: view.endedAt !== null,
+    takenWhere: whereTaken(run.plan.begunFrom),
     steps,
     rounds: endedRounds(run, withTaken(run, events)),
     proof: proofOf(run, events, view.steps),
   };
   const until = view.endedAt ?? events.at(-1)?.at ?? run.startedAt;
-  const millisecondsAt = (at: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(at));
   return {
     runId: run.runId,
     asked: run.plan.goal,
     done: steps
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
-      .map(({ step, view: { line } }) => ({ name: step.name, line })),
-    proved: steps.flatMap(({ step, view: { proved, line, warning } }) =>
-      step.kind === "check" && proved
-        ? [
-            {
-              name: step.name,
-              command: step.command,
-              line: [line, warning].filter(Boolean).join(" "),
-            },
-          ]
-        : [],
-    ),
-    notProved: notProved(past, older),
+      .map(({ step, view: { line } }) => ({ name: step.name, line }))
+      .concat(planLines(run, events)),
+    proved: provedIn(steps),
+    // Without its log, the steps say nothing true.
+    notProved: run.seen.endedUnread ? [nobodyKnows] : notProved(past, older),
     ...allowedIn(view),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),
-    milliseconds: Math.max(0, millisecondsAt(until) - millisecondsAt(run.startedAt)),
+    milliseconds: passed(run.startedAt, until),
     mergedAt: run.mergedAt,
   };
 }
@@ -143,11 +145,14 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
 const keep = Effect.fn("keep")(function* (
   found: Pick<Look, "run" | "events">,
   receipt: Receipt | null,
+  isFirst = false,
 ) {
   const { runId, workId, seen } = found.run;
   yield* (yield* Store).changeRun(runId, (run) => {
     // It may have gone on since somebody looked.
     if (run.mergedAt !== null || run.eventsSeen !== found.run.eventsSeen) return run;
+    // Whoever kept one meanwhile has looked later.
+    if (isFirst && run.receipt !== null) return run;
     const changed = { ...run, receipt, seen: { ...run.seen, now: seen.now } };
     return { ...changed, view: runView(changed, found.events) };
   });
@@ -185,7 +190,7 @@ export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, f
 export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
   const { receipt: made, ...found } = yield* makeReceipt(yield* (yield* Store).run(runId));
   yield* keepNotes(runId, found.events);
-  yield* keep(found, made);
+  yield* keep(found, made, true);
   return made;
 });
 

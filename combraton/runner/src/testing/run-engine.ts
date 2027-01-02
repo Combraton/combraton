@@ -2,8 +2,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 
-import { RunEngine } from "../drawing-runs.ts";
 import { runDrawing } from "../run-drawing.ts";
+import { RunEngine } from "../run-engine.ts";
 import { RunWork } from "../run-work.ts";
 
 /**
@@ -18,9 +18,10 @@ export const layerRunEngineInMemory = Layer.effect(
     const wakes = new Map<string, Queue.Queue<void>>();
     return RunEngine.of({
       start: Effect.fnUntraced(function* (input) {
-        if (wakes.has(input.runId)) return;
+        const name = `${input.runId}/${input.part ?? 1}`;
+        if (wakes.has(name)) return;
         const wake = yield* Queue.unbounded<void>();
-        wakes.set(input.runId, wake);
+        wakes.set(name, wake);
         yield* runDrawing({
           move: () => work.move(input),
           sleep: () => Queue.take(wake),
@@ -30,8 +31,8 @@ export const layerRunEngineInMemory = Layer.effect(
         );
       }),
       wake: (runId) => {
-        const wake = wakes.get(runId);
-        return wake === undefined ? Effect.void : Effect.asVoid(Queue.offer(wake, undefined));
+        const parts = [...wakes].filter(([name]) => name.startsWith(`${runId}/`));
+        return Effect.forEach(parts, ([, wake]) => Queue.offer(wake, undefined), { discard: true });
       },
     });
   }),

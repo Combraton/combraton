@@ -13,6 +13,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import chatView from "../components/ChatView.tsx?raw";
+import { modelButton, pickModel } from "./stepForm";
 
 type Calls = ReturnType<typeof callsOf>;
 const host = fakeHost(() => undefined);
@@ -99,12 +100,11 @@ describe("who draws", () => {
   it("takes the chosen model with it, and the usual one again with another agent", async () => {
     const { sent, calls } = kept();
     await using screen = await render(<Sends calls={calls} />);
-    const model = screen.getByRole("combobox", { name: "Model" });
-    await expect.element(model).toHaveDisplayValue("The usual one (Claude Opus 5.6)");
-    await userEvent.selectOptions(model, "Opus 5.6");
+    await expect.element(modelButton()).toHaveTextContent("Claude Opus 5.6 (usual)");
+    await pickModel("opus 5.6");
     await screen.getByRole("button", { name: "Send" }).click();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
-    await expect.element(model).toHaveDisplayValue("The usual one (GPT-6 Sol)");
+    await expect.element(modelButton()).toHaveTextContent("GPT-6 Sol (usual)");
     await screen.getByRole("button", { name: "Send" }).click();
     await expect
       .poll(() => sent)
@@ -119,14 +119,14 @@ describe("who draws, later", () => {
   it("is still the chosen agent and model after a look at a template", async () => {
     await using screen = await render(<Sends {...kept()} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
-    const model = screen.getByRole("combobox", { name: "Model" });
-    await userEvent.selectOptions(model, "GPT-6 Sol");
+    await pickModel("sol");
     await screen.getByText("Build, then review").first().click();
     await screen.getByText("Draw it for me").click();
     await expect
       .element(screen.getByRole("combobox", { name: "Drawn by" }))
       .toHaveDisplayValue("Codex");
-    await expect.element(model).toHaveDisplayValue("GPT-6 Sol");
+    // Not "GPT-6 Sol (usual)".
+    await expect.poll(() => modelButton().element().textContent).toBe("GPT-6 Sol");
   });
 
   it("says that the chosen agent is not ready, and sends nothing to it", async () => {

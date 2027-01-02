@@ -57,6 +57,8 @@ export type CombratonMcpToolSummaryAction =
   | "environment-update"
   | "memory-ask"
   | "memory-note"
+  | "workflow-read"
+  | "workflow-propose"
   | "theme-read"
   | "theme-set"
   | "widget-set"
@@ -490,6 +492,19 @@ const COMBRATON_MCP_TOOL_DEFINITIONS = {
   ),
   memory_ask: tool(["Look up", "Looking up", "Looked up", "memory"], "memory-ask"),
   memory_note: tool(["Write", "Writing", "Wrote", "into the project's memory"], "memory-note"),
+  propose_change: tool(
+    ["Work on", "Working on", "Worked on", "a proposal for the workflow"],
+    "workflow-propose",
+  ),
+  workflow_state: tool(["Look at", "Looking at", "Looked at", "the workflow"], "workflow-read"),
+  workflow_step: tool(["Look at", "Looking at", "Looked at", "a step"], "workflow-read"),
+  workflow_step_chat: tool(["Read", "Reading", "Read", "the chat of a step"], "workflow-read"),
+  workflow_drawing: tool(["Look at", "Looking at", "Looked at", "the drawing"], "workflow-read"),
+  workflow_file: tool(["Read", "Reading", "Read", "a file of the project"], "workflow-read"),
+  workflow_files: tool(
+    ["Look up", "Looking up", "Looked up", "the changed files"],
+    "workflow-read",
+  ),
   combraton_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   combraton_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
   combraton_widget_set: tool(["Set", "Setting", "Set", "a Home Screen widget"], "widget-set"),

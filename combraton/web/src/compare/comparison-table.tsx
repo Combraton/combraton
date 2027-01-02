@@ -4,8 +4,11 @@ import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import { branchWords, costWords, counted, isOver, pathNames, thePath } from "../receipt/words.ts";
+import { oldList, Point } from "../result/not-checked.tsx";
+import type { OpenPoint } from "../result/open-points.ts";
 import {
   type CheckCell,
   type CheckRow,
@@ -79,15 +82,18 @@ function Tried({ path }: { readonly path: Path }) {
 }
 
 // A command of several lines keeps them.
-const code =
-  "block font-mono text-xs font-normal wrap-anywhere whitespace-pre-wrap text-muted-foreground";
+const Command = ({ children }: { readonly children: string }) => (
+  <code className="block font-mono text-xs font-normal wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+    <CommandText>{showCommand(children)}</CommandText>
+  </code>
+);
 
 function Outcome({ cell, shared }: { readonly cell: CheckCell | null; readonly shared: boolean }) {
   if (cell === null) return <p className="text-muted-foreground">This path has no such check.</p>;
   return (
     <div className="flex flex-col gap-0.5">
       <StateWord {...cell.look} />
-      {shared ? null : <code className={code}>{showCommand(cell.command)}</code>}
+      {shared ? null : <Command>{cell.command}</Command>}
       <span>{cell.line}</span>
     </div>
   );
@@ -99,7 +105,7 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   const title = (
     <>
       <span className="block">Check: {name}</span>
-      {shared ? <code className={code}>{showCommand(commands[0] ?? "")}</code> : null}
+      {shared ? <Command>{commands[0] ?? ""}</Command> : null}
     </>
   );
   return (
@@ -112,27 +118,42 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   );
 }
 
+const readWords = {
+  reading: "Reading the rest…",
+  old: oldList,
+  lost: "The result of this path could not be read, so this may not be all.",
+};
+
 // What only this path has to own up to comes first. What both have is said to be on both.
 function NotProved({ path, other }: { readonly path: Path; readonly other: Path }) {
-  const items = path.receipt.notProved;
-  const onBoth = items.filter((item) => other.receipt.notProved.includes(item));
-  const own = items.filter((item) => !onBoth.includes(item));
-  const isProved = path.receipt.proved.length > 0;
-  if (items.length === 0 && !isProved) {
-    return <p className="text-muted-foreground">No command checked this work.</p>;
-  }
+  const { open, outside, result, receipt } = path;
+  const isProved = receipt.proved.length > 0;
+  const isOnBoth = ({ words, source }: OpenPoint) =>
+    words !== outside?.words &&
+    other.open.some((one) => one.words === words && one.source === source);
+  const both = open
+    .filter(isOnBoth)
+    .map(({ words, source }) => ({ words: `${words} (on both paths)`, source }));
+  const items = [...open.filter((item) => !isOnBoth(item)), ...both];
   return (
-    <ul className="flex flex-col gap-1">
-      {own.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-      {onBoth.map((item) => (
-        <li key={item} className="text-muted-foreground">
-          {item} (on both paths)
-        </li>
-      ))}
-      {isProved ? <li className="text-muted-foreground">{commandLimit}</li> : null}
-    </ul>
+    <div className="flex flex-col gap-1.5">
+      {open.length === 0 && !isProved ? (
+        <p className="text-muted-foreground">No command checked this work.</p>
+      ) : null}
+      <ul className="flex flex-col gap-1.5 empty:hidden">
+        {items.map((item, at) => (
+          // An agent can write the same line twice.
+          // oxlint-disable-next-line react/no-array-index-key -- the lines never change their order
+          <Point key={at} {...item} />
+        ))}
+      </ul>
+      {isProved ? <p className="text-[0.8125rem] text-muted-foreground">{commandLimit}</p> : null}
+      {result === "read" ? null : (
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
+          {readWords[result]}
+        </p>
+      )}
+    </div>
   );
 }
 

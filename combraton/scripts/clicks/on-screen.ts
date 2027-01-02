@@ -22,6 +22,23 @@ export const see = (page: Page | Locator, text: string | RegExp): Promise<void> 
 export const press = (page: Page | Locator, name: string): Promise<void> =>
   page.getByRole("button", { name, exact: true }).click();
 
+/** Goes to the Plan of the whole workflow. A draft that can run opens on its chat. */
+export const openPlan = (page: Page): Promise<void> =>
+  page.getByRole("tab", { name: "Plan", exact: true }).click();
+
+/** Opens the list of chats at the side. In this window it folds beside a drawing and its panel. */
+export async function openChats(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Toggle main sidebar" });
+  if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+}
+
+/** Starts a new chat in the made up project, which the app asks for. */
+export async function newChat(page: Page): Promise<void> {
+  await openChats(page);
+  await press(page, "New chat");
+  await page.getByRole("dialog").getByRole("option", { name: /birds/ }).click();
+}
+
 /** Chooses the template "Build, then review", fills in its fields and shows the drawing. */
 export async function drawFromTemplate(page: Page): Promise<void> {
   await test.step("draw from a template", async () => {
@@ -46,10 +63,20 @@ export async function letAgentDraw(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Presses Run as somebody who has read the commands on the cards. The button knows when each of them
+ * was in clear sight for long enough. Before that a press starts nothing.
+ */
+export async function pressRun(page: Page): Promise<void> {
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await expect(run).toHaveAttribute("data-starts", "true");
+  await run.click();
+}
+
 /** Presses Run for the first time in a project, which asks once how a copy gets ready. */
 export async function runFirst(page: Page): Promise<void> {
   await test.step("run", async () => {
-    await press(page, "Run");
+    await pressRun(page);
     await press(page.getByRole("dialog"), "Save and run");
   });
 }

@@ -1,3 +1,4 @@
+import { keysHidden } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 
 import type { ChatProblem } from "../host.ts";
@@ -29,11 +30,13 @@ export function Failure({
   if (view.state !== "failed" || gaveItsReason(view)) return null;
   const last = problems.at(-1);
   const go: Go | null = last ? { words: "Go to it", to: onGo } : null;
-  const sentence = last ? problemSentence(last) : null;
+  // The line comes without keys, and the same error has to be known again.
+  const sentence = last ? keysHidden(problemSentence(last)) : null;
+  const output = last?.output ? keysHidden(last.output) : null;
   if (view.line === "") {
-    if (!last || !go || sentence === null) return null;
+    if (!go || sentence === null) return null;
     return (
-      <LastFailure sentence={sentence} output={last.output}>
+      <LastFailure sentence={sentence} output={output}>
         <Button size="small" onClick={go.to}>
           {go.words}
         </Button>
@@ -42,10 +45,8 @@ export function Failure({
   }
   const same = sentence === view.line;
   return (
-    <WentWrong sentence={view.line} output={(same && last?.output) || null} go={go}>
-      {last && sentence !== null && !same ? (
-        <LastFailure sentence={sentence} output={last.output} />
-      ) : null}
+    <WentWrong sentence={view.line} output={same ? output : null} go={go}>
+      {sentence !== null && !same ? <LastFailure sentence={sentence} output={output} /> : null}
     </WentWrong>
   );
 }

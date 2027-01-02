@@ -4,6 +4,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { AnotherPlan } from "../compare/another-plan.tsx";
 import { drawnPaths } from "../drawing/two-paths.ts";
+import { pausePlace } from "../errors/paused-at.ts";
 import type { WorkPlace } from "../host.ts";
 import { askFrame } from "../needs-you/answer-buttons.tsx";
 import { answering } from "../needs-you/answer-key.ts";
@@ -111,12 +112,11 @@ function Done(props: EndProps) {
 function Over(props: EndProps) {
   const { run, onPlace } = props;
   if (run.pause !== null) {
-    const { stepId } = run.pause;
     return (
       <EndCard label="Paused" title="Nothing goes on until you say how.">
         <div className={`pt-1 ${breakButtons}`}>
-          <Button size="small" onClick={() => onPlace({ runId: run.runId, stepId })}>
-            Decide in the drawing
+          <Button size="small" onClick={() => onPlace(pausePlace(run))}>
+            Decide what to do
           </Button>
         </div>
       </EndCard>

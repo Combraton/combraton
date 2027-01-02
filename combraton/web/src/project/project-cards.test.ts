@@ -1,3 +1,4 @@
+import { notAllChecked } from "@combraton/drawing";
 import type { ProjectWork, WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
@@ -106,6 +107,30 @@ describe("projectCards", () => {
     expect(said({ merged: true, checks: 1 })).toEqual(["Merged · no check passed", "quiet"]);
     expect(said({ checks: 2 })).toEqual(["Finished, not merged · no check passed", "quiet"]);
     expect(said({ checks: 0 })).toEqual(["Finished, not merged", "quiet"]);
+  });
+
+  it("is not green when something was not checked, and says so", () => {
+    const tests = [{ name: "Login tests", command: "npm test" }];
+    const open = row("a", { now: `Finished. ${notAllChecked} “Login tests” passed.` });
+    const word = "not everything was checked";
+    expect(wordOf(open, work("a", { proved: tests }))).toEqual([
+      `Finished, not merged · ${word}`,
+      "quiet",
+    ]);
+    expect(wordOf(open, work("a", { merged: true, proved: tests }))).toEqual([
+      `Merged · ${word}`,
+      "quiet",
+    ]);
+    expect(wordOf(open, work("a", { changesFiles: false }))).toEqual([
+      `Finished · ${word}`,
+      "quiet",
+    ]);
+    // It was merged before its end, so the rest of it never happened.
+    const cut = row("a", { state: "ended" });
+    expect(wordOf(cut, work("a", { merged: true, proved: tests }))).toEqual([
+      "Merged · tests passed",
+      "quiet",
+    ]);
   });
 
   it("says what goes on in the words of the sidebar", () => {

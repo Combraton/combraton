@@ -3,6 +3,7 @@ import type { RunLogEvent } from "@combraton/drawing/views";
 import {
   BookmarkIcon,
   CheckIcon,
+  FileTextIcon,
   HandIcon,
   PauseIcon,
   PlayIcon,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { CommandText } from "../parts/command-text.tsx";
 import { StateWord } from "../parts/state-word.tsx";
 import { CheckOutput } from "./check-output.tsx";
 import { howCheckEnded, sentenceOf } from "./event-words.ts";
@@ -54,7 +56,10 @@ function Check({ event }: { readonly event: EventOf<"check"> }) {
       >
         <SquareTerminalIcon aria-hidden className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 wrap-anywhere">
-          Ran <code className="font-mono text-xs">{command}</code>
+          Ran{" "}
+          <code className="font-mono text-xs">
+            <CommandText>{command}</CommandText>
+          </code>
         </span>
         <span className="flex h-5.5 items-center gap-2">
           <HowItEnded exitCode={exitCode} milliseconds={milliseconds} />
@@ -75,6 +80,11 @@ const icons = {
   continued: <PlayIcon />,
   ended: <HandIcon />,
 } as const;
+
+/** What an agent handed in that said and did nothing else. */
+export const HandedInLine = ({ children }: { readonly children: string }) => (
+  <Small icon={<FileTextIcon />}>{children}</Small>
+);
 
 /** What a line of the run says. A round is a divider and has none. */
 export function EventLine({ event }: { readonly event: Exclude<RunLogEvent, { type: "round" }> }) {

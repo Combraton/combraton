@@ -8,6 +8,7 @@ import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
 import { ended, workflow } from "./examples.ts";
+import { again } from "./more-runs.ts";
 import { finished } from "./path-notes.ts";
 import { lastStart } from "./second-path.ts";
 import {
@@ -56,8 +57,9 @@ const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError | RunnerError>
         const { workId } = yield* server.createWork({ projectId, goal, from, chatId });
         const open = Effect.suspend(() => watchUntil(server, workId, () => true));
         const run = Effect.gen(function* () {
-          const { runId } = yield* server.startRun({ workId, seen: 1 });
-          return (yield* lastStart(place, runId)).goal;
+          const isFirst = (yield* open).runs.length === 0;
+          const first = Effect.map(server.startRun({ workId, seen: 1 }), ({ runId }) => runId);
+          return (yield* lastStart(place, yield* isFirst ? first : again(server, workId))).goal;
         });
         yield* test({ workId, place, server, open, run, writes });
       }),
@@ -102,6 +104,35 @@ describe("the goal of a drawing of a chat", () => {
         expect(now.runs[0]?.goal).toBeUndefined();
         expect((yield* server.receipt({ runId: first.runId })).asked).toBe(red.text);
         expect((yield* server.receipt({ runId: now.runs[0]!.runId })).asked).toBe(both);
+      }),
+    ),
+  );
+
+  it.live("is the one that the question before another run showed, or nothing starts", () =>
+    grown(({ workId, place, server, open, run, writes }) =>
+      Effect.gen(function* () {
+        yield* run;
+        yield* place.runner.push((yield* open).runs[0]!.runId, { type: "ended" });
+        yield* watchUntil(server, workId, runStateIs("ended"));
+        const asked = Effect.map(server.toRunAgain({ workId }), ({ version, number, goal }) => ({
+          workId,
+          seen: version,
+          number,
+          goal,
+        }));
+        const old = yield* asked;
+        yield* writes([red, blue]);
+        const refused = server.runAgain(old).pipe(Effect.catch((error) => Effect.succeed(error)));
+        expect(yield* refused).toMatchObject({
+          message: "The goal has changed since you looked at it.",
+          nextAction: "Look at it again, then press “Run it again”.",
+        });
+        expect((yield* server.listRuns({ workId })).runs).toHaveLength(1);
+        const { runId } = yield* server.runAgain(yield* asked);
+        expect((yield* lastStart(place, runId)).goal).toBe(both);
+        // A second click gives the run of the first one, whatever was written since.
+        yield* writes([red]);
+        expect(yield* server.runAgain({ ...old, goal: both })).toEqual({ runId });
       }),
     ),
   );

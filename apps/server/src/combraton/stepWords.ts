@@ -19,12 +19,20 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { cannot } from "./stepChats.ts";
 
 /**
+ * Whether it came with a chat from another computer or program. The server wrote it down, and it belongs
+ * to no turn here. Nobody can tell who typed it, whatever name stands on it.
+ */
+const isImported = ({ creationSource, runId }: OrchestrationV2ConversationMessage) =>
+  creationSource === "server" && runId === null;
+
+/**
  * Whether the person wrote it. The app itself notes who sends a message. "provider" is a text that the
  * program of an agent calls the person's, "mcp" came through a tool, and a timer sends in their name.
  * A guest has words of their own, also when the person lets them through.
  */
-const isByPerson = (message: OrchestrationV2ConversationMessage) =>
+export const isByPerson = (message: OrchestrationV2ConversationMessage) =>
   message.createdBy === "user" &&
+  !isImported(message) &&
   message.creationSource !== "provider" &&
   message.creationSource !== "mcp" &&
   message.scheduledTaskId === undefined &&
@@ -35,7 +43,7 @@ const isByPerson = (message: OrchestrationV2ConversationMessage) =>
  * Whether the person took it out of the queue again before the agent read it. One that joined the turn
  * at work was in the queue too for a moment, but now belongs to that turn.
  */
-const isTakenBack = (
+export const isTakenBack = (
   { id, runId }: OrchestrationV2ConversationMessage,
   turns: readonly OrchestrationV2Run[],
 ) =>

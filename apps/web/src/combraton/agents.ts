@@ -8,8 +8,14 @@ import {
   type ServerSettings,
   setUpAgentOf,
 } from "@combraton-base/contracts";
-import { usualModel } from "@combraton-base/shared/usualModel";
-import { agentNames, type AgentId } from "@combraton/drawing";
+import {
+  effortsOf,
+  modelOfStep,
+  usualEffortOf,
+  worksWithOf,
+} from "@combraton-base/shared/stepModel";
+import type { LegacyProjectSettingsFields } from "@combraton-base/shared/projectSettings";
+import { agentNames, type AgentId, modelNameAmong } from "@combraton/drawing";
 import type { Host, ReadyAgent } from "@combraton/web";
 
 import { APP_VERSION } from "../branding";
@@ -35,7 +41,10 @@ export const readyAgentsIn = (providers: readonly ServerProvider[]): readonly Re
     return [
       {
         agent,
-        models: models.map(({ slug, name }) => ({ model: slug, name })),
+        models: models.map((model) => {
+          const efforts = effortsOf(model);
+          return { model: model.slug, name: model.name, ...(efforts && { efforts }) };
+        }),
         ...(ready.modelsIncomplete ? { modelsIncomplete: true } : {}),
       },
     ];
@@ -63,31 +72,87 @@ function useProviders(environmentId: EnvironmentId | null): readonly ServerProvi
 export const useReadyAgents = (environmentId: EnvironmentId | null): readonly ReadyAgent[] =>
   readyAgentsIn(useProviders(environmentId));
 
+/** The agents of a server for our screens: those that can work, and who has to be signed in first. */
+export function useAgents(environmentId: EnvironmentId): Pick<Host, "agents" | "isSignedOut"> {
+  const providers = useProviders(environmentId);
+  return {
+    agents: readyAgentsIn(providers),
+    isSignedOut: (agent) => setUpAgentOf(agent, providers)?.auth.status === "unauthenticated",
+  };
+}
+
 /** The agent behind one of the person's set-up agents on a server. */
 export const useAgentOf = (environmentId: EnvironmentId, instanceId: string): AgentId | null =>
   agentIn(useProviders(environmentId), instanceId);
+
+type ProjectOf = LegacyProjectSettingsFields & { readonly id: ProjectId };
+
+/** What an agent would really get for a step in a project now, or `null` when nobody knows. */
+export function worksWithIn(
+  providers: readonly ServerProvider[],
+  settings: ServerSettings,
+  project: ProjectOf,
+  { agent, ...how }: Parameters<Host["worksWith"]>[1],
+): ReturnType<Host["worksWith"]> {
+  const provider = setUpAgentOf(agent, providers);
+  if (provider === undefined) return null;
+  const choice = modelOfStep(provider, settings, project.id, project, how);
+  return choice && worksWithOf(provider, choice);
+}
 
 /** The name of the model that an agent uses in a project when nobody picks one, or `null`. */
 export function usualModelIn(
   providers: readonly ServerProvider[],
   settings: ServerSettings,
-  project: Parameters<typeof usualModel>[3] & { readonly id: ProjectId },
+  project: ProjectOf,
   agent: AgentId,
 ): string | null {
-  const provider = setUpAgentOf(agent, providers);
-  if (provider === undefined) return null;
-  const usual = usualModel(provider, settings, project.id, project);
-  return provider.models.find(({ slug }) => slug === usual?.model)?.name ?? usual?.model ?? null;
+  const usual = worksWithIn(providers, settings, project, { agent });
+  if (usual?.model === undefined) return null;
+  const listed = setUpAgentOf(agent, providers)?.models ?? [];
+  const names = listed.map(({ slug, name }) => ({ model: slug, name }));
+  const more = `${usual.fast ? ", fast" : ""}${usual.ultracode ? ", Ultracode" : ""}`;
+  return `${modelNameAmong(usual.model, names)}${more}`;
 }
 
-/** The same for a server, or `null` as long as its settings or the project are not known. */
-export function useUsualModel(environmentId: EnvironmentId): Host["usualModel"] {
+/** The model behind a choice in a project, where `null` is the usual one, and how hard it thinks. */
+export function usualEffortIn(
+  providers: readonly ServerProvider[],
+  settings: ServerSettings,
+  project: ProjectOf,
+  agent: AgentId,
+  model: string | null,
+): ReturnType<Host["usualEffort"]> {
+  const provider = setUpAgentOf(agent, providers);
+  const gets = worksWithIn(providers, settings, project, { agent, ...(model && { model }) });
+  if (provider === undefined || gets?.model === undefined) return null;
+  return { model: gets.model, effort: gets.effort ?? usualEffortOf(provider, gets.model) };
+}
+
+/** The three above for a server. Each is `null` as long as its settings or the project are not known. */
+export function useUsual(
+  environmentId: EnvironmentId,
+): Pick<Host, "usualModel" | "usualEffort" | "worksWith"> {
   const providers = useProviders(environmentId);
   const settings = useServerConfigs().get(environmentId)?.settings;
-  return (projectId, agent) => {
-    const project = readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)));
-    if (settings === undefined || project === null) return null;
-    return usualModelIn(providers, settings, project, agent);
+  const ask =
+    <How extends readonly unknown[], Answer>(
+      read: (
+        providers: readonly ServerProvider[],
+        settings: ServerSettings,
+        project: ProjectOf,
+        ...how: How
+      ) => Answer | null,
+    ) =>
+    (projectId: string, ...how: How): Answer | null => {
+      const project = readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)));
+      if (settings === undefined || project === null) return null;
+      return read(providers, settings, project, ...how);
+    };
+  return {
+    usualModel: ask(usualModelIn),
+    usualEffort: ask(usualEffortIn),
+    worksWith: ask(worksWithIn),
   };
 }
 

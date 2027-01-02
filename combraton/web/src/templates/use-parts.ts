@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import type { ProjectPage } from "../host.ts";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 
 /** The parts at the end of the page of templates, by the name in their address. */
 export type Part = Extract<ProjectPage, "rules" | "setup">;
@@ -13,7 +14,7 @@ const hands = ["wheel", "touchmove", "pointerdown", "keydown"];
  * way, so it is held in sight until the person does something. Returns what lets it go before that.
  */
 function lead(heading: HTMLElement): () => void {
-  const show = () => heading.scrollIntoView();
+  const show = () => scrollIntoSight(heading, { block: "start" });
   const grows = new ResizeObserver(show);
   const held = new AbortController();
   const letGo = () => {

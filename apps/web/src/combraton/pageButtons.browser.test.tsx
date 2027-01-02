@@ -32,6 +32,19 @@ async function hiddenFromTheKeyboard(screen: Screen) {
 }
 
 describe("the buttons that stay in sight", () => {
+  it("begin where the words of the receipt above them begin", async () => {
+    await page.viewport(1440, 900);
+    await using screen = await liveExample("result").show({ page: "receipt" });
+    const merge = screen.getByRole("button", { name: "Merge into your folder" });
+    await expect.element(merge).toBeVisible();
+    // The first one stands at the top of the page, the last one in the sheet.
+    const title = screen.getByText("Retry failed pickup messages").last().element();
+    const [above, below] = [title, merge.element()].map((one) => one.getBoundingClientRect());
+    expect(Math.abs((above?.left ?? 0) - (below?.left ?? 99))).toBeLessThan(2);
+    const bar = barOf(screen).getBoundingClientRect();
+    expect(bar.bottom - (below?.bottom ?? 0)).toBeGreaterThan(8);
+  });
+
   it("never cover what has the keyboard on the comparison", async () => {
     await page.viewport(1440, 900);
     await using screen = await liveExample("two-paths").show({ page: "compare" });

@@ -1,21 +1,23 @@
 // The sentences about what is different in the loops.
-import { type Drawings, type Pair, type Said, say } from "./change-words.ts";
-import { quoted } from "./words.ts";
+import { type Drawings, type Pair, type Said, say, stepCalled } from "./change-words.ts";
+import { capital } from "./words.ts";
 import type { Loop, Step, Workflow } from "./workflow.ts";
 
-const times = (max: number) => (max === 1 ? "at most once" : `at most ${max} times`);
+/** How often a loop can go back, as every place says it: "at most 2 times". */
+export const timesAtMost = (max: number): string =>
+  max === 1 ? "at most once" : `at most ${max} times`;
 
 /** What a new step can also do when a loop starts at it: " and can send it back, at most 3 times". */
 export function sendsBack(step: Step, what: "it" | "the work", { loops }: Workflow): string {
   const loop = loops.find(({ from }) => from === step.id);
-  return loop ? ` and can send ${what} back, ${times(loop.max)}` : "";
+  return loop ? ` and can send ${what} back, ${timesAtMost(loop.max)}` : "";
 }
 
 // How a sentence calls the step that sends the work back.
 function sender(step: Step, { steps }: Workflow): string {
   const onlyReview =
     step.kind === "review" && steps.filter(({ kind }) => kind === "review").length < 2;
-  return onlyReview ? "The review" : quoted(step.name);
+  return onlyReview ? "The review" : capital(stepCalled(step));
 }
 
 // The loops of one step, those that lead to the same step in both drawings side by side.
@@ -39,20 +41,20 @@ function changesOf(pair: Pair, drawings: Drawings): readonly Said[] {
   const who = sender(pair[1], after);
   const to = (loop: Loop, { steps }: Workflow) => {
     const step = steps.find(({ id }) => id === loop.backTo);
-    return step ? quoted(step.name) : "a step that does not exist";
+    return step ? stepCalled(step) : "a step that does not exist";
   };
   const several = kept.length + came.length > 1;
   const limits = kept
     .filter(({ was, now }) => was.max !== now.max)
     .map(
       ({ now }) =>
-        `${who} now goes back ${several ? `to ${to(now, after)} ` : ""}${times(now.max)}`,
+        `${who} now goes back ${several ? `to ${to(now, after)} ` : ""}${timesAtMost(now.max)}`,
     );
   const added = came.map((loop, index) => {
     if (index < gone.length) return `${who} now goes back to ${to(loop, after)}`;
     return several
-      ? `${who} can now also send the work back to ${to(loop, after)}, ${times(loop.max)}`
-      : `${who} can now send the work back, ${times(loop.max)}`;
+      ? `${who} can now also send the work back to ${to(loop, after)}, ${timesAtMost(loop.max)}`
+      : `${who} can now send the work back, ${timesAtMost(loop.max)}`;
   });
   const without = `${who} no longer sends the work back`;
   const removed = gone.slice(came.length).map((loop) => `${without} to ${to(loop, before)}`);

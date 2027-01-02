@@ -53,7 +53,7 @@ export interface StepOfRun {
 /** A run that came to a good end. */
 export interface DoneRun {
   readonly startedAt: string;
-  /** The first path, when this is the second one. Only one of the two counts in the end. */
+  /** The run whose first steps this one took over, if any. Only one of the two counts in the end. */
   readonly branchedFrom: string | null;
 }
 

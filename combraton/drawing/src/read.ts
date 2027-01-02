@@ -9,6 +9,7 @@ import { quoted } from "./words.ts";
 import {
   AgentStep,
   CheckStep,
+  MOST_STEPS,
   QuestionStep,
   ReviewStep,
   type Step,
@@ -26,8 +27,8 @@ export interface Unreadable {
 type Fields = Readonly<Record<string, unknown>>;
 type Path = readonly PropertyKey[];
 
-// A drawing has at most 12 steps. With more than this, nobody could even look at it. The same goes
-// for its blanks and loops, for the arrows and answers of a step, and for what is wrong with it.
+// Far above `MOST_STEPS`. With more than this, nobody could even look at a drawing. The same goes for
+// its blanks and loops, for the arrows and answers of a step, and for what is wrong with it.
 const MOST_TO_SHOW = 100;
 
 const isFields = (value: unknown): value is Fields =>
@@ -118,7 +119,8 @@ interface ReadStep {
 }
 
 function readStep(input: unknown, index: number): ReadStep {
-  const place = `Step ${index + 1}`;
+  // Nothing of this is drawn, so there is no other place to count than the list itself.
+  const place = `Step ${index + 1} of the list`;
   if (!isFields(input)) {
     const text = `${place} is not written as a step.`;
     return { step: null, problems: [{ rule: 1, stepId: null, text }] };
@@ -207,7 +209,8 @@ function readFields(input: unknown): ReadWorkflow {
   const list = input["steps"];
   if (!isList(list)) return notADrawing("This drawing has no list of steps.");
   if (list.length > MOST_TO_SHOW) {
-    return notADrawing(`There are ${list.length} steps. A drawing has at most 12.`, 12);
+    const text = `There are ${list.length} steps. A drawing has at most ${MOST_STEPS}.`;
+    return notADrawing(text, 12);
   }
   const frame = readFrame(input);
   const read = list.map(readStep);

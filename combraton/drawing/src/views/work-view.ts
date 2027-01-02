@@ -4,7 +4,10 @@ import * as Struct from "effect/Struct";
 
 import { Problem } from "../check.ts";
 import { AgentId, Workflow } from "../workflow.ts";
+import { StepWriting } from "./ask-for-change.ts";
+import { OpenProposal } from "./proposal.ts";
 import { RunState, RunView, StepState, StepView } from "./run-view.ts";
+import { ScheduleView } from "./schedule.ts";
 
 /** Where a piece of work is. "drawing" means that an agent is drawing it right now. */
 export const WorkState = Schema.Literals([
@@ -24,9 +27,20 @@ export const Origin = Schema.Union([
     name: Schema.String,
   }),
   Schema.Struct({ kind: Schema.Literal("chat"), chatId: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("person") }),
+  Schema.Struct({
+    kind: Schema.Literal("person"),
+    /** The work that this one is a copy of. */
+    copyOf: Schema.optionalKey(Schema.String),
+  }),
 ]);
 export type Origin = typeof Origin.Type;
+
+/** When the last change of a drawing was made, and the proposal if one was applied or taken back. */
+export const LastChanged = Schema.Struct({
+  at: Schema.String,
+  proposalId: Schema.optionalKey(Schema.String),
+});
+export type LastChanged = typeof LastChanged.Type;
 
 /** A piece of work in the sidebar, with its agents' chats folded under it. */
 export const WorkRow = Schema.Struct({
@@ -62,6 +76,8 @@ export const WorkRow = Schema.Struct({
   heldChatIds: Schema.Array(Schema.String),
   /** The chats that cannot go on, because the person removed the folder they worked in. */
   closedChatIds: Schema.optional(Schema.Array(Schema.String)),
+  /** Missing when it has none. */
+  schedule: Schema.optionalKey(ScheduleView),
 });
 export type WorkRow = typeof WorkRow.Type;
 
@@ -109,6 +125,8 @@ export const WorkView = Schema.Struct({
       startedAt: Schema.String,
       /** What the checker did with this drawing so far. Missing before that, and once it is drawn. */
       checker: Schema.optionalKey(DrawingCheck),
+      /** Only where it writes one step, until the person has decided on that. `state` stays "draft". */
+      mends: Schema.optionalKey(StepWriting),
     }),
   ),
   /** Whether somebody edited the drawing or an answer in it. Missing where there is no draft. */
@@ -117,10 +135,21 @@ export const WorkView = Schema.Struct({
   oldDraftStays: Schema.optionalKey(Schema.NullOr(Schema.String)),
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
+  /** The last change of which there is a sentence. */
   lastChange: Schema.NullOr(Schema.String),
+  /** When that change was made, and by which proposal. Missing when an older app saved the sentence. */
+  lastChanged: Schema.optionalKey(LastChanged),
+  /** When somebody last edited the drawing or an answer in it. Missing when nobody kept that. */
+  changedByHandAt: Schema.optionalKey(Schema.String),
+  /** When it starts by itself. Missing when it has no schedule. */
+  schedule: Schema.optionalKey(ScheduleView),
+  /** The chat about this whole workflow. Missing before the person wrote the first words there. */
+  workflowChatId: Schema.optionalKey(Schema.String),
+  /** What the agent of that chat proposed and nobody decided yet. Missing when there is nothing. */
+  proposal: Schema.optionalKey(OpenProposal),
   /**
-   * The newest run with the path "first", and the "second" that came from it if there is one. Older
-   * runs stay saved, but are not here.
+   * The newest run with the path "first", and the "second" that came from it if there is one. The
+   * calls `listRuns` and `showRun` give the older ones.
    */
   runs: Schema.Array(RunView),
 });

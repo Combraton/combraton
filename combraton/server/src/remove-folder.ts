@@ -7,11 +7,12 @@ import * as Path from "effect/Path";
 import { fromRunner, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
-import { refuseAtWork } from "./merge.ts";
 import { homeOf, isStillWhole, isWorkOver, nameOf } from "./old-folders.ts";
 import { keepReceipt, lookAndKeep } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
+import { refuseAtWork } from "./still-at-work.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 
 const setRemoved = Effect.fnUntraced(function* (
   runId: string,
@@ -94,7 +95,7 @@ export const removeOldFolder = Effect.fn("removeOldFolder")(function* (input: {
   const store = yield* Store;
   const { workId } = yield* store.run(runId);
   const remove = Effect.gen(function* () {
-    const run = yield* store.run(runId);
+    const run = yield* readEnd(yield* store.run(runId));
     if (run.folder === null || run.folderRemoved === "done") return;
     if (!isWorkOver(yield* store.runsOf(workId))) {
       return yield* notNow("This work is not over yet.", "Wait for its end, or end it first.");

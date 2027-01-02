@@ -3,7 +3,7 @@ import { blanksIn, blanksOfStep, notBlanksIn } from "../blanks.ts";
 import { isChatCard } from "../chat-card.ts";
 import { giveNumber } from "../mend.ts";
 import { asSentence, called, quoted } from "../words.ts";
-import type { Step } from "../workflow.ts";
+import { MOST_STEPS, type Step } from "../workflow.ts";
 import { at, type Rule } from "./rule.ts";
 
 const isEmpty = (text: string) => text.trim() === "";
@@ -12,19 +12,20 @@ const isEmpty = (text: string) => text.trim() === "";
 export const complete: Rule = {
   number: 1,
   sentence: "Every step has an id, a name, a kind, and a clear brief, command or question.",
-  check: ({ name, steps }) => {
-    const missing = (step: Step, what: string, text: string) =>
-      isEmpty(text) ? [at(step, `${called(step, steps)} has no ${what}.`)] : [];
+  check: (workflow) => {
+    const { name, steps } = workflow;
+    const lacks = (step: Step, text: string, says: string) =>
+      isEmpty(text) ? [at(step, `${called(step, workflow)} ${says}.`)] : [];
     const task = (step: Step) => {
-      if (step.kind === "check") return missing(step, "command", step.command);
-      if (step.kind === "question") return missing(step, "question", step.question);
-      return missing(step, "brief", step.brief);
+      if (step.kind === "check") return lacks(step, step.command, "has no command");
+      if (step.kind === "question") return lacks(step, step.question, "has no question");
+      return lacks(step, step.brief, "does not say what the agent should do");
     };
     return [
       ...(isEmpty(name) ? [{ stepId: null, text: "The drawing has no name." }] : []),
       ...steps.flatMap((step) => [
-        ...missing(step, "id", step.id),
-        ...missing(step, "name", step.name),
+        ...lacks(step, step.id, "has no id"),
+        ...lacks(step, step.name, "has no name"),
         ...task(step),
       ]),
     ];
@@ -41,7 +42,12 @@ export const unique: Rule = {
       steps.slice(0, index).some((earlier) => key(earlier) === key(steps[index] ?? earlier));
     return steps.flatMap((step, index) => [
       ...(!isEmpty(step.id) && isSecond(index, ({ id }) => id)
-        ? [at(step, `${called(step, steps)} has the same id as another step: ${quoted(step.id)}.`)]
+        ? [
+            at(
+              step,
+              `${called(step, workflow)} has the same id as another step: ${quoted(step.id)}.`,
+            ),
+          ]
         : []),
       ...(!isEmpty(step.name) && isSecond(index, ({ name }) => name.trim().toLowerCase())
         ? [
@@ -59,11 +65,11 @@ export const realQuestions: Rule = {
   number: 10,
   sentence:
     'A question has at least two answers. "then" is "continue" or "end". At least one answer continues, unless the question is the last step. There "continue" keeps the work and "end" gives it up. The person can always send the work back with a note, so do not add an answer for that.',
-  check: ({ steps }) =>
-    steps.flatMap((step) => {
+  check: (workflow) =>
+    workflow.steps.flatMap((step) => {
       if (step.kind !== "question") return [];
-      const name = called(step, steps);
-      const isLast = !steps.some((other) => other.after.includes(step.id));
+      const name = called(step, workflow);
+      const isLast = !workflow.steps.some((other) => other.after.includes(step.id));
       return [
         ...(step.answers.length < 2 ? [at(step, `${name} needs at least two answers.`)] : []),
         ...(step.answers.some(({ say }) => isEmpty(say))
@@ -101,7 +107,7 @@ export const blanksFit: Rule = {
         [...new Set(notBlanksIn(taskOf(step)))].map((odd) =>
           at(
             step,
-            `${called(step, steps)} has ${quoted(odd)} in its text, but that is no blank. The name of a blank is one word.`,
+            `${called(step, workflow)} has ${quoted(odd)} in its text, but that is no blank. The name of a blank is one word.`,
           ),
         ),
       ),
@@ -113,7 +119,7 @@ export const blanksFit: Rule = {
         unknown(blanksOfStep(step)).map((blank) =>
           at(
             step,
-            `${called(step, steps)} uses the blank ${blank}, but the drawing does not list it.`,
+            `${called(step, workflow)} uses the blank ${blank}, but the drawing does not list it.`,
           ),
         ),
       ),
@@ -130,13 +136,13 @@ export const blanksFit: Rule = {
 /** 12. A drawing stays small enough to understand. */
 export const fewSteps: Rule = {
   number: 12,
-  sentence: "At most 12 steps. Use as few as the goal needs.",
+  sentence: `At most ${MOST_STEPS} steps. Use as few as the goal needs.`,
   check: ({ steps }) => {
     // The app puts the card of a chat in front of a drawing that may be full already.
     const card = steps.find(isChatCard);
     const counted = steps.filter((step) => step !== card);
-    if (counted.length <= 12) return [];
-    const text = `There are ${counted.length} steps. At most 12 fit.`;
-    return [{ stepId: counted[12]?.id ?? null, text }];
+    if (counted.length <= MOST_STEPS) return [];
+    const text = `There are ${counted.length} steps. At most ${MOST_STEPS} fit.`;
+    return [{ stepId: counted[MOST_STEPS]?.id ?? null, text }];
   },
 };

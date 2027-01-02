@@ -51,18 +51,18 @@ const isInReachAfterScrolling = (element: Element) => {
   return isInReach(element);
 };
 
-it("shows a long command to its end, both answers and Close", async () => {
+it("shows a long command to its end, both answers and the way to the drawing", async () => {
   await using phone = await onPhone("permission", { stepId: "build" });
   const { panel } = phone;
   const title = panel.getByRole("heading", { level: 2 }).element();
   // Its longest word has more than five letters, so letters below each other would be narrower.
   expect(title.getBoundingClientRect().width).toBeGreaterThan(250);
-  const close = panel.getByRole("button", { name: "Close" }).element();
+  const close = panel.getByRole("button", { name: "Show the drawing" }).element();
   expect(isInReach(close)).toBe(true);
   const text = panel.getByText(/echo last/).element();
   text.scrollIntoView({ block: "end" });
   const end = text.getBoundingClientRect();
-  expect(document.elementFromPoint(end.left + 30, end.bottom - 30)).toBe(text);
+  expect(text.contains(document.elementFromPoint(end.left + 30, end.bottom - 30))).toBe(true);
   for (const name of ["Allow once", "Don't allow", "Allow for this run"]) {
     expect(isInReachAfterScrolling(panel.getByRole("button", { name }).element())).toBe(true);
   }
@@ -78,12 +78,18 @@ it.each([
   ["two-paths", { stepId: "build" }],
   ["draft", { stepId: "build" }],
   ["draft", { stepId: "tests" }],
+  ["draft", { whole: "plan" }],
+  ["cannot-run", { whole: "plan" }],
+  ["running", { whole: "plan" }],
 ] satisfies readonly [string, Partial<WorkPlace>][])(
   "has every button of %s in reach at %o",
   async (name, at) => {
     await using phone = await onPhone(name, at);
     const { panel } = phone;
-    await expect.element(panel.getByRole("button", { name: "Close" })).toBeVisible();
+    const close = panel.getByRole("button", { name: /^(Close|Show the drawing)$/ });
+    await expect.element(close).toBeVisible();
+    // What a closed line holds is in reach once it is open.
+    for (const line of panel.element().querySelectorAll("details")) line.open = true;
     const hidden = [...panel.element().querySelectorAll("button, select, input, textarea")]
       .filter((one) => one.getBoundingClientRect().width > 0)
       .filter((one) => !isInReachAfterScrolling(one))

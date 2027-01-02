@@ -2,9 +2,11 @@ import type { Step, Workflow } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useState } from "react";
 
-import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
+import { type ChatProblem, ProjectContext, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
 import { PathWord } from "../drawing/path-word.tsx";
+import { PausedHere } from "../errors/pause-foot.tsx";
+import { stepPlace } from "../frame/head-words.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
@@ -26,7 +28,7 @@ import {
 } from "./agent-body.tsx";
 import { Permissions } from "./allowed.tsx";
 import { CheckBody } from "./check-body.tsx";
-import { notStartedWords } from "./facts.tsx";
+import { NotStarted } from "./facts.tsx";
 import { Failure } from "./failure.tsx";
 import { Given } from "./given.tsx";
 import { RunChanges } from "./run-changes.tsx";
@@ -34,6 +36,7 @@ import { Asks, Report, StepAbout, type StepOfRun, Stop } from "./status.tsx";
 import { StepPlan } from "./step-plan.tsx";
 
 interface BodyProps {
+  readonly projectId: string;
   readonly run: RunView | null;
   readonly view: StepView | undefined;
   readonly step: Step;
@@ -92,19 +95,15 @@ function Body(props: BodyProps) {
   }
   if (run && isStarted(view) && !props.plain) {
     if (step.kind === "check") {
-      return (
-        <div className={bodyLook}>
-          <CheckBody key={step.id} runId={run.runId} view={view} step={step} />
-        </div>
-      );
+      return <CheckBody key={step.id} runId={run.runId} view={view} step={step} />;
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
       return (
         <Recorded
           key={step.id}
-          runId={run.runId}
-          {...{ view, tab, given, failure, copy }}
+          canOpen={!folderRemoved}
+          {...{ run, view, tab, given, failure, copy }}
           comments={{
             canSend: !folderRemoved,
             onChat: () => onLook({ ...looking, tab: "chat", go: false }),
@@ -117,7 +116,9 @@ function Body(props: BodyProps) {
   if (chatId !== null) return <ChatOf {...props} chatId={chatId} who={who} />;
   return (
     <div className={bodyLook}>
-      <StepPlan step={step} workflow={props.workflow} values={props.values} />
+      <ProjectContext value={props.projectId}>
+        <StepPlan step={step} workflow={props.workflow} values={props.values} />
+      </ProjectContext>
     </div>
   );
 }
@@ -224,6 +225,7 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
           {...body}
           {...{ step, workflow }}
           who={agentOf(step, plainChat)}
+          projectId={work.projectId}
           values={work.values}
         />
       ) : null}
@@ -244,6 +246,7 @@ export function StepPanel(props: PanelProps) {
   const from = work.startedFromChat;
   const chatId = view?.chatId ?? (from?.stepId === stepId ? from.chatId : null);
   const who = agentOf(step, plainChat);
+  const place = workflow && plainChat === null ? stepPlace(workflow, stepId) : null;
   const of = run && view ? { work, run, view, step, who, isBoth } : null;
   const agent = plainChat?.agent ?? (step && "agent" in step ? step.agent : null);
   const full =
@@ -260,9 +263,11 @@ export function StepPanel(props: PanelProps) {
         <>
           <PathWord work={work} run={run} stepId={stepId} />
           {of ? (
-            <StepAbout {...of} />
+            <StepAbout {...of} place={place} />
+          ) : chatId !== null ? (
+            <p>Done in your chat</p>
           ) : step ? (
-            <p>{chatId === null ? notStartedWords(step) : "Done in your chat"}</p>
+            <NotStarted {...{ step, place }} />
           ) : null}
         </>
       }
@@ -272,6 +277,7 @@ export function StepPanel(props: PanelProps) {
       <ChatProblems chatId={chatId}>
         {(problems, whole) => <Content {...props} {...{ of, chatId, problems, whole }} />}
       </ChatProblems>
+      <PausedHere {...{ run, stepId }} projectId={work.projectId} />
     </SidePanel>
   );
 }

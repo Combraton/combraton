@@ -8,6 +8,8 @@ import {
   type WorkView,
 } from "@combraton/drawing/views";
 
+import { mainText } from "../edit/clash-words.ts";
+import { writingAt } from "../edit/writing.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import type { StateLook, Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
@@ -26,6 +28,8 @@ export interface CardModel {
   readonly line: string;
   /** The one line that is seen: its state, what its agent does now, or its result. */
   readonly says: string;
+  /** The model and the effort that it will work with, seen in place of `says` before the first run. */
+  readonly uses: string | null;
   /** Its state in one word, where `says` does not tell it. */
   readonly during: string | null;
   /** The command that will prove it, while there is no result of it to show. */
@@ -52,25 +56,32 @@ export interface Cards {
   readonly run: RunView | null;
   readonly values: WorkView["values"];
   readonly problems: WorkView["problems"];
+  /** Missing where no agent can write a step. */
+  readonly drawnBy?: WorkView["drawnBy"];
   readonly plainChat: PlainChat | null;
   readonly startedFromChat: WorkView["startedFromChat"];
   /** The steps that two paths share. What a check of one path says does not count for both. */
   readonly shared?: ReadonlySet<string>;
+  /** The model and the effort that a step would get now, such as "Opus 5.6, High". */
+  readonly usedBy?: (step: Step) => string | null;
 }
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
 
 const onlyTheState: readonly string[] = Object.values(plainWorkingLines).flat();
 
-/** Whether the line of a step says nothing that its state does not say already. */
-export const saysOnlyTheState = ({ state, line }: StepView): boolean =>
-  state === "working" && onlyTheState.includes(line);
+const onlyWorks = ({ state, line }: StepView) => state === "working" && onlyTheState.includes(line);
+
+/** Whether the line of a step says nothing that the word for its state beside it does not say. */
+export const saysOnlyTheState = (view: StepView): boolean =>
+  onlyWorks(view) || (view.state === "stopped" && view.line === "Stopped.");
 
 // The line of a step that has something of its own to tell. A step that waits says what it will do,
-// whatever the server says it waits for, and so does one whose line only repeats that it works.
+// whatever the server says it waits for, and so does one whose line only repeats that it works. A
+// card has no word for "stopped" but this line.
 function toldBy(view: StepView | undefined): string {
   if (!view || view.state === "waiting") return "";
-  return saysOnlyTheState(view) ? "" : view.line;
+  return onlyWorks(view) ? "" : view.line;
 }
 
 function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent" | "who"> {
@@ -92,13 +103,28 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
 const isYourChat = (step: Step, { run, startedFromChat }: Cards): boolean =>
   run === null && startedFromChat?.stepId === step.id;
 
+const missing: Readonly<Record<Step["kind"], string>> = {
+  agent: "Does not say what to do",
+  review: "Does not say what to do",
+  check: "Has no command",
+  question: "Does not say what it asks",
+};
+
+// What keeps a step of a draft from running, or who writes it now. Nothing of it is a failure: the
+// person has a drawing to finish.
+function beforeRun(step: Step, { run, problems, drawnBy }: Cards): StateLook | null {
+  if (run !== null) return null;
+  const writing = drawnBy === undefined ? null : writingAt({ drawnBy }, step)?.state;
+  if (writing === "writing") return { word: "Being written", tone: "working" };
+  if (writing === "twice") return { word: "Say which words stay", tone: "needsYou" };
+  const broken = problems.filter((one) => one.level === "mustFix" && one.stepId === step.id);
+  if (broken.length === 0) return null;
+  const isUnsaid = broken.some(({ rule }) => rule === 1) && mainText(step).trim() === "";
+  return { word: isUnsaid ? missing[step.kind] : "Needs a fix", tone: "needsYou" };
+}
+
 // A step that has not started says nothing: its quiet card shows that already.
-function stateOf(
-  step: Step,
-  view: StepView | undefined,
-  { problem, of }: { readonly problem: boolean; readonly of: Cards },
-): StateLook | null {
-  if (problem) return { word: "Needs a fix", tone: "failed" };
+function stateOf(step: Step, view: StepView | undefined, of: Cards): StateLook | null {
   if (isYourChat(step, of)) return { word: "Done in your chat", tone: "quiet" };
   if (!view || view.state === "waiting") {
     const stops = step.kind === "question" && !of.run?.endedAt;
@@ -154,11 +180,12 @@ function saidOf(step: Step, state: StateLook | null, result: string, of: Cards):
   const only = (says: string): Said => ({ says, during: null });
   if (state === null) return only(notStarted(step, of));
   const { word, tone } = state;
-  if (result === "") return only(word);
+  // The result of an older run is not what counts on the card of this one.
+  if (result === "" || word.startsWith("Taken over from")) return only(word);
   const tells = result.toLowerCase().startsWith(word.toLowerCase());
   if (tells || (tone === "proved" && /passed/i.test(result))) return only(result);
   // A check has no line with its agent, where the word could stand.
-  const isQuiet = (tone === "quiet" || tone === "working") && step.kind !== "check";
+  const isQuiet = ["quiet", "stopped", "working"].includes(tone) && step.kind !== "check";
   return isQuiet ? { says: result, during: word } : only(`${asSentence(word)} ${result}`);
 }
 
@@ -172,15 +199,14 @@ const filesOf = (count: number | undefined) => (count ? counted(count, "file") :
 
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
-  const { workflow, run, problems, plainChat } = of;
+  const { workflow, run, plainChat } = of;
   const cards = workflow.steps.map((step) => {
     const view = run?.steps.find((one) => one.stepId === step.id);
-    const broken =
-      run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
+    const draft = beforeRun(step, of);
     const result = resultOf(step, view, run);
     // What a check said of its work stands in place of its result, which its panel shows.
     const checked = run && view && !of.shared?.has(step.id) ? checkedLook(step, view, run) : null;
-    const state = checked ?? stateOf(step, view, { problem: broken, of });
+    const state = checked ?? draft ?? stateOf(step, view, of);
     // It says in the form of now that the step works. A screen reader hears only that it does.
     const doing = state?.tone === "working" ? view?.doing : undefined;
     const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
@@ -196,6 +222,8 @@ export function cardsOf(of: Cards): readonly CardModel[] {
         : doing !== undefined
           ? { says: doing, during: null }
           : saidOf(step, state, checked ? "" : result, of)),
+      uses:
+        run === null && plainChat === null && state === null ? (of.usedBy?.(step) ?? null) : null,
       state,
       warning:
         view?.warning ??
@@ -207,7 +235,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       times: view && hasTimes(view) ? view : null,
       files: filesOf(plainChat?.files ?? view?.changedFiles),
     };
-    return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
+    return { card, urgent: draft?.tone ?? urgency(card, view, run) };
   });
   const most = Math.max(0, ...cards.map(({ urgent }) => (urgent ? (rank[urgent] ?? 0) : 0)));
   return cards.map(({ card, urgent }) =>
@@ -225,12 +253,13 @@ export const commandSentence = (command: string): string =>
 
 /** What a screen reader says for a card: everything it shows, and what comes before it. */
 export function spokenLabel(card: CardModel, after: readonly string[]): string {
-  const { step, who, state, says, line, command, leads, warning, files } = card;
+  const { step, who, state, says, uses, line, command, leads, warning, files } = card;
   return [
     step.name,
     who,
     // Without a state the line says that it has not started, or never will.
     state?.word ?? says,
+    uses,
     onlyReads(card) ? "It only reads" : null,
     command === null ? line : commandSentence(command),
     files && `It changed ${files}`,
@@ -243,6 +272,13 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     .map(String)
     .reduce((said, part) => `${asSentence(said)} ${part}`)
     .replace(/\.$/, "");
+}
+
+/** A card on a page that lost its connection at this time: what was at work may have ended since. */
+export function seenAt(card: CardModel, lost: string | null): CardModel {
+  if (lost === null || card.state?.tone !== "working") return card;
+  const says = `Last seen at work, ${lost}`;
+  return { ...card, state: { ...card.state, word: says }, loud: null, says, during: null };
 }
 
 /** What to say aloud when cards change their state, or `null` when none did. */

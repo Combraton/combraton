@@ -29,7 +29,7 @@ describe("a goal is not sent", () => {
       ]);
     expect(offered("claude-opus-5-6")).toBeNull();
     expect(offered("claude-opus-6")).toMatchObject({
-      message: "claude-opus-5-6 is not offered any more.",
+      message: "Claude Opus 5.6 is not offered any more.",
       nextAction: "Choose another model.",
     });
     expect(offered()).toBeNull();

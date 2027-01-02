@@ -26,12 +26,13 @@ export const unmanagedUpdatePolicy: UpdatePolicy = {
   message: null,
 };
 
-/** Combraton does not update itself: nothing is published to update from. No policy changes that. */
+/** Combraton does not update itself: our releases have no feed to update from. No policy changes that. */
 export const layer = Layer.succeed(DesktopUpdatePolicy, {
   mode: "off",
   feedUrl: undefined,
   allowNightly: true,
-  message: "Combraton does not update itself. To get a newer version, build the app again.",
+  message:
+    "Combraton does not update itself. Newer versions are on github.com/Combraton/combraton/releases.",
 });
 
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>

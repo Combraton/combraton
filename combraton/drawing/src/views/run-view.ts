@@ -14,6 +14,19 @@ export const StepState = Schema.Literals([
 ]);
 export type StepState = typeof StepState.Type;
 
+/** What the agent of a step was really started with, which can be less than its drawing asks for. */
+export const WorksWith = Schema.Struct({
+  /** Missing while its program chooses the model itself. */
+  model: Schema.optionalKey(Schema.String),
+  /** How hard it thinks. Missing when nobody chose that, or when the model does not offer it. */
+  effort: Schema.optionalKey(Schema.String),
+  /** It answers faster, for a higher price. */
+  fast: Schema.optionalKey(Schema.Boolean),
+  /** Its program may start many agents at once for it, which can cost many times more. */
+  ultracode: Schema.optionalKey(Schema.Boolean),
+});
+export type WorksWith = typeof WorksWith.Type;
+
 /** What a card shows of its step. `line` is the one line in words, on a finished step its result. */
 export const StepView = Schema.Struct({
   stepId: Schema.String,
@@ -32,10 +45,28 @@ export const StepView = Schema.Struct({
   cost: Schema.NullOr(Schema.Finite),
   /** Its result was taken over from the first path, so it did not run here. */
   reused: Schema.Boolean,
+  /** When it ended on the first path. Only on a step that was taken over from there. */
+  endedOnFirstPath: Schema.optionalKey(Schema.String),
   /** What its agent does at this moment, such as "Editing messages.tsx". Never saved. */
   doing: Schema.optionalKey(Schema.String),
   /** How many files it changed in this round, once it ended or asks something. Missing: none, or not known. */
   changedFiles: Schema.optionalKey(Schema.Int),
+  /** What its agent did not look at or check, in its own words. Missing: nothing, or nobody asked it. */
+  notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Missing before its agent has started, and on a run from before the app kept it. */
+  worksWith: Schema.optionalKey(WorksWith),
+  /**
+   * How long its agent worked in all rounds and tries of this run, and since when it works now. To wait
+   * for the person is no work. Missing before it began, and on a run that ended before the app added it up.
+   * `atLeast` says that it worked longer and nobody knows how long, as when the app was closed meanwhile.
+   */
+  worked: Schema.optionalKey(
+    Schema.Struct({
+      milliseconds: Schema.Finite,
+      since: Schema.NullOr(Schema.String),
+      atLeast: Schema.optionalKey(Schema.Boolean),
+    }),
+  ),
 });
 export type StepView = typeof StepView.Type;
 
@@ -101,9 +132,13 @@ export const OpenRequest = Schema.Union([
 ]);
 export type OpenRequest = typeof OpenRequest.Type;
 
-/** Why a run stopped before its end. Each reason has its own message and next action. */
+/**
+ * Why a run stopped before its end. Each reason has its own message and next action. "runEnded" is a
+ * step that the end of its run stopped, which may be the end by a schedule and not by the person.
+ */
 export const Trouble = Schema.Literals([
   "youStopped",
+  "runEnded",
   "agentFailed",
   "noResult",
   "checkFailed",
@@ -122,6 +157,8 @@ export const Pause = Schema.Struct({
   stepId: Schema.NullOr(Schema.String),
   why: Trouble,
   text: Schema.String,
+  /** The step did not start, because it would be told more than the app can send. */
+  isTooLong: Schema.optionalKey(Schema.Literal(true)),
   /** What the failed command printed. `null` when no command was the problem. */
   output: Schema.NullOr(Schema.String),
   /** How that command ended. `null` when none did. 127 means that it could not be found. */
@@ -166,6 +203,14 @@ export const BranchedFrom = Schema.Struct({
   changes: Schema.optionalKey(Schema.Array(GivenChange)),
 });
 export type BranchedFrom = typeof BranchedFrom.Type;
+
+/** The step of an older run that a new run began from. `number` is that of the older run in the list. */
+export const BegunFrom = Schema.Struct({
+  runId: Schema.String,
+  number: Schema.Int,
+  stepId: Schema.String,
+});
+export type BegunFrom = typeof BegunFrom.Type;
 
 /**
  * Where a loop is, for the words at its arrow: "Round 2 of 3". `rounds` is the loop's `max` + 1.
@@ -237,5 +282,16 @@ export const RunView = Schema.Struct({
   folderRemoved: Schema.optionalKey(Schema.Boolean),
   /** The goal that it was given, where that is another one than the goal of the work now. */
   goal: Schema.optionalKey(Schema.String),
+  /**
+   * It is greater each time that files of the run may have changed, at most every three seconds. Never
+   * saved, and missing when nothing happened in the run since the app was started.
+   */
+  filesNews: Schema.optionalKey(Schema.Finite),
+  /** The number of the drawing of now, which a change of it has to name. Missing in an older view. */
+  plan: Schema.optionalKey(Schema.Int),
+  /** The steps that have begun, so nobody can change them any more. */
+  begun: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Missing in a run that began at its first step. The steps that are `reused` are from that run. */
+  begunFrom: Schema.optionalKey(BegunFrom),
 });
 export type RunView = typeof RunView.Type;

@@ -1,86 +1,48 @@
 // Brings the changes of one path into the person's own folder, and only what they saw before.
-import { capital, thePath } from "@combraton/drawing";
 import type { MergeResult, ToMerge } from "@combraton/drawing/views";
-import { agentsLeftAtWork, RunFolders, StepRunner } from "@combraton/runner";
+import { RunFolders } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { Chats } from "./chats.ts";
-import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
+import { fromRunner, notNow, runItAgain } from "./errors.ts";
+import { refuseOtherMerged } from "./family.ts";
 import { Following } from "./following.ts";
+import { untilRead } from "./going-on.ts";
+import { lookAtBranch } from "./keep-branch.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
-import { otherPathOf } from "./new-run.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
-import { chatsIn, eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
+import { refuseAtWork, refuseOpen } from "./still-at-work.ts";
 import { Store } from "./store.ts";
+import { readEnd } from "./unread-end.ts";
 import { runView } from "./view.ts";
 
-/** A path that may still change its files by itself has nothing to take yet. */
-export const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
-  if (view?.state === "needsYou") {
-    return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
-  }
-  // What a paused path has done so far can be taken. That ends it.
-  const isResting = !view?.steps.some(({ state }) => state === "working");
-  if (view?.state === "paused" && isResting) return;
-  return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
-});
-
-/**
- * An agent can still write into the folder of a run that is over: one that got its stop too late,
- * as after a restart, or one that the person asked for more in its chat.
- */
-export const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
-  const events = yield* eventsOf(run);
-  const runner = yield* StepRunner;
-  const chats = yield* Chats;
-  for (const agent of run.endedAt === null ? [] : agentsLeftAtWork(run.runId, events)) {
-    yield* runner.stopStep(agent).pipe(
-      Effect.catchIf(
-        ({ why }) => why === "notFound",
-        () => Effect.void,
-      ),
-      Effect.catch(fromRunner),
-    );
-  }
-  for (const chatId of new Set(chatsIn(events))) {
-    if (!(yield* chats.isAtWork(chatId))) continue;
-    return yield* notNow(
-      "An agent is still at work in the folder of this path.",
-      "Wait until it is done, or stop it in its chat.",
-    );
-  }
-});
+/** What the person can do with a path that can never be merged. It asks what the button would say now. */
+const wayOut = (run: RunRecord) =>
+  lookAtBranch(run).pipe(
+    Effect.as(`Its changes are not lost: press “Keep as a branch” on its receipt. ${runItAgain}`),
+    Effect.orElseSucceed(() => runItAgain),
+  );
 
 /** A path that can go into the person's folder, looked at now. */
-const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
-  const other = otherPathOf(run, yield* (yield* Store).runsOf(run.workId));
+const mergeable = Effect.fnUntraced(function* (saved: RunRecord) {
+  const run = yield* readEnd(saved);
   if (run.mergedAt !== null) {
     return yield* notNow("This path is in your folder already.", "Look at your files there.");
   }
-  if (other !== undefined && other.mergedAt !== null) {
-    return yield* notNow(
-      `${capital(thePath[other.path])} is in your folder already, so this one cannot go there too.`,
-      "Start a new run to go on from your files as they are now.",
-    );
-  }
-  if (other?.seen.merging) return yield* mayBeMerged(other.path);
+  yield* refuseOtherMerged(run, undefined, wayOut(run));
   if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
-    return yield* notNow(
-      "This path never got a folder, so it changed nothing.",
-      "Start a new run.",
-    );
+    return yield* notNow("This path never got a folder, so it changed nothing.", runItAgain);
   }
   if (run.folderRemoved !== null) {
     return yield* notNow(
       "You removed the folder of this path, so its changes cannot go into yours any more.",
-      "Start a new run.",
+      runItAgain,
     );
   }
   yield* refuseAtWork(run);
@@ -132,9 +94,10 @@ const unmark = Effect.fnUntraced(
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
   const { workId, folder, seen } = run;
+  yield* untilRead(workId, runId);
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
-    yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+    yield* (yield* Following).oneByOne(workId, runId)(unmark(runId, folder));
     yield* (yield* Live).refresh(workId);
   }
   return toMergeOf(yield* mergeable(yield* (yield* Store).run(runId)));
@@ -200,7 +163,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (toMergeOf(path).state !== input.seen) return { result: "notSeen" } as const;
     return yield* live.whileMerging(run)(bringOver(path, folder));
   });
-  const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
+  const result: MergeResult = yield* (yield* Following).oneByOne(workId, input.runId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click
   // tries it again, and until then `continueRun` refuses.
   if (result.result === "merged") {

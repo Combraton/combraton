@@ -1,9 +1,10 @@
 // The tab "Given": what a step was given, part by part, and what the person wants otherwise.
-import { showSentence, type Step } from "@combraton/drawing";
+import { keysHidden, showSentence, type Step } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
+import { useIsOld } from "../again/all-runs.ts";
 import { ChangesDialog } from "../compare/changes-dialog.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -65,7 +66,7 @@ function WholeMessage({ brief, isAll }: { readonly brief: string; readonly isAll
       <summary className="cursor-pointer rounded-sm text-[0.8125rem] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         The whole message, word for word
       </summary>
-      <p className="mt-2 leading-5 whitespace-pre-wrap wrap-anywhere">{brief}</p>
+      <p className="mt-2 leading-5 whitespace-pre-wrap wrap-anywhere">{keysHidden(brief)}</p>
     </details>
   );
 }
@@ -78,7 +79,7 @@ function Around({ notes, notSearched }: StepDetails) {
         <Section title="What it wrote down">
           <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
             {notes.map((note) => (
-              <li key={note.memoryId}>{showSentence(note.text)}</li>
+              <li key={note.memoryId}>{showSentence(keysHidden(note.text))}</li>
             ))}
           </ul>
         </Section>
@@ -109,7 +110,7 @@ function Parts({
     <>
       {hasParts ? (
         <>
-          <Section title="The brief">
+          <Section title="What it is told">
             <Cards cards={brief} onChange={onChange} />
           </Section>
           <Section title="Hand-offs">
@@ -152,7 +153,8 @@ export function Given({ work, run, view, step, details, isLatest, onPlace }: Giv
   const [isAsking, setAsking] = useState(false);
   const keyboard = useKeyboardKept<HTMLDivElement>();
   const { brief, parts = [], round } = details;
-  const canBranch = runToBranch(work)?.runId === run.runId;
+  const isOld = useIsOld(run.runId);
+  const canBranch = runToBranch(work)?.runId === run.runId && !isOld;
   const canChange = isLatest && parts.length > 0 && !view.reused && canBranch;
   if (brief === null) return <p className={quiet}>It has not been told anything yet.</p>;
   const { given, gone } = sortDrafts(details, kept.drafts);

@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { checkLine, isWriter, type Loop, stoppedHalfway } from "@combraton/drawing";
+import { checkLine, isWriter, type Loop, stoppedHalfway, tooLongLine } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -13,11 +13,13 @@ import {
   closeRequests,
   permissionAnswered,
 } from "./happen-asks.ts";
+import { planChanged } from "./plan-changes.ts";
 import {
   change,
   countFromStart,
   forgetVerdict,
   goBack,
+  noteWorksWith,
   type Progress,
   stepOf,
 } from "./progress.ts";
@@ -42,6 +44,7 @@ function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: stri
     warning: isSame ? before.warning : null,
     reused: false,
   });
+  noteWorksWith(progress, stepId, event.worksWith);
   const isCheck = stepOf(progress, stepId)?.kind === "check";
   if (isCheck && (isSame || progress.cutOff.has(stepId))) {
     const again = "The app was stopped while this command ran, and it was started again.";
@@ -61,6 +64,8 @@ function stepEnded(progress: Progress, { stepId, end }: EventOf<"stepEnded">, at
   // How these two end is told by `checkEnded` and `answered`.
   const isTold = step.kind === "question" || (step.kind === "check" && before.endedAt !== null);
   if (isTold) return change(progress, stepId, { cost });
+  if (end.workedWith)
+    noteWorksWith(progress, stepId, { ...before.worksWith, model: end.workedWith });
   if (isWriter(step) && end.changedFiles.length > 0)
     progress.changedFiles.set(stepId, end.changedFiles.length);
   progress.lastWords.set(stepId, end.mustChange ?? (end.said || end.result));
@@ -124,7 +129,13 @@ function sidesOf(progress: Progress, stepId: string): NonNullable<Pause["sides"]
   });
 }
 
-function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
+const stopLines: Readonly<Partial<Record<Pause["why"], string>>> = {
+  youStopped: "You stopped it.",
+  runEnded: "Stopped.",
+};
+
+function paused(progress: Progress, event: EventOf<"paused">, at: string) {
+  const { stepId, why, text, isTooLong } = event;
   const ofCommand = why === "checkFailed" || why === "loopLimit" ? stepId : null;
   const output = ofCommand === null ? null : (progress.outputs.get(ofCommand) ?? null);
   const exitCode = ofCommand === null ? null : (progress.exitCodes.get(ofCommand) ?? null);
@@ -133,6 +144,7 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
     stepId,
     why,
     text,
+    ...(isTooLong && { isTooLong }),
     output,
     exitCode,
     ...(sides.length === 0 ? {} : { sides }),
@@ -145,8 +157,10 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
     change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at });
     warn(progress, stepId, text);
   } else if (stoppedHalfway(why)) {
-    const line = why === "youStopped" ? "You stopped it." : text;
+    const line = stopLines[why] ?? text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
+  } else if (isTooLong) {
+    change(progress, stepId, { state: "failed", line: tooLongLine, endedAt: at });
   } else if (state !== "failed") {
     change(progress, stepId, { state: "failed", line: text, endedAt: at });
   }
@@ -189,6 +203,13 @@ function warn(progress: Progress, stepId: string, sentence: string) {
   change(progress, stepId, { warning: before ? `${before} ${sentence}` : sentence });
 }
 
+function agentRestarted(progress: Progress, event: EventOf<"agentRestarted">) {
+  const { stepId, chatId, worksWith } = event;
+  change(progress, stepId, { chatId });
+  noteWorksWith(progress, stepId, worksWith);
+  warn(progress, stepId, "The agent stopped halfway and was started again.");
+}
+
 /** Takes in one more event. */
 export function happen(progress: Progress, { at, event }: NumberedRunEvent): void {
   switch (event.type) {
@@ -209,7 +230,7 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
     case "permissionAsked":
       return askPermission(progress, event, at);
     case "agentAsked": {
-      const { type: _type, ...request } = event;
+      const { type: _type, appClosed: _appClosed, ...request } = event;
       return ask(progress, { kind: "agentQuestion", ...request }, at);
     }
     case "permissionAnswered":
@@ -221,8 +242,7 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
     case "sentBack":
       return sentBack(progress, event);
     case "agentRestarted":
-      change(progress, event.stepId, { chatId: event.chatId });
-      return warn(progress, event.stepId, "The agent stopped halfway and was started again.");
+      return agentRestarted(progress, event);
     case "changesUndone": {
       const what = `What it changed was undone: ${fileNames(event.files)}.`;
       return warn(progress, event.stepId, `It may only read. ${what}`);
@@ -231,6 +251,9 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return paused(progress, event, at);
     case "continued":
       return continued(progress, event);
+    case "planChanged":
+    case "wentOn":
+      return planChanged(progress, event);
     case "finished":
       return close(progress, "done", at);
     case "ended":

@@ -8,6 +8,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Schedule from "effect/Schedule";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { isWorkflowChat } from "./workflowChatIds.ts";
 
 // A turn can run for hours. Each look has an end, so a wait that missed its event looks again.
 const LOOK = Duration.toMillis(Duration.minutes(10));
@@ -18,8 +19,14 @@ export const cannot = (message: string) => (cause: unknown) =>
   new RunnerError({ why: "failed", message, cause });
 
 const OURS = "drawing:";
-/** Whether Combraton itself began this chat, for a step or for an agent that draws. */
-export const isOurChat = (chatId: string): boolean => chatId.startsWith(OURS);
+const OUR_COPY = "drawing-copy:";
+/**
+ * Whether Combraton itself began this chat, for a step, for an agent that draws or about a workflow.
+ * Every name that `namesOf` gives to a chat must be known here, because what only a person may do there
+ * hangs on it.
+ */
+export const isOurChat = (chatId: string): boolean =>
+  isWorkflowChat(chatId) || [OURS, OUR_COPY].some((ours) => chatId.startsWith(ours));
 
 /**
  * The names of what a key starts. They come from the key alone, so asking for the same work again
@@ -35,6 +42,8 @@ export const namesOf = Effect.fn("stepRunner.namesOf")(function* (key: string) {
   return {
     hash,
     chatId: ThreadId.make(name),
+    /** The copy of an earlier chat, in which a second path goes on. */
+    copyId: ThreadId.make(`${OUR_COPY}${hash}`),
     commandId: CommandId.make(name),
     messageId: MessageId.make(name),
   };

@@ -11,7 +11,7 @@ export type Answers = Partial<Calls>;
 export interface Lane {
   readonly works: readonly WorkView[];
   /** More names for a page that is no work, such as "memory-slow" for the memory. */
-  readonly pages: Readonly<Record<string, ProjectPage | "projects" | "start">>;
+  readonly pages: Readonly<Record<string, ProjectPage | "projects" | "schedules" | "start">>;
   /** What one example answers in its own way, by its name. */
   readonly answers: Readonly<Record<string, Answers>>;
 }
@@ -24,6 +24,17 @@ export const fails =
   (message: string, nextAction: string, reason: CallError["reason"] = "failed") =>
   () =>
     Promise.reject(new CallError({ reason, message, nextAction }));
+
+/** Why no run can work in the person's home folder, in the words of the server. */
+export const homeRefusal = {
+  message: "~ is your home folder and not one project, so a run cannot work in it.",
+  nextAction: "Open the folder of your project instead.",
+  offer: "openFolder",
+} as const;
+
+/** A call that is refused in the person's home folder. */
+export const inHomeFolder = () =>
+  Promise.reject(new CallError({ reason: "notGit", ...homeRefusal }));
 
 /** An answer that lets the person wait. */
 export const slowly =

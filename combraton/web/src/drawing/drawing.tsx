@@ -2,6 +2,7 @@ import type { Loop } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type RefObject, useRef } from "react";
 
+import { useMarkedCards } from "../again/copied.tsx";
 import { BranchByKey } from "../compare/branch-by-key.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
@@ -10,7 +11,7 @@ import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { useHost } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
-import { EmptyPlace } from "../parts/empty-place.tsx";
+import { useUsedBy } from "../parts/model-name.ts";
 import { changersOf } from "../step/run-changes.tsx";
 import { canGrow } from "../work/grow-chat.ts";
 import { goalOfRun, shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
@@ -23,7 +24,8 @@ import { type CardModel, cardsOf } from "./cards.ts";
 import { NewPathSaid } from "./new-path.tsx";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
 import { Said, useSaid } from "./said.tsx";
-import { type Covered, groundDots, Stage } from "./stage.tsx";
+import { NothingDrawn } from "./nothing-drawn.tsx";
+import { type Covered, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
 import { cardKey } from "./two-paths.ts";
@@ -75,24 +77,7 @@ function OnePathOrBoth(props: DrawingProps) {
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);
   const workflow = shownWorkflow({ ...edited, values }, run);
-  if (!workflow) {
-    return (
-      <Stage top={above} bottom={null}>
-        {(covered) => (
-          <div
-            className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
-            style={{ paddingTop: covered.top }}
-          >
-            <EmptyPlace>
-              {work.state === "couldNotDraw"
-                ? "Nothing is drawn yet."
-                : "An agent is drawing the workflow."}
-            </EmptyPlace>
-          </div>
-        )}
-      </Stage>
-    );
-  }
+  if (!workflow) return <NothingDrawn work={work} above={above} />;
   const drawn = { ...props, run, workflow, values };
   if (paths.runs && paths.isBoth) {
     const both = bothPaths(work, paths.runs);
@@ -117,16 +102,18 @@ function OnePathOrBoth(props: DrawingProps) {
 }
 
 function Drawn(props: DrawingProps & Shown) {
-  const { work, place, onPlace, plainChat, paths, workflow } = props;
+  const { work, place, onPlace, plainChat, paths, run, workflow, values } = props;
   const canChange = plainChat === null && work.runs.length === 0 && work.state === "draft";
+  const canMove = canChange || (plainChat === null && run !== null);
   const hand = useRef<CanvasHand>(null);
   const { drawing, store, past } = useDrawingEdits(work);
-  const { say, ...said } = useSaid({ past, store });
+  const { say, ...said } = useSaid({ past, store, about: props.run?.path });
   const { grow, problem: notAdded } = useGrow();
   const agents = useHost().agents.map(({ agent }) => agent);
   const own = useCanvasEdits({
     workId: work.workId,
     drawing: canChange ? drawing : null,
+    shown: { workflow, values },
     store,
     openId: place.page === "drawing" ? place.stepId : null,
     onOpen: (stepId) => onPlace({ runId: place.runId, stepId }),
@@ -149,7 +136,7 @@ function Drawn(props: DrawingProps & Shown) {
       {(covered) => (
         <Steps
           {...props}
-          {...{ covered, edits, canChange, hand }}
+          {...{ covered, edits, canChange, canMove, hand }}
           canAdd={canChange || chat !== null}
         />
       )}
@@ -181,6 +168,7 @@ interface Changing {
   readonly covered: Covered;
   readonly edits: CanvasEdits;
   readonly canChange: boolean;
+  readonly canMove: boolean;
   readonly canAdd: boolean;
   readonly hand: RefObject<CanvasHand | null>;
 }
@@ -189,15 +177,18 @@ function Steps({
   covered,
   edits,
   canChange,
+  canMove,
   canAdd,
   hand,
   ...props
 }: DrawingProps & Shown & Changing) {
   const { work, place, onPlace, plainChat, run, workflow, values } = props;
-  const { problems, startedFromChat } = work;
+  const { problems, startedFromChat, drawnBy } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
-  const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });
+  const usedBy = useUsedBy(work.projectId);
+  const about = { values, problems: wrong, drawnBy, plainChat, startedFromChat, usedBy };
+  const cards = useMarkedCards(cardsOf({ workflow, run, ...about }));
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   const { store } = useDrawingEdits(work);
   const setMax = ({ from, backTo }: Loop, max: number) =>
@@ -205,6 +196,8 @@ function Steps({
   return (
     <>
       <Canvas
+        // A new path has other cards, with places of their own.
+        key={run?.path === "second" ? "second" : "first"}
         workId={work.workId}
         workflow={workflow}
         run={run}
@@ -216,6 +209,7 @@ function Steps({
         onMax={canChange ? setMax : null}
         edits={edits}
         canChange={canChange}
+        canMove={canMove}
         canAdd={canAdd}
         hand={hand}
       />

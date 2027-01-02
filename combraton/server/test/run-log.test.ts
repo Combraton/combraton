@@ -60,6 +60,14 @@ describe("the log of a run", () => {
     expect(most).toMatchObject({ missing: 0, cutOff: true });
   });
 
+  it("hides a key before it cuts the output, so that no half of one is left", () => {
+    const begins = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG\n";
+    const rest = Array.from({ length: 45 }, () => "qLmNoPq==").join("\n");
+    const key = `${begins}${rest}\n-----END PRIVATE KEY-----`;
+    const [after] = told(started("tests"), checked(1, `${key}\nfailed`));
+    expect(after).toMatchObject({ type: "check", output: "[hidden]\nfailed" });
+  });
+
   it("sends the whole output of a check that ran again in the same round", () => {
     // `stepDetails` could bring only the output of the last one.
     const long = Array.from({ length: 90 }, (_, line) => `line ${line}`).join("\n");
@@ -86,6 +94,11 @@ describe("the log of a run", () => {
     ]);
     expect(told(started("tests"), checked(1), redo, started("tests", 2))).toHaveLength(2);
     expect(told(paused("youStopped", "build"))).toMatchObject([{ type: "paused", byYou: true }]);
+  });
+
+  it("tells the end of a run once, and not also as a pause of the step it stopped", () => {
+    const cut = [started("build"), paused("runEnded", "build")];
+    expect(told(...cut, { type: "ended" })).toEqual([{ type: "ended" }]);
   });
 
   it("tells what the drawing asked and what the person answered", () => {

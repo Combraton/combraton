@@ -14,3 +14,12 @@ export const quitWithRunsAtWork = (count: number) =>
   count === 1
     ? `${runsAtWork(count)} Quitting stops it. When you open Combraton again, it goes on or asks you to continue.`
     : `${runsAtWork(count)} Quitting stops them. When you open Combraton again, they go on or ask you to continue.`;
+
+/** What a quit means for schedules that are on: what will not start, and that nothing makes up for it. */
+export const quitWithSchedules = (count: number): readonly [string, string] =>
+  count === 1
+    ? ["1 schedule will not start while Combraton is closed.", "What it misses is not made up for."]
+    : [
+        `${count} schedules will not start while Combraton is closed.`,
+        "What they miss is not made up for.",
+      ];

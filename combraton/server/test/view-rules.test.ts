@@ -95,6 +95,36 @@ describe("a loop that has used its rounds", () => {
   });
 });
 
+describe("a step that would be told too much", () => {
+  const text = "“Mend the login” did not start. What it would be told has 130,000 letters.";
+  const before: RunEvent = { type: "paused", stepId: "build", why: "agentFailed", text };
+  const tooLong: RunEvent = { ...before, isTooLong: true };
+  // Not "is": the card stays so when the person has made it shorter and not pressed Continue yet.
+  const line = "It did not start. What it would be told was too long.";
+  const buildOf = ({ steps }: RunView) => steps.find(({ stepId }) => stepId === "build");
+
+  it("offers no note, which would make it longer, and its card is short", () => {
+    const view = viewOf([tooLong]);
+    expect([view.now, view.pause?.text]).toEqual([text, text]);
+    expect(view.pause).toMatchObject({ isTooLong: true, actions: ["continue", "end"] });
+    expect(buildOf(view)).toMatchObject({ state: "failed", line });
+  });
+
+  it("says so also on a card that had failed for something else before", () => {
+    const failed: RunEvent = { ...before, text: "Codex ended with an error." };
+    const goOn: RunEvent = { type: "continued", stepId: "build", redo: false, note: "" };
+    const view = viewOf([started("build"), failed, goOn, tooLong]);
+    expect(buildOf(view)).toMatchObject({ state: "failed", line });
+  });
+
+  it("stays as it was in a run from before the app kept this", () => {
+    const view = viewOf([before]);
+    expect(view.pause).toMatchObject({ actions: ["continue", "redo", "end"] });
+    expect(view.pause).not.toHaveProperty("isTooLong");
+    expect(buildOf(view)).toMatchObject({ state: "failed", line: text });
+  });
+});
+
 describe("loops", () => {
   const roundsOf = (events: readonly RunEvent[]) => viewOf(events).loops.map(({ round }) => round);
   const twice = [...failedOnce, sentBack("tests", 2), started("build", 2)];
@@ -238,7 +268,8 @@ it("shows nothing of what only the runner needs", () => {
     filesBefore: { folder: "/runs/1", ref: "abc" },
     chatId: null,
   } as const;
-  expect(viewOf([starting])).toEqual(viewOf([]));
+  // But from now on nobody can change this step.
+  expect(viewOf([starting])).toEqual({ ...viewOf([]), begun: ["build"] });
 });
 
 it("names everybody who works at the same time", () => {

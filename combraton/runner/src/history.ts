@@ -1,75 +1,22 @@
 import { type Loop, stepsAfter } from "@combraton/drawing";
-import type { RequestAnswer } from "@combraton/drawing/views";
 
 import type { FilePoint } from "./folders.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
+import { withPlan } from "./plan.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 import { chosenAt, withWords } from "./said.ts";
-import type { StepEnd } from "./slot.ts";
+import { type Finished, type StepHistory, untouched } from "./step-history.ts";
 
-/** How the last round of a step came out. "reused" was taken over from a first path. */
-export type Finished =
-  | { readonly kind: "agent"; readonly end: StepEnd }
-  | {
-      readonly kind: "check";
-      readonly command: string;
-      readonly exitCode: number | null;
-      readonly output: string;
-    }
-  | { readonly kind: "question"; readonly answer: RequestAnswer }
-  | { readonly kind: "reused"; readonly result: string; readonly said: string };
-
-/** Why a step starts, for its brief: what is different from the last time. */
-export interface Reason {
-  /**
-   * "again": something before it was done again. "goOn": the person lets it go on where it stopped.
-   * "redo": the person wants it done again.
-   */
-  readonly how: "first" | "again" | "sentBack" | "goOn" | "redo";
-}
-
-/** A round that started and has not ended. A question has no brief and no files. */
-export interface Working {
-  readonly brief: string | null;
-  readonly filesBefore: FilePoint | null;
-  readonly chatId: string | null;
-  /** Its agent crashed once and a second one works on it. */
-  readonly restarted: boolean;
-  readonly requestId: string | null;
-}
-
-/** What a review or a check wants changed. */
-export interface Complaint {
-  /** The id of that review or check. */
-  readonly from: string;
-  readonly text: string;
-}
-
-/** What happened to one step so far. */
-export interface StepHistory {
-  readonly rounds: number;
-  readonly working: Working | null;
-  /** An agent that was about to start. Nothing followed, so the app was stopped at that moment. */
-  readonly starting: Extract<RunEvent, { type: "stepStarting" }> | null;
-  readonly finished: Finished | null;
-  /** The person goes on although a check failed or a review wants changes. */
-  readonly letThrough: boolean;
-  /** The person wants this mended by an earlier step, with these words. */
-  readonly mend: string | null;
-  /** The newest chat of this step in this run. */
-  readonly chatId: string | null;
-  /** The files before its round, also when it was stopped and went on since. */
-  readonly filesBefore: FilePoint | null;
-  readonly reason: Reason;
-  /**
-   * Why a review or a check sent its work back. It stays until a round that was told so is done. What
-   * the person said of it is in `said`.
-   */
-  readonly mustChange: readonly Complaint[];
-}
+export type { Complaint, Finished, Reason, StepHistory, Working } from "./step-history.ts";
 
 /** Where a run is, read from its events alone, so that it is the same after a restart. */
 export interface RunHistory {
+  /** The run with the drawing that holds now. The person may have changed it since the start. */
+  readonly input: RunInput;
+  /** The number of the event that changed the drawing last, or 0. It names the plan of now. */
+  readonly plan: number;
+  /** 1, and one more each time that the person went on after the end. */
+  readonly part: number;
   readonly steps: ReadonlyMap<string, StepHistory>;
   /** How often each loop was used since the person last decided. The key is from `loopKey`. */
   readonly loopsUsed: ReadonlyMap<string, number>;
@@ -86,21 +33,10 @@ export interface RunHistory {
 /** Names a loop, because a drawing gives them no id. */
 export const loopKey = ({ from, backTo }: Pick<Loop, "from" | "backTo">) => `${from} > ${backTo}`;
 
-const untouched: StepHistory = {
-  rounds: 0,
-  working: null,
-  starting: null,
-  finished: null,
-  letThrough: false,
-  mend: null,
-  chatId: null,
-  filesBefore: null,
-  reason: { how: "first" },
-  mustChange: [],
-};
-
 interface Draft {
-  readonly input: RunInput;
+  input: RunInput;
+  plan: number;
+  part: number;
   readonly steps: Map<string, StepHistory>;
   readonly loopsUsed: Map<string, number>;
   readonly openRequests: Map<string, { readonly stepId: string; readonly kind: string }>;
@@ -130,13 +66,14 @@ const announce = (draft: Draft, event: Extract<RunEvent, { type: "stepStarting" 
   const before = draft.steps.get(event.stepId) ?? untouched;
   // The second agent after a crash belongs to the same round. Its files are known already.
   const filesBefore = event.again ? before.filesBefore : filesToKeep(before, event.filesBefore);
-  change(draft, event.stepId, { starting: event, filesBefore });
+  change(draft, event.stepId, { begun: true, starting: event, filesBefore });
 };
 
 const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) => {
   const { stepId, round, brief, filesBefore, chatId } = event;
   const before = draft.steps.get(stepId) ?? untouched;
   change(draft, stepId, {
+    begun: true,
     rounds: round,
     working: { brief, filesBefore, chatId, restarted: false, requestId: null },
     starting: null,
@@ -150,12 +87,24 @@ const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) 
 };
 
 const finish = (draft: Draft, stepId: string, finished: Finished) =>
-  change(draft, stepId, { working: null, starting: null, finished });
+  change(draft, stepId, { begun: true, working: null, starting: null, finished });
 
 const endRound = (draft: Draft, { stepId, end }: Extract<RunEvent, { type: "stepEnded" }>) => {
   for (const words of end.personSaid ?? []) say(draft, words, [stepId]);
   if (end.outcome === "done") change(draft, stepId, { mustChange: [] });
   finish(draft, stepId, { kind: "agent", end });
+};
+
+const restart = (
+  draft: Draft,
+  { stepId, chatId }: Extract<RunEvent, { type: "agentRestarted" }>,
+) => {
+  const working = draft.steps.get(stepId)?.working ?? null;
+  change(draft, stepId, {
+    chatId,
+    starting: null,
+    working: working && { ...working, chatId, restarted: true },
+  });
 };
 
 const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
@@ -190,7 +139,8 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   const { stepId, redo, note } = event;
   draft.paused = false;
   if (redo) draft.loopsUsed.clear();
-  if (stepId === null) return say(draft, { text: note }, []);
+  // The step it paused at may be gone, when it had not begun and the person took it out.
+  if (stepId === null || !draft.steps.has(stepId)) return say(draft, { text: note }, []);
   const known = draft.steps.get(stepId) ?? untouched;
   const { finished, working, reason } = known;
   const judged =
@@ -214,6 +164,23 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   });
 };
 
+/** From here on the new drawing holds. A step that had not begun may be gone, or another one now. */
+const changePlan = (
+  draft: Draft,
+  { type, workflow, words }: Extract<RunEvent, { type: "planChanged" | "wentOn" }>,
+) => {
+  if (type === "wentOn") {
+    draft.over = false;
+    draft.part += 1;
+  }
+  draft.input = withPlan(draft.input, workflow);
+  draft.plan = draft.number;
+  const ids = new Set(workflow.steps.map(({ id }) => id));
+  for (const id of draft.steps.keys()) if (!ids.has(id)) draft.steps.delete(id);
+  for (const id of ids) if (!draft.steps.has(id)) draft.steps.set(id, untouched);
+  say(draft, { text: words }, []);
+};
+
 const apply = (draft: Draft, event: RunEvent) => {
   switch (event.type) {
     case "stepStarting":
@@ -226,14 +193,8 @@ const apply = (draft: Draft, event: RunEvent) => {
       const { command, exitCode, output } = event;
       return finish(draft, event.stepId, { kind: "check", command, exitCode, output });
     }
-    case "agentRestarted": {
-      const working = draft.steps.get(event.stepId)?.working ?? null;
-      return change(draft, event.stepId, {
-        chatId: event.chatId,
-        starting: null,
-        working: working && { ...working, chatId: event.chatId, restarted: true },
-      });
-    }
+    case "agentRestarted":
+      return restart(draft, event);
     case "asked": {
       const working = draft.steps.get(event.stepId)?.working ?? null;
       return change(draft, event.stepId, {
@@ -256,6 +217,9 @@ const apply = (draft: Draft, event: RunEvent) => {
       return void (draft.paused = true);
     case "continued":
       return goOn(draft, event);
+    case "planChanged":
+    case "wentOn":
+      return changePlan(draft, event);
     case "finished":
     case "ended":
       return void (draft.over = true);
@@ -265,11 +229,16 @@ const apply = (draft: Draft, event: RunEvent) => {
   }
 };
 
-/** Reads the events of a run. Everything the runner decides, it decides from this. */
+/**
+ * Reads the events of a run. Everything the runner decides, it decides from this. `input` is the run
+ * as it was started: what happened before a change is read with the drawing that held then.
+ */
 export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]): RunHistory {
   const { saidBefore = [], note } = input;
   const draft: Draft = {
     input,
+    plan: 0,
+    part: 1,
     steps: new Map(input.workflow.steps.map(({ id }) => [id, untouched])),
     loopsUsed: new Map(),
     openRequests: new Map(),

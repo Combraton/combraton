@@ -37,6 +37,7 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
+import { NO_LINK_CODE } from "../combraton/onlyAPerson.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
 import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
@@ -532,9 +533,16 @@ export const layer = HttpApiBuilder.group(
             if (bindToSessionKey && !session.proofKeyThumbprint) {
               return yield* failEnvironmentInvalidRequest("session_key_required");
             }
+            if (
+              args.payload.purpose === "peer-link" &&
+              !EnvironmentAuth.isOfAPerson(session.subject)
+            ) {
+              return yield* new EnvironmentHttpForbiddenError({ message: NO_LINK_CODE });
+            }
             return yield* serverAuth.issuePairingCredential(
               args.payload,
               bindToSessionKey ? session.proofKeyThumbprint : undefined,
+              session.subject,
             );
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>

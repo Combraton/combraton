@@ -34,7 +34,24 @@ const makeOld = (data: string) =>
     yield* sql`ALTER TABLE works DROP COLUMN written_json`;
     yield* sql`ALTER TABLE works DROP COLUMN replaces_json`;
     yield* sql`ALTER TABLE works DROP COLUMN changed_by_hand`;
-    const names = ["what_was_seen", "old_folders", "words_before_runs", "new_goals"];
+    yield* sql`ALTER TABLE works DROP COLUMN workflow_chat_json`;
+    yield* sql`DROP TABLE schedule_times`;
+    yield* sql`DROP TABLE schedules`;
+    yield* sql`DROP TABLE run_limits`;
+    yield* sql`DROP TABLE proposals`;
+    yield* sql`ALTER TABLE works DROP COLUMN last_changed_json`;
+    yield* sql`ALTER TABLE works DROP COLUMN changed_by_hand_at`;
+    const names = [
+      "what_was_seen",
+      "old_folders",
+      "words_before_runs",
+      "new_goals",
+      "chats_about_workflows",
+      "schedules",
+      "proposals",
+      "when_changed",
+      "goals_of_proposals",
+    ];
     yield* sql`DELETE FROM combraton_server_migrations WHERE name IN ${sql.in(names)}`;
     // A step that comes later has to be taken back here too, or the older ones do not run again.
     const [last] =
@@ -128,7 +145,12 @@ describe("a run from before", () => {
             yield* app.until(workId, "first", isOver);
             const { state } = yield* app.server.toMerge({ runId });
             yield* app.server.merge({ runId, seen: state });
-            const card = yield* app.until(workId, "first", ({ mergedAt }) => mergedAt !== null);
+            // The sign that files changed is for the open page alone, and never saved.
+            const { filesNews: _, ...card } = yield* app.until(
+              workId,
+              "first",
+              ({ mergedAt }) => mergedAt !== null,
+            );
             return { workId, runId, card, receipt: yield* app.server.receipt({ runId }) };
           }),
         );

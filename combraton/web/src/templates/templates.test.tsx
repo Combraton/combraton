@@ -2,6 +2,7 @@ import { builtInTemplates, type CheckResult, fixProblem } from "@combraton/drawi
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { commandsPlain } from "../../examples/command-html.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { callsOf } from "../../examples/fake-server.ts";
 import { CallsContext } from "../calls.ts";
@@ -14,12 +15,14 @@ const none = () => undefined;
 const [template] = builtInTemplates;
 
 const reviewOf = (found: CheckResult) =>
-  renderToStaticMarkup(
-    <HostContext value={fakeHost(none)}>
-      <CallsContext value={callsOf("templates")}>
-        <ReviewTemplate projectId="pickup" found={found} onBack={none} onSaved={none} />
-      </CallsContext>
-    </HostContext>,
+  commandsPlain(
+    renderToStaticMarkup(
+      <HostContext value={fakeHost(none)}>
+        <CallsContext value={callsOf("templates")}>
+          <ReviewTemplate projectId="pickup" found={found} onBack={none} onSaved={none} />
+        </CallsContext>
+      </HostContext>,
+    ),
   );
 const review = (text: string) => reviewOf(readTemplate(text));
 

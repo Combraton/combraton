@@ -24,6 +24,12 @@ export type Move =
   | { readonly do: "say"; readonly text: string }
   /** Asks the person and waits. Then it says what the answer was, so that the page shows it. */
   | { readonly do: "ask"; readonly question: string; readonly answers: readonly string[] }
+  /** Uses another one of the app's own tools, by its short name. */
+  | {
+      readonly do: "useTool";
+      readonly name: string;
+      readonly input: Readonly<Record<string, unknown>>;
+    }
   /** Hands in the end of a step with the app's own tool, as a real agent does. */
   | {
       readonly do: "handIn";
@@ -31,12 +37,14 @@ export type Move =
       readonly verdict?: "approved" | "sendBack";
       readonly mustChange?: string;
       readonly notes?: readonly Note[];
+      readonly notChecked?: readonly string[];
+      readonly made?: readonly { readonly path: string; readonly what: string }[];
     };
 
 /**
  * What to do for each step, by its name on the card. "chat", "drawing" and "change" stand for a
- * normal message, a new drawing and a change in words. The first list is for the first time it is
- * asked, and so on. The last one counts for every later time too.
+ * message in a normal chat or in the one about a workflow, a new drawing and a change in words. The
+ * first list is for the first time it is asked, and so on. The last one counts for every later time too.
  */
 export type Play = Readonly<Record<string, readonly (readonly Move[])[]>>;
 
@@ -99,13 +107,13 @@ function runCommand(command: string, folder: string) {
   return { output: `${stdout}${stderr}`, exitCode: status ?? 1 };
 }
 
-async function handIn(move: Extract<Move, { do: "handIn" }>, voice: Voice, server: McpServer) {
-  const { result, verdict, mustChange = "", notes = [] } = move;
+// How a move uses one of the app's own tools.
+function toolOf(move: Extract<Move, { do: "handIn" | "useTool" }>) {
+  if (move.do === "useTool") return move;
+  const { result, verdict, mustChange = "", notes = [], notChecked = [], made = [] } = move;
   const review = verdict === undefined ? {} : { verdict, mustChange };
-  const input = { json: JSON.stringify({ result, notes, ...review }) };
-  const name = "combraton_submit_output";
-  const answered = voice.tool(name, input);
-  answered(await callTool(server, name, input));
+  const input = { json: JSON.stringify({ result, notes, notChecked, made, ...review }) };
+  return { name: "combraton_submit_output", input };
 }
 
 /** Does the moves one after another. It gives false when it was stopped before the last one. */
@@ -145,8 +153,12 @@ export async function perform(about: {
         await new Promise((resolve) => stopped.addEventListener("abort", resolve));
         return false;
       case "handIn":
+      case "useTool": {
         if (server === undefined) throw new Error("The app gave no address for its tools.");
-        await handIn(move, voice, server);
+        const { name, input } = toolOf(move);
+        const answered = voice.tool(name, input);
+        answered(await callTool(server, name, input));
+      }
     }
   }
   return true;

@@ -89,7 +89,7 @@ export async function takeSecond(screen: Screen) {
   return screen.getByRole("dialog");
 }
 
-/** The merge button of the example, with its one thing not proved. */
-export const theMerge = /^Merge with 1 thing not proved$/;
+/** The merge button of the example: one check did not run, and there are files outside the project. */
+export const theMerge = /^Merge with 2 things not proved$/;
 /** What the page says once the new path is merged. */
 export const mergedWords = "The new path was merged into your folder.";

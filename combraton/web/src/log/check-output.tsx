@@ -1,3 +1,4 @@
+import { keysHidden } from "@combraton/drawing";
 import type { RunLogEvent } from "@combraton/drawing/views";
 import { use, useRef, useState } from "react";
 
@@ -47,7 +48,8 @@ export function CheckOutput({ event }: { readonly event: Check }) {
     box.current?.focus({ preventScroll: true });
     setAll(command.output.trimEnd());
   };
-  const text = all ?? output;
+  // The output is saved as it was printed, and no key of it stands on the page.
+  const text = keysHidden(all ?? output);
   return (
     <div className="ms-7 mb-1.5 flex flex-col gap-1.5 text-xs text-muted-foreground">
       {cutOff ? <p>It printed so much that only the end was saved.</p> : null}

@@ -8,19 +8,19 @@ import {
   type ResolvedKeybindingsConfig,
   type ScopedProjectRef,
 } from "@combraton-base/contracts";
-import { scopedProjectKey, scopeProjectRef } from "@combraton-base/client-runtime/environment";
+import { scopedProjectKey } from "@combraton-base/client-runtime/environment";
 import { isScratchProject } from "@combraton-base/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
+import { useMoveNewChat } from "~/combraton/moveNewChat";
+import { NewChatFolder } from "~/combraton/NewChatFolder";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
-import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { textDirection } from "~/textDirection";
@@ -93,7 +93,8 @@ export function DraftHeroHeadline({
       ?.serverConfig?.settings.threadGroupsEnabled === true;
   const openAddProject = () => openCommandPalette({ open: "add-project", draftId });
   const { scratchEnvironmentId, scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
-  const openProjectDraft = useNewThreadHandler();
+  const moveNewChat = useMoveNewChat();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
 
   const environmentLabelById = new Map(
@@ -158,11 +159,7 @@ export function DraftHeroHeadline({
       return;
     }
     pendingScratchRef.current = null;
-    if (!moveDraftToProject(draftId, project)) {
-      const projectRef = scopeProjectRef(project.environmentId, project.id);
-      const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
-      return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
-    }
+    return moveNewChat(draftId, project);
   };
   const startScratch = async (): Promise<boolean> => {
     if (scratchTargetEnvironmentId === null || isScratchDraft) {
@@ -194,6 +191,8 @@ export function DraftHeroHeadline({
       scratchWorkspaceRootFor={scratchWorkspaceRootFor}
       onSelectProject={selectProject}
       onOpenAddProject={openAddProject}
+      pickerOpen={pickerOpen}
+      setPickerOpen={setPickerOpen}
     />
   ) : (
     <button
@@ -249,6 +248,12 @@ export function DraftHeroHeadline({
           )}
         </h1>
       )}
+      {activeProject === null || isScratchDraft ? null : (
+        <NewChatFolder
+          project={activeProject}
+          onChange={shouldShowProjectMenu ? () => setPickerOpen(true) : openAddProject}
+        />
+      )}
       {scratchWorkspaceRoot === null ? null : (
         <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
           {isScratchDraft ? projectSelector : orStartWithoutProject}
@@ -277,6 +282,8 @@ function DraftHeroProjectPicker({
   scratchWorkspaceRootFor,
   onSelectProject,
   onOpenAddProject,
+  pickerOpen,
+  setPickerOpen,
 }: {
   readonly pickableGroups: readonly SidebarProjectSnapshot[];
   readonly activeProjectRef: ScopedProjectRef | null;
@@ -290,12 +297,13 @@ function DraftHeroProjectPicker({
   readonly scratchWorkspaceRootFor: (environmentId: EnvironmentId) => string | null;
   readonly onSelectProject: (project: SidebarProjectPickerEntry["targetProject"]) => void;
   readonly onOpenAddProject: () => void;
+  readonly pickerOpen: boolean;
+  readonly setPickerOpen: (open: boolean) => void;
 }) {
   const gt = useGT();
   const triggerLabel = isScratchDraft
     ? gt`No project`
     : (resolvedProjectTitle ?? gt`Choose a project`);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [popupMounted, setPopupMounted] = useState(false);
   const hasPopupContent = pickerOpen || popupMounted;
   const [pickerQuery, setPickerQuery] = useState("");
@@ -343,7 +351,7 @@ function DraftHeroProjectPicker({
         });
   const labelForKey = (key: string) =>
     key === ADD_PROJECT_VALUE
-      ? gt`Add project`
+      ? gt`Open another folder`
       : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const selectedKey =
     activeProjectKey.length > 0 && orderedKeys.includes(activeProjectKey) ? activeProjectKey : null;

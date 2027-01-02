@@ -17,6 +17,7 @@ import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerCommandEnvironment } from "./commandEnvironment.ts";
+import { makeComparing } from "./folderCompare.ts";
 import { changesBetween } from "./folderDifference.ts";
 import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
@@ -223,6 +224,7 @@ const make = Effect.gen(function* () {
   // Two merges at once would each see the person's files before the other one has written.
   const oneMerge = yield* Semaphore.make(1);
   const oneCreate = yield* KeyedLock.make<string>();
+  const comparing = yield* makeComparing;
   yield* run(settleAll(runs)).pipe(Effect.ignore({ log: true }));
 
   return RunFolders.of({
@@ -240,6 +242,10 @@ const make = Effect.gen(function* () {
     personsFiles: Effect.fn("RunFolders.personsFiles")(personsFiles, run),
     submodules: Effect.fn("RunFolders.submodules")(submodulesSeen, run),
     since: Effect.fn("RunFolders.since")(filesSince, run),
+    compare: Effect.fn("RunFolders.compare")(comparing.compare, run),
+    linesOf: Effect.fn("RunFolders.linesOf")(comparing.linesOf, run),
+    pictureOf: Effect.fn("RunFolders.pictureOf")(comparing.pictureOf, run),
+    patchesBetween: Effect.fn("RunFolders.patchesBetween")(comparing.patchesBetween, run),
     mergeRisks: Effect.fn("RunFolders.mergeRisks")(mergeRisks, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
       (merge) => oneMerge.withPermits(1)(mergeRun(merge)),

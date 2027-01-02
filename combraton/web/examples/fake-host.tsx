@@ -1,12 +1,14 @@
 import type { AgentId } from "@combraton/drawing";
 
 import type { Host, LineCommentsProps } from "../src/index.ts";
+import { FakeAgentText } from "./fake-agent-text.tsx";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor, exampleOf } from "./place.ts";
 import { exampleChats } from "./projects.ts";
 import { fakeKeys } from "./fake-keys.ts";
 import { FakeRunLines } from "./fake-run-lines.tsx";
+import { FakeWorkflowChat } from "./fake-workflow-chat.tsx";
 import { projectId } from "./story.ts";
 
 const letters: Readonly<Record<AgentId, string>> = {
@@ -30,14 +32,47 @@ function FakeLineComments({ chatId, canSend, onChat, children }: LineCommentsPro
   );
 }
 
-const changes: Pick<Host, "Patch" | "LineComments"> = {
+const changes: Pick<Host, "Patch" | "LineComments" | "AgentText" | "WorkflowChat"> = {
+  AgentText: FakeAgentText,
+  WorkflowChat: FakeWorkflowChat,
   Patch: ({ patch }) => (
     <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
   ),
   LineComments: FakeLineComments,
 };
 
-const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel"> = {
+const efforts = [
+  { effort: "low", name: "Low" },
+  { effort: "medium", name: "Medium" },
+  { effort: "high", name: "High" },
+];
+
+const agents: Host["agents"] = [
+  { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6", efforts }] },
+  { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
+];
+
+/** The agents of an app in which nobody has signed in to Claude Code. */
+export const claudeSignedOut: Pick<Host, "agents" | "isSignedOut"> = {
+  agents: agents.filter(({ agent }) => agent !== "claude"),
+  isSignedOut: (agent) => agent === "claude",
+};
+
+const usual = { claude: "claude-opus-5-6", codex: "gpt-6-sol", minimax: null, gemini: null };
+
+const ofProject: Pick<
+  Host,
+  "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel" | "usualEffort" | "worksWith"
+> = {
+  worksWith: (_projectId, { agent, model = usual[agent], effort }) => {
+    if (model === null) return null;
+    const isOffered = agent === "claude" && efforts.some((level) => level.effort === effort);
+    return { model, ...(effort !== undefined && isOffered ? { effort } : {}) };
+  },
+  usualEffort: (_projectId, agent, model) => {
+    const id = model ?? usual[agent];
+    return id === null ? null : { model: id, effort: agent === "claude" ? "medium" : null };
+  },
   usualModel: (_projectId, agent) =>
     ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
   isProjectGone: () => exampleOf(location.search) === "work-gone",
@@ -54,20 +89,30 @@ const reached = {
   PanelRoom: () => null,
 };
 
+const editors: Host["editors"] = {
+  ready: [
+    { id: "vscode", name: "VS Code" },
+    { id: "file-manager", name: "Finder" },
+  ],
+  chosen: "vscode",
+  choose: () => undefined,
+  open: () => Promise.resolve(),
+  openFolder: () => Promise.resolve(),
+};
+
 const waysOut = (go: (address: string) => void) => ({
   newChat: () => go(addressOf("start")),
   newWorkflow: () => go(addressOf("start")),
   openProjects: () => go(addressOf("projects")),
+  openFolder: () => go(addressOf("projects")),
   leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
 });
 
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
   return {
-    agents: [
-      { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6" }] },
-      { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
-    ],
+    agents,
+    isSignedOut: () => false,
     projectName: (id) => (id === projectId ? "Fernpost" : id),
     openChat: (chatId) => go(addressOf("chat", { chat: chatId })),
     openWork: (workId, place = {}) =>
@@ -77,6 +122,7 @@ export function fakeHost(go: (address: string) => void): Host {
           run: place.runId ?? null,
           step: place.stepId ?? null,
           paths: place.paths ?? null,
+          whole: place.whole ?? null,
         }),
       ),
     openProject: (_projectId, page, template) => {
@@ -101,9 +147,13 @@ export function fakeHost(go: (address: string) => void): Host {
     ),
     StepChat: FakeChat,
     RunLines: FakeRunLines,
+    ChatTurnOf: ({ children }) => children(null),
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
+    editors,
+    noEditors: "away",
+    runsIn: "macApp",
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     ...changes,
   };

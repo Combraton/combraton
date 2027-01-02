@@ -2,9 +2,12 @@
 import type { RunView } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
+import { useAllRuns } from "../again/all-runs.ts";
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useKeptResult, useResult } from "../result/kept-result.ts";
+import { openPoints } from "../result/open-points.ts";
 import { Reading } from "./reading.tsx";
 import { ClashNote, type Merged } from "./take-notes.tsx";
 import { TakeQuestion } from "./take-question.tsx";
@@ -30,12 +33,26 @@ function Look({
   const { value, problem, hasMoved } = useLook(run, ask);
   const { notice, isBusy, lookAgain } = asking;
   const again = { onAgain: lookAgain, onCancel };
-  if (!value) return <Reading words="Looking at what would change." problem={problem} {...again} />;
+  // Known already: nothing can be pressed before the page has it. Should it be missing all the same,
+  // the question says so. Its files outside of the project are not in what the server lists here,
+  // because a merge does not touch them.
+  const { value: result, problem: noResult } = useResult(run);
+  const { result: kept } = useKeptResult(runId);
+  if (!value || !result) {
+    const why = problem ?? (result ? null : noResult);
+    const askAgain = () => {
+      if (!result) kept.again();
+      lookAgain();
+    };
+    const words = "Looking at what would change.";
+    return <Reading {...{ words, onCancel }} problem={why} onAgain={askAgain} />;
+  }
   return (
     <TakeQuestion
       state={run.state}
       files={value.files}
-      notProved={value.notProved}
+      notProved={openPoints(run, { ...result, open: value.notProved })}
+      onReadAgain={noResult ? kept.again : null}
       paths={paths}
       lost={notice === "lost"}
       changed={notice === "notSeen" || hasMoved}
@@ -59,6 +76,7 @@ export function TakeDialog({
   readonly onClose: () => void;
 }) {
   const { merge } = useCalls();
+  const { refresh } = useAllRuns();
   const asking = useAsking();
   const [clash, setClash] = useState<readonly string[] | null>(null);
   const send = (seen: string) =>
@@ -68,6 +86,8 @@ export function TakeDialog({
       if (answer.result === "clash") setClash(answer.files);
       else {
         onTaken(answer);
+        // The server tells the page of the runs of now, and not of an old one.
+        refresh();
         onClose();
       }
       return "done";

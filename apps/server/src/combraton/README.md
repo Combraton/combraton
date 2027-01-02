@@ -7,6 +7,16 @@ The glue between the server and our own packages. Each file says at its top what
 `emptyProject.ts` lets an agent delete only an empty project: no chats, workflows, notes or drawing rules, and no
 answer to "Before a run". The person can delete any.
 
+## An agent ends with the server
+
+`agentWatcher.ts` starts a small shell beside each agent. It stops the agent when the server is killed or crashes, because the
+step begins anew in the same folder after the next start. Claude Code, Codex and Gemini use the same script. When a Codex or
+Gemini agent ends in any other way, the server writes one line and the watcher goes at once. For Claude Code the server stops
+the rest of the group itself.
+
+On macOS nothing else stops the agent then. On Linux the helper that starts the programs of the server (`ProcessLauncher.ts`)
+stops them for good at once. There the watcher is the second guard, for when the helper did not start or was killed too.
+
 ## The two memory tools
 
 `memoryTools.ts` gives every agent in a chat `memory_ask` and `memory_note`. The project comes from the chat that calls and
@@ -20,6 +30,28 @@ twice. So a step that fails, or that is stopped and never goes on, leaves no not
 brief of a step leaves out too, also in a normal chat. The tools are offered in every chat: an agent reads its list of
 tools before the run has saved in which chat its step began.
 
+## The chat about a workflow
+
+A person can ask about a whole piece of work in one chat. Its agent reads what other agents wrote, and that can try to give it
+orders. So nothing hangs on what it wants: **it has nothing that changes a drawing, a run or a file.** The app knows such a chat
+by its id alone (`workflowChatIds.ts`), and each of these places asks for itself:
+
+- `workflowTools.ts`: our server gives it six tools that read its own work, one that saves a proposal, and nothing else. No other
+  chat has them. A new tool is hidden there until it is added on purpose, to `workflowTools` and to the list in `workflowGateTestkit.ts`.
+- `onlyAPerson.ts`: applying, taking back and dismissing a proposal are calls for a person. No tool leads there and no program's
+  key does, and `onlyAPersonCode.test.ts` turns red when another file of the server gets a way to them.
+- `workflowLock.ts`: it works in a copy of the project, reads only, and asks for nothing, whatever mode the chat is set to. Only
+  programs for which that was looked at may answer: Claude Code (also with MiniMax) and Codex. Gemini is out until it was tried.
+- Claude Code gets `Read`, `Glob` and `Grep`, no hooks, and of the person's launch arguments only the variables in the settings.
+- Codex gets no commands, because a saved rule of the person lets one run outside the sandbox. So it reads the files
+  of its copy with `workflow_file` (`workflow-file.ts` in `combraton/server`), one at a time.
+  It has no other agents, plugins, hooks, web or servers of the person. A server that cannot be switched off
+  ends in a refusal (`codexServersGoOff`).
+- `workflowChatWriters.ts`: no agent of another chat writes into it, stops it or changes it, and none changes, starts or deletes a
+  timer that the person made for it. `McpToolAccess.writesThreads` and the tools for timers ask there.
+- `ProviderSessionManager` gives it no server of the person's, no browser and no device.
+- `workflowChats.ts` begins the chat, writes in it and reads it. It refuses a request that comes all the same.
+
 ## What the person writes to a step
 
 `stepQuestion.ts` says which question of an agent can be answered outside of its chat, and answers it there.
@@ -30,7 +62,7 @@ question the answer counts, and the question is kept apart as the agent's. The m
 
 What waits in the queue of a chat counts in the same way, so an agent may not touch what the person wrote there: no tool changes,
 moves or removes it, or puts another message in front of it. `waitingWords.ts` says which messages a command touches, and the
-one place where all commands of tools pass asks it.
+one place where all commands of tools pass asks it. In our chats the tool for the queue changes nothing at all.
 
 ## A command that an agent asks about
 
@@ -96,6 +128,20 @@ reasons and the limits are in `combraton/docs/decisions.md`. One more limit: a f
 accent that was committed in the other of its two spellings (an old repository with
 `core.precomposeunicode` off) shows twice after a change, and the merge calls it a clash.
 
+`folderCompare.ts` compares two saved points, or one with the files as they are now, for the list of changed files. It works with an
+index of its own, so it never gets in the way of an agent that uses git there.
+
+To look at the files as they are now, git writes each changed one down. `folderLooks.ts` puts that into a folder of its own in the
+repository of the run, `combraton-look-` and six letters, and keeps there only what the newest look needs: one copy of each changed file,
+however often it grows. The next look takes away what an app that broke down left there, and nothing with another name. The points
+that a step saves are never written there.
+
+## Showing a file in an editor
+
+`programs.ts` hands a place to upstream's `ExternalLauncher`. `@combraton/server` has checked the place before. It always hands over a position, also
+an empty one, because without it a file name that ends in `:12` is taken for a line. In the Finder a file or folder is only pointed at (`open -R`): without that,
+macOS would start a folder whose name ends in `.app`. Only a person may ask for it, see `onlyAPerson.ts`.
+
 Beside the folder of a run are two small files. `merge.json` is there only during a merge or a restore,
 so that a start after a crash can undo it or clear up. `merged.json` names the last merge that went
 through, for when the app ended before it could tell anybody.
@@ -119,4 +165,20 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   refuses `git switch` to that branch there.
 - A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
   the branch, `git status` shows the files of that commit as changed.
-- `onlyAPerson.test.ts` holds the rule that no agent, no step and no message can start any of this.
+- `onlyAPerson.test.ts` and `onlyAPersonCode.test.ts` hold the rule that no tool of an agent, no step and no message starts any of this.
+
+## Only a person
+
+`onlyAPerson.ts` is the one list of who may make each of our calls. `RpcAuthorization` asks it on every call of the
+socket. **A new call needs a line there.** `isOfAPerson` in `auth/EnvironmentAuth.ts` says which sessions are a
+person's. What a program made, and everything made from it, never is: a code and a link carry who made them, and
+`linkOfAProgram.test.ts` goes that way over two steps. `noKeyInside.ts` stops the commands that give out a key when this server is one of their parents.
+
+In our chats (`isOurChat`) a program may send only the few commands that stand in that file. A new kind of chat needs its
+name in `stepChats.ts`, beside `namesOf`, and a new call that writes into a chat needs a line in `callsIntoAChat`.
+
+Upstream's own call for editors, `shell.openInEditor`, takes any path, so it is a person's too. A key that may use terminals can
+still start a program there.
+
+This stops the plain ways, it is no wall: every program that runs as the same user can read the server's files and
+sign a session itself, or leave its parents and ask again.

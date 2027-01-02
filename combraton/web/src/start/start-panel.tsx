@@ -1,14 +1,17 @@
 import type { Template } from "@combraton/drawing";
-import { type ComponentProps, useCallback, useEffect, useRef } from "react";
+import { type ComponentProps, useCallback, useEffect, useId, useRef } from "react";
 
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
+import { scrollIntoSight } from "../parts/into-sight.ts";
 import { keepClear } from "../parts/keep-clear.ts";
-import { ModelSelect } from "../parts/model-select.tsx";
+import { ModelPicker } from "../parts/model-picker.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { FolderNote } from "../setup/folder-note.tsx";
 import { useAnswer } from "../use-answer.ts";
+import { roomOverMessage } from "./start-head.tsx";
 import { TakesPlace } from "./takes-place.tsx";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
 import { useLowPanel } from "./use-low-panel.ts";
@@ -20,6 +23,7 @@ const drawerLook =
 // Who draws, and with which of its models: a quiet line, as the usual one is right most of the time.
 function AgentChoice({ start }: { readonly start: Start }) {
   const { agents, openAgentSettings } = useHost();
+  const modelId = useId();
   if (agents.length === 0) {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -47,15 +51,16 @@ function AgentChoice({ start }: { readonly start: Start }) {
         </select>
       </label>
       {chosen ? (
-        <label className="flex items-center gap-1">
-          Model
-          <ModelSelect
+        <span className="flex min-w-0 items-center gap-1">
+          <span id={modelId}>Model</span>
+          <ModelPicker
             agent={chosen.agent}
             model={chosen.model}
             onChange={(model) => start.setFrom({ ...chosen, model })}
             className={drawerLook}
+            labelledBy={modelId}
           />
-        </label>
+        </span>
       ) : null}
     </div>
   );
@@ -131,7 +136,7 @@ function Chosen({
   // the keyboard is not scrolled away from them: Tab leads to the field.
   useEffect(() => {
     if (document.activeElement?.matches(":focus-visible")) return;
-    form.current?.querySelector("input")?.scrollIntoView({ block: "nearest" });
+    scrollIntoSight(form.current?.querySelector("input"));
   }, []);
   return (
     <form
@@ -210,12 +215,17 @@ function useTemplates(projectId: string) {
   return { templates: value?.templates ?? null, loading, problem };
 }
 
+const fieldsOf = (templates: readonly Template[]) =>
+  new Map(
+    templates.map(({ templateId, workflow }) => [templateId, workflow.blanks.map(({ id }) => id)]),
+  );
+
 // The templates, and the chosen one. One can be removed while the person looks at another page.
-function useChosen({ from, keepOnly }: Start, projectId: string) {
+function useChosen({ from, settle }: Start, projectId: string) {
   const { templates, loading, problem } = useTemplates(projectId);
   useEffect(() => {
-    if (templates !== null) keepOnly(templates.map((one) => one.templateId));
-  }, [templates, keepOnly]);
+    if (templates !== null) settle(fieldsOf(templates));
+  }, [templates, settle]);
   const id = from?.kind === "template" ? from.templateId : null;
   const template = templates?.find((one) => one.templateId === id);
   return { templates: templates ?? [], loading, problem, isChosen: id !== null, template };
@@ -256,9 +266,11 @@ export function StartPanel({
       aria-label="New workflow"
       data-scrolls=""
       data-low={isLow ? "" : undefined}
-      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
+      className={`group/panel flex flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "max-h-[60vh] rounded-2xl shadow-raised" : `rounded-t-2xl border-b-0 pb-1.5 ${roomOverMessage}`}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
+      {/* What Send was refused for stands at the end, and is mostly the same. */}
+      {start.problem === null ? <FolderNote projectId={projectId} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (

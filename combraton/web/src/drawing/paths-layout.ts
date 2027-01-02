@@ -1,11 +1,11 @@
 // The places of two paths on one drawing: the steps they share on top, and below them one column for
 // each path. Nothing here knows the screen.
-import type { Step, Workflow } from "@combraton/drawing";
+import { columnsOf, type Step, type Workflow } from "@combraton/drawing";
 import type { PathName } from "@combraton/drawing/views";
 
 import { arrowOf, type Box, cardWidth, edgesOf, type Point, usualHeight } from "./geometry.ts";
 import { innermost, loopLanes, type LoopLine, loopLineOf } from "./loop-lines.ts";
-import { columnsOf, type Layout, movedAll } from "./places.ts";
+import { type Layout, movedAll } from "./places.ts";
 import { askedKey, type Drawings, keyed } from "./two-paths.ts";
 
 /** A drawing of two paths, laid out, with the places of their names and of what was asked. */

@@ -1,7 +1,7 @@
 // Who gets a key while "Needs you" is open beside a chat: the list, the chat or the whole app.
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
-import { NodeId, RuntimeRequestId, TurnItemId } from "@combraton-base/contracts";
+import { MessageId, NodeId, RuntimeRequestId, TurnItemId } from "@combraton-base/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -48,6 +48,7 @@ const withMore = (chat: FakeThread, more: number): FakeThread => ({
     ...Array.from({ length: more }, (_, at) => ({
       ...chat.items.at(-1)!,
       id: TurnItemId.make(`more-${at}`),
+      messageId: MessageId.make(`more-${at}`),
       ordinal: 1000 + at,
       text: `More ${at}. ${"Words that come while the person reads. ".repeat(20)}`,
     })),
@@ -118,6 +119,25 @@ async function withList(chat: FakeThread) {
 // A click on words of the chat, as somebody does who reads there.
 const readChat = (screen: App) => screen.getByText(/: question 13$/).click();
 
+/** Waits until the chat stands still. On a slow machine a smooth scroll goes on for longer than a moment. */
+async function atRest(chat: HTMLElement) {
+  let place = Number.NaN;
+  while (place !== chat.scrollTop) {
+    place = chat.scrollTop;
+    await aMoment();
+    await aMoment();
+  }
+}
+
+/** Where the line stands that the person reads: the first one well inside the chat. */
+function readLine(chat: HTMLElement) {
+  const { top } = chat.getBoundingClientRect();
+  const placeOf = (line: Element) => line.getBoundingClientRect().top;
+  const line = [...chat.querySelectorAll("p")].find((one) => placeOf(one) > top + 100);
+  if (!line) throw new Error("There is no line to read.");
+  return () => (line.isConnected ? placeOf(line) : Number.NaN);
+}
+
 describe("outside the list, as if it were closed", () => {
   it("Page Up keeps the place of reading while the agent goes on", async () => {
     using agent = await chatThatGoesOn();
@@ -129,13 +149,14 @@ describe("outside the list, as if it were closed", () => {
     const atEnd = chat.scrollTop;
     await userEvent.keyboard("{PageUp}");
     await expect.poll(() => chat.scrollTop).toBeLessThan(atEnd - 200);
-    await aMoment();
-    const place = chat.scrollTop;
+    await atRest(chat);
+    const lineAt = readLine(chat);
+    const place = lineAt();
     const height = chat.scrollHeight;
     await agent.goOn(withMore(plain, 4));
     await expect.poll(() => chat.scrollHeight).toBeGreaterThan(height + 200);
-    await aMoment();
-    expect(Math.abs(chat.scrollTop - place)).toBeLessThan(5);
+    await atRest(chat);
+    expect(Math.abs(lineAt() - place)).toBeLessThan(5);
   });
 
   it("the key of the right panel opens and closes it", async () => {

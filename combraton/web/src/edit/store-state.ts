@@ -39,6 +39,10 @@ export interface Edits {
   readonly saving: boolean;
   /** The server has said at least once that it saved. */
   readonly saved: boolean;
+  /** What was asked for in words and not answered or not looked at yet. */
+  readonly asked: Asked | null;
+  /** Another goal is typed in the Plan and not saved. The store knows no goal: the page fills it in. */
+  readonly hasNewGoal: boolean;
 }
 
 /** The drawing as it was before a change was asked for in words, to go back to. */
@@ -54,6 +58,13 @@ export interface Asked {
 
 /** Saves a drawing. `basedOn` is the number of the one the server had. Gives the new number. */
 export type Save = (basedOn: number, next: Drawing) => Promise<{ readonly version: number }>;
+
+/** One save: what is sent, and what the server has by then, with its number. */
+export interface Call {
+  readonly basedOn: number;
+  readonly from: Drawing;
+  readonly next: Drawing;
+}
 
 /** What the parts that change a drawing need: they know nothing of who keeps it, or how. */
 export interface Changes {
@@ -79,6 +90,8 @@ export const nothing: Edits = {
   failed: null,
   saving: false,
   saved: false,
+  asked: null,
+  hasNewGoal: false,
 };
 
 /** One sentence about the step from one drawing to the next. */

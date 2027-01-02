@@ -1,4 +1,5 @@
 /** Our screens and the two things they need: the calls to the server and the app around them. */
+export type { AskChat, AskLine, LookedAt, OwnNames } from "./ask/ask-chat.ts";
 export {
   type Ask,
   type AskName,
@@ -14,7 +15,6 @@ export {
   type ChatShow,
   type Host,
   HostContext,
-  type LineCommentsProps,
   type OldDraft,
   type LogChat,
   type LogLine,
@@ -23,8 +23,13 @@ export {
   type ReadyAgent,
   type TemplatePlace,
   useHost,
+  wholeTabs,
   type WorkPlace,
 } from "./host.ts";
+export type { Editors, NoEditors } from "./editors.ts";
+export { needsOf, type OneSchedule } from "./schedule/schedule-rows.ts";
+export type { RunsIn } from "./schedule/schedule-words.ts";
+export type { LineCommentsProps } from "./line-comments.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
 export { ranWords } from "./log/event-words.ts";
 export {
@@ -83,19 +88,28 @@ export {
 export { timeWords } from "./sidebar/time-words.ts";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { WorkOption } from "./sidebar/work-option.tsx";
+export { FolderLine } from "./start/folder-line.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
 export { StartHead } from "./start/start-head.tsx";
 export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
-export { boxNow, forgetStart, moveStart } from "./start/start-choices.ts";
+export {
+  boxNow,
+  forgetStart,
+  forgetWaiting,
+  leaveStart,
+  moveStart,
+  offerStart,
+} from "./start/start-choices.ts";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
+export { wordsStayed } from "./start/words-stayed.ts";
 export { ChatFailure } from "./step/chat-failure.tsx";
 export { ChatReport } from "./step/chat-report.tsx";
 export { ChatTools } from "./step/chat-tools.tsx";
 export { GivenLine } from "./step/given-line.tsx";
 export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
-export { allWorkStore } from "./use-all-work.ts";
+export { allWorkStore, notHereYet } from "./use-all-work.ts";
 export { LeaveQuestion } from "./template-edit/leave-question.tsx";
 export type { Watched, WatchedStore } from "./watched.ts";
 export { keepsWords } from "./work/keeps-words.ts";

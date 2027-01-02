@@ -1,7 +1,9 @@
 // What happens in a run. The events are saved, and the screen and the receipt are made from them.
-import { OfferedAnswer, RequestAnswer, Trouble } from "@combraton/drawing/views";
+import { AgentId, Workflow } from "@combraton/drawing";
+import { OfferedAnswer, RequestAnswer, Trouble, WorksWith } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
+import { AppClosed } from "./app-closed.ts";
 import { FilePoint } from "./folders.ts";
 import { ChatPoint, StepEnd, WholeCommand } from "./slot.ts";
 
@@ -20,8 +22,27 @@ export const CommandFiles = Schema.Struct({
 });
 export type CommandFiles = typeof CommandFiles.Type;
 
+/** Who made a new drawing of a run. It holds only after the person said yes to it. */
+export const ProposedBy = Schema.Union([Schema.Literal("person"), AgentId]);
+export type ProposedBy = typeof ProposedBy.Type;
+
+const newPlan = {
+  /** The whole drawing, with its blanks filled. */
+  workflow: Workflow,
+  /** What the person said with it, for every agent that starts after it. It can be empty. */
+  words: Schema.String,
+  proposedBy: ProposedBy,
+};
+
 const inStep = { stepId: Schema.String, round: Schema.Int };
 const stepOrNull = Schema.NullOr(Schema.String);
+
+/**
+ * When the app was closed last while the agent of this step was at work. `null` at an agent that is
+ * gone: the app was open all the time and saw it. At its other events it is missing then, and
+ * everywhere in runs from before this field.
+ */
+const appClosed = Schema.optionalKey(Schema.NullOr(AppClosed));
 
 /** One thing that happened in a run. A saved event is never changed, so add fields as optional. */
 export const RunEvent = Schema.Union([
@@ -35,6 +56,7 @@ export const RunEvent = Schema.Union([
     again: Schema.Boolean,
     filesBefore: FilePoint,
     chatId: Schema.NullOr(Schema.String),
+    appClosed,
   }),
   /** `brief` is word for word what the agent was given. A check and a question have no agent. */
   Schema.Struct({
@@ -44,6 +66,8 @@ export const RunEvent = Schema.Union([
     brief: Schema.NullOr(Schema.String),
     /** To put the files back or start a second path here. `null` for a question. */
     filesBefore: Schema.NullOr(FilePoint),
+    /** Missing when nobody could say it, and in runs from before this field. */
+    worksWith: Schema.optionalKey(WorksWith),
   }),
   /**
    * `savePoint` is where the chat stood then, so that a second path can go on in a copy of it. It is
@@ -54,6 +78,7 @@ export const RunEvent = Schema.Union([
     ...inStep,
     end: StepEnd,
     savePoint: Schema.NullOr(ChatPoint),
+    appClosed,
   }),
   /** `exitCode` is `null` when the command could not start or was stopped. */
   Schema.Struct({
@@ -87,6 +112,7 @@ export const RunEvent = Schema.Union([
     wholeCommand: Schema.optionalKey(WholeCommand),
     /** What it wants beyond `detail`. Missing when that is all. */
     mayAlso: Schema.optionalKey(Schema.Array(Schema.String)),
+    appClosed,
   }),
   Schema.Struct({
     type: Schema.Literal("permissionAnswered"),
@@ -119,6 +145,7 @@ export const RunEvent = Schema.Union([
     answers: Schema.optionalKey(Schema.Array(OfferedAnswer)),
     /** Whether the agent takes other words too. */
     canSay: Schema.optionalKey(Schema.Boolean),
+    appClosed,
   }),
   /** The question was answered, or is no longer asked. */
   Schema.Struct({
@@ -146,6 +173,8 @@ export const RunEvent = Schema.Union([
     ...inStep,
     chatId: Schema.String,
     brief: Schema.optionalKey(Schema.String),
+    worksWith: Schema.optionalKey(WorksWith),
+    appClosed,
   }),
   /** A step that only reads had changed these files, and they were put back. */
   Schema.Struct({
@@ -158,6 +187,9 @@ export const RunEvent = Schema.Union([
     stepId: stepOrNull,
     why: Trouble,
     text: Schema.String,
+    /** The step would be told more than the app can send. No reason of its own: an older app reads it too. */
+    isTooLong: Schema.optionalKey(Schema.Literal(true)),
+    appClosed,
   }),
   /** `note` is what the person wants different, for the brief of the step that runs again. */
   Schema.Struct({
@@ -166,8 +198,12 @@ export const RunEvent = Schema.Union([
     redo: Schema.Boolean,
     note: Schema.String,
   }),
-  /** The drawing reached its end. Nothing follows. */
+  /** The person changed what had not begun yet. From here on this drawing holds. */
+  Schema.Struct({ type: Schema.Literal("planChanged"), ...newPlan }),
+  /** The drawing reached its end. Only "wentOn" may follow. */
   Schema.Struct({ type: Schema.Literal("finished") }),
+  /** The person went on after the end, in the same folder. From here on this drawing holds. */
+  Schema.Struct({ type: Schema.Literal("wentOn"), ...newPlan }),
   /** The person gave the run up. Nothing follows. */
   Schema.Struct({ type: Schema.Literal("ended") }),
 ]);

@@ -7,7 +7,7 @@ import {
   fileChangeOperation,
   formatSearchToolLabel,
 } from "@combraton-base/shared/toolActivity";
-import { oneLine, showSigns } from "@combraton/drawing";
+import { keysHidden, oneLine, showSigns } from "@combraton/drawing";
 
 type Item = OrchestrationV2TurnItem;
 type Edit = Extract<Item, { readonly type: "file_change" }>;
@@ -16,8 +16,11 @@ type Tool = Extract<Item, { readonly type: "dynamic_tool" }>;
 const LONGEST = 300;
 
 // The whole of it stands in the chat. A command can be a file of thousands of lines.
-const short = (words: string) =>
-  words.length > LONGEST ? `${words.slice(0, LONGEST - 1)}…` : words;
+// Keys go before the cut: nobody would know the half of one again.
+const short = (words: string) => {
+  const hidden = keysHidden(words);
+  return hidden.length > LONGEST ? `${hidden.slice(0, LONGEST - 1)}…` : hidden;
+};
 
 /** The name of a file without its folder, with every hidden sign in it to be seen. */
 const nameOf = (path: string) => showSigns(path.split(/[\\/]/).findLast(Boolean) ?? path);
@@ -58,6 +61,27 @@ export const readingWords = (paths: readonly string[]): string | null => {
 const searching = (label: string | undefined) =>
   label === undefined ? "Searching the files" : oneLine(label.replace(/^Searched/, "Searching"));
 
+// The change into a folder with which many agents begin a command, and that folder, quoted or not. Within
+// double quotes a shell leaves the `\` of a folder on Windows as it is, but not one before these four signs.
+const INTO_FOLDER =
+  /^cd\s+(?:"((?:[^"$`\\]|\\(?!["$`\\\n]))+)"|'([^']+)'|((?:\\.|[^\s\\;&|"'$`()<>])+))\s*&&\s*(?=\S)/;
+
+/**
+ * The same action without the way into the folder that its agent works in anyway: a card has room for
+ * few words, and that path would take them all. A command in any other folder says so still.
+ */
+export function withoutOwnFolder(item: Item, own: string | null): Item {
+  if (item.type !== "command_execution" || own === null) return item;
+  const input = commandDisplayText(item.input);
+  const [start = "", double, single, bare] = INTO_FOLDER.exec(input) ?? [];
+  const folder = double ?? single ?? bare?.replace(/\\(.)/g, "$1");
+  return folder?.replace(/(?<=.)\/$/, "") === own
+    ? { ...item, input: input.slice(start.length) }
+    : item;
+}
+
+// The words are the command itself, also where the agent gives it a name: what runs is what counts, and a
+// name such as "Run the tests" can leave out half of it.
 function wordsOf(item: Item): string | null {
   switch (item.type) {
     case "command_execution":

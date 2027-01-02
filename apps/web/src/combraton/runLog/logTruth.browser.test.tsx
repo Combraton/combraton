@@ -106,14 +106,17 @@ const logOf = (change: Partial<RunLog>) => ({
   runLog: async (): Promise<RunLog> => ({ chats: [], lines: [], ...change }),
 });
 
-it("says that an output is cut, and brings the rest", async () => {
+const secret = "abcdefgh12345678";
+
+it("says that an output is cut, and brings the rest without its keys", async () => {
   let isBroken = true;
   const live = logPage("done", {
     calls: {
       ...logOf({ lines: [{ number: 1, at: second(10), event: check }] }),
       stepDetails: async ({ runId, stepId }) => {
         if (isBroken) throw new Error("No connection");
-        const command = { command: "npm test", exitCode: 1, output: long.join("\n") };
+        const output = [`TOKEN=${secret}`, ...long].join("\n");
+        const command = { command: "npm test", exitCode: 1, output };
         const nothing = { memoryGiven: [], memoryText: "", notSearched: [], notes: [] };
         const rest = { brief: null, changedFiles: [], attempts: 1, ...nothing };
         return { ...rest, runId, stepId, round: 1, command };
@@ -136,6 +139,9 @@ it("says that an output is cut, and brings the rest", async () => {
   await button(screen, "Show all lines").click();
   await expect.poll(() => words(screen)).toContain("row 3\n");
   expect(document.activeElement?.textContent).toContain("row 3\n");
+  // The output is saved as it was printed, with the key.
+  expect(words(screen)).toContain("TOKEN=[hidden]");
+  expect(words(screen)).not.toContain(secret);
 });
 
 describe("a step that was tried again", () => {

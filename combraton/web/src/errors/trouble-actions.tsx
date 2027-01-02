@@ -2,17 +2,14 @@ import { goingOn, redoSentence } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { useState } from "react";
 
-import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
-import { ProblemNote } from "../parts/problem-note.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
-import { useSend } from "../use-send.ts";
-import { RedoNote } from "./redo-note.tsx";
+import { RedoNote, useRedoNote } from "./redo-note.tsx";
 import { Choices } from "./trouble-choices.tsx";
-import { couldNotStart } from "./trouble-words.ts";
+import type { PauseActions } from "./use-pause-actions.ts";
 
-type Asked = "nothing" | "note" | "end" | "command";
+type Asked = "nothing" | "end" | "command";
 
 // Ending a run cannot be taken back, so it asks once and says what stays.
 function AskToEnd({
@@ -37,73 +34,72 @@ function AskToEnd({
   );
 }
 
-// Where the note of another try goes, when that is not said under the field already.
-function NoteGoes({ pause, unproved }: { readonly pause: Pause; readonly unproved: string }) {
-  if (!pause.actions.includes("redo") || couldNotStart(pause)) return null;
+interface ActionsProps {
+  readonly run: RunView;
+  readonly pause: Pause;
+  readonly actions: PauseActions;
+}
+
+// The note stays when the server did not take it.
+function WriteNote({ run, pause, actions }: ActionsProps) {
+  const { note, setNote } = useRedoNote(run, pause);
+  const redo = async () => {
+    if (await actions.goOn(true, (note ?? "").trim())) setNote(null);
+  };
   return (
-    <p className="w-full text-xs text-muted-foreground">
-      Your note goes to the agent before this {unproved}. Then the {unproved} runs again.
-    </p>
+    <RedoNote
+      effect={redoSentence(run.workflow.steps, pause)}
+      off={actions.off}
+      note={note ?? ""}
+      onNote={setNote}
+      onRedo={() => void redo()}
+      onCancel={() => setNote(null)}
+    />
   );
 }
 
-// What the person has asked for and what the server said to it.
-function useActions({ runId }: RunView) {
-  const { continueRun, endRun } = useCalls();
-  const sending = useSend();
-  const [asked, setAsked] = useState<Asked>("nothing");
-  const goOn = (redo: boolean, note: string) =>
-    void sending.send(() => continueRun({ runId, redo, note }));
-  const end = () => void sending.send(() => endRun({ runId }));
-  return { sending, asked, setAsked, goOn, end, back: () => setAsked("nothing") };
-}
-
-/** The buttons of a paused run, and what some of them ask before they do it. */
+/** The buttons of a run that is paused for anything but a judgement, and what some of them ask first. */
 export function TroubleActions({
   run,
   pause,
   projectId,
-}: {
-  readonly run: RunView;
-  readonly pause: Pause;
-  readonly projectId: string;
-}) {
+  actions,
+}: ActionsProps & { readonly projectId: string }) {
   const { openAgentSettings } = useHost();
-  const { sending, asked, setAsked, goOn, end, back } = useActions(run);
-  const going = goingOn(run.workflow.steps, pause);
+  const [asked, setAsked] = useState<Asked>("nothing");
+  const { note, setNote } = useRedoNote(run, pause);
+  const { off } = actions;
+  const back = () => setAsked("nothing");
+  const goOn = () => void actions.goOn(false, "");
   const choose = {
-    goOn: () => goOn(false, ""),
-    redo: () => setAsked("note"),
+    goOn,
+    redo: () => setNote(""),
     end: () => setAsked("end"),
     openSettings: openAgentSettings,
     changeCommand: () => setAsked("command"),
-    runAgain: () => goOn(true, ""),
-  };
-  const commandChanged = () => {
-    back();
-    goOn(false, "");
   };
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${asked === "note" ? "w-full" : ""}`}>
-      {asked === "note" ? (
-        <RedoNote
-          effect={redoSentence(run.workflow.steps, pause)}
-          off={sending.off}
-          onRedo={(note) => goOn(true, note)}
-          onCancel={back}
-        />
+    <div className="flex flex-wrap items-center gap-2">
+      {note !== null ? (
+        <WriteNote {...{ run, pause, actions }} />
       ) : asked === "end" ? (
-        <AskToEnd off={sending.off} onEnd={end} onKeep={back} />
+        <AskToEnd off={off} onEnd={() => void actions.end()} onKeep={back} />
       ) : (
-        <Choices run={run} pause={pause} going={going} off={sending.off} choose={choose} />
+        <Choices
+          {...{ run, pause, off, choose }}
+          words={goingOn(run.workflow.steps, pause).label}
+        />
       )}
       {asked === "command" ? (
-        <SetupQuestion projectId={projectId} onDone={commandChanged} onClose={back} />
+        <SetupQuestion
+          projectId={projectId}
+          onDone={() => {
+            back();
+            goOn();
+          }}
+          onClose={back}
+        />
       ) : null}
-      {going.unproved && asked === "nothing" ? (
-        <NoteGoes pause={pause} unproved={going.unproved} />
-      ) : null}
-      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </div>
   );
 }

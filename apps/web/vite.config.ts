@@ -165,7 +165,8 @@ const browserTestProject = {
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      // On macOS the browser's own graphics process can stop answering, and then no test starts.
+      provider: playwright({ launchOptions: { args: ["--in-process-gpu"] } }),
       instances: [{ browser: "chromium" }],
       screenshotFailures: false,
       commands: {

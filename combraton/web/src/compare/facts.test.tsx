@@ -2,12 +2,8 @@ import type { StepView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import {
-  firstReceipt,
-  secondReceipt,
-  storyFiles,
-  storyPaths,
-} from "../../examples/compare-data.ts";
+import { commandsPlain } from "../../examples/command-html.ts";
+import { storyFiles, storyPaths } from "../../examples/compare-data.ts";
 import { compare } from "../../examples/compare.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { step } from "../../examples/story.ts";
@@ -15,7 +11,7 @@ import { HostContext } from "../host.ts";
 import { shownSummary } from "../receipt/shown.ts";
 import { TakePath } from "../receipt/take-path.tsx";
 import { ComparisonTable } from "./comparison-table.tsx";
-import { checkRows, fileGroups, leftOut, type Paths } from "./facts.ts";
+import { checkRows, fileGroups, leftOut, type Paths, pathOf } from "./facts.ts";
 import { sentence } from "./sentence.ts";
 
 /** The two paths of an example, as the screen reads them. */
@@ -27,17 +23,16 @@ function example(name: string) {
   return { first, second, answers: { receipt: answers.receipt, compare: answers.compare } };
 }
 
+// The two paths before the result of either has come.
 async function read(name: string) {
   const { first, second, answers } = example(name);
-  const comparison = await answers.compare({ workId: name });
-  const receipts = await Promise.all(
-    [first, second].map(({ runId }) => answers.receipt({ runId })),
-  );
-  const paths: Paths = [
-    { run: first, summary: comparison.paths[0], receipt: receipts[0] ?? firstReceipt },
-    { run: second, summary: comparison.paths[1], receipt: receipts[1] ?? secondReceipt },
-  ];
-  return { paths, files: comparison.files };
+  const { paths: summaries, files } = await answers.compare({ workId: name });
+  const pathFor = async (run: typeof first, summary: (typeof summaries)[number]) => {
+    const receipt = await answers.receipt({ runId: run.runId });
+    return pathOf({ run, summary, receipt }, { value: null, problem: null });
+  };
+  const paths: Paths = [await pathFor(first, summaries[0]), await pathFor(second, summaries[1])];
+  return { paths, files };
 }
 
 const page = async (name: string) => {
@@ -46,10 +41,12 @@ const page = async (name: string) => {
 };
 
 const table = (paths: Paths, files: Awaited<ReturnType<typeof read>>["files"]) =>
-  renderToStaticMarkup(
-    <HostContext value={fakeHost(() => undefined)}>
-      <ComparisonTable paths={paths} files={files} merged={null} onPlace={() => undefined} />
-    </HostContext>,
+  commandsPlain(
+    renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <ComparisonTable paths={paths} files={files} merged={null} onPlace={() => undefined} />
+      </HostContext>,
+    ),
   );
 
 const top = async (name: string) => {
@@ -111,10 +108,8 @@ describe("what a choice leaves out", () => {
       "Nothing: the new path has no change or proof that this one lacks",
     ]);
   });
-});
 
-describe("what a choice leaves out, with many files", () => {
-  it("counts them and does not fill the screen with their names", async () => {
+  it("counts many files and does not fill the screen with their names", async () => {
     const { paths, files } = await read("sixty-files");
     expect(leftOut(paths, files, "first")).toEqual([
       "The new path's changes to 15 files",
@@ -214,8 +209,7 @@ describe("a sentence that never says more than is proved", () => {
   });
 
   it("names both paths when neither is finished", async () => {
-    const { paths } = await read("two-paths");
-    const [first, second] = paths;
+    const [first, second] = (await read("two-paths")).paths;
     const both: Paths = [
       { ...first, run: { ...first.run, state: "paused" } },
       { ...second, run: { ...second.run, state: "running" } },
@@ -281,11 +275,11 @@ describe("the table", () => {
     expect(html).toContain(`<p class="whitespace-pre-line">${approach}</p>`);
   });
 
-  it("says that a cost was not reported, never that it was nothing", async () => {
+  it("says that a cost is not known, never that it was nothing", async () => {
     const html = await page("no-cost");
-    expect(html.match(/No agent reported its cost\./g)).toHaveLength(2);
+    expect(html.match(/The app does not know what the agents cost\./g)).toHaveLength(2);
     expect(html).not.toContain("$0");
-    expect(await page("two-paths")).toContain("without Codex, which did not report it");
+    expect(await page("two-paths")).toContain("without Codex, whose cost the app does not know");
     expect(storyPaths[0].cost).toBe(1.24);
   });
 

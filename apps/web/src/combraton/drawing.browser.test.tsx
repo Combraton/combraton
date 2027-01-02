@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { liveExample } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const show = (name: string) => liveExample(name).show();
 
@@ -23,7 +24,7 @@ describe("the drawing of a piece of work", () => {
     await userEvent.keyboard("{ArrowDown}");
     await expect.element(below).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    const close = screen.getByRole("button", { name: "Close" });
+    const close = screen.getByRole("button", { name: "Back to the whole workflow" });
     await expect.element(close).toBeVisible();
     (close.element() as HTMLElement).focus();
     await userEvent.keyboard("{Escape}");
@@ -44,7 +45,7 @@ describe("the drawing of a piece of work", () => {
   it("asks before the first run how to make a folder ready, with nothing ticked", async () => {
     await using screen = await show("draft");
     const run = screen.getByRole("button", { name: "Run", exact: true });
-    await run.click();
+    await pressRun();
     const command = screen.getByRole("textbox", { name: "Command that makes a new copy ready" });
     await expect.element(command).toHaveFocus();
     await expect.element(screen.getByRole("checkbox")).not.toBeChecked();
@@ -55,9 +56,10 @@ describe("the drawing of a piece of work", () => {
 
   it("asks before it ends a paused run", async () => {
     await using screen = await show("failed");
+    await screen.getByRole("button", { name: "Decide what to do" }).click();
     await screen.getByRole("button", { name: "End the run" }).click();
     await expect.element(screen.getByRole("button", { name: "End it" })).toBeVisible();
     await screen.getByRole("button", { name: "Keep it" }).click();
-    await expect.element(screen.getByRole("button", { name: "Redo with a note" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "End the run" })).toBeVisible();
   });
 });

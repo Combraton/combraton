@@ -4,7 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { keysFrom } from "./keys";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, sheet } from "./liveExample";
+import { untilRead } from "./pressRun";
 import { places } from "./unsavedPlaces";
 
 const cards = () => document.querySelectorAll("[data-step]").length;
@@ -58,6 +59,7 @@ describe("the keys of a drawing nobody has clicked", () => {
         return new Promise<never>(() => undefined);
       },
     }));
+    await untilRead();
     await userEvent.keyboard("{ControlOrMeta>}{Enter}{Enter}{/ControlOrMeta}");
     await expect.poll(() => asked.length).toBe(1);
     await aMoment();
@@ -132,7 +134,8 @@ describe("the keys of a drawing", () => {
     await aMoment();
     expect(cards()).toBe(before + 1);
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Name and summary" }).click();
+    await screen.getByRole("button", { name: "Name and template" }).click();
+    await screen.getByRole("button", { name: "Change the name and the summary" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard("a");
@@ -155,14 +158,14 @@ describe("the keys of a drawing", () => {
     await using screen = await open("draft");
     const card = (id: string) => document.querySelector<HTMLElement>(`[data-step="${id}"] button`)!;
     card("read").click();
-    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    await expect.element(sheet).toBeVisible();
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard("c");
     await expect
       .element(screen.getByText(/^Choose the step after “?Read how sending works/))
       .toBeVisible();
     // The panel stays, and a click on a card ends the arrow there.
-    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    await expect.element(sheet).toBeVisible();
     card("tests").click();
     await expect.element(screen.getByText(/^Choose the step after/)).not.toBeInTheDocument();
     await expect.element(screen.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
@@ -171,15 +174,16 @@ describe("the keys of a drawing", () => {
     await expect.element(screen.getByText(/^Choose the step after/)).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect.element(screen.getByText(/^Choose the step after/)).not.toBeInTheDocument();
-    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    await expect.element(sheet).toBeVisible();
   });
 
   it("go to the chat of the drawing and back", async () => {
     await using screen = await open("draft");
     await userEvent.keyboard("v");
     await expect
-      .element(screen.getByRole("heading", { name: "Nothing has run yet" }))
-      .toBeVisible();
+      .element(screen.getByRole("tab", { name: "Chat" }))
+      .toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("group", { name: "The drawing" }).elements()).toHaveLength(0);
     await userEvent.keyboard("v");
     await expect.element(screen.getByRole("group", { name: "The drawing" })).toBeVisible();
   });

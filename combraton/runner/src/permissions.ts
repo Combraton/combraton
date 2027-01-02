@@ -32,15 +32,16 @@ export const isSameCommand = (one: WholeCommand, other: WholeCommand): boolean =
   looksTheSame(one, other) && one.hasReason === other.hasReason;
 
 /**
- * What is allowed in this run now, the oldest first, and nothing after its end. A command that was
- * allowed with a reason and without one is here twice, and taking back one takes back both.
+ * What is allowed in this run now, the oldest first. All of it ends with the run, also when the
+ * person goes on after that. A command that was allowed with a reason and without one is here twice,
+ * and taking back one takes back both.
  */
 export function allowedForRun(events: readonly NumberedRunEvent[]): readonly AllowedForRun[] {
   const asked = new Map<string, Asked>();
   let allowed: readonly AllowedForRun[] = [];
   for (const { event } of events) {
     if (event.type === "permissionAsked") asked.set(event.requestId, event);
-    if (event.type === "finished" || event.type === "ended") return [];
+    if (event.type === "finished" || event.type === "ended") allowed = [];
     if (event.type === "permissionTakenBack") {
       const back = allowed.find(({ requestId }) => requestId === event.requestId)?.wholeCommand;
       allowed = allowed.filter((one) => !back || !looksTheSame(one.wholeCommand, back));

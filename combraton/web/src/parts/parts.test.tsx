@@ -31,20 +31,18 @@ describe("the words of a state", () => {
 });
 
 describe("Choice", () => {
-  it("says which word is on, and why another cannot be chosen", () => {
+  it("says which word is on", () => {
     const html = renderToStaticMarkup(
       <Choice
         label="How to show this work"
         value="drawing"
         onChange={() => undefined}
         options={[
-          { value: "chat", label: "Chat", whyNot: "No agent has a chat here yet." },
+          { value: "chat", label: "Chat" },
           { value: "drawing", label: "Drawing" },
         ]}
       />,
     );
-    expect(html).toContain('aria-label="Chat. No agent has a chat here yet."');
-    expect(html).toContain('disabled=""');
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   });
 });

@@ -94,7 +94,7 @@ describe("the files of a change", () => {
     const first = list.getByRole("button", { name: "src/long.ts +60 −0" });
     const queue = list.getByRole("button", { name: "src/queue.ts +2 −1" });
     await expect.element(first).toHaveAttribute("aria-current", "true");
-    await expect.element(list.getByText("Not a text file.")).toBeInTheDocument();
+    await expect.element(list.getByText("Its lines cannot be shown.")).toBeInTheDocument();
     await queue.click();
     await expect.element(queue).toHaveAttribute("aria-current", "true");
     await expect.element(first).not.toHaveAttribute("aria-current");

@@ -58,7 +58,10 @@ describe("a change in words", () => {
         canRun: true,
         origin: { kind: "person" },
       });
-      expect(work.lastChange).toBe("Claude Code now checks after the tests run.");
+      // The others are the new place of the review, and that the loop of the tests no longer covers it.
+      expect(work.lastChange).toBe(
+        "“Login tests” no longer waits for the review “Review the change”, and 2 more changes.",
+      );
       const [asked] = place.agents.asked;
       // Nobody drew here before, so the first agent that is ready does it.
       expect(asked).toMatchObject({ agent: "claude", files: "reads" });
@@ -125,7 +128,7 @@ describe("a change in words", () => {
           yield* watchUntil(server, workId, isDrawn);
           place.agents.goneModel = "claude-old";
           const refused = yield* Effect.flip(server.askForChange({ workId, words: "Shorter" }));
-          expect(refused.message).toBe("claude-old is not offered any more.");
+          expect(refused.message).toBe("Claude Old is not offered any more.");
           expect(refused.nextAction).toBe("Ask again, and the usual model draws.");
           expect(place.agents.asked.map(({ model }) => model)).toEqual(["claude-old"]);
           yield* askFor(server, workId, "Shorter");

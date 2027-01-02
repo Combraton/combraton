@@ -1,18 +1,14 @@
 // A whole server of ours on a real database file, with the runner and the folders made up.
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
-import type { AgentId } from "@combraton/drawing";
 import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
+import { layer as layerMemory, migrations as memoryMigrations } from "@combraton/memory";
 import {
-  layer as layerMemory,
-  migrations as memoryMigrations,
-  ProjectMemory,
-} from "@combraton/memory";
-import {
+  ChecksAtWork,
   DrawingRuns,
   type RunEvent,
   RunFolders,
-  StepMemory,
+  RunLog,
   type StartStep,
   StepRunner,
 } from "@combraton/runner";
@@ -38,20 +34,25 @@ import * as Stream from "effect/Stream";
 import type { Handlers } from "../src/index.ts";
 import {
   type ChatNow,
-  ChatSteps,
   CombratonServer,
-  layer,
   layerChatSteps,
   layerStepMemory,
+  layerWorkflowReading,
   migrations,
   Projects,
   type SaidInChat,
+  type ToShow,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
-import { layerChats } from "./fake-chats.ts";
-import { layerReadyOf } from "./fake-ready.ts";
+import { type FakeTalk, layerChats, makeTalk } from "./fake-chats.ts";
+import { type FakeClock, layerClockOf, makeClock } from "./fake-clock.ts";
+import { layerFakePrograms } from "./fake-programs.ts";
+import { layerFakeProjects } from "./fake-projects.ts";
+import { type FakeReady, layerReadyOf } from "./fake-ready.ts";
+import { makePlace } from "./make-place.ts";
 import { makeAsked } from "./note-asked.ts";
+import { type InServer, inServer, layerWithPlans } from "./plans.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -73,44 +74,23 @@ export const layerDatabase = (filename: string, known: Partial<typeof migrations
     }),
   ).pipe(Layer.provideMerge(NodeSqliteClient.layer({ filename, writerWorker: true })));
 
-const layerWithMemory = layer.pipe(
+const layerWithMemory = layerWithPlans.pipe(
   Layer.provideMerge(layerStepMemory),
-  Layer.provideMerge(layerChatSteps),
+  Layer.provideMerge(Layer.merge(layerChatSteps, layerWorkflowReading)),
   Layer.provideMerge(layerMemory),
 );
 
-const layerProjects = (folder: string) =>
-  Layer.succeed(Projects, {
-    folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
-  });
-
-/** A project folder with a lock file and a secret, and a database file beside it. */
-const makePlace = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const place = yield* fs.makeTempDirectoryScoped({ prefix: "a server é " });
-  const project = path.join(place, "my project");
-  yield* fs.makeDirectory(path.join(project, ".git"), { recursive: true });
-  const files = { "package-lock.json": "{}", "login.ts": "old", ".gitignore": ".env", ".env": "x" };
-  for (const [name, text] of Object.entries(files)) {
-    yield* fs.writeFileString(path.join(project, name), text);
-  }
-  return { project, database: path.join(place, "combraton.sqlite") };
-});
-
 /** The agents of a test. It can change them at any time. */
-export interface TestAgents {
+export interface TestAgents extends FakeReady {
   answer: FakeAgent; // What an agent does that is asked for a drawing.
   doing: (chatId: string) => Stream.Stream<string | null>; // What it does now in its chat.
-  ready: readonly AgentId[];
-  goneModel?: string; // It was in the list of its agent, and is not any more.
-  mixedUpModel?: string; // It belongs to Codex.
   readonly asked: StartStep[]; // The first one first.
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
   readonly chatNames: Map<string, string>;
   readonly personSaid: Map<string, readonly SaidInChat[] | null>; // `null`: it cannot be read.
+  readonly talk: FakeTalk;
 }
 
 /** What a test works with. */
@@ -121,16 +101,21 @@ export interface TestPlace {
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
+  readonly log: Context.Service.Shape<typeof RunLog>;
+  readonly projects: Context.Service.Shape<typeof Projects>;
+  readonly checks: Context.Service.Shape<typeof ChecksAtWork>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** The chats of the app, and those that came only as a text. */
   readonly chats: Map<string, ChatNow>;
   readonly asText: Set<string>;
   readonly branches: FakeBranches;
+  readonly clock: FakeClock;
+  readonly shown: ToShow[]; // What a program was told to show, the first one first.
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory | ChatSteps>>;
+  ) => Effect.Effect<A, E, Exclude<R, InServer>>;
 }
 
 const makeAgents = (): TestAgents => ({
@@ -142,6 +127,7 @@ const makeAgents = (): TestAgents => ({
   chatsWithPerson: new Set(),
   chatNames: new Map(),
   personSaid: new Map(),
+  talk: makeTalk(),
 });
 
 const MOST_AT_ONCE = 1000;
@@ -162,25 +148,24 @@ const endWithTest = Effect.fnUntraced(function* (folders: TestPlace["folders"]) 
   yield* Effect.addFinalizer(() => open.take(MOST_AT_ONCE));
 });
 
+type MadeUp = Pick<TestPlace, "agents" | "chats" | "asText" | "branches" | "clock">;
 /** All that the server needs from the app, made up. */
 const layerOutside = (
   project: string,
-  { agents, chats, asText, branches }: Pick<TestPlace, "agents" | "chats" | "asText" | "branches">,
+  { agents, chats, asText, branches, clock }: MadeUp,
   agent: FakeAgent,
 ) =>
   Layer.mergeAll(
     layerFakeDrawingRuns,
     layerFakeBranches(branches).pipe(Layer.provideMerge(layerFakeRunFolders)),
-    layerProjects(project),
+    layerFakeProjects(projectId, project),
+    layerClockOf(clock),
     layerReadyOf(agents),
     layerChats(agents, chats, asText),
     layerFakeStepRunner(agent),
   );
 
-/**
- * Makes a place for a server. The runner stays when the server closes, as the events of the real
- * one do, and sends all of them again from the start.
- */
+/** A place for a server. Its runner stays when the server closes, and sends all events again. */
 export const makeTestPlace = Effect.gen(function* () {
   const { project, database } = yield* makePlace;
   const chats = new Map<string, ChatNow>();
@@ -188,8 +173,10 @@ export const makeTestPlace = Effect.gen(function* () {
   const agents = makeAgents();
   const branches = makeBranches();
   const asked = makeAsked(agents);
-  const madeUp = { agents, chats, asText, branches };
-  const outside = yield* Layer.build(layerOutside(project, madeUp, asked.agent));
+  const madeUp = { agents, chats, asText, branches, clock: makeClock(), shown: [] };
+  const outside = yield* Layer.build(
+    Layer.merge(layerOutside(project, madeUp, asked.agent), layerFakePrograms(madeUp.shown)),
+  );
   const steps = Context.get(outside, StepRunner);
   asked.noteIn(steps);
   yield* endWithTest(Context.get(outside, RunFolders));
@@ -200,6 +187,9 @@ export const makeTestPlace = Effect.gen(function* () {
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
+    log: Context.get(outside, RunLog),
+    projects: Context.get(outside, Projects),
+    checks: Context.get(outside, ChecksAtWork),
     ...madeUp,
     steps,
     whileOpen: (work) =>
@@ -214,7 +204,7 @@ export const makeTestPlace = Effect.gen(function* () {
             ),
           );
           return yield* work(Context.get(server, CombratonServer)).pipe(
-            Effect.provideContext(Context.pick(ProjectMemory, StepMemory, ChatSteps)(server)),
+            Effect.provideContext(inServer(server)),
           );
         }),
       ),

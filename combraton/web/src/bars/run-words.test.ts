@@ -3,16 +3,9 @@ import type { Step, Workflow } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { step } from "../../examples/story.ts";
+import { runAt, step } from "../../examples/story.ts";
 import { works } from "../../examples/works.ts";
-import {
-  countsOf,
-  drawnBy,
-  firstLine,
-  removedStep,
-  spentWords,
-  workingWords,
-} from "./run-words.ts";
+import { countsOf, firstLine, removedStep, spentWords, stillWorking } from "./run-words.ts";
 
 function example(name: string): WorkView {
   const work = works.get(name);
@@ -43,7 +36,8 @@ describe("what a draft holds", () => {
     });
     expect(countsOf(only(["agent"]), null)).toBe("4 agents, no check");
     expect(countsOf(only(["review"]), null)).toBe("1 agent, no check");
-    expect(countsOf(only(["check"]), null)).toBe("no agent, 1 check");
+    // It stands there like a title.
+    expect(countsOf(only(["check"]), null)).toBe("No agent, 1 check");
     const two = { ...workflow, steps: workflow.steps.map((one) => ({ ...one })) };
     const question = two.steps.find(({ kind }) => kind === "question");
     if (!question) throw new Error("The draft asks nothing.");
@@ -56,55 +50,95 @@ describe("what a draft holds", () => {
   });
 });
 
-describe("who made the drawing", () => {
-  const by = (change: Partial<WorkView>) => drawnBy({ ...example("draft"), ...change });
-
-  it("names the one that really did", () => {
-    expect(by({ origin: { kind: "agent", agent: "codex" } })).toBe("Drawn by Codex.");
-    expect(by({ origin: { kind: "person" } })).toBe("Drawn by you.");
-    expect(by({ origin: { kind: "chat", chatId: "c" } })).toBe("Made from your chat.");
-    expect(by({ origin: { kind: "template", templateId: "t", name: "Fix a bug" } })).toBe(
-      "From the template “Fix a bug”.",
-    );
-  });
-
-  it("tells of the first drawing only that the checker sent it back", () => {
-    expect(by({ sentBack: 1 })).toBe("Drawn by Claude Code. The checker sent it back once.");
-    expect(by({ sentBack: 2 })).toBe("Drawn by Claude Code. The checker sent it back twice.");
-    // The number then belongs to a change that came later, or that failed.
-    expect(by({ sentBack: 2, lastChange: "Codex reviews too." })).toBe("Drawn by Claude Code.");
-    expect(by({ sentBack: 1, origin: { kind: "person" } })).toBe("Drawn by you.");
-  });
-});
-
 describe("the first line of the bar during a run", () => {
-  it("counts agents that work side by side", () => {
-    expect(firstLine(runOf("running"))).toBe("2 agents working");
+  const build = { stepId: "build", words: "“Build the retry queue”" };
+  const tests = { stepId: "tests", words: "“Notification tests”" };
+  const readers = [
+    { stepId: "read", words: "“Read how sending works”" },
+    { stepId: "errors", words: "“Look at sending errors”" },
+  ];
+
+  it("is the run's own sentence, and the link to the one step that works", () => {
+    const works = runAt("Codex is working on it.", [step("build", "working")]);
+    expect(firstLine(works)).toEqual({
+      words: "",
+      links: [{ stepId: "build", words: "Codex is working on it." }],
+    });
+    const command = runAt("The command is running.", [step("tests", "working")]);
+    expect(firstLine(command).links).toEqual([
+      { stepId: "tests", words: "The command is running." },
+    ]);
+    const again = runOf("second-round");
+    expect(firstLine(again).links).toEqual([{ stepId: "build", words: again.now }]);
   });
 
-  it("is the run's own sentence where that says more", () => {
-    expect(firstLine(runOf("second-round"))).toBe(
-      "The tests failed. Codex fixes it, round 2 of 3.",
-    );
-    expect(firstLine(runOf("question"))).toBe("Waiting for your answer: how long to try.");
+  it("counts agents that begin side by side, and leads to each of them", () => {
+    expect(firstLine(runOf("running"))).toEqual({
+      words: "2 agents working:",
+      spoken: "Claude Code and Codex read at the same time.",
+      links: readers,
+    });
+  });
+
+  it("keeps the run's own sentence beside the links where that says more", () => {
     const again = withSteps([step("read", "working", { round: 2 }), step("errors", "working")]);
-    expect(firstLine(again)).toBe(again.now);
-    const alsoCheck = withSteps([step("read", "working"), step("tests", "working")]);
-    expect(firstLine(alsoCheck)).toBe(alsoCheck.now);
+    expect(firstLine(again)).toEqual({ words: again.now, links: readers });
+    const alsoCheck = withSteps([step("build", "working"), step("tests", "working")]);
+    expect(firstLine(alsoCheck)).toEqual({ words: alsoCheck.now, links: [build, tests] });
   });
 
-  it("says Paused, because the strip says why", () => {
-    expect(firstLine(runOf("failed"))).toBe("Paused");
+  it("leads to the step that asks first, and beside it to who still works", () => {
+    const run = runOf("question");
+    expect(firstLine(run).links).toEqual([{ stepId: "window", words: run.now }]);
+    expect(stillWorking(run)).toBeNull();
+    expect(stillWorking(runOf("running"))).toBeNull();
+    const both = { ...run, steps: [step("errors", "working"), step("window", "needsYou")] };
+    expect(firstLine(both).links).toEqual([{ stepId: "window", words: run.now }]);
+    expect(stillWorking(both)).toEqual({ words: "Still working:", links: readers.slice(1) });
   });
 
-  it("tells who still works while something waits for the person", () => {
-    const run = {
-      ...runOf("question"),
-      steps: [step("read", "working"), step("window", "needsYou")],
+  it("gives each step that asks its own link, in the order in which they asked", () => {
+    const run = runOf("question");
+    const [first] = run.requests;
+    if (!first) throw new Error("Nothing is asked.");
+    const asks = { ...first, requestId: "later", stepId: "read" };
+    const both = {
+      ...run,
+      now: "2 things wait for you.",
+      requests: [first, asks],
+      steps: [step("read", "needsYou"), step("window", "needsYou")],
     };
-    expect(workingWords(run)).toBe("1 agent working.");
-    expect(workingWords(runOf("question"))).toBeNull();
-    expect(workingWords(runOf("running"))).toBeNull();
+    const window = run.workflow.steps.find(({ id }) => id === "window");
+    expect(firstLine(both)).toEqual({
+      words: "2 things wait for you:",
+      links: [{ stepId: "window", words: `“${window?.name}”` }, readers[0]],
+    });
+  });
+
+  it("names the step at which the run is paused, and of a check that it failed", () => {
+    expect(firstLine(runOf("failed"))).toEqual({
+      words: "Paused.",
+      links: [{ ...tests, words: `${tests.words} failed.` }],
+    });
+    const other = {
+      ...runOf("stopped"),
+      steps: [step("build", "stopped"), step("read", "working")],
+    };
+    expect(firstLine(other)).toEqual({ words: "Paused at", links: [build] });
+    expect(stillWorking(other)?.links).toEqual(readers.slice(0, 1));
+  });
+
+  it("leads nowhere while no step is meant", () => {
+    expect(firstLine(runOf("prepare-failed"))).toEqual({ words: "Paused", links: [] });
+    const next = runAt("The next step starts.", [step("build", "waiting")]);
+    expect(firstLine(next)).toEqual({ words: "The next step starts.", links: [] });
+  });
+
+  it("shows the signs in a name that nobody could see", () => {
+    const run = withSteps([step("read", "working"), step("errors", "working")]);
+    const steps = run.workflow.steps.map((one) => ({ ...one, name: "a\u202Eb" }));
+    const hidden = { ...run, workflow: { ...run.workflow, steps } };
+    expect(firstLine(hidden).links[0]?.words).toBe("“a<U+202E>b”");
   });
 });
 
@@ -174,6 +208,31 @@ describe("time and cost", () => {
     expect(spentWords(withSteps([again, errors]), now)).toBe(
       "At least 40s of agent time, at least $0.50",
     );
+  });
+
+  it("counts every round and try that the server added up, so that the time never goes down", () => {
+    const worked = (milliseconds: number, since: string | null = null) => ({
+      worked: { milliseconds, since },
+    });
+    const says = (change: Partial<StepView>) =>
+      spentWords(withSteps([{ ...ended("read", 0, 40, { cost: null }), ...change }]), now);
+    expect(says(worked(20_000))).toBe("20s of agent time");
+    // It works again, and its own clock began anew.
+    const again = { state: "working", startedAt: at(80), endedAt: null, round: 2 } as const;
+    expect(says({ ...again, ...worked(20_000, at(80)) })).toBe("40s of agent time");
+    const waits = { state: "waiting", startedAt: null, endedAt: null, round: 0 } as const;
+    expect(says({ ...waits, ...worked(20_000) })).toBe("20s of agent time");
+    // Nobody can read since when it works now.
+    expect(says({ ...again, ...worked(20_000, "nothing") })).toBe("At least 20s of agent time");
+  });
+
+  it("says at least when the app was closed while an agent worked", () => {
+    const worked = { milliseconds: 20_000, since: null, atLeast: true };
+    const lost = ended("read", 0, 40, { cost: null, worked });
+    expect(spentWords(withSteps([lost]), now)).toBe("At least 20s of agent time");
+    // It stays so after the agent works again.
+    const again = { ...lost, worked: { ...worked, since: at(80) } };
+    expect(spentWords(withSteps([again]), now)).toBe("At least 40s of agent time");
   });
 
   it("counts nothing that was taken over, and says nothing before an agent began", () => {

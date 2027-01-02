@@ -10,7 +10,8 @@ import {
 import { brokenVersionDetail } from "@combraton-base/provider-core/server/compatibility";
 import { satisfiesSemverRange } from "@combraton-base/shared/semver";
 import * as Schema from "effect/Schema";
-import packageJson from "../../package.json" with { type: "json" };
+
+import { UPSTREAM_VERSION } from "../../../../combraton/brand/product.ts";
 
 const StableVersion = TrimmedNonEmptyString.pipe(
   Schema.check(Schema.makeFilter((value) => /^\d+\.\d+\.\d+$/.test(value))),
@@ -74,7 +75,8 @@ export function resolveProviderCompatibility(
   policies: ReadonlyArray<ProviderCompatibilityPolicy> | undefined,
   driver: ProviderDriverKind,
   version: string | null,
-  combratonCodeVersion = packageJson.version,
+  // The ranges count in upstream's versions, not in ours.
+  combratonCodeVersion: string = UPSTREAM_VERSION,
 ): ServerProviderCompatibilityAdvisory | undefined {
   const policy = policies?.find(
     (entry) =>

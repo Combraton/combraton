@@ -113,7 +113,13 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
         Layer.provideMerge(layerFakeDrawingRuns),
         Layer.provide(layerMemory),
         Layer.provide(layerFromPath(database)),
-        Layer.provide(Layer.succeed(Projects, { folderOf: () => Effect.succeed(folder) })),
+        Layer.provide(
+          Layer.succeed(Projects, {
+            folderOf: () => Effect.succeed(folder),
+            placeOf: (name) => Effect.succeed({ name, kind: "own" }),
+            topOf: (top) => Effect.succeed(top),
+          }),
+        ),
         Layer.provide(telegram.layer),
         Layer.provideMerge(ServerConfig.layerTest(folder, folder)),
         Layer.provide(NodeCrypto.layer),

@@ -65,6 +65,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
+import { defaultOfNewChat } from "../combraton/newChatDefault";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@combraton-base/shared/usageLimits";
 
@@ -190,7 +191,14 @@ export function createNewThreadHandler(router: AnyRouter) {
       project?.id ?? null,
       project,
     );
-    const configuredDefaultModelSelection = projectSettings.settings.defaultModelSelection ?? null;
+    const configuredDefaultModelSelection =
+      projectSettings.settings.defaultModelSelection ??
+      defaultOfNewChat(
+        environmentServerConfigs.get(projectRef.environmentId)?.providers ?? [],
+        targetServerSettings,
+        projectRef.projectId,
+        carryModelSelection?.instanceId ?? useComposerDraftStore.getState().stickyActiveProvider,
+      );
     const fallbackResolution = resolveNewThreadModelSelection({
       defaultSelection:
         configuredDefaultModelSelection ??

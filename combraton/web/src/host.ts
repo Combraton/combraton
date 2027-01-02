@@ -1,47 +1,35 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
 import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
-import type { StartFrom, StepDetails } from "@combraton/drawing/views";
+import type { StartFrom, WorksWith } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { OwnNames, WorkflowChatOf } from "./ask/ask-chat.ts";
+import type { ChatProblem, ChatTurn } from "./chat-news.ts";
+import type { Editors, NoEditors } from "./editors.ts";
+import type { LineCommentsProps } from "./line-comments.ts";
 import type { ProjectChat } from "./project/project-cards.ts";
+import type { RunsIn } from "./schedule/schedule-words.ts";
+import type { WorkPlace } from "./work-place.ts";
+
+export type { ChatProblem } from "./chat-news.ts";
+export { type WholeTab, wholeTabs, type WorkPlace } from "./work-place.ts";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
 export interface ReadyAgent {
   readonly agent: AgentId;
-  readonly models: readonly { readonly model: string; readonly name: string }[];
+  readonly models: readonly {
+    readonly model: string;
+    readonly name: string;
+    /** How hard this model can think, the least first. Missing when nobody knows. */
+    readonly efforts?: readonly { readonly effort: string; readonly name: string }[];
+  }[];
   /** There may be more models than these. */
   readonly modelsIncomplete?: true;
 }
 
-/** What a work's page shows. `stepId` is the step in the side panel, and `runId` the path it is of. */
-export interface WorkPlace {
-  readonly page: "drawing" | "steps" | "needsYou" | "compare" | "receipt";
-  /** `null` means the newest run. */
-  readonly runId: string | null;
-  readonly stepId: string | null;
-  /** Whether the drawing shows both paths or only that of `runId`, once the person has chosen. */
-  readonly paths?: "both" | "one";
-  /** The panel of the step opens on its changes, if it has any, and else on its chat. */
-  readonly tab?: "changes";
-}
-
 /** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */
 export type ChatShow = "everything" | "problems" | "messages";
-
-/** Something in a chat that went wrong. */
-export interface ChatProblem {
-  /** A command that failed, a file change that did not happen, something said, or work cut off. */
-  readonly kind: "command" | "change" | "told" | "unfinished";
-  /** The command, the file, what was said, or what was cut off. */
-  readonly subject: string;
-  /** How a failed command ended, when the agent says so. */
-  readonly exitCode: number | null;
-  /** What the failed command printed, or `null` when no command was it. */
-  readonly output: string | null;
-  /** When a usage limit ends, if the agent said so. */
-  readonly resetsAt: string | null;
-}
 
 /** A template that is being changed: its name in the address, and the step that is open. */
 export interface TemplatePlace {
@@ -72,6 +60,8 @@ export interface LogLine {
   readonly is: "wrong" | "said" | "other";
   /** Only a part of what it tells is in `words`. */
   readonly isCut: boolean;
+  /** It tells what the agent of this chat handed in, and stands only where that chat shows nothing. */
+  readonly silentChat?: string;
   readonly node: ReactNode;
 }
 
@@ -102,22 +92,6 @@ export interface LogProps {
   readonly children: ReactNode;
 }
 
-/** The changed files of a step on whose lines the person can comment. */
-export interface LineCommentsProps {
-  /** The chat whose next message takes the comments along. */
-  readonly chatId: string;
-  /** The step in its run, from `stepInRun`. It stays when the step gets another chat. */
-  readonly step: string;
-  /** All files of the change, or none while nobody can say what is in it. */
-  readonly files: StepDetails["changedFiles"];
-  /** False when no message can be sent any more. What was typed before still stands there then. */
-  readonly canSend: boolean;
-  /** Opens the chat with that message. */
-  readonly onChat: () => void;
-  /** Stands here instead when there is no line to comment on, or nobody to send it to. */
-  readonly children: ReactNode;
-}
-
 /** The pages that belong to a project and not to one piece of work. "work" is the one of all its work. */
 export type ProjectPage = "work" | "memory" | "templates" | "rules" | "setup";
 
@@ -138,8 +112,25 @@ export interface Keys {
 /** The app around our screens, for the project or work that is open. */
 export interface Host {
   readonly agents: readonly ReadyAgent[];
-  /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
+  /**
+   * The name of the model that an agent uses in a project when nobody picks one, if it is known. With
+   * "fast" and "Ultracode" behind it when the person's default has them on.
+   */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
+  /**
+   * The model behind a choice, where `null` is the usual one, and how hard it thinks when nobody picks
+   * that, if it is known. `null` while the agent is not known.
+   */
+  readonly usualEffort: (
+    projectId: string,
+    agent: AgentId,
+    model: string | null,
+  ) => { readonly model: string; readonly effort: string | null } | null;
+  /** What an agent would really get for a step now, or `null` when nobody knows. */
+  readonly worksWith: (
+    projectId: string,
+    step: { readonly agent: AgentId; readonly model?: string; readonly effort?: string },
+  ) => WorksWith | null;
   readonly projectName: (projectId: string) => string;
   /** Whether the server has said which projects it has, and this one is not among them. */
   readonly isProjectGone: (projectId: string) => boolean;
@@ -174,6 +165,8 @@ export interface Host {
   readonly changeGoal: (old: OldDraft) => void;
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
+  /** Whether it is known that the person has to sign in to this agent first. */
+  readonly isSignedOut: (agent: AgentId) => boolean;
   readonly back: () => void;
   readonly keys: Keys;
   /** Begins or goes on with a message in this chat, when the key is a letter or a sign. */
@@ -188,6 +181,8 @@ export interface Host {
   readonly openSearch: () => void;
   /** Opens the page of all projects. */
   readonly openProjects: () => void;
+  /** Lets the person choose a folder on this computer and makes it a project. */
+  readonly openFolder: () => void;
   /**
    * While it is on the page, a panel stands beside a drawing, and the sidebar makes room when too
    * little is left between the two.
@@ -219,6 +214,11 @@ export interface Host {
     /** The step in its run, whose message goes along when it gets another chat. */
     readonly step?: string | null;
   }>;
+  /** Hands the newest turn of a chat to `children`, or `null` before the first one and without a chat. */
+  readonly ChatTurnOf: ComponentType<{
+    readonly chatId: string | null;
+    readonly children: (turn: ChatTurn | null) => ReactNode;
+  }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is
    * false while earlier lines of the chat are not loaded.
@@ -232,10 +232,23 @@ export interface Host {
    * It loads a chat when its lines come into view, and says where lines are not loaded.
    */
   readonly RunLines: ComponentType<LogProps>;
+  /** The chat about a whole workflow, kept up to date, for `children`. */
+  readonly WorkflowChat: WorkflowChatOf;
   /** The person's home folder on the server, so that a report can leave their name out. */
   readonly homeFolder: string | null;
+  /** `null` when no program can open here, above all when the page is on another computer. */
+  readonly editors: Editors | null;
+  /** What to tell the person while `editors` is `null`. */
+  readonly noEditors: NoEditors;
+  /** What has to stay open and awake for a schedule. "elsewhere" while the page does not know it. */
+  readonly runsIn: RunsIn;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
+  /**
+   * The words of an agent, drawn as its chat draws them. It opens by itself, so nothing in it loads,
+   * leads anywhere or starts: what is not plain, such as a link, is only text. Only `names` are ours.
+   */
+  readonly AgentText: ComponentType<{ readonly text: string; readonly names?: OwnNames }>;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
   /** The differences of these files, where a click on a line opens a field for a comment. */

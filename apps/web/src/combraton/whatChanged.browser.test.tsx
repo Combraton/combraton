@@ -3,7 +3,10 @@ import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
+
+// Beside the whole workflow the drawing has no room for the list.
+const hiddenPanel = () => rememberPanel("hidden");
 
 const list = page.getByRole("region", { name: "What changed" });
 const panel = page.getByRole("complementary");
@@ -17,6 +20,7 @@ const heads = () =>
 
 describe("the list of a run whose work went back", () => {
   it("tells who sent it back and what failed, with the newest on top", async () => {
+    using _panel = hiddenPanel();
     await using _ = await liveExample("sent-back").show();
     await expect
       .poll(heads)
@@ -34,6 +38,7 @@ describe("the list of a run whose work went back", () => {
   });
 
   it("still tells the last results while the log cannot be read", async () => {
+    using _panel = hiddenPanel();
     const runLog = () => Promise.reject(new Error("no log"));
     await using _ = await liveExample("sent-back", () => ({ runLog })).show();
     await expect.element(list).toBeVisible();
@@ -43,6 +48,7 @@ describe("the list of a run whose work went back", () => {
   });
 
   it("asks for the log again when a step ends", async () => {
+    using _panel = hiddenPanel();
     const asked: string[] = [];
     const runLog = async ({ runId }: { readonly runId: string }) => {
       asked.push(runId);
@@ -63,6 +69,7 @@ describe("the list of a run whose work went back", () => {
 });
 
 it("does not begin anew with fewer lines each time a panel closes", async () => {
+  using _panel = hiddenPanel();
   let asked = 0;
   const runLog = ({ runId }: { readonly runId: string }) => {
     asked += 1;
@@ -81,6 +88,7 @@ it("does not begin anew with fewer lines each time a panel closes", async () => 
 
 describe("a line of the list", () => {
   it("opens the changes of a step that changed files, and the keyboard finds its card", async () => {
+    using _panel = hiddenPanel();
     await using screen = await liveExample("sent-back").show();
     await list.getByRole("button", { name: /^Added a retry queue/ }).click();
     await isChosen(/^Changes/).toBeVisible();
@@ -92,6 +100,7 @@ describe("a line of the list", () => {
   });
 
   it("opens the chat of any other step", async () => {
+    using _panel = hiddenPanel();
     await using _ = await liveExample("sent-back").show();
     await list.getByRole("button", { name: /^Sent the work back/ }).click();
     await isChosen(/^Chat/).toBeVisible();
@@ -99,6 +108,7 @@ describe("a line of the list", () => {
   });
 
   it("opens the chat of a step that may change files and changed none", async () => {
+    using _panel = hiddenPanel();
     const live = liveExample("sent-back");
     live.change((run) => ({
       ...run,

@@ -14,13 +14,16 @@ import * as Equal from "effect/Equal";
 import { cardOfChat, titleOf } from "./goal.ts";
 import type { ByAgent, DrawingCopy, WorkRecord } from "./records.ts";
 
+/** What is said of another drawing when `describeChange` finds nothing that will happen differently. */
+export const onlyWords = "Only names and descriptions are different now.";
+
 const saidAboutChange = (agent: AgentId, before: Workflow, after: Workflow): string => {
   if (Equal.equals(before, after)) return `${agentNames[agent]} left the drawing as it was.`;
-  return describeChange(before, after) ?? "Only names and descriptions are different now.";
+  return describeChange(before, after) ?? onlyWords;
 };
 
 /** The work with something new about the agent that draws. */
-const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
+export const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
   ...work,
   byAgent: work.byAgent && { ...work.byAgent, ...news },
 });
@@ -38,9 +41,16 @@ export const withChat = (work: WorkRecord, chatId: string): WorkRecord => {
   });
 };
 
+// When that was new which a work says of its last change: now, or as `before`.
+const sinceWhen = (before: WorkRecord, { lastChange }: WorkRecord, now: string) => {
+  if (lastChange === before.lastChange) return before.lastChanged;
+  return lastChange === null ? null : { at: now };
+};
+
 /** The work after something new. When its agent is through, it says since when. */
-export const withTime = (work: WorkRecord, updatedAt: string): WorkRecord => ({
+export const withTime = (before: WorkRecord, work: WorkRecord, updatedAt: string): WorkRecord => ({
   ...(work.drawingState === "drawing" ? work : withAgent(work, { endedAt: updatedAt })),
+  lastChanged: sinceWhen(before, work, updatedAt),
   updatedAt,
 });
 
@@ -66,13 +76,15 @@ export const withTrouble = (
     work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
 });
 
-/** Whether a step has the same agent and the same model in both drawings. */
+/** Whether a step has the same agent, model and effort in both drawings. */
 const hasSameStep = (one: Workflow | null, other: Workflow | null, stepId: string | null) => {
   const [before, after] = [one, other].map((workflow) =>
     workflow?.steps.find(({ id }) => id === stepId),
   );
   if (!before || !after || !("agent" in before) || !("agent" in after)) return false;
-  return before.agent === after.agent && before.model === after.model;
+  return (
+    before.agent === after.agent && before.model === after.model && before.effort === after.effort
+  );
 };
 
 /**

@@ -1,14 +1,16 @@
 // The one list of what is not proved. The receipt, the comparison and the merge all show this one.
-import { asSentence, listed, type Step } from "@combraton/drawing";
+import { asSentence, listed, oneLine, type Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 
 import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
 import { someNames } from "./words.ts";
 
-/** A run so far, with what it took over from a first path. */
+/** A run so far, with what it took over. */
 export interface Past {
   readonly isOver: boolean;
+  /** Where that was done, such as "on the first path". */
+  readonly takenWhere: string;
   readonly steps: readonly { readonly step: Step; readonly view: StepView }[];
   readonly rounds: readonly EndedRound[];
   readonly proof: Proof;
@@ -45,12 +47,12 @@ const stepProblem = (past: Past, one: OneStep): string | null => {
   }
 };
 
-const checkProblem = ({ proof }: Past, { step, view }: OneStep): string | null => {
+const checkProblem = ({ proof, takenWhere }: Past, { step, view }: OneStep): string | null => {
   if (step.kind !== "check" || proof.counts.has(step.id)) return null;
   if (view.reused) {
     return proof.passed.has(step.id)
-      ? "ran only on the first path, not here"
-      : "did not pass on the first path, and it did not run here";
+      ? `ran only ${takenWhere}, not here`
+      : `did not pass ${takenWhere}, and it did not run here`;
   }
   const command = proof.passed.get(step.id);
   switch (command?.standing) {
@@ -125,6 +127,23 @@ export const testsChanged = (files: readonly string[]): readonly string[] => {
   return [`Tests that were there before were changed in this run: ${named}.`];
 };
 
+// In the words of the agent. That a part was not looked at is more than any other line here can tell.
+const notChecked = ({ step, view }: OneStep) =>
+  (view.notChecked ?? []).map((one) =>
+    asSentence(`Not checked in “${step.name}”: ${oneLine(one)}`),
+  );
+
+const filesNotKept = ({ rounds }: Past, { step }: OneStep) => {
+  const count = rounds
+    .filter((round) => round.step.id === step.id)
+    .reduce((sum, { end }) => sum + (end.madeLeftOut ?? 0), 0);
+  if (count === 0) return [];
+  const [files, names] = count === 1 ? ["file", "its name"] : ["files", "their names"];
+  return [
+    `“${step.name}” told of ${count} more ${files} outside of the project, and nobody kept ${names}.`,
+  ];
+};
+
 /** What the person has to know before they trust the work. It is never empty without a proof. */
 export const notProved = (past: Past, older: readonly string[]): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
@@ -138,5 +157,10 @@ export const notProved = (past: Past, older: readonly string[]): readonly string
   const isProved = past.proof.counts.size > 0;
   const unproved =
     problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
-  return [...unproved, ...testsChanged(older)];
+  return [
+    ...past.steps.flatMap(notChecked),
+    ...unproved,
+    ...past.steps.flatMap((one) => filesNotKept(past, one)),
+    ...testsChanged(older),
+  ];
 };

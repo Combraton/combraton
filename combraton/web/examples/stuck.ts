@@ -1,4 +1,5 @@
 // Runs that stand still: stopped by the person, not prepared, and tests that fail too often.
+import { tooLongLine } from "@combraton/drawing";
 import type { Pause, Trouble } from "@combraton/drawing/views";
 
 import { loops, runAt, step } from "./story.ts";
@@ -31,6 +32,7 @@ export const couldNotPrepare = runAt(
       why: "prepareFailed",
       text: "npm install failed, so no step has started.",
       output: [
+        ...Array.from({ length: 40 }, (_, at) => `npm warn deprecated old-package-${at + 1}@1.0.0`),
         "npm error code ERESOLVE",
         "npm error ERESOLVE could not resolve",
         "npm error While resolving: fernpost@2.4.0",
@@ -97,23 +99,24 @@ const stoppedCheck = runAt(
 
 /** The review and the agent disagree, and neither gives in. */
 const disagree = runAt(
-  "“Review” still wants changes after going back 2 times.",
+  "“Review the change” still wants changes after going back 2 times.",
   [
     step("build", "done", { round: 3, line: "Failed messages are kept for 6 hours." }),
     step("review", "failed", { round: 3, line: "Not approved: 6 hours are too short." }),
   ],
   {
     state: "paused",
+    loops: loops(1, 3),
     pause: {
       stepId: "review",
       why: "loopLimit",
-      text: "“Review” still wants changes after going back 2 times.",
+      text: "“Review the change” still wants changes after going back 2 times.",
       output: null,
       exitCode: null,
       sides: [
-        { title: "“Review” asks for this", text: "Keep failed messages for 30 days." },
+        { title: "“Review the change” asks for this", text: "Keep failed messages for 30 days." },
         {
-          title: "“Build” said last",
+          title: "“Build the retry queue” said last",
           text: "I did not change it. You chose 6 hours.",
         },
       ],
@@ -157,6 +160,11 @@ function atBuild(
   });
 }
 
+const tooLong =
+  "“Build the retry queue” did not start. What it would be told has 137,412 letters, and at most 120,000 fit. The longest part that you can shorten is its own text, with 64,208 letters. Ask for a shorter one in the chat of this workflow, press Apply, and then Continue.";
+
+const notBegun = { line: tooLongLine, round: 0, chatId: null, startedAt: null };
+
 /** One run for each other reason a run can stand still, by the name of its example. */
 export const otherTroubles = {
   "loop-disagrees": disagree,
@@ -174,6 +182,18 @@ export const otherTroubles = {
     "stopped",
   ),
   "agent-failed": atBuild("agentFailed", "Codex ended with an error."),
+  "too-long": runAt(tooLong, [step("build", "failed", notBegun)], {
+    state: "paused",
+    pause: {
+      stepId: "build",
+      why: "agentFailed",
+      text: tooLong,
+      isTooLong: true,
+      output: null,
+      exitCode: null,
+      actions: ["continue", "end"],
+    },
+  }),
   "no-result": atBuild("noResult", "The agent ended without a result."),
   "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
   "check-not-run": runAt(

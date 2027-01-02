@@ -34,16 +34,19 @@ describe("the goal of a drawing that stays open", () => {
         onProblem,
       );
     });
+    // Where "Read the goal" leads in the app.
+    const place = { ...plainDrawing, whole: "plan" } as const;
     const at = (news: string) =>
-      inApp({ ...calls, watchWork }, <WorkPage workId="draft" place={plainDrawing} news={news} />);
+      inApp({ ...calls, watchWork }, <WorkPage workId="draft" place={place} news={news} />);
     await using screen = await render(at("10:00"));
     await screen.getByRole("button", { name: "Read the goal" }).click();
-    await expect.element(screen.getByRole("dialog").getByText("Paint it red")).toBeVisible();
+    const plan = screen.getByRole("complementary");
+    await expect.element(plan.getByText("Paint it red")).toBeVisible();
     goal = "No, paint it BLUE";
     await screen.rerender(at("10:00"));
     expect(watchWork).toHaveBeenCalledTimes(1);
     await screen.rerender(at("10:02"));
-    await expect.element(screen.getByRole("dialog").getByText(goal)).toBeVisible();
+    await expect.element(plan.getByText(goal)).toBeVisible();
     expect(watchWork).toHaveBeenCalledTimes(2);
   });
 });

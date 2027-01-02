@@ -1,5 +1,5 @@
 // Where each card of a drawing stands, worked out from its arrows. Nothing here knows the screen.
-import { type Loop, rowsOf, type Shape, stepsAfter, type Workflow } from "@combraton/drawing";
+import { columnsOf, type Loop, stepOrder, stepsAfter, type Workflow } from "@combraton/drawing";
 
 import {
   arrowOf,
@@ -21,60 +21,6 @@ const columnWidth = 290;
 
 // Room for the arrow and its words. Any more would only make the cards smaller on the screen.
 const rowGap = 30;
-
-const mean = (numbers: readonly number[]) =>
-  numbers.reduce((sum, one) => sum + one, 0) / numbers.length;
-
-// Puts the cards of a row as near to where they want to be as they can, one column apart. Those
-// that want the same place share the way between them.
-function spread(wishes: readonly number[]): readonly number[] {
-  const groups: number[][] = [];
-  wishes.forEach((wish, index) => {
-    groups.push([wish - index]);
-    for (;;) {
-      const [before, last] = groups.slice(-2);
-      if (!before || !last || mean(before) < mean(last)) return;
-      before.push(...last);
-      groups.pop();
-    }
-  });
-  return groups
-    .flatMap((group) => group.map(() => mean(group)))
-    .map((shift, index) => shift + index);
-}
-
-/**
- * The steps of each row from left to right, and the column of each step. 0 is the middle. A card
- * that stands free on the ground (`places`) takes no room in a row.
- */
-export function columnsOf(
-  workflow: Shape,
-  places: Places = nowhere,
-): {
-  readonly rows: readonly (readonly string[])[];
-  readonly columns: ReadonlyMap<string, number>;
-} {
-  const { steps, loops } = workflow;
-  const byId = new Map(steps.map((step) => [step.id, step]));
-  const columns = new Map<string, number>();
-  const wishOf = (id: string) => {
-    const above = (byId.get(id)?.after ?? []).flatMap((one) => columns.get(one) ?? []);
-    return above.length === 0 ? 0 : mean(above);
-  };
-  // Of two that want the same place, the one with a loop goes to the right, where its line is.
-  const isInLoop = (id: string) =>
-    Number(loops.some(({ from, backTo }) => from === id || backTo === id));
-  const rows = rowsOf(workflow).map((all) => {
-    const row = all.filter((id) => !places.get(id)?.free);
-    const sorted = row.toSorted(
-      (one, other) => wishOf(one) - wishOf(other) || isInLoop(one) - isInLoop(other),
-    );
-    const found = spread(sorted.map(wishOf));
-    sorted.forEach((id, index) => columns.set(id, found[index] ?? 0));
-    return sorted;
-  });
-  return { rows: rows.filter((row) => row.length > 0), columns };
-}
 
 const moved = ({ left, top, right, bottom }: Box, { x, y }: Point): Box => ({
   left: left + x,
@@ -116,7 +62,7 @@ export function rowPlaces(
   readonly rows: readonly (readonly string[])[];
   readonly places: ReadonlyMap<string, Box>;
 } {
-  const { rows, columns } = columnsOf(workflow, places);
+  const { rows, columns } = columnsOf(workflow, (id) => places.get(id)?.free === true);
   return { rows, places: cardPlaces(rows, columns, heights, text) };
 }
 
@@ -127,9 +73,8 @@ function placesOf(
   text: number,
   places: Places,
 ): { readonly order: readonly string[]; readonly cards: ReadonlyMap<string, Box> } {
-  const { rows, places: own } = rowPlaces(workflow, heights, text, places);
-  const free = workflow.steps.filter(({ id }) => places.get(id)?.free).map(({ id }) => id);
-  const order = [...rows.flat(), ...free];
+  const { places: own } = rowPlaces(workflow, heights, text, places);
+  const order = stepOrder(workflow);
   const cards = order.map((id) => {
     const height = heights.get(id) ?? usualHeight * text;
     const box = own.get(id) ?? { left: 0, top: 0, right: cardWidth * text, bottom: height };
@@ -139,7 +84,7 @@ function placesOf(
 }
 
 // How wide the words beside a loop are at most, and how much room one below the other they need.
-const loopWordsWidth = 150;
+const loopWordsWidth = 176;
 const loopWordsHeight = 74;
 
 // The words of all loops of one side stand past the outermost line, and never on each other.
@@ -171,8 +116,8 @@ function loopLines(
   return placeLoopWords(lines, text);
 }
 
-// So much air has a card that made room for another in a run. The arrow between them can be seen.
-const airApart = 40;
+/** So much air has a card that made room for another in a run. The arrow between them can be seen. */
+export const airApart = 40;
 
 // The box around the steps that a loop repeats: from the one it goes back to, to its own.
 function loopFrame(workflow: Workflow, target: string, places: ReadonlyMap<string, Box>): Box {
@@ -198,7 +143,7 @@ export interface Layout {
   readonly origin: Point;
   /** The cards as they are seen, row by row. */
   readonly rows: readonly (readonly string[])[];
-  /** The cards as they are read out. It does not change while one is moved. */
+  /** The cards as they are read out and counted. It does not change when one is moved. */
   readonly order: readonly string[];
   readonly cards: ReadonlyMap<string, Box>;
   readonly arrows: readonly (Edge & Line)[];
@@ -210,14 +155,14 @@ export interface Layout {
 /**
  * Lays a drawing out. `heights` are those of the cards as they are on the screen, `text` says how large
  * the person has made the text (2 for twice the usual size), and `places` which cards they moved. In a
- * run the cards are kept `apart`.
+ * run the cards are kept `apart`, but for the one that is `held`.
  */
 export function layoutOf(
   workflow: Workflow,
   heights: ReadonlyMap<string, number>,
   text = 1,
   places: Places = nowhere,
-  apart = false,
+  apart: { readonly held: string | null } | null = null,
 ): Layout {
   const { order, cards: put } = placesOf(workflow, heights, text, places);
   const first = apart
@@ -225,6 +170,7 @@ export function layoutOf(
         cards: put,
         usual: placesOf(workflow, new Map(), text, places).cards,
         moved: places,
+        held: apart.held,
         air: airApart * text,
       })
     : put;

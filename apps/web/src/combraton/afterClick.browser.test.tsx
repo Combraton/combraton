@@ -7,10 +7,12 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { port } from "./drawnExample";
-import { aMoment, liveExample } from "./liveExample";
+import { aMoment, liveExample, rememberPanel } from "./liveExample";
+import { pressRun } from "./pressRun";
 
 const build = { name: /^Build the retry queue\. / };
-const panel = page.getByRole("complementary");
+const panel = page.getByRole("complementary", { name: "Build the retry queue" });
+const backToWorkflow = page.getByRole("button", { name: "Back to the whole workflow" });
 const drawing = page.getByRole("button", { name: "Drawing", exact: true });
 
 /** Takes the keyboard to nowhere, as a click on the ground of the drawing does. */
@@ -25,7 +27,7 @@ describe("Run, while the panel of a step is open", () => {
     };
     await using _ = await liveExample("draft", () => ({ startRun })).show({ stepId: "build" });
     await expect.element(panel).toBeVisible();
-    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await pressRun();
     await expect.element(panel).not.toBeInTheDocument();
     expect(began).toHaveLength(1);
   });
@@ -123,7 +125,7 @@ describe("Escape on the pages beside the drawing", () => {
   });
 });
 
-/** Presses "Back to the drawing" over the chat of a step, and gives the place it leads to. */
+/** Presses "Show it in the drawing" over the chat of a step, and gives the place it leads to. */
 async function backFromChat(name: string, chatId: string) {
   let place: Partial<WorkPlace> = {};
   const host = {
@@ -139,19 +141,21 @@ async function backFromChat(name: string, chatId: string) {
       </CallsContext>
     </HostContext>,
   );
-  await screen.getByRole("button", { name: "Back to the drawing" }).click();
+  await screen.getByRole("button", { name: "Show it in the drawing" }).click();
   return place;
 }
 
-describe("Back to the drawing, from the chat of a step", () => {
-  it("shows the drawing without a panel, with the keyboard on the card", async () => {
+describe("Show it in the drawing, from the chat of a step", () => {
+  it("shows the drawing without the step, with the keyboard on the card", async () => {
     const place = await backFromChat("done", "done-chat-build");
     await using screen = await liveExample("done").show(place);
     await expect.element(screen.getByRole("button", build)).toHaveFocus();
-    await expect.element(panel).not.toBeInTheDocument();
+    await expect.element(backToWorkflow).not.toBeInTheDocument();
   });
 
   it("finds the card also where both paths are drawn", async () => {
+    // Both have room only while the panel of the whole workflow is hidden.
+    using _hidden = rememberPanel("hidden");
     const place = await backFromChat("two-paths", "two-paths-chat-build");
     await using _ = await liveExample("two-paths").show(place);
     const card = () => document.activeElement?.closest<HTMLElement>("[data-step]")?.dataset.step;

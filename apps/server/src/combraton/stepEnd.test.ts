@@ -1,13 +1,23 @@
 // What the person reads when an agent ends in trouble.
-import { ProviderDriverKind, ProviderSessionId } from "@combraton-base/contracts";
+import { StepRunner } from "@combraton/runner";
+import {
+  CommandId,
+  type OrchestrationV2Run,
+  ProviderDriverKind,
+  ProviderSessionId,
+  ThreadId,
+} from "@combraton-base/contracts";
 import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import { ProviderAdapterEventStreamError } from "@combraton-base/provider-core/server/ProviderAdapter";
 import { describe, expect, it } from "@effect/vitest";
 import { CodexAppServerProcessExitedError } from "effect-codex-app-server/errors";
 import { AcpProcessExitedError, AcpRequestError } from "effect-acp/errors";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 
-import { doStep, step, withTurns } from "./stepRunnerTestkit.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { answerSchema, kindOf } from "./stepEnd.ts";
+import { doStep, said, step, withTurns } from "./stepRunnerTestkit.ts";
 
 const streamClosed = new ProviderAdapterEventStreamError({
   driver: ProviderDriverKind.make("codex"),
@@ -15,6 +25,98 @@ const streamClosed = new ProviderAdapterEventStreamError({
 });
 const signIn = new AcpRequestError({ code: -32000, errorMessage: "auth" });
 const noAccess = new AcpProcessExitedError({ code: 1, stderr: "EPERM: operation not permitted" });
+
+describe("the model that an agent worked with", () => {
+  it.live.each<[string, string | undefined, string | undefined]>([
+    ["is another one, and its program says so", "gpt-5.9", "gpt-5.9"],
+    ["is the one that was asked for", "gpt-6-luna", undefined],
+    ["is the same in other words", "GPT-6-Luna[1m]", undefined],
+    ["is not told", undefined, undefined],
+  ])("at the end of a step: %s", ([, reported, expected]) =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) =>
+          handBack(chatId, { result: "Did it", notes: [] }).pipe(
+            Effect.as({ said: "Fine.", ...(reported && { model: reported }) }),
+          ),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder, { model: "gpt-6-luna" }));
+        expect([end.outcome, end.workedWith]).toEqual(["done", expected]);
+      }),
+    ),
+  );
+});
+
+describe("what an agent is asked to hand back", () => {
+  it("has normal fields for what it did not check and for files outside", () => {
+    for (const kind of ["agent", "review"] as const) {
+      const schema = answerSchema(kind);
+      expect(schema.required).toEqual(expect.arrayContaining(["notChecked", "made"]));
+      expect(JSON.stringify(schema)).toContain("What you could not look at or check");
+    }
+  });
+
+  // Whether a step was a review is read from the schema that it was given.
+  it("names a verdict only for a review", () => {
+    const kindIn = (kind: "agent" | "review") =>
+      kindOf({ outputSchema: answerSchema(kind) } as OrchestrationV2Run);
+    expect([kindIn("agent"), kindIn("review")]).toEqual(["agent", "review"]);
+  });
+
+  it.live("comes back as the end of the step", () =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) =>
+          handBack(chatId, {
+            result: "Looked at two files",
+            notes: [],
+            notChecked: ["The queue was not reachable"],
+            made: [{ path: "~/plan.md", what: "the plan" }],
+            verdict: "approved",
+            mustChange: "",
+          }).pipe(Effect.as({ said: "Fine." })),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder, { kind: "review", files: "reads" }));
+        expect(end).toMatchObject({
+          outcome: "done",
+          verdict: "approved",
+          notChecked: ["The queue was not reachable"],
+          made: [{ path: "~/plan.md", what: "the plan" }],
+        });
+      }),
+    ),
+  );
+
+  it.live("is refused without the two lists, and the agent can hand it in again", () => {
+    const handedIn = Deferred.makeUnsafe<void>();
+    return withTurns(
+      () => [() => Effect.as(Deferred.await(handedIn), said)],
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const threads = yield* ThreadManagement.ThreadManagementService;
+        const handle = yield* runner.startStep(step(folder));
+        // As the tool of the agent does it. The test kit would fill the lists in.
+        const handIn = (name: string, value: object) =>
+          threads.submitRunOutput({
+            threadId: ThreadId.make(handle.chatId),
+            commandId: CommandId.make(name),
+            json: JSON.stringify(value),
+          });
+        const answer = { result: "Looked at two files", notes: [] };
+        const refused = yield* Effect.flip(handIn("without", answer));
+        expect(refused).toMatchObject({ _tag: "ThreadManagementRunOutputRejectedError" });
+        // The agent is told what is missing, from the cause.
+        expect(String("cause" in refused && refused.cause)).toMatch(/notChecked[^]*made/);
+        yield* handIn("with", { ...answer, notChecked: ["The queue"], made: [] });
+        yield* Deferred.succeed(handedIn, undefined);
+        const end = yield* runner.waitForStep(handle);
+        expect(end).toMatchObject({ outcome: "done", notChecked: ["The queue"], made: [] });
+      }),
+    );
+  });
+});
 
 describe("trouble", () => {
   // The words are what each agent really says.

@@ -105,6 +105,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { refuseWorkflowChat } from "../combraton/workflowChatWriters.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import {
   SUBAGENT_RESULT_TURN_ITEM_TYPES,
@@ -2760,6 +2761,7 @@ const make = Effect.gen(function* () {
     if (task === undefined) {
       return yield* failure("task_not_found", `Scheduled task ${scheduledTaskId} was not found.`);
     }
+    yield* refuseWorkflowChat(task.threadId);
     yield* requireScheduledTaskWithinLimits(task, limits);
     return task;
   });
@@ -2872,6 +2874,17 @@ const make = Effect.gen(function* () {
         const { parent, limits } = yield* loadCaller(scope, ["runs"]);
         const existing = yield* loadScheduledTask(input.scheduledTaskId, limits);
         yield* assertLiveCallerForOtherProject(scope, parent, existing.projectId);
+        // The app shows this text as the person's, so it must stay what the person wrote.
+        if (
+          existing.createdBy === "user" &&
+          input.prompt !== undefined &&
+          input.prompt !== existing.prompt
+        ) {
+          return yield* failure(
+            "invalid_request",
+            "The person made this scheduled task, so only they can change its prompt. Ask them to change it in the app, or make a task of your own.",
+          );
+        }
         if (
           input.bindToCurrentThread === true &&
           (parent === undefined || parent.thread.projectId !== existing.projectId)

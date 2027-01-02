@@ -9,6 +9,7 @@ import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import { modelButton, pickModel } from "./stepForm";
 
 const host = fakeHost(() => undefined);
 
@@ -38,11 +39,10 @@ const newTemplate = async () => {
 it("sends the chosen model, and names the usual one", async () => {
   const { screen, sent } = await newTemplate();
   await using _ = screen;
-  const model = screen.getByRole("combobox", { name: "Model" });
-  await expect.element(model).toHaveDisplayValue("The usual one (Claude Opus 5.6)");
+  await expect.element(modelButton()).toHaveTextContent("Claude Opus 5.6 (usual)");
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who writes it" }), "Codex");
-  await expect.element(model).toHaveDisplayValue("The usual one (GPT-6 Sol)");
-  await userEvent.selectOptions(model, "GPT-6 Sol");
+  await expect.element(modelButton()).toHaveTextContent("GPT-6 Sol (usual)");
+  await pickModel("sol");
   await screen.getByRole("button", { name: "Write the template" }).click();
   await expect
     .poll(() => sent)
@@ -52,13 +52,11 @@ it("sends the chosen model, and names the usual one", async () => {
 it("takes the usual one, and says so, when the chosen model is not offered any more", async () => {
   const { screen, sent, pageWith } = await newTemplate();
   await using _ = screen;
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Model" }), "Opus 5.6");
+  await pickModel("opus 5.6");
   await screen.rerender(pageWith(host.agents.map((one) => ({ ...one, models: [] }))));
   await expect
     .element(
-      screen.getByText(
-        "claude-opus-5-6 is not offered any more, so the usual one writes the template.",
-      ),
+      screen.getByText("Opus 5.6 is not offered any more, so the usual one writes the template."),
     )
     .toBeVisible();
   await screen.getByRole("button", { name: "Write the template" }).click();

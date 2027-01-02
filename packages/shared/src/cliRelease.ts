@@ -4,14 +4,15 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
-// Ours, which has no releases yet. Nothing here may ever download upstream's app.
+// Ours. Its releases hold the Mac app alone, no archive of the command. Nothing here may ever
+// download upstream's app.
 const CLI_RELEASE_REPOSITORY = OUR_REPOSITORY;
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "COMBRATON_RELEASE_BASE_URL";
 /**
- * False while we publish no `combraton` package on npm, so anyone can take the name: nothing may
- * ask npm for it or start an installed copy of it. Set it to true with the first publish.
+ * False while our `combraton` package on npm holds no app, only a few lines on how to start: nothing
+ * may ask npm for it or start an installed copy of it. Set it to true when the app is published there.
  */
 export const NPM_PACKAGE_PUBLISHED: boolean = false;
 

@@ -427,7 +427,7 @@ export function ServerUpdateAction({
   );
 }
 
-/** @public Not shown: Combraton has no releases. Read the host descriptor's version here. */
+/** @public Not shown: our releases hold no archive to install from here. Read the host descriptor's version here. */
 export function OutdatedServerUpdateAction({
   environmentId,
   serverLabel,

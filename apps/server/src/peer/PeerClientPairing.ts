@@ -23,6 +23,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import { NO_LINK_CODE } from "../combraton/onlyAPerson.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as PeerLinks from "./PeerLinks.ts";
 
@@ -38,7 +39,13 @@ const ClientPairingApi = HttpApi.make(EnvironmentHttpApi.identifier)
 export class PeerClientPairingRefused extends Schema.TaggedError<PeerClientPairingRefused>()(
   "PeerClientPairingRefused",
   {
-    reason: Schema.Literals(["disabled", "not_a_full_access_link", "no_scopes", "policy"]),
+    reason: Schema.Literals([
+      "disabled",
+      "not_a_full_access_link",
+      "made_by_program",
+      "no_scopes",
+      "policy",
+    ]),
     message: Schema.String,
   },
 ) {}
@@ -72,6 +79,8 @@ export class PeerClientPairing extends Context.Service<
       client: {
         readonly sessionId: AuthSessionId;
         readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
+        /** How its session began, which says whether it is a person's. */
+        readonly subject: string;
       },
     ) => Effect.Effect<PeerLinkClientPairingResult, PeerLinkError>;
     /**
@@ -80,7 +89,7 @@ export class PeerClientPairing extends Context.Service<
      */
     readonly requestForLink: (
       input: PeerLinkLinkPairingInput,
-      client: { readonly sessionId: AuthSessionId },
+      client: { readonly sessionId: AuthSessionId; readonly subject: string },
     ) => Effect.Effect<PeerLinkClientPairingResult, PeerLinkError>;
   }
 >()("combraton/peer/PeerClientPairing") {}
@@ -97,9 +106,10 @@ const makeIssuer = Effect.gen(function* () {
     if (disabled !== undefined) {
       return yield* new PeerClientPairingRefused({ reason: "disabled", message: disabled });
     }
-    // A full-access link's agents already run as this machine's user and could run
-    // `combraton auth pairing create` themselves, so minting here adds no power. Any lower link would
-    // gain more than it holds, and so would one an administrator's ceiling holds below full access.
+    // A full-access link's agents already run as this machine's user, so the scopes here add no power.
+    // Any lower link would gain more than it holds, and so would one an administrator's ceiling holds
+    // below full access. Whether the new session counts as a person's is what `byProgram` says: of who
+    // asks, and of the link itself, because all that comes from what a program made is a program's.
     if (
       !caller.peerLink ||
       caller.access !== "full-access" ||
@@ -115,9 +125,16 @@ const makeIssuer = Effect.gen(function* () {
       : caller.label;
     const refusedByPolicy = (error: { readonly message: string }) =>
       Effect.fail(new PeerClientPairingRefused({ reason: "policy", message: error.message }));
+    const byProgram = caller.byProgram || request.byProgram === true;
     if (request.link !== undefined) {
-      // A link pairing code, as this machine's own Sharing & access would mint: the full-access
-      // caller could mint it by running the CLI here, so no access level is more than it holds.
+      if (byProgram) {
+        return yield* new PeerClientPairingRefused({
+          reason: "made_by_program",
+          message: NO_LINK_CODE,
+        });
+      }
+      // A link pairing code, as this machine's own Sharing & access would mint. The caller has full
+      // access, so no access level is more than it holds, and it asks for one only for a person.
       const issued = yield* auth
         .issuePairingCredential({
           access: request.link.access,
@@ -140,6 +157,7 @@ const makeIssuer = Effect.gen(function* () {
       .createPairingLink({
         scopes,
         ttl: CLIENT_PAIRING_TTL,
+        ...(byProgram ? { subject: EnvironmentAuth.PAIRED_BY_KEY_SUBJECT } : {}),
         label: `${clientLabel} · via ${via}`,
       })
       .pipe(Effect.catchTags({ ManagedPolicyRefusedError: refusedByPolicy }));
@@ -241,14 +259,20 @@ const make = Effect.gen(function* () {
   });
 
   const request: PeerClientPairing["Service"]["request"] = (input, client) =>
-    ask(input, client.sessionId, (clientLabel) => ({ scopes: client.scopes, clientLabel }));
+    ask(input, client.sessionId, (clientLabel) => ({
+      scopes: client.scopes,
+      clientLabel,
+      ...(EnvironmentAuth.isOfAPerson(client.subject) ? {} : { byProgram: true }),
+    }));
 
   const requestForLink: PeerClientPairing["Service"]["requestForLink"] = (input, client) =>
-    ask(input, client.sessionId, (clientLabel) => ({
-      scopes: [],
-      clientLabel,
-      link: { access: input.access },
-    }));
+    EnvironmentAuth.isOfAPerson(client.subject)
+      ? ask(input, client.sessionId, (clientLabel) => ({
+          scopes: [],
+          clientLabel,
+          link: { access: input.access },
+        }))
+      : Effect.fail(new PeerLinkError({ reason: "pairing_rejected", message: NO_LINK_CODE }));
 
   return PeerClientPairing.of({ request, requestForLink });
 });

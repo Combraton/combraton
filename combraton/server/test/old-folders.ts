@@ -4,6 +4,8 @@ import { it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
+import type * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as SqlError from "effect/sql/SqlError";
 
@@ -30,6 +32,17 @@ export const withChange = Effect.fnUntraced(function* (place: TestPlace, server:
   return { workId, runId, folder };
 });
 
+/** Gives each changed file this patch, as git writes one. The fake folders do not. */
+export function withPatch({ folders }: TestPlace, patch: string) {
+  const { changes } = folders;
+  const patched = (folder: string) =>
+    Effect.map(changes(folder), ({ files, ...all }) => ({
+      ...all,
+      files: files.map((file) => ({ ...file, patch })),
+    }));
+  Object.assign(folders, { changes: patched });
+}
+
 /** The name that the list gives to the files of a run. */
 export const stateOf = (server: Handlers, runId: string) =>
   Effect.map(
@@ -55,7 +68,10 @@ export const inDatabase = (
 /** A test with a server that is open. */
 export const test = <E>(
   name: string,
-  work: (place: TestPlace, server: Handlers) => Effect.Effect<void, E, FileSystem.FileSystem>,
+  work: (
+    place: TestPlace,
+    server: Handlers,
+  ) => Effect.Effect<void, E, FileSystem.FileSystem | Path.Path | Scope.Scope>,
 ) =>
   it.live(name, () =>
     Effect.gen(function* () {

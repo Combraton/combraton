@@ -8,7 +8,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { doingOf } from "./chatDoing.ts";
-import { doingWords } from "./doingWords.ts";
+import { doingWords, withoutOwnFolder } from "./doingWords.ts";
 
 type Item = OrchestrationV2TurnItem;
 
@@ -47,6 +47,48 @@ describe("the words of one action", () => {
     expect(doingWords(one)).toBe(words);
   });
 
+  it.each([
+    ["cd /runs/one && npm test", "npm test"],
+    ['cd "/runs/one" && npm test && npm run lint', "npm test && npm run lint"],
+    ["/bin/zsh -lc 'cd /runs/one/ && npm test'", "npm test"],
+    ["cd /runs/two && npm test", "cd /runs/two && npm test"],
+    ["cd /runs/one/web && npm test", "cd /runs/one/web && npm test"],
+    ["cd /runs/one; npm test", "cd /runs/one; npm test"],
+    ["cd /runs/one", "cd /runs/one"],
+  ])("leave out the way into the agent's own folder, and into no other one: %s", (input, words) => {
+    expect(doingWords(withoutOwnFolder(command(input), "/runs/one"))).toBe(`Running ${words}`);
+  });
+
+  it.each(["cd '/my runs/1' && npm test", "cd /my\\ runs/1 && npm test"])(
+    "know the own folder also by a name with a space: %s",
+    (input) => {
+      expect(doingWords(withoutOwnFolder(command(input), "/my runs/1"))).toBe("Running npm test");
+      expect(doingWords(withoutOwnFolder(command(input), null))).toBe(`Running ${input}`);
+    },
+  );
+
+  it.each([
+    ['cd "C:\\work\\run 1" && npm test', "npm test"],
+    ["cd 'C:\\work\\run 1' && npm test", "npm test"],
+    ['cd "C:\\work\\run 2" && npm test', 'cd "C:\\work\\run 2" && npm test'],
+    // A shell reads these as another folder than the one that is written there.
+    ['cd "C:\\work\\run 1\\" && npm test', 'cd "C:\\work\\run 1\\" && npm test'],
+    ['cd "C:\\\\work\\run 1" && npm test', 'cd "C:\\\\work\\run 1" && npm test'],
+  ])("know the own folder on Windows: %s", (input, words) => {
+    expect(doingWords(withoutOwnFolder(command(input), "C:\\work\\run 1"))).toBe(
+      `Running ${words}`,
+    );
+  });
+
+  it("are the command itself, also when the agent gives it a name", () => {
+    const named = item("c", {
+      type: "command_execution",
+      input: "npm test && npm publish",
+      description: "Run the tests",
+    });
+    expect(doingWords(named)).toBe("Running npm test && npm publish");
+  });
+
   it("are missing where there are none", () => {
     expect(doingWords(tool("mcp__combraton__combraton_submit_output", {}))).toBeNull();
     expect(doingWords(tool("combraton.combraton_submit_output", {}))).toBeNull();
@@ -60,6 +102,13 @@ describe("the words of one action", () => {
     const words = doingWords(command(`echo ${"a".repeat(5000)}`));
     expect(words?.length).toBeLessThanOrEqual(300);
     expect(words?.endsWith("…")).toBe(true);
+  });
+
+  it("show no key, also not the half of one that stands where they are cut", () => {
+    const key = ["sk", "ant", "Zq7Vn2Kdabcdefghijklmnopqrstuvwx"].join("-");
+    expect(doingWords(command(`deploy ${key}`))).toBe("Running deploy [hidden]");
+    const words = doingWords(command(`${"a ".repeat(140)}${key}`));
+    expect(words).toContain("[hidden]");
   });
 });
 

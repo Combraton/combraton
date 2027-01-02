@@ -22,11 +22,18 @@ describe("the examples", () => {
       pickupWorkflow,
       twelveSteps,
       twoChecks,
+      ...["large-run", "large-twenty", "twenty-steps"].map((name) => works.get(name)?.workflow),
       ...Object.values(agentDrawings),
       ...templates.map(({ workflow }) => workflow),
     ];
     expect(drawings.filter((drawing) => !checkWorkflow(drawing, "person").canRun)).toEqual([]);
     expect(templates).toHaveLength(7);
+  });
+
+  it("have the largest drawing, one that keeps every rule for an agent that draws", () => {
+    const largest = works.get("twenty-steps")?.workflow;
+    expect(largest?.steps).toHaveLength(20);
+    expect(checkWorkflow(largest, "agent").problems).toEqual([]);
   });
 
   it("have names of their own, in all lanes together", () => {

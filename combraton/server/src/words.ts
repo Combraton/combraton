@@ -1,5 +1,12 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, asSentence, listed, type Step, youStopped } from "@combraton/drawing";
+import {
+  agentNames,
+  asSentence,
+  listed,
+  notAllChecked,
+  type Step,
+  youStopped,
+} from "@combraton/drawing";
 import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
 import type { CommandFiles } from "@combraton/runner";
 
@@ -117,13 +124,45 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
     : `${who} asks you something.`;
 }
 
-function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
+/**
+ * The line of a review that approved. This is the one place that says what comes first: that not
+ * everything was checked, then that no command ran. A review that nobody asked for `notChecked` is
+ * from an older version, and its card keeps the words it had.
+ */
+export function approvedLine(
+  result: string,
+  { notChecked, isProved }: { readonly notChecked?: readonly string[]; readonly isProved: boolean },
+): string {
+  const noCommand = "Approved, no command checked it";
+  if (!isProved && notChecked === undefined) return noCommand;
+  const isAll = notChecked === undefined || notChecked.length === 0;
+  if (isAll && isProved) return /^approved/i.test(result) ? result : `Approved: ${result}`;
+  const says = isAll ? noCommand : "Approved, but not everything was checked";
+  const words = result.replace(/^approved(?:[.,:;!]\s*|$)/i, "");
+  return words === "" ? says : `${says}: ${words}`;
+}
+
+function proofNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
   const proofs = workflow.steps.filter(({ id }) => counts.has(id));
   const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
-  if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
-  if (proofs.length === 0) return "Finished. No command proved it.";
-  return `Finished. ${listed(proofs.map(({ name }) => `“${name}”`))} passed.`;
+  if (proofs.length === 0 && passedHere) return "No command checked the last change.";
+  if (proofs.length === 0) return "No command proved it.";
+  return `${listed(proofs.map(({ name }) => `“${name}”`))} passed.`;
 }
+
+function finishedNow(progress: Progress, proof: Proof): string {
+  const isOpen = [...progress.steps.values()].some(({ notChecked }) => notChecked !== undefined);
+  return `Finished. ${isOpen ? `${notAllChecked} ` : ""}${proofNow(progress, proof)}`;
+}
+
+/** "1 minute", or "60 minutes". */
+export const inMinutes = (minutes: number) => (minutes === 1 ? "1 minute" : `${minutes} minutes`);
+
+/** How a sentence begins about a run that the app ended, because its schedule allows no more. */
+export const afterLimit = (minutes: number) => `After ${inMinutes(minutes)} of work`;
+
+/** What a run says that was ended while its log could not be read. */
+export const nobodyKnows = "Its log cannot be read, so nobody knows how far it came.";
 
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
 export function nowSentence(progress: Progress, proof: Proof): string {

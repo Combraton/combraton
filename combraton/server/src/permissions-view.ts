@@ -24,7 +24,7 @@ type PermissionAsked = Extract<RunEvent, { readonly type: "permissionAsked" }>;
 
 /** A permission as the page shows it, still with the whole path of its folder. */
 export function permissionOf(event: PermissionAsked): OpenRequest {
-  const { type: _type, wholeCommand, ...asked } = event;
+  const { type: _type, appClosed: _appClosed, wholeCommand, ...asked } = event;
   const request = { kind: "permission", ...asked } as const;
   if (wholeCommand === undefined) return request;
   // The text of a whole command holds nothing but the command and its folder.

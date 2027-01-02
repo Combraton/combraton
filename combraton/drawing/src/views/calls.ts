@@ -3,16 +3,24 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
+import { askForChangeCalls } from "./ask-for-change.ts";
+import { type Call, operate, read, watch } from "./call.ts";
+import { FromNowOn, RequestAnswer, StartFrom } from "./call-input.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
+import { copyCalls } from "./copy.ts";
 import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
+import { proposalCalls } from "./proposal.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
-import { Receipt } from "./receipt.ts";
+import { Receipt, RunResult } from "./receipt.ts";
+import { OpenWhere, PictureSide, RunFileLines, RunFilePicture, RunFiles } from "./run-files.ts";
+import { RunAgain, RunInList, StartPlaces } from "./run-list.ts";
 import { RunLog } from "./run-log.ts";
-import { BranchKind, BranchPlace } from "./run-view.ts";
-import { ChatRound, StepDetails } from "./step-details.ts";
+import { BranchKind, BranchPlace, RunView } from "./run-view.ts";
+import { scheduleCalls } from "./schedule.ts";
+import { ChatRound, CheckNow, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
 
@@ -35,66 +43,22 @@ export class CallError extends Schema.TaggedError<CallError>()("CallError", {
   reason: CallProblem,
   message: Schema.String,
   nextAction: Schema.String,
+  /** What the app can do for the person now, as a button beside the sentence. */
+  offer: Schema.optionalKey(Schema.Literal("openFolder")),
 }) {}
-
-/** How a new piece of work gets its drawing: an agent draws it, or it is there already. */
-export const StartFrom = Schema.Union([
-  Schema.Struct({
-    kind: Schema.Literal("agent"),
-    agent: AgentId,
-    model: Schema.NullOr(Schema.String),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("template"),
-    templateId: Schema.String,
-    values: Schema.Record(Schema.String, Schema.String),
-  }),
-  Schema.Struct({ kind: Schema.Literal("workflow"), workflow: Workflow }),
-]);
-export type StartFrom = typeof StartFrom.Type;
-
-/**
- * The person's answer to an open request. `index` counts the answers of a question from 0. "say" are
- * their own words instead of one of these, for a question with `canSay`: the work goes on with them.
- * "allowForRun" fits only a permission with `canAllowForRun`.
- */
-export const RequestAnswer = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("choose"), index: Schema.Int }),
-  Schema.Struct({ kind: Schema.Literal("say"), text: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("sendBack"), note: Schema.String }),
-  Schema.Struct({ kind: Schema.Literal("allow") }),
-  Schema.Struct({ kind: Schema.Literal("allowForRun") }),
-  Schema.Struct({ kind: Schema.Literal("refuse") }),
-]);
-export type RequestAnswer = typeof RequestAnswer.Type;
-
-/** What every call in the list looks like. `scope` is the right a client needs to use it. */
-export interface Call {
-  readonly scope: "read" | "operate";
-  /** Whether it goes on answering until the page stops it. */
-  readonly stream: boolean;
-  readonly input: Schema.Struct<Schema.Struct.Fields>;
-  readonly answer: Schema.Codec<unknown, unknown>;
-}
-
-// Many answers, each when something changes.
-const watch = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "read", stream: true, input: Schema.Struct(fields), answer }) as const;
-// One answer, and nothing changes.
-const read = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "read", stream: false, input: Schema.Struct(fields), answer }) as const;
-// One answer, and something is changed or started.
-const operate = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
-  ({ scope: "operate", stream: false, input: Schema.Struct(fields), answer }) as const;
 
 const nothing = Schema.Struct({});
 const text = Schema.String;
 const textOrNull = Schema.NullOr(Schema.String);
+const intOrNull = Schema.NullOr(Schema.Int);
+const changedFile = { runId: text, path: text, stepId: textOrNull, round: intOrNull };
 
 /** The list. On the wire, each name has "combraton." in front. */
 export const calls = {
   watchAllWork: watch({}, WorkListUpdate),
   watchWork: watch({ workId: text }, WorkUpdate),
+  /** What the command of a check prints while it works, at most once a second. Only while a page looks. */
+  watchCheck: watch({ runId: text, stepId: text }, CheckNow),
   watchTelegram: watch({}, TelegramView),
 
   createWork: operate(
@@ -130,16 +94,52 @@ export const calls = {
       version: Schema.Int,
     }),
   ),
-  askForChange: operate({ workId: text, words: text }, nothing),
-  /** Stops the agent that draws. A drawing that was there before stays. */
-  stopDrawing: operate({ workId: text }, nothing),
+  ...askForChangeCalls,
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
-
   /**
-   * `seen` is the `version` of the drawing that the person looked at. If the saved one has another by
-   * now, nothing starts.
+   * Writes the person's words into the chat about this whole workflow. Its agent can read the work and
+   * propose a change of it. `by` is who answers from now on, and `null` the agent of this chat or the
+   * one that drew. After a lost answer they come again with the same `questionId` and are written only
+   * once. `wasThere` says that they had arrived before, so the answer to them can be there too.
    */
+  askWorkflow: operate(
+    {
+      workId: text,
+      words: text,
+      by: FromNowOn,
+      questionId: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
+    },
+    Schema.Struct({ chatId: text, wasThere: Schema.optionalKey(Schema.Literal(true)) }),
+  ),
+  ...proposalCalls,
+
+  ...copyCalls,
+  ...scheduleCalls,
+
+  /** The first run. Nothing starts when the saved drawing has another `version` by now than `seen`. */
   startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
+  /** Every run of a piece of work, the newest first. */
+  listRuns: read({ workId: text }, Schema.Struct({ runs: Schema.Array(RunInList) })),
+  /** A run with its other path, also an old one, as they stand in a `WorkView`. */
+  showRun: read({ runId: text }, Schema.Struct({ runs: Schema.Array(RunView) })),
+  /** What the next run would be. Refused when none can start now. */
+  toRunAgain: read({ workId: text }, RunAgain),
+  /**
+   * One more run from the first step, with `seen` as for the first run. `number` is that of the run
+   * which the question showed, and `goal` the goal there. If the next one has another by now, nothing
+   * starts. An older page sends no `goal`.
+   */
+  runAgain: operate(
+    { workId: text, seen: Schema.Int, number: Schema.Int, goal: Schema.optionalKey(text) },
+    Schema.Struct({ runId: text }),
+  ),
+  /** From which steps of a run a new one can start. Refused when none can start from this run. */
+  startPlaces: read({ runId: text }, StartPlaces),
+  /** Starts it. The steps before this one keep their results. `seen` and `number` are as above. */
+  startFromStep: operate(
+    { runId: text, stepId: text, seen: Schema.Int, number: Schema.Int },
+    Schema.Struct({ runId: text }),
+  ),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   /** `requestId` is of one in the run's `allowedForRun`. The agents ask for it again from then on. */
   takeBackPermission: operate({ runId: text, requestId: text }, nothing),
@@ -161,7 +161,7 @@ export const calls = {
     Schema.Struct({ places: Schema.Array(BranchPlace) }),
   ),
   /**
-   * `by` is who does the step of a "redo" this time, `null` the same agent and model as before.
+   * `by` is who does the step of a "redo" this time, `null` the same agent, model and effort as before.
    * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
    */
   branchFrom: operate(
@@ -170,7 +170,7 @@ export const calls = {
       stepId: text,
       kind: BranchKind,
       note: text,
-      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+      by: FromNowOn,
       changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),
@@ -181,6 +181,22 @@ export const calls = {
   /** `seen` is the `state` that the person saw. Anything else is never merged. */
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
+  /** What came out of a run, also of an old one. Each call looks anew at the files outside its folder. */
+  runResult: read({ runId: text }, RunResult),
+  /** Which files a run changed until now, by name. Ask again when `filesNews` of the run is another. */
+  runFiles: read({ runId: text }, RunFiles),
+  /** What the whole run or one step changed in one of them. Without `round` it is the step's last one. */
+  runFileLines: read(changedFile, RunFileLines),
+  /** The same file as a picture, before or after that change. `path` only picks it from the list. */
+  runFilePicture: read({ ...changedFile, side: PictureSide }, RunFilePicture),
+  /**
+   * Shows a file in a program on the computer of the server, or the folder when `path` is `null`. Only
+   * for a person who sits there. `editor` is one of the programs that the app found, by its id.
+   */
+  openInProgram: operate(
+    { where: OpenWhere, path: textOrNull, editor: text, line: Schema.NullOr(Schema.Int) },
+    nothing,
+  ),
 
   /** What a branch with the changes of a path would hold. Only a person asks for one: no agent can. */
   toBranch: read({ runId: text }, ToBranch),

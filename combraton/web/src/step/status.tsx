@@ -7,6 +7,7 @@ import { twoRuns } from "../drawing/path-cards.ts";
 import { sharedSteps } from "../drawing/two-paths.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
+import { useModelName, workerName } from "../parts/model-name.ts";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
 import { CopyReport } from "./copy-report.tsx";
 import { Facts, Remarks, Result } from "./facts.tsx";
@@ -26,15 +27,31 @@ export interface StepOfRun {
 }
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
-export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOfRun) {
+export function StepAbout({
+  work,
+  run,
+  view,
+  step,
+  who,
+  isBoth = false,
+  place = null,
+}: StepOfRun & {
+  /** Which step of how many. A normal chat has none. */
+  readonly place?: string | null;
+}) {
   const runs = isBoth ? twoRuns(work) : null;
   // The one card of a shared step says the same: what a check of one path says is not for both.
   const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
   const checked = isShared ? null : checkedLook(step, view, run);
   const state = checked ?? ranLook(step, view, takenFrom(work, run, view));
+  const nameOf = useModelName();
+  const worked =
+    view.worksWith && step && "agent" in step
+      ? workerName({ agent: step.agent, ...view.worksWith }, nameOf)
+      : who;
   return (
     <>
-      <Facts view={view} who={who} state={state} />
+      <Facts {...{ view, place, state }} who={worked} />
       {/* Why an agent's step failed is said in the red box, and only there. */}
       {who !== null && isToldAsFailure(view) ? null : <Result view={view} />}
     </>
@@ -96,11 +113,12 @@ export function Asks({
   const from = takenFrom(work, run, view);
   if (requests.length === 0 && from === null && view.warning === null) return null;
   return (
-    // A long command makes it scroll: what is allowed here can be read to its end first.
+    // A long command makes it scroll: what is allowed here can be read to its end first. A remark alone
+    // is as high as its text, up to a limit that leaves room for the rest.
     <div
       tabIndex={-1}
       {...answering("card")}
-      className="flex min-h-0 flex-col gap-3 overflow-auto px-4 pt-1.75 pb-3 outline-none"
+      className={`flex flex-col gap-3 overflow-auto px-4 pt-1.75 pb-3 outline-none ${requests.length === 0 ? "max-h-32 shrink-0" : "min-h-0"}`}
     >
       <Remarks warning={view.warning} takenFrom={from} />
       {requests.map((request) => (

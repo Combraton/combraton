@@ -6,11 +6,17 @@ import type { Calls } from "../calls.ts";
 import { warnBeforeClose } from "../parts/warn-before-close.ts";
 import { allWorkStore } from "../use-all-work.ts";
 
-/** A note for the step before the question, or an answer of the person's own. */
-export type Kind = "note" | "answer";
+/** A note for the step before the question, an answer of the person's own, or a note for another try. */
+export type Kind = "note" | "answer" | "redo";
 
-/** The request that the words are for. */
-export type About = Pick<OpenRequest, "requestId" | "title">;
+/** The request that the words are for, or the paused run, by its id. */
+export type About = Pick<OpenRequest, "requestId" | "title"> & {
+  /** Tells the words apart where one id can ask more than once, as a run that pauses again. */
+  readonly key?: string;
+};
+
+const placeOf = (kind: Kind, title: string): string =>
+  kind === "redo" ? `Your note for another try of “${title}”` : `Your ${kind} to “${title}”`;
 
 /**
  * Warns as long as words are kept that are not sent, also where no place shows their request. The rows
@@ -32,7 +38,9 @@ export function createWarnings(calls: Calls) {
     rest();
   };
   const look = () => {
-    const open = new Set(rows.read().state.flatMap(({ requestIds }) => requestIds));
+    const open = new Set(
+      rows.read().state.flatMap(({ requestIds, pausedRunIds }) => [...requestIds, ...pausedRunIds]),
+    );
     for (const id of open) closed.delete(id);
     for (const [key, one] of held) {
       // The rows can hear of a new request later than its card.
@@ -44,7 +52,7 @@ export function createWarnings(calls: Calls) {
   };
   const hold = (key: string, kind: Kind, { requestId, title }: About) => {
     if (held.has(key)) return;
-    const letGo = warnBeforeClose(`Your ${kind} to “${oneLine(title)}”`);
+    const letGo = warnBeforeClose(placeOf(kind, oneLine(title)));
     held.set(key, { requestId, wasOpen: false, letGo });
     stop ??= rows.subscribe(look);
     look();

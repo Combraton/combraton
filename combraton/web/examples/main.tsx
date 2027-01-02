@@ -13,12 +13,14 @@ import {
 } from "../src/index.ts";
 import { ProjectScreen } from "../src/project/project-screen.tsx";
 import { ProjectsPage } from "../src/project/projects-page.tsx";
+import { SchedulesPage } from "../src/schedule/schedules-page.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
 import { StartHead } from "../src/start/start-head.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
 import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
-import { fakeHost } from "./fake-host.tsx";
+import { exampleSchedules } from "./all-schedules.ts";
+import { claudeSignedOut, fakeHost } from "./fake-host.tsx";
 import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
 import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
@@ -39,14 +41,20 @@ function onAddress(listener: () => void) {
   return () => removeEventListener("popstate", listener);
 }
 
-const host = fakeHost(go);
+// "away" in the address stands for a page on another computer.
+const isAway = new URLSearchParams(location.search).has("away");
+const host = { ...fakeHost(go), ...(isAway ? { editors: null } : {}) };
 
 function Sidebar({ shown }: { readonly shown: Shown }) {
   const { openWork, openChat } = useHost();
   const { state: rows } = useAllWork();
   const [unfolded, setUnfolded] = useState<Readonly<Record<string, boolean>>>({});
   return (
-    <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
+    // On a phone the app puts its sidebar away too.
+    <nav
+      aria-label="Examples"
+      className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2 max-sm:hidden"
+    >
       <ul>
         {rows.map((row) => (
           <WorkItem
@@ -138,7 +146,11 @@ function StartExample({ replaces }: { readonly replaces: OldDraft | null }) {
     <main className="mx-auto mt-auto w-full max-w-184 p-3 sm:p-6">
       <div className="pb-12">
         <StartHead isWorkflow>
-          <h1 className="text-center">What should we build in fernpost?</h1>
+          {/* The app's headline: its question, and the project. */}
+          <h1 className="text-center">
+            <span>What should we build in </span>
+            <span>fernpost</span>
+          </h1>
         </StartHead>
       </div>
       <StartPanel
@@ -175,6 +187,16 @@ function Screen({ shown }: { readonly shown: Shown }) {
           onOpenFolder={() => undefined}
         />
       );
+    case "schedules":
+      return (
+        <SchedulesPage
+          schedules={exampleSchedules(shown.example)}
+          away={[]}
+          isHere
+          onOpen={host.openWork}
+          onTasks={() => undefined}
+        />
+      );
     case "chat":
       return <host.StepChat chatId={shown.chatId} show="everything" />;
     case "start":
@@ -195,15 +217,18 @@ function Examples() {
   const shown = readAddress(address);
   const dark = new URLSearchParams(address).has("dark");
   document.documentElement.classList.toggle("dark", dark);
+  const example = exampleOf(address);
   return (
-    <CallsContext value={callsOf(exampleOf(address))}>
-      <div className="flex h-dvh bg-background text-foreground">
-        <Sidebar shown={shown} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Screen shown={shown} />
+    <HostContext value={example === "ask-signed-out" ? { ...host, ...claudeSignedOut } : host}>
+      <CallsContext value={callsOf(example)}>
+        <div className="flex h-dvh bg-background text-foreground">
+          <Sidebar shown={shown} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Screen shown={shown} />
+          </div>
         </div>
-      </div>
-    </CallsContext>
+      </CallsContext>
+    </HostContext>
   );
 }
 
@@ -211,8 +236,6 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("The examples page has no root.");
 createRoot(root).render(
   <StrictMode>
-    <HostContext value={host}>
-      <Examples />
-    </HostContext>
+    <Examples />
   </StrictMode>,
 );

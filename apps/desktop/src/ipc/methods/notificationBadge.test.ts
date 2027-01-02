@@ -108,13 +108,14 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
     const send = (channel: string, payload: unknown) =>
       Effect.promise(() => Promise.resolve(handlers.get(channel)!({ sender: { id: 1 } }, payload)));
     const counts = (atWork: number, waiting: number) =>
-      send("desktop:set-work-counts", { atWork, waiting });
+      send("desktop:set-work-counts", { atWork, waiting, scheduled: 4 });
 
     yield* counts(2, 3);
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(3);
     expect(yield* Ref.get((yield* DesktopState.DesktopState).workCounts)).toEqual({
       atWork: 2,
       waiting: 3,
+      scheduled: 4,
     });
     const places = ["Before a run in Fernpost", ""];
     yield* send("desktop:set-unsaved", places);
@@ -142,6 +143,14 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(3);
     native.listeners.get("browser-window-focus")!();
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(1);
+    // A page from before schedules says nothing of them. What waits still counts.
+    yield* send("desktop:set-work-counts", { atWork: 1, waiting: 2 });
+    expect(native.setBadgeCount).toHaveBeenLastCalledWith(2);
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).workCounts)).toEqual({
+      atWork: 1,
+      waiting: 2,
+      scheduled: 0,
+    });
     yield* counts(0, 0);
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(0);
     yield* Effect.promise(() =>
@@ -149,7 +158,7 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
         Promise.resolve(
           handlers.get("desktop:set-work-counts")!(
             { sender: { id: 1 } },
-            { atWork: -1, waiting: 0 },
+            { atWork: -1, waiting: 0, scheduled: 0 },
           ),
         ),
       ).rejects.toBeDefined(),

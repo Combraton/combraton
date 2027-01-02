@@ -1,6 +1,6 @@
 // The fixed set of calls behind which an agent runs, so that the part behind it can be replaced.
 import type { AgentId } from "@combraton/drawing";
-import { NoteKind, type OfferedAnswer, Trouble } from "@combraton/drawing/views";
+import { NoteKind, type OfferedAnswer, Trouble, type WorksWith } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -19,6 +19,8 @@ export interface StartStep {
   readonly title: string;
   readonly agent: AgentId;
   readonly model?: string;
+  /** Only when the person chose one for this step. */
+  readonly effort?: string;
   readonly brief: string;
   readonly files: "reads" | "changes";
   /**
@@ -32,6 +34,8 @@ export interface StartStep {
 export interface StepHandle {
   readonly key: string;
   readonly chatId: string;
+  /** What its agent was started with, when that is known. */
+  readonly worksWith?: WorksWith;
 }
 
 /** Something an agent wants to be remembered. Memory turns it into an item of its own. */
@@ -52,6 +56,10 @@ export const PersonSaid = Schema.Struct({
   asked: Schema.optionalKey(Schema.String),
 });
 export type PersonSaid = typeof PersonSaid.Type;
+
+/** A file outside the folder of the run, as an agent told it. Nobody has looked whether it is there. */
+export const ToldFile = Schema.Struct({ path: Schema.String, what: Schema.String });
+export type ToldFile = typeof ToldFile.Type;
 
 /**
  * How a step ended. A step without a result is "failed", and so is one whose agent crashed. `why`
@@ -78,6 +86,14 @@ export const StepEnd = Schema.Struct({
    * more than the goal, so nothing that an agent or the app wrote may be in it.
    */
   personSaid: Schema.optionalKey(Schema.Array(PersonSaid)),
+  /** The model that it says it worked with, when that is another than the one it was asked for. */
+  workedWith: Schema.optionalKey(Schema.String),
+  /** What the agent could not look at or check, one plain sentence each. */
+  notChecked: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Files that it says it made or changed outside the folder of the run. */
+  made: Schema.optionalKey(Schema.Array(ToldFile)),
+  /** How many more it named than `made` keeps. */
+  madeLeftOut: Schema.optionalKey(Schema.Int),
 });
 export type StepEnd = typeof StepEnd.Type;
 

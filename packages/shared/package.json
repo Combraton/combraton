@@ -266,6 +266,10 @@
       "types": "./src/usualModel.ts",
       "import": "./src/usualModel.ts"
     },
+    "./stepModel": {
+      "types": "./src/stepModel.ts",
+      "import": "./src/stepModel.ts"
+    },
     "./combratonProjectFile": {
       "types": "./src/combratonProjectFile.ts",
       "import": "./src/combratonProjectFile.ts"

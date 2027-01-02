@@ -2,6 +2,7 @@
 // The changes of a step with the app's own comments on lines. They wait in the message box of its chat.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
+import { showSigns } from "@combraton/drawing";
 import type { LineCommentsProps } from "@combraton/web";
 import { type ReactNode, useRef } from "react";
 
@@ -55,10 +56,20 @@ const useWaiting = (threadRef: ScopedThreadRef, step: string) =>
         .length ?? 0,
   );
 
-// The files whose difference has no lines to comment on, as Git gave them.
-const Unreadable = ({ drawn }: { readonly drawn: ReturnType<typeof useDrawn> }): ReactNode =>
-  drawn.map(({ path, patch, isRaw }) =>
-    isRaw && patch !== null ? <Patch key={path} patch={patch} /> : null,
+// The files whose difference has no lines to comment on: a picture, or what Git gave instead.
+const Unreadable = ({
+  drawn,
+  files,
+  renderPicture,
+}: Pick<LineCommentsProps, "files" | "renderPicture"> & {
+  readonly drawn: ReturnType<typeof useDrawn>;
+}): ReactNode =>
+  files.map((file, at) =>
+    drawn[at]?.isRaw && file.patch !== null ? (
+      <Patch key={file.path} patch={file.patch} />
+    ) : (
+      renderPicture?.(file, files)
+    ),
   );
 
 function Commentable({
@@ -66,6 +77,8 @@ function Commentable({
   step,
   files,
   canSend,
+  renderOpen,
+  renderPicture,
   onChat,
   children,
 }: Omit<LineCommentsProps, "chatId"> & { readonly threadRef: ScopedThreadRef }) {
@@ -84,14 +97,13 @@ function Commentable({
   return (
     <>
       <span ref={box} aria-hidden className="invisible absolute size-4" />
-      {hasLines && drawn.length > 1 ? <FileList files={drawn} inSight={inSight} onGo={go} /> : null}
+      <FileList files={hasLines ? drawn : []} {...{ inSight, renderOpen }} onGo={go} />
       {canSend && (hasLines || count + all.left.length > 0) ? (
         <Head {...{ count, hasLines, onChat }} />
       ) : null}
       <LeftComments
         step={known}
-        comments={all.left}
-        typing={all.typing}
+        {...{ comments: all.left, typing: all.typing }}
         onAdd={canSend ? (comment) => addReviewComment(threadRef, comment) : null}
       />
       {hasLines ? (
@@ -101,12 +113,12 @@ function Commentable({
           {...section}
           codeViewKey={step}
           composerDraftTarget={threadRef}
-          howOf={(path) => files.find((file) => file.path === path)?.how ?? "changed"}
+          howOf={(path) => files.find((file) => showSigns(file.path) === path)?.how ?? "changed"}
         />
       ) : (
         children
       )}
-      {hasLines ? <Unreadable drawn={drawn} /> : null}
+      {hasLines ? <Unreadable {...{ drawn, files, renderPicture }} /> : null}
     </>
   );
 }

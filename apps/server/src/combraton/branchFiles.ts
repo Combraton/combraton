@@ -207,7 +207,7 @@ const refuseLost = Effect.fnUntraced(function* (
   const lost = files.find(({ path }) => !touched.has(path));
   if (lost === undefined) return;
   return yield* failed(
-    `The changes of this path do not fit onto your last commit: ${lost.path} is a file on one side and a folder on the other. Nothing was made. Commit your own changes, start a new run and try again.`,
+    `The changes of this path do not fit onto your last commit: ${lost.path} is a file on one side and a folder on the other. Nothing was made. Commit your own changes, then press “Run it again” and take the changes of that run.`,
   );
 });
 

@@ -1,11 +1,13 @@
-// The strip over a drawing and the bar under it, as a person uses them.
+// The quiet line over a drawing with its Plan, and the bar under it, as a person uses them.
 import { rules } from "@combraton/drawing";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { works } from "@combraton/web/examples/works.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { liveExample } from "./liveExample";
+import { liveExample, openPlan } from "./liveExample";
+import { pressInMenu } from "./stepForm";
 
 // An example whose server keeps what it is sent, so that the drawing on screen changes.
 const changing = (name: string) => {
@@ -14,11 +16,15 @@ const changing = (name: string) => {
 };
 const button = (name: string | RegExp) =>
   page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
+const changeName = button("Change the name and the summary");
 
-describe("the strip over a draft", () => {
+describe("the line over a draft, and the Plan it leads to", () => {
   it("opens the list of rules, as long as it says, and gives the keyboard back", async () => {
     await using _screen = await liveExample("draft").show();
-    const said = button(new RegExp(`^${rules.length} rules checked, all passed`));
+    const words = `${rules.length} rules passed`;
+    await button(words).click();
+    await expect.element(page.getByRole("heading", { name: words })).toHaveFocus();
+    const said = button("Show the rules");
     await said.click();
     const dialog = page.getByRole("dialog", { name: "What the checker proves" });
     await expect.element(dialog).toBeVisible();
@@ -35,7 +41,12 @@ describe("the strip over a draft", () => {
 
   it("names the broken rule in the list too", async () => {
     await using _screen = await liveExample("cannot-run").show();
-    await button(/^1 rule is broken\. Nothing checks the work/).click();
+    const words = `1 of ${rules.length} rules is broken`;
+    await button(words).click();
+    await expect.element(page.getByRole("heading", { name: words })).toHaveFocus();
+    const toFix = page.getByRole("complementary").getByText(/^Nothing checks the work of/);
+    await expect.element(toFix.first()).toBeVisible();
+    await button("Show the rules").click();
     const broken = page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Broken:" });
     await expect.element(broken.getByText(/^Nothing checks the work of/)).toBeVisible();
     expect(broken.elements()).toHaveLength(1);
@@ -43,23 +54,25 @@ describe("the strip over a draft", () => {
 
   it("changes the name and the summary, and shows the whole goal", async () => {
     await using _screen = await changing("edit").show();
-    await button("Name and summary").click();
+    await openPlan();
+    await changeName.click();
     const summary = page.getByRole("textbox", { name: "Summary" });
     await summary.fill("Claude Code builds it, and Codex reads it.");
     await button("Close").click();
+    const plan = page.getByRole("complementary", { name: "The whole workflow" });
     await expect
-      .element(page.getByText("Claude Code builds it, and Codex reads it."))
+      .element(plan.getByText("Claude Code builds it, and Codex reads it."))
       .toBeVisible();
     await button("Read the goal").click();
-    const goal = page.getByRole("dialog", { name: "The goal" });
-    await expect
-      .element(goal.getByText("Claude Code builds it, and Codex reads it."))
-      .toBeVisible();
+    await expect.element(plan.getByRole("heading", { name: "Goal", exact: true })).toHaveFocus();
+    const { goal } = works.get("edit")!;
+    await expect.element(plan.getByText(goal, { exact: true })).toBeVisible();
   });
 
   it("says in the window of the name that it is not saved", async () => {
     await using _screen = await liveExample("edit-failed").show();
-    await button("Name and summary").click();
+    await openPlan();
+    await changeName.click();
     const window = page.getByRole("dialog");
     await window.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
     await expect.element(window.getByText("Not saved yet.")).toBeVisible();
@@ -75,6 +88,7 @@ describe("the strip over a draft", () => {
       },
     }));
     await using _screen = await example.show();
+    await openPlan();
     await button("Save as template").click();
     await button("Make a template of it").click();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Retry messages");
@@ -90,7 +104,7 @@ describe("the bar under a drawing", () => {
     await using _screen = await changing("edit").show({ stepId: "review" });
     const card = button(/^Review the change\./);
     await expect.element(card).toBeVisible();
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     await expect.element(card).not.toBeInTheDocument();
@@ -106,7 +120,7 @@ describe("the bar under a drawing", () => {
   it("takes the note away by itself", async () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     vi.advanceTimersByTime(5000);
@@ -123,9 +137,10 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     await expect.element(note).toBeVisible();
-    await button("Name and summary").click();
+    await openPlan();
+    await changeName.click();
     await page.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
     await button("Close").click();
     await expect.element(note).not.toBeInTheDocument();
@@ -141,7 +156,7 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove step").click();
+    await pressInMenu("Remove step");
     await button("Undo: put the step back").click();
     await expect.element(note).not.toBeInTheDocument();
     await screen.getByRole("heading", { level: 1 }).hover();
@@ -157,7 +172,9 @@ describe("the bar under a drawing", () => {
     const proof = page.getByText("The notification tests passed.", { exact: true });
     await expect.element(proof).toBeVisible();
     await button("Merge into your folder").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Merge into your folder" }).click();
+    // Its files outside the project are open, so the button of the question counts them.
+    const merge = { name: "Merge with 1 thing not proved" };
+    await page.getByRole("dialog").getByRole("button", merge).click();
     await expect.element(page.getByText(/merged into your folder/).first()).toBeVisible();
     await expect.element(button("Merge into your folder")).not.toBeInTheDocument();
     await expect.element(proof).toBeVisible();
@@ -206,13 +223,15 @@ const tooWide = () =>
 
 const names = ["draft", "edit-broken", "failed", "two-paths", "done"];
 
-// What of the drawing neither the strip nor the bar covers, as a share of its place.
+// What the line, a notice and the bar leave free of the drawing, as a share of the whole place.
 function freeShare(): number {
-  const goal = button("Read the goal").element().closest("main")!;
-  const place = goal.getBoundingClientRect().height;
-  const covers = [...goal.querySelectorAll<HTMLElement>("[data-covers]")];
-  expect(covers).toHaveLength(2);
-  return 1 - covers.reduce((sum, one) => sum + one.offsetHeight, 0) / place;
+  const line = button("Read the goal").element();
+  const main = line.closest("main")!;
+  const place = main.getBoundingClientRect();
+  const covers = [...main.querySelectorAll<HTMLElement>("[data-covers]")];
+  expect(covers.length).toBeGreaterThan(0);
+  const over = line.parentElement!.getBoundingClientRect().bottom - place.top;
+  return 1 - covers.reduce((sum, one) => sum + one.offsetHeight, over) / place.height;
 }
 
 it.each(["draft", "running", "question", "stopped", "done", "two-paths"])(
