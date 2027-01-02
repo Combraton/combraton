@@ -75,6 +75,8 @@ describe("filesThatName", () => {
     NodeFS.symlinkSync("/Users/ada/stage/library", NodePath.join(folder, "private"));
     NodeFS.symlinkSync("../program", NodePath.join(folder, "clean"));
 
-    assert.deepStrictEqual(filesThatName(folder, names), ["private"]);
+    // Windows keeps the target with its own slashes.
+    const own = names.map((name) => NodePath.normalize(name));
+    assert.deepStrictEqual(filesThatName(folder, own), ["private"]);
   });
 });
