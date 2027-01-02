@@ -49,6 +49,9 @@ journey("a run is run again, and the old one stays", play, async (all) => {
     const rows = allRuns(page).getByRole("listitem");
     await expect(rows).toHaveCount(2);
     await see(rows.nth(0), "Run 2");
+    // The tab stays open while the run ends, and its row says so without a reload.
+    await see(rows.nth(0), "Not in your folder");
+    await expect(page.getByText(/^Nobody can tell/)).toBeHidden();
     await see(page, finished);
     await rows.nth(1).getByRole("button").click();
     await see(page, "You are looking at an old run: run 1.");
